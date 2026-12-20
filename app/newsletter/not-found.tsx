@@ -6,5 +6,5 @@ import { OEFFENTLICH_META } from '@/lib/oeffentlich/metadaten';
 export const metadata: Metadata = { ...OEFFENTLICH_META, title: 'Seite nicht gefunden' };
 
 export default function NewsletterNichtDa() {
-  return <NichtDa text="Die Anmeldung zum Newsletter ist im Moment nicht erreichbar. Bitte versuchen Sie es später noch einmal." />;
+  return <NichtDa text="Die Anmeldung zum Newsletter ist im Moment nicht erreichbar. Bitte versuche es später noch einmal." />;
 }

@@ -1,3 +1,16 @@
 # Vorschau: noch nicht für Suchmaschinen freigegeben.
+# Ausnahme: Metas Abrufdienst (Prüfung des Unternehmens für WhatsApp), nur Startseite, Impressum, Datenschutz.
+User-agent: facebookexternalhit
+Allow: /$
+Allow: /impressum/
+Allow: /datenschutz/
+Disallow: /
+
+User-agent: meta-externalagent
+Allow: /$
+Allow: /impressum/
+Allow: /datenschutz/
+Disallow: /
+
 User-agent: *
 Disallow: /

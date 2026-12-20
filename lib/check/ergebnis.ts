@@ -7,7 +7,7 @@
 
 import { auswerten, luecken, naechsteSchritte, profilAus, saeulenAuswerten, saeulenGenauigkeit, schrittBand } from './auswertung';
 import { dimensionName, ergebnisSaetze, saeulenSaetze } from './manni-texte';
-import type { AngebotBereich, CheckAntworten, CheckBenchmarks, CheckErgebnis, CheckLuecke, CheckProfil, CheckVorlage, DimKey, SaeuleKey, SaeulenErgebnis, SchrittBand } from './typen';
+import type { AngebotBereich, CheckAntworten, CheckBenchmarks, CheckErgebnis, CheckLuecke, CheckProfil, CheckVorlage, DimKey, SaeuleKey, SaeulenErgebnis, SchrittBand, SchrittMehr } from './typen';
 
 export interface ErgebnisAchse { key: DimKey; name: string; wert: number; branche: number }
 
@@ -24,7 +24,11 @@ export function gruppenWerte(gruppen: readonly { key: string; name: string; saeu
   });
 }
 
-export interface ErgebnisSchritt { saeule: SaeuleKey; name: string; wert: number; band: SchrittBand; text: string; /** Bereich des Angebots der Instanz. */ angebot?: AngebotBereich }
+/** Nur vollständige Angaben gehen mit (mindestens ein Handgriff und der Wirkungs-Satz) — sonst steht der Schritt allein. Rein. */
+const mehrZu = (m: SchrittMehr | undefined): { mehr?: SchrittMehr } =>
+  (m && Array.isArray(m.so) && m.so.length > 0 && typeof m.woran === 'string' && m.woran ? { mehr: { so: m.so, woran: m.woran } } : {});
+
+export interface ErgebnisSchritt { saeule: SaeuleKey; name: string; wert: number; band: SchrittBand; text: string; /** Bereich des Angebots der Instanz. */ angebot?: AngebotBereich; /** Drei Handgriffe und ein Wirkungs-Merkmal (13.12., optional). */ mehr?: SchrittMehr }
 
 export interface InnovationsDetail {
   gesamt: number;
@@ -45,7 +49,7 @@ export function gruppenSatz(gruppen: readonly ErgebnisGruppe[]): string | null {
   if (g.length < 2) return null;
   const hoch = g.reduce((m, x) => (x.wert > m.wert ? x : m)), tief = g.reduce((m, x) => (x.wert < m.wert ? x : m));
   if (hoch.wert === tief.wert) return `${g.map(x => x.name).join(' und ')} liegen gleichauf bei ${hoch.wert} Punkten.`;
-  return `Bei ${hoch.name} erreichen Sie ${hoch.wert} Punkte, bei ${tief.name} ${tief.wert}. Der größere Hebel liegt gerade bei ${tief.name}.`;
+  return `Bei ${hoch.name} erreichst du ${hoch.wert} Punkte, bei ${tief.name} ${tief.wert}. Der größere Hebel liegt gerade bei ${tief.name}.`;
 }
 
 export interface ErgebnisAnsicht {
@@ -126,11 +130,11 @@ export function ergebnisAnsicht(v: CheckVorlage, antworten: CheckAntworten): { e
       schritte: !v.regeln.saeulen?.length && v.regeln.dimension_schritte
         ? l.filter(x => !!v.regeln.dimension_schritte?.[x.dimension]).slice(0, 2).map((x, i) => {
           const band = schrittBand(x.wert);
-          return { saeule: 'innovation' as SaeuleKey, name: dimensionName(x.dimension), wert: x.wert, band, text: v.regeln.dimension_schritte![x.dimension]![band], ...(i === 0 ? { angebot: 'innovation' as AngebotBereich } : {}) };
+          return { saeule: 'innovation' as SaeuleKey, name: dimensionName(x.dimension), wert: x.wert, band, text: v.regeln.dimension_schritte![x.dimension]![band], ...mehrZu(v.regeln.schritte_mehr?.[x.dimension]?.[band]), ...(i === 0 ? { angebot: 'innovation' as AngebotBereich } : {}) };
         })
-        : naechsteSchritte(v.regeln, saeulen.werte).map(x => {
+        : naechsteSchritte(v.regeln, saeulen.werte, genauigkeit === 'genau' ? v.regeln.schritte_anzahl_genau ?? 2 : 2).map(x => {
           const angebot = defs.find(sa => sa.key === x.saeule)?.angebot;
-          return { ...x, name: namen[x.saeule] ?? x.saeule, ...(angebot ? { angebot } : {}) };
+          return { ...x, name: namen[x.saeule] ?? x.saeule, ...mehrZu(v.regeln.schritte_mehr?.[x.saeule]?.[x.band]), ...(angebot ? { angebot } : {}) };
         }),
       innovation: !mitInnovation ? null : {
         gesamt: ergebnis.gesamt,

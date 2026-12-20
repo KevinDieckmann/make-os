@@ -16,6 +16,8 @@ interface Props {
   schritt: BegleiterSchritt;
   marke: string;
   gastgeber: string;
+  /** Name der Figur aus den Einstellungen der Instanz — ohne Angabe „Zoe“. */
+  name?: string;
   /** Pfad der Buchungsseite (`/buchen/<slug>`) — ohne: kein Termin-Weg. */
   erstgespraech?: string | null;
   /** Pfad des Kontaktformulars (`/anfrage`) — ohne: kein Nachrichten-Weg. */
@@ -24,7 +26,7 @@ interface Props {
 
 const PFAD_OK = /^\/[a-z0-9/_-]{1,120}$/;
 
-export function ManniBegleiterin({ ort, schritt, marke, gastgeber, erstgespraech, kontakt }: Props) {
+export function ManniBegleiterin({ ort, schritt, marke, gastgeber, name = 'Zoe', erstgespraech, kontakt }: Props) {
   const [offen, setOffen] = useState(false);
   const id = useId();
   useEffect(() => {
@@ -34,18 +36,18 @@ export function ManniBegleiterin({ ort, schritt, marke, gastgeber, erstgespraech
     return () => window.removeEventListener('keydown', taste);
   }, [offen]);
 
-  const saetze = begleiterSaetze(ort, schritt, { marke, gastgeber });
+  const saetze = begleiterSaetze(ort, schritt, { marke, gastgeber, name });
   const termin = erstgespraech && PFAD_OK.test(erstgespraech) ? erstgespraech : null;
   const nachricht = kontakt && PFAD_OK.test(kontakt) ? kontakt : null;
 
   return (
     <div style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 40, display: 'grid', justifyItems: 'end', gap: 10, fontFamily: SCHRIFT.text, maxWidth: 'calc(100vw - 32px)' }}>
       {offen && (
-        <section id={id} role="dialog" aria-label="Zoe" style={{ width: 320, maxWidth: '100%', background: C.flaeche, color: C.ink, border: `1px solid ${C.linie}`, borderRadius: 12, padding: 16, display: 'grid', gap: 10, boxShadow: '0 12px 32px rgba(17, 19, 22, .12)' }}>
+        <section id={id} role="dialog" aria-label={name} style={{ width: 320, maxWidth: '100%', background: C.flaeche, color: C.ink, border: `1px solid ${C.linie}`, borderRadius: 12, padding: 16, display: 'grid', gap: 10, boxShadow: '0 12px 32px rgba(17, 19, 22, .12)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Ring gross={false} />
-            <b style={{ fontSize: 14 }}>Zoe</b>
-            <span style={{ fontSize: 12, color: C.inkDim }}>KI-Assistentin · feste Hinweise</span>
+            <b style={{ fontSize: 14 }}>{name}</b>
+            <span style={{ fontSize: 12, color: C.inkDim }}>KI-Assistenz · feste Hinweise</span>
           </div>
           {saetze.map((s, i) => <p key={i} style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: i === 0 ? C.inkDim : C.ink }}>{s}</p>)}
           {(termin || nachricht) && (
@@ -56,10 +58,10 @@ export function ManniBegleiterin({ ort, schritt, marke, gastgeber, erstgespraech
           )}
         </section>
       )}
-      <button type="button" onClick={() => setOffen(o => !o)} aria-expanded={offen} aria-controls={offen ? id : undefined} aria-label={offen ? WEGE_TEXT.schliessen : WEGE_TEXT.oeffnen}
+      <button type="button" onClick={() => setOffen(o => !o)} aria-expanded={offen} aria-controls={offen ? id : undefined} aria-label={offen ? WEGE_TEXT.schliessen : `${name} fragen`}
         style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '6px 14px 6px 6px', borderRadius: 999, border: `1px solid ${C.linie}`, background: C.flaeche, color: C.ink, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: 14, fontWeight: 600, boxShadow: '0 4px 16px rgba(17, 19, 22, .08)' }}>
         <Ring gross />
-        {offen ? WEGE_TEXT.schliessen : 'Zoe'}
+        {offen ? WEGE_TEXT.schliessen : name}
       </button>
     </div>
   );

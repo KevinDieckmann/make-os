@@ -38,17 +38,6 @@
       "anrechnung": false,
       "empfohlen": false,
       "quelle": "cso"
-    },
-    "abendpartner": {
-      "angebot": "Abendpartner beim Fokus Abend",
-      "kurzname": "Abendpartner beim Fokus Abend",
-      "betrag": 1990,
-      "ab": "ab 1.990 €",
-      "rhythmus": "je Abend",
-      "laufzeit": "ein Abend",
-      "anrechnung": false,
-      "empfohlen": false,
-      "quelle": "abendpartner"
     }
   }
 }

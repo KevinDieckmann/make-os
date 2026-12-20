@@ -1,4 +1,4 @@
-/* ─── MAKE Studios · der Scroll-Film ──────────────────────────────────────────────────────────────────
+/* ─── MAKE Visibility · der Scroll-Film ──────────────────────────────────────────────────────────────────
    EIN Fortschritt p (0 … 1) über die Spur .film steuert alles. Der Zeitplan (PLAN) legt fest, wie viel Scrollweg jede
    Szene bekommt: Intro → der Bildschirm wendet sich zur ersten Karte des Karussells → die Blende öffnet sich zur
    Analyse (ein Handy mit einer Beispielseite, daneben zwei Zahlen) → Streifen quer → Ergebnis: die fertigen Seiten als Bildschirme im Raum →
@@ -448,7 +448,7 @@
     }, false);
   }
   function sicher(fn, abschalten) {
-    try { fn(); } catch (e) { abschalten(); if (W.console) console.warn('MAKE Studios: WebGL-Teil aus', e); }
+    try { fn(); } catch (e) { abschalten(); if (W.console) console.warn('MAKE Visibility: WebGL-Teil aus', e); }
   }
 
   // ─── Chrom-Blende: das Zeichen als Objekt, Raymarching, Umgebung als Studio-Licht ───
@@ -593,7 +593,7 @@ gl_FragColor=vec4(col*a,a);}`;
     statischLink.media = 'all';
     kopfFlaeche(false);
     kopfStatisch();
-    if (W.console) console.error('MAKE Studios: Film aus, ruhige Seite', e);
+    if (W.console) console.error('MAKE Visibility: Film aus, ruhige Seite', e);
   }
 
   // ─── Bedienung ───

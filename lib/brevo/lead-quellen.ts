@@ -8,6 +8,7 @@
 // einzelne Antworten je Frage (Wächter: tests/brevo-lead-daten.test.ts).
 // Nie für eine unbestätigte Adresse (Kevin 31.10.: trifft die Adresse eine vorhandene Person, wird nur angehängt — nichts ausgelöst).
 
+import { STANDARD_VORLAGE } from '@/lib/check/katalog';
 import { brevoKonfiguriert } from './konfig';
 import type { BausteinFakten, CheckFakten, LeadFakten, TerminFakten } from './lead-daten';
 import type { CheckSitzung } from '@/lib/check/speicher';
@@ -54,7 +55,8 @@ export function checkFakten(v: CheckVorlage, s: CheckSitzung, o: { marke?: strin
   if (!e || s.crm?.status !== 'ok' || !s.crm.kontaktId || s.crm.unbestaetigt) return null;
   const genau = e.genauigkeit === 'genau';
   // Kurz oder ausführlich nur, wo die Vorlage die Wahl anbietet — sonst ist die Kennung der Vorlage die Art (z. B. der zweite Check).
-  const art = v.seite.umfang ? ((s.umfang ? s.umfang === 'lang' : genau) ? 'ausfuehrlich' : 'kurz') : v.id;
+  // `kurz`/`ausfuehrlich` nur beim Haupt-Check; jeder weitere Check behält seine Kennung, auch wenn er seit 13.12. eine ausführliche Fassung hat (`genau` sagt, welche es war).
+  const art = v.seite.umfang && v.id === STANDARD_VORLAGE ? ((s.umfang ? s.umfang === 'lang' : genau) ? 'ausfuehrlich' : 'kurz') : v.id;
   const saeulen = e.saeulen ?? {};
   const gruppen = gruppenWerte(v.regeln.gruppen, saeulen);
   const wertVon = (key: string): number | undefined => {

@@ -1,10 +1,10 @@
 {
- "titel": "Wie sichtbar ist Ihr Unternehmen?",
- "text": "Zwölf Fragen zu Botschaft, Website und Reichweite, dazu zwei in Ihren eigenen Worten. Sie sehen sofort, ob man Sie versteht und findet, und welcher Schritt jetzt am meisten bringt.",
+ "titel": "Wie sichtbar ist dein Unternehmen?",
+ "text": "Zwölf Fragen zu Botschaft, Website und Reichweite, dazu zwei in deinen eigenen Worten. Du siehst sofort, ob man dich versteht und findet, und welcher Schritt jetzt am meisten bringt.",
  "bereiche": [
   {
    "name": "Botschaft",
-   "text": "Versteht man sofort, was Sie tun?"
+   "text": "Versteht man sofort, was du tust?"
   },
   {
    "name": "Website",
@@ -12,9 +12,9 @@
   },
   {
    "name": "Reichweite",
-   "text": "Kennt und empfiehlt man Sie?"
+   "text": "Kennt und empfiehlt man dich?"
   }
  ],
  "minuten": 6,
- "einleitung": "Ich führe Sie in rund 5 Minuten durch den Sichtbarkeits-Check: Botschaft, Website und Reichweite."
+ "einleitung": "Ich führe dich in rund 5 Minuten durch den Sichtbarkeits-Check: Botschaft, Website und Reichweite."
 }

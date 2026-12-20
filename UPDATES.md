@@ -85,6 +85,36 @@ Altbestände wie bisher, Neues seit dem Update läge dann nur in den Fächern. O
   (Vorlage deploy/env.server.beispiel), dann `docker compose up -d`. Prüfen: HOI › Sicherheit „Telegram/WhatsApp an Manni“ grün.
 - **Ohne die Zeile:** alles wie bisher (Übergang mit MAKE_OS_KEY), HOI gelb. Rückweg: Zeile entfernen + `docker compose up -d`.
 
+## Upload 15.12.2026 — Startseite mit Bausteinen und Bildwand, MAKE Visibility (Zweig `upload-1512`, auf Online-Stand 5f461c68)
+
+- **Hauptseite** (Quelle Worktree `haus-startseite`, Zweig `vorderseite-neu`, ausgeliefert nach `fokusinnovation/`): nach der Fahrt drei neue Abschnitte
+  („Was es dich kostet“, Animation „Dein Weg durchs Haus“, zwei Checks mit Beispiel-Auswertung), Bildwand mit zwölf echten Event-Fotos (`assets/events/`,
+  ohne Aufnahmedaten; Einverständnis der Gäste klärt Kevin). Neue Dateien `css/weg.css`, `js/weg.js`.
+- **Name:** MAKE Studios heißt MAKE Visibility (Hauptseite, makestudios.de, Verweise auf makerevenue.de). Adressen und Kennungen bleiben; der Kennwort-Bereich im
+  Vorbau heißt weiter „MAKE Studios“ (sonst fragt der Browser das Kennwort neu ab).
+- **makestudios.de:** sechs Darstellungsfehler beim Scrollen behoben (Titel im Kapitel „Ergebnis“, Preise Social Media, Kopfleiste, Figur, Zeitleiste am Handy).
+- **Vorbau:** Kevin 15.12. „alles hinter das Kennwort“: auch die Startseite fragt wieder nach dem Kennwort (war seit 06.12. für die Meta-Prüfung offen),
+  samt Filmen, Team- und Event-Fotos. Offen bleiben Impressum, Datenschutz und die drei Folgeseiten. Nach dem Ausrollen Caddy neu laden.
+- **Über uns:** Vision, Gründungsgeschichte, sechs Werte, Versprechen, gezeichnete Figuren an den Fotos (aus der Vorlage des Teams, geprüft und gekürzt).
+- **Firmierung:** der Online-Stand vom 15.12. morgens (MAKE Innovation GmbH) ist in der Quelle übernommen.
+- Keine Änderung an Beständen der Anwendung; neu ist nur der Eintrag „Was ist neu“ `u-2026-12-15`.
+
+## Upload 14.12.2026 — Website mit MAKE ONE, Check mit Figur (vorbereitet auf Zweig `check-manni`, noch NICHT auf main; online ist 72e0c87d)
+Inhalt: Website (`fokusinnovation/`): neue Überschrift der Startseite, Filme im Haus ohne Sprung, Handy-Einstieg mit Haus oben, Community heißt
+MAKE ONE (Seite `/events/` neu, `/events/abendpartner/` entfällt). App: Innovations-Check mit Figur auf großer Bühne und Ergebnis in Etappen
+(Name der Figur als Einstellung `begleiterName`, optional), Kontaktformular, Newsletter-Seite, Bestätigungs- und Unterlagen-Mail und Fehlertexte
+in Du (Datenschutzhinweise und Einwilligungstext unverändert; Hinweis des Checks Fassung 3). Was ist neu: `u-2026-12-14`.
+Dazu (13.12. abends, Kevins Klickrunde „mehr Power“): Startbild der Checks mit drei Karten „Das bekommst du am Ende“, Ergebnis mit Ring und größtem Hebel,
+je Empfehlung drei Handgriffe und ein Wirkungs-Satz (`schritte_mehr` in den Vorlagen, optional, auch im Bericht per E-Mail). makerevenue.de: Seite
+`/netzwerken/` heißt MAKE ONE, Abendpartner samt Preis entfällt (auch aus `preise.json` der Seite). Was ist neu: `u-2026-12-14-2`. Upload-Zweig `upload-1412`
+(fünf Film-Teile + Schlussstand, weil ein Push am Stück am Mac abbricht).
+**Gates (13.12., am Mac):** tsc 0 Fehler · 27 Testdateien / 465 Tests rund um Website, Check, Formulare, Wächter grün · Produktions-Bau ok ·
+**Update-Probe mit Altbestand: VERLUSTFREI: ja** (0 Abweichungen, 8 bestehend wie bisher, Rückweg ✓; Saat und Klick um die Check-Einstellungen ergänzt).
+Lokal durchgeklickt (Generalprobe, Website + App unter einer Adresse): Innovations-Check ausführlich bis zum Ergebnis mit Adresse, Vertriebs-Check,
+Kontaktformular samt Anlass „Einladung“. NICHT lokal prüfbar: Newsletter-Anmeldung und Erstgespräch (brauchen Absender-Postfach bzw. Buchungsseite der Live-Instanz).
+**Nach dem Upload (Kevin):** Markttraktion › Marketing › Innovations-Check › „Name der Figur“ eintragen; Newsletter einschalten; die Wege
+`/newsletter`, `/check`, `/erstgespraech` liegen online weiter hinter dem Vorschau-Kennwort (Ausnahme: eigener Zweig `newsletter-oeffnen`, nicht in diesem Stand).
+
 ## Upload 03.12.2026 — Reden, Brain v4, Begrüßungs-Link (vorbereitet; geprüfter Code 114c8f52 + dieser Doku-Eintrag, Rückweg-Marke `vor-update-0312` = d99b30db)
 Inhalt: Raum „Reden“ in der privaten App (Abschnitt unten; „Maki hört zu“ erst nach den Server-Schritten dort), Brain v4 (Ordnerstruktur, Server
 bekommen nur ihre Ausgaben), Begrüßungs-Link (Konto › Begrüßungs-Link, nur Inhaber: persönlicher Anmelde-Link je Person, 14 Tage, nur das eigene
@@ -10772,3 +10802,23 @@ der Freigabe.“
 
 **Rückweg:** Es kamen nur optionale Felder dazu: `BrevoEinstellungen.aenderungen` und die Attributnamen. Außerdem ein neuer Bestand `brevo-probelauf` und neue Auftragsarten im Ausgang. Der alte Stand
 ignoriert diese Felder und kennt die neuen Auftragsarten nicht. Vor dem Rückweg also den Ausgang leeren oder die Schalter AUS lassen.
+
+## Upload 14.12.2026 (zweiter) — ausführlicher Sichtbarkeits- und Vertriebs-Check, Härtung der Website (Upload-Zweig `upload-1412c`)
+
+Kevin 13.12. abends: „einen größeren Sichtbarkeits- und Vertriebscheck … viel tiefer“ und „die Homepage härten … Datenschutz extrem hoch“.
+- **Check:** `/check?thema=sichtbarkeit-vertrieb` fragt am Start kurz (17 Fragen) oder ausführlich (47). Je Bereich fünf Vertiefungsfragen (sechs aus den Checks vom 30.10., 24 neu), eigene Überleitungen, im genauen Ergebnis drei Schritte. Daten in `lib/check/vorlagen/sichtbarkeit-vertrieb/` und gleichlautend in der Website-Quelle `check/daten/`.
+- **Härtung:** Kontaktdaten bleiben nicht im Browser-Speicher (nur der Vorname); Formulare senden frühestens nach drei Sekunden und nie mit befülltem Prüffeld; CSP nur auf den einen Formular-Host, `object-src`/`frame-src 'none'`, `upgrade-insecure-requests`; weitere Gerätefunktionen gesperrt; makeinnovation.de nimmt nur GET/HEAD an (405 sonst).
+- **App:** `lib/brevo/lead-quellen.ts` behält für den zweiten Check dessen Kennung als Art; sonst unverändert.
+- **Geprüft (13.12. abends):** `tsc` 0, ganze Testsuite 999 Dateien / 13.977 Tests grün, Update-Probe gegen den Online-Stand d0a30cb3 „VERLUSTFREI: ja“, lokal durchgeklickt (kurz und ausführlich, Versand abgefangen).
+- **Nach dem Ausrollen von Hand (Kevin):** Vorbau prüfen und neu laden (wie unten). Erst danach gelten die neuen Köpfe und „nur Lesen“.
+- **Offen:** Kevin liest die 24 neuen Fragen und den Datenschutz-Text gegen; `security.txt` nur auf sein Wort.
+
+## Upload 14.12.2026 — Homepage ohne eigene Anwendung (Zweig `homepage-brevo`, Upload-Zweig `upload-1412b`)
+
+Kevin 13.12.: „MAKE OS hat damit nichts zu tun, nur die Homepage und der Check.“ Dieser Stand enthält auch alles aus dem nie hochgeladenen Stand `upload-1412` (Check mit Figur, MAKE ONE, Du-Formulare) und den Online-Stand 422566de (Signatur-Weiterleitungen).
+- **Website (`fokusinnovation/`):** Kontaktformular (`/kontakt/#nachricht`), Newsletter-Formular im Haus und beide Checks (`/check/`, rechnet im Browser) senden direkt an den Versand-Dienst. Folgeseiten `/newsletter/bitte-bestaetigen/`, `/newsletter/bestaetigt/`, `/kontakt/danke/`, `/check/danke/`, `/erstgespraech/gebucht/`. Knöpfe nennen den Nutzen (Sichtbar werden, Planbar verkaufen, Netzwerk erweitern). Bausteine sind von der Website genommen (Schalter in der Quelle), das Ratgeber-Formular ist zurückgestellt.
+- **Vorbau (`deploy/caddy/Caddyfile`, Block makeinnovation.de):** keine Durchleitung zur App mehr. `/erstgespraech` und `/newsletter` bleiben die Signatur-Weiterleitungen des Online-Stands; `/buchen*`, `/anfrage`, `/check` leiten weiter, `/api/*` und `/_next/*` → 404; CSP erlaubt Senden nur an den Versand-Dienst. **Neu ohne Kennwort:** `/newsletter/bitte-bestaetigen/`, `/newsletter/bestaetigt/`, `/erstgespraech/gebucht/`.
+- **App:** unverändert im Verhalten. Neu nur die Bündel-Quelle des statischen Checks (`statisch/check/`, `scripts/check-statisch-bauen.mjs`), drei reine Funktionen nach `lib/check/strom.ts` verschoben, der Check-Baustein kennt eine Fassung ohne E-Mail-Versand. Die Check-, Newsletter- und Kontakt-Routen der App bleiben für ihre eigene Adresse bestehen.
+- **Geprüft (13.12.):** `tsc` 0, ganze Testsuite 999 Dateien / 13.974 Tests grün, Update-Probe mit Altbestand „VERLUSTFREI: ja“ (0 Abweichungen), lokal ohne App durchgeklickt (Vorschau `generalprobe-ohne`, Port 3041), echte Sendungen an den Versand-Dienst mit Kevins Adresse: Newsletter, Check und kurze Nachricht kommen an; Datum als TT-MM-JJJJ, leere Felder gehen nicht mit. **Bekannt:** Der Dienst lehnt lange Nachrichten ab (Feld NACHRICHT), die Seite sagt dann „bitte kürzen“.
+- **Nach dem Ausrollen von Hand (Kevin):** Vorbau prüfen und neu laden: `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`. Erst danach gelten Weiterleitungen, Köpfe und die drei Seiten ohne Kennwort.
+- **Offen:** Datenschutz-Entwurf (Abschnitt zum Versand-Dienst) von Kevin lesen lassen; langes Nachrichtenfeld beim Dienst; Ratgeber; echtes Handy und Safari.

@@ -1,0 +1,7 @@
+/* Grund der statischen Check-Seite: in der Anwendung kommt das aus app/globals.css. Hier nur, was die Seite allein braucht. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+.check-laedt { margin: 0; padding: 40vh 24px 0; text-align: center; font: 16px/1.5 "Schibsted Grotesk", system-ui, sans-serif; color: #c9c4d6; }
+/* In der Anwendung setzt das Wurzel-Layout diese Variable (Schrift der App); der Check nennt seine eigene Schrift davor. */
+:root { --schrift-text: system-ui; }

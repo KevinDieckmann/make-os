@@ -1,4 +1,4 @@
-/* ─── MAKE Studios · Auftakt: die Collage wechselt ruhig durch Beispiele ───────────────────────────
+/* ─── MAKE Visibility · Auftakt: die Collage wechselt ruhig durch Beispiele ───────────────────────────
    Die Collage im ersten Bildschirm (Website-Fenster, Google-Profil, Reel, Beitrag, Video) zeigt nacheinander
    fünf Beispielbetriebe aus den Beispielseiten. Jedes Szenario besteht aus zusammengehörigen Teilen. Die Teile
    wechseln leicht versetzt, weich überblendet. Nur vorhandene Dateien (referenzen/, reels/), nichts Neues.

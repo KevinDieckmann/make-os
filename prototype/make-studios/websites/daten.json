@@ -1,5 +1,5 @@
 {
-  "hinweis": "Je Beispielseite eine Fallseite unter websites/<slug>/. Name, Branche, Satz und Merkmale liest seo.mjs aus den Karten in index.html (Abschnitt Beispielseiten). Hier stehen nur die Texte der Fallseite; aufbau ist freiwillig (ein Absatz zu den Abschnitten der Seite). platzhalter: true = Texte fehlen noch; solche Seiten bleiben noindex und stehen nicht in der Sitemap. Seit dem SEO-Umbau (21.11.): begriff = Branchenwort für Titel, Überschrift und Fragen (\"Website für <begriff>\"), titelbegriff optional kürzer für den Titel, einleitung = Einstiegsabsatz mit dem Branchenbegriff, kundenfragen = typische Fragen, die Besucher dieser Branche vor einer Anfrage haben (nur Themen, keine Fachantworten; die Antworten auf der Fallseite beschreiben nur, wie MAKE Studios die Seite baut). fragen = je Fallseite fünf eigene Fragen mit Antworten (Liste aus [Frage, Antwort], Antworten aus Sicht von MAKE Studios: wie so eine Seite gebaut wird und was die Beispielseite zeigt; keine Fachberatung, keine Zahlen). Fehlt fragen, gelten die allgemeinen Fragen aus seo.mjs.",
+  "hinweis": "Je Beispielseite eine Fallseite unter websites/<slug>/. Name, Branche, Satz und Merkmale liest seo.mjs aus den Karten in index.html (Abschnitt Beispielseiten). Hier stehen nur die Texte der Fallseite; aufbau ist freiwillig (ein Absatz zu den Abschnitten der Seite). platzhalter: true = Texte fehlen noch; solche Seiten bleiben noindex und stehen nicht in der Sitemap. Seit dem SEO-Umbau (21.11.): begriff = Branchenwort für Titel, Überschrift und Fragen (\"Website für <begriff>\"), titelbegriff optional kürzer für den Titel, einleitung = Einstiegsabsatz mit dem Branchenbegriff, kundenfragen = typische Fragen, die Besucher dieser Branche vor einer Anfrage haben (nur Themen, keine Fachantworten; die Antworten auf der Fallseite beschreiben nur, wie MAKE Visibility die Seite baut). fragen = je Fallseite fünf eigene Fragen mit Antworten (Liste aus [Frage, Antwort], Antworten aus Sicht von MAKE Visibility: wie so eine Seite gebaut wird und was die Beispielseite zeigt; keine Fachberatung, keine Zahlen). Fehlt fragen, gelten die allgemeinen Fragen aus seo.mjs.",
   "arten": {
     "innovativ": "Innovative Produkte & Technik",
     "bau": "Bau & Handwerk",
@@ -17,7 +17,7 @@
       "aufbau": "Der Einstieg ist eine angeheftete Szene: Beim Scrollen fliegt eine Drohne in Streifen über eine gezeichnete Gewerbeanlage, und Besucher wechseln zwischen Luftbild, Wärmebild und Vermessung. Es folgen vier Leistungen, die Ergebnisse zum Anklicken von Orthofoto bis Bericht, der Ablauf in fünf Schritten, Zulassungen und Sicherheit mit Feldern für die Nachweise, ein Regler für den Vergleich von Foto und Wärmebild, die Preislogik, fünf Fragen und ein Formular mit Ort und Zweck. Alle Bilder sind gezeichnete Illustrationen.",
       "begriff": "Drohnen-Dienstleister",
       "titelbegriff": "Drohnenfirmen",
-      "einleitung": "Sie fliegen Drohnen für Inspektion, Wärmebild oder Vermessung und möchten eine Website erstellen lassen, die Ihre Arbeit erklärt, bevor jemand anruft? Diese Beispielseite für einen erfundenen Drohnen-Dienstleister zeigt, wie MAKE Studios so eine Seite baut.",
+      "einleitung": "Sie fliegen Drohnen für Inspektion, Wärmebild oder Vermessung und möchten eine Website erstellen lassen, die Ihre Arbeit erklärt, bevor jemand anruft? Diese Beispielseite für einen erfundenen Drohnen-Dienstleister zeigt, wie MAKE Visibility so eine Seite baut.",
       "kundenfragen": [
         "Brauche ich eine Genehmigung für den Flug über meinem Grundstück?",
         "Was zeigt eine Thermografie?",
@@ -158,7 +158,7 @@
         ],
         [
           "Wie wird der Ablauf eines Dachprojekts sichtbar?",
-          "Auch als Reel im Hochformat: Termin vor Ort, Festpreis vor Baubeginn, Abnahme mit Protokoll. Dieses Reel gehört zur Beispielseite und läuft auf der Hauptseite von MAKE Studios."
+          "Auch als Reel im Hochformat: Termin vor Ort, Festpreis vor Baubeginn, Abnahme mit Protokoll. Dieses Reel gehört zur Beispielseite und läuft auf der Hauptseite von MAKE Visibility."
         ],
         [
           "Welche Leistungen gehören auf die Seite?",

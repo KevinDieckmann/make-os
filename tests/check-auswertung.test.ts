@@ -3,10 +3,11 @@
 // Anleitung wörtlich, dann viele Zufallsfälle gegen die Referenz.
 import { describe, it, expect } from 'vitest';
 import { createRequire } from 'node:module';
-import { VORLAGEN, alleFragen } from '@/lib/check/katalog';
+import { VORLAGEN, alleFragen, vorlageVon } from '@/lib/check/katalog';
 import { auswerten, luecken, leadPunkte, punkteFuer, profilAus, zeitPotenzial, saeulenAuswerten, naechsteSchritte, schrittBand } from '@/lib/check/auswertung';
 import { ergebnisSaetze, saeulenSaetze } from '@/lib/check/manni-texte';
-import { kurzSequenz } from '@/lib/check/ablauf';
+import { kurzSequenz, langeStrecke } from '@/lib/check/ablauf';
+import { ergebnisAnsicht } from '@/lib/check/ergebnis';
 import type { CheckAntworten, CheckProfil } from '@/lib/check/typen';
 
 const require = createRequire(import.meta.url);
@@ -117,11 +118,11 @@ describe('Hilfen', () => {
   it('Zoes Sätze: gleichauf statt „am stärksten“, Lücke nur bei echtem Abstand', () => {
     const basis = { stufe: 3, stufe_name: 'Anwender', gesamt: 50, genauigkeit: 'genau' as const };
     const gleich = ergebnisSaetze({ ...basis, dimensionen: { strategie: 50, ki: 50, automatisierung: 50, daten: 50, team: 50 } }, []);
-    expect(gleich[1]).toBe('In allen Bereichen liegen Sie gleichauf bei 50 Punkten.');
-    expect(gleich[2]).toBe('In keinem Bereich liegen Sie unter dem Branchenwert.');
+    expect(gleich[1]).toBe('In allen Bereichen liegst du gleichauf bei 50 Punkten.');
+    expect(gleich[2]).toBe('In keinem Bereich liegst du unter dem Branchenwert.');
     const ungleich = ergebnisSaetze({ ...basis, dimensionen: { strategie: 70, ki: 30, automatisierung: 50, daten: 50, team: 50 } },
       [{ dimension: 'ki', wert: 30, branche: 45, abstand: 15 }]);
-    expect(ungleich[1]).toBe('Am stärksten sind Sie bei Strategie und Führung mit 70 Punkten.');
+    expect(ungleich[1]).toBe('Am stärksten bist du bei Strategie und Führung mit 70 Punkten.');
     expect(ungleich[2]).toContain('KI im Alltag: 30 gegenüber 45 Punkten');
   });
 });
@@ -155,8 +156,8 @@ describe('Säulen-Checks (Vertriebscheck) — eigene Bereiche, Innovation läuft
   });
   it('Zoe: Stufe, stärkster Bereich, größter Hebel — Zahlen nur aus dem Ergebnis', () => {
     const z = saeulenSaetze({ werte: { organisation: 70, zahlen: 20, neukunden: 45 }, gesamt: 45, stufe: 3, stufe_name: 'Auf Kurs' }, 'vorlaeufig', { organisation: 'Organisation', zahlen: 'Zahlen', neukunden: 'Neukunden' });
-    expect(z[0]).toBe('Sie stehen auf Stufe 3: Auf Kurs (45 von 100 Punkten).');
-    expect(z[1]).toBe('Am stärksten sind Sie bei Organisation mit 70 Punkten.');
+    expect(z[0]).toBe('Du stehst auf Stufe 3: Auf Kurs (45 von 100 Punkten).');
+    expect(z[1]).toBe('Am stärksten bist du bei Organisation mit 70 Punkten.');
     expect(z[2]).toContain('Den größten Hebel hat Zahlen mit 20 Punkten.');
     expect(z[3]).toContain('vorläufiges Ergebnis');
   });
@@ -165,5 +166,91 @@ describe('Säulen-Checks (Vertriebscheck) — eigene Bereiche, Innovation läuft
       const texte = JSON.stringify([W.katalog.abschnitte, W.regeln.naechste_schritte, W.regeln.saeulen_stufen, W.regeln.siegel]);
       expect(texte).not.toMatch(/MAKE|Fokus Innovation|KD Ventures|KEMARIS|Kevin|Malin/i);
     }
+  });
+});
+
+// ── 13.12.: mehr Substanz — zu jedem nächsten Schritt drei Handgriffe und ein Wirkungs-Merkmal ───────────────────────────
+describe('Check: Schritte mit Handgriffen (schritte_mehr)', () => {
+  const BAENDER = ['niedrig', 'mittel', 'hoch'] as const;
+  it('beide aktiven Checks: je Bereich und Band drei Handgriffe und ein Satz zur Wirkung, neutral und ohne Gedankenstriche', () => {
+    const inno = VORLAGEN['innovations-check'].regeln, sv = VORLAGEN['sichtbarkeit-vertrieb'].regeln;
+    const paare: [typeof inno, string[]][] = [[inno, Object.keys(inno.dimension_schritte ?? {})], [sv, Object.keys(sv.naechste_schritte ?? {}).filter(k => k !== 'regel')]];
+    for (const [r, bereiche] of paare) {
+      expect(bereiche.length).toBe(6);
+      for (const b of bereiche) for (const band of BAENDER) {
+        const m = r.schritte_mehr?.[b]?.[band];
+        expect(m?.so.length, `${b}/${band}`).toBe(3);
+        expect((m?.woran ?? '').length, `${b}/${band}`).toBeGreaterThan(20);
+      }
+      const texte = JSON.stringify(r.schritte_mehr);
+      expect(texte).not.toMatch(/MAKE|Fokus Innovation|KD Ventures|KEMARIS|Kevin|Malin/i);
+      expect(texte).not.toMatch(/[—–]/);
+      expect(texte).not.toMatch(/\b(Sie|Ihre|Ihnen|Ihr)\b/);
+    }
+  });
+  it('das Ergebnis trägt die Handgriffe am Schritt; ohne Angabe steht der Schritt allein', async () => {
+    const { ergebnisAnsicht } = await import('@/lib/check/ergebnis');
+    const V = VORLAGEN['sichtbarkeit-vertrieb'];
+    const antworten: CheckAntworten = Object.fromEntries(alleFragen(V.katalog).filter(f => f.optionen?.length).map((f, i) => [f.id, { optionIds: [f.optionen![i % 3].id] }]));
+    const { ansicht } = ergebnisAnsicht(V, antworten);
+    expect(ansicht.schritte.length).toBeGreaterThan(0);
+    for (const x of ansicht.schritte) {
+      expect(x.mehr?.so.length, x.name).toBe(3);
+      expect(x.mehr).toEqual(V.regeln.schritte_mehr?.[x.saeule]?.[x.band]);
+    }
+    const ohne = ergebnisAnsicht({ ...V, regeln: { ...V.regeln, schritte_mehr: undefined } }, antworten).ansicht;
+    expect(ohne.schritte.every(x => x.mehr === undefined)).toBe(true);
+    expect(ohne.schritte.map(x => x.text)).toEqual(ansicht.schritte.map(x => x.text));
+  });
+  it('Startbild: höchstens drei Karten „Das bekommst du“ je aktivem Check', () => {
+    for (const id of ['innovations-check', 'sichtbarkeit-vertrieb']) {
+      const b = VORLAGEN[id].seite.bekommst ?? [];
+      expect(b.length, id).toBe(3);
+      expect(b.map(x => x.bild)).toEqual(['stufe', 'vergleich', 'schritte']);
+      expect(JSON.stringify(b)).not.toMatch(/[—–]|MAKE|Kevin|Malin/);
+    }
+  });
+});
+
+// ── Sichtbarkeits- und Vertriebs-Check: ausführliche Fassung (13.12., Kevin: „einen größeren … viel tiefer“) ──
+describe('Sichtbarkeits- und Vertriebs-Check: kurz oder ausführlich', () => {
+  const v = vorlageVon('sichtbarkeit-vertrieb')!;
+  const fragen = alleFragen(v.katalog);
+  const mitPunkten = fragen.filter(f => f.optionen?.some(o => typeof o.punkte === 'number'));
+  const alle = (stufe: number): CheckAntworten => Object.fromEntries(fragen.map(f => [f.id, f.typ === 'offen' ? { freitext: 'x', am: 'jetzt' } : { optionIds: [f.optionen![Math.min(stufe, f.optionen!.length - 1)].id], am: 'jetzt' }]));
+
+  it('der Kurzcheck bleibt, je Bereich kommen fünf Vertiefungsfragen dazu, und jede hat fünf Antworten mit 0 bis 4 Punkten', () => {
+    expect(fragen).toHaveLength(v.katalog.anzahl_fragen);
+    expect(fragen.filter(f => f.kurzcheck)).toHaveLength(17);
+    for (const a of v.katalog.abschnitte.filter(x => !!x.saeule)) {
+      expect(a.fragen.filter(f => f.kurzcheck), a.id).toHaveLength(2);
+      expect(a.fragen.filter(f => !f.kurzcheck), a.id).toHaveLength(5);
+      expect(a.satz_tiefer, a.id).toBeTruthy();
+    }
+    for (const f of mitPunkten) expect(f.optionen!.map(o => o.punkte), f.id).toEqual([0, 1, 2, 3, 4]);
+    expect(v.seite.umfang?.lang.name).toBe('Ausführlich');
+    // Website-Regel: keine Gedankenstriche in Fragen und Antworten.
+    expect(JSON.stringify(v.katalog.abschnitte)).not.toMatch(/[—–]/);
+  });
+
+  it('ausführlich: erst der Kurzcheck, dann die Vertiefung in der Reihenfolge der Bereiche, keine Zusatzfragen am Ende', () => {
+    const strecke = langeStrecke(v, { antworten: alle(2) });
+    expect(strecke.filter(x => x.phase === 'kurzcheck')).toHaveLength(17);
+    expect(strecke.filter(x => x.phase === 'vertiefung')).toHaveLength(30);
+    expect(strecke.filter(x => x.phase === 'branche')).toHaveLength(0);
+    expect(strecke.some(x => x.f.id === 'A5' || x.f.abschnitt === 'X')).toBe(false);
+    expect(strecke.findIndex(x => x.phase === 'vertiefung')).toBe(17);
+  });
+
+  it('Ergebnis: kurz vorläufig mit zwei Schritten, ausführlich genau mit drei Schritten samt Handgriffen', () => {
+    const kurz = Object.fromEntries(Object.entries(alle(1)).filter(([id]) => fragen.find(f => f.id === id)!.kurzcheck));
+    const a = ergebnisAnsicht(v, kurz).ansicht;
+    expect(a.genauigkeit).toBe('vorlaeufig');
+    expect(a.schritte).toHaveLength(2);
+    const b = ergebnisAnsicht(v, alle(1)).ansicht;
+    expect(b.genauigkeit).toBe('genau');
+    expect(b.gesamt).toBe(25);
+    expect(b.schritte).toHaveLength(3);
+    for (const s of b.schritte) expect(s.mehr?.so).toHaveLength(3);
   });
 });

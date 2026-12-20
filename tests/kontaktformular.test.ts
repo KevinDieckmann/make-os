@@ -174,9 +174,9 @@ describe('Middleware, Caddy, Köpfe, Register', () => {
   it('Caddy: eigener Block mit genau /anfrage und /api/anfrage; next.config: strenge Köpfe', () => {
     const caddy = readFileSync('deploy/caddy/Caddyfile', 'utf8');
     const block = caddy.slice(caddy.search(/^makeinnovation\.de \{/m));
-    const pfade = /^\s*@kontaktformular path (.+)$/m.exec(block)?.[1].split(/\s+/) ?? [];
-    expect(pfade.sort()).toEqual(['/anfrage', '/api/anfrage']);
-    expect(block).toMatch(/handle @kontaktformular \{[\s\S]*?Referrer-Policy no-referrer[\s\S]*?reverse_proxy app:3000/);
+    // 13.12.: Die Website hat ihr eigenes Kontaktformular (/kontakt/#nachricht, direkt an den Versand-Dienst); /anfrage leitet dorthin, nichts geht an die App.
+    expect(block.slice(0, block.indexOf('\n}'))).not.toMatch(/@kontaktformular|reverse_proxy/);
+    expect(block).toMatch(/^\tredir @altanfrage \/kontakt\/\?\{query\}#nachricht 302$/m);
     const cfg = readFileSync('next.config.mjs', 'utf8');
     expect(cfg).toContain("{ source: '/anfrage', headers: buchung }");
     expect(cfg).toContain("{ source: '/api/anfrage', headers: buchung }");

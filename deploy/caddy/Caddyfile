@@ -172,9 +172,12 @@ xn--nurfruns-95a.de {
 		X-Robots-Tag "noindex, nofollow"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=(), serial=(), hid=(), display-capture=(), browsing-topics=()"
+		# 13.12.: Die Formulare der Website (Newsletter, Nachricht, Check) senden direkt an den Versand-Dienst — nur dorthin (connect-src, form-action).
+		# Härtung 13.12. abends: genau der eine Formular-Host statt aller Unteradressen, keine Einbettungen (object-src, frame-src), nur https, weitere Gerätefunktionen gesperrt.
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https://0c8dc9d4.sibforms.com; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action https://0c8dc9d4.sibforms.com; upgrade-insecure-requests"
 		X-Frame-Options DENY
+		X-Permitted-Cross-Domain-Policies none
 		Cross-Origin-Opener-Policy same-origin
 		Cross-Origin-Resource-Policy same-origin
 		-Server
@@ -195,64 +198,52 @@ makeinnovation.de {
 	# (base64, wie `caddy hash-password` früher ausgab — liest Caddy alt und neu), nie das Kennwort. Ändern: neuen Hash erzeugen
 	# (`caddy hash-password` bzw. `htpasswd -nbBC 12 Besucher '<kennwort>'`, $2y$ → $2a$, base64) und hier ersetzen.
 	# Öffnen für alle: den Block `basic_auth` löschen. Weiterleitungen (redir) laufen vorher und brauchen kein Kennwort.
-	basic_auth bcrypt "MAKE Innovation" {
+	# Meta-Prüfung (06.12., WhatsApp Business: Unternehmensverifizierung, Anzeigename): OHNE Kennwort erreichbar sind NUR die
+	# Startseite, das Impressum und die Datenschutzerklärung samt dem, was diese Seiten zum Anzeigen brauchen (Stile, Skripte,
+	# Schriften, Bilder und Filme der Startseite, Logo, Icons, robots.txt). Alles andere — auch /assets/vorlagen/*, alle übrigen
+	# Seiten und alle Wege an die App — fragt weiter nach dem Kennwort. Suchmaschinen bleiben gesperrt (X-Robots-Tag in
+	# fokus_koepfe, noindex, robots.txt). Neuer Ordner unter /assets/, den die Startseite braucht → hier dazunehmen.
+	# Zurück zur Vorschau für alles: `@vorschau` vor `bcrypt` wieder entfernen. Wächter: tests/fokus-kennwort.test.ts.
+	# 13.12. (Entwurf, von der Marketing-Sitzung als Kevins Entscheidung „Ja, ohne Kennwort“ übermittelt): Auf drei Folgeseiten kommt man von der offenen
+	# Startseite bzw. aus einer Mail des Versand-Dienstes: nach der Newsletter-Anmeldung, nach deren Bestätigung, nach der Terminbuchung. Sie tragen
+	# nur einen Dank und Knöpfe. Alles andere (Check, Kontakt, alle übrigen Seiten) bleibt hinter dem Kennwort.
+	# 15.12. (Kevin: „alles hinter das Kennwort“): auch die Startseite fragt wieder nach dem Kennwort, bis die Website freigegeben wird.
+	# Offen bleiben Impressum, Datenschutz, was diese Seiten zum Darstellen brauchen, und die drei Folgeseiten nach Anmeldung und Buchung.
+	@vorschau not path /impressum /impressum/ /impressum/index.html /datenschutz /datenschutz/ /datenschutz/index.html /css/* /js/* /assets/bild/* /assets/schriften/* /assets/zeichen.svg /assets/zeichen-papier.svg /favicon.ico /site.webmanifest /robots.txt /newsletter/bitte-bestaetigen/ /newsletter/bestaetigt/ /erstgespraech/gebucht/
+	basic_auth @vorschau bcrypt "MAKE Innovation" {
 		Besucher JDJhJDEyJDNua3RxUEZYdmo1d0k0SDRnUFBQNC5WblNFaElhc3o3U2lBNE9KSm1OVTVJZHh6Qm15SDZD
 	}
+	# Signatur (Kevin 13.12.: „Ja, umleiten“): /erstgespraech und /newsletter führen OHNE Kennwort direkt zu Brevo — Buchung in
+	# Brevo Meetings, Anmeldung über das Brevo-Formular „News & Events (Signatur)“ mit Bestätigungsmail. redir läuft in Caddy vor
+	# basic_auth. 302, damit die neue Homepage die Adressen später übernehmen kann (dann diese vier Zeilen entfernen).
+	# Stand 13.12. abends: Die neue Homepage ist da, lässt diese vier Zeilen aber bewusst stehen — die Seite /newsletter/ der Homepage
+	# liegt noch hinter dem Vorschau-Kennwort, der Link aus der Signatur muss ohne Kennwort ankommen. Übernehmen, wenn die Seite öffnet.
+	redir /erstgespraech https://meet.brevo.com/kevin-dieckmann/erstgespraech-innovation 302
+	redir /erstgespraech/ https://meet.brevo.com/kevin-dieckmann/erstgespraech-innovation 302
+	redir /newsletter https://0c8dc9d4.sibforms.com/serve/MUIFAHanhH5L6zjOjAOUGG2RPPEHGNgjzGLJvcnPQRNXy_szBPuQw89D8BImVPEs-W-FOqj_b5lCUB4XkCG9FhWYIfImIfL2R5qelTcWYFREWSZs29pJ-yvs2Siz1Pb9pN3Jn5hMrNfu3t1kQR6GUSXDoh7-X8ARbJxS4I5fFKge8CVTk4j2CzkX5gKegLXMnoV3pQRomNWHR8aIUw== 302
+	redir /newsletter/ https://0c8dc9d4.sibforms.com/serve/MUIFAHanhH5L6zjOjAOUGG2RPPEHGNgjzGLJvcnPQRNXy_szBPuQw89D8BImVPEs-W-FOqj_b5lCUB4XkCG9FhWYIfImIfL2R5qelTcWYFREWSZs29pJ-yvs2Siz1Pb9pN3Jn5hMrNfu3t1kQR6GUSXDoh7-X8ARbJxS4I5fFKge8CVTk4j2CzkX5gKegLXMnoV3pQRomNWHR8aIUw== 302
 	encode zstd gzip
 	# Wie im App-Block: den internen Next-Kopf nie annehmen, Marke „kam über den Vorbau“ setzen (lib/zugang/intern.ts).
 	request_header -x-middleware-subrequest
 	request_header X-Make-Vorbau "1"
-	# Welle 3 (29.10.): Innovations-Check und Terminbuchung laufen in MAKE OS (beide kommen dort ausgeschaltet bzw. ohne Seite, bis Kevin sie
-	# einschaltet). Nur diese Pfade gehen an die App; die App setzt für sie ihre eigenen strengen Köpfe (next.config.mjs, `buchung`).
-	# /_next/* sind die Skripte und Stile dieser Seiten, /schriften/* die Schrift des Checks.
-	# 30.10.: die Newsletter-Anmeldung (/newsletter, POST /api/newsletter — kommt ausgeschaltet; das Token steht nur im Fragment).
-	# 31.10.: Unterlagen per E-Mail anfordern (GET/POST /api/unterlage, Download-Link /api/unterlage/laden — ohne Website-Absender aus).
-	# 31.10.: Website-Inhalte aus MAKE OS (GET /api/website/inhalt, freigegebene Bilder /api/website/bild/*) und die feste Adresse /erstgespraech.
-	@app path /check /api/check /newsletter /api/newsletter /api/unterlage /api/unterlage/* /buchen /buchen/* /api/buchung /api/buchung/* /_next/* /schriften/* /api/website/inhalt /api/website/bild/* /erstgespraech
-	handle @app {
-		header {
-			Strict-Transport-Security "max-age=31536000"
-			X-Content-Type-Options nosniff
-			X-Robots-Tag "noindex, nofollow"
-			Referrer-Policy no-referrer
-			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-			-Server
-			-X-Powered-By
-		}
-		reverse_proxy app:3000
-	}
-	# ── Kontaktformular (31.10., Website-Anbau) — eigener Block: genau /anfrage und POST /api/anfrage an die App (kommt AUS; dieselben Köpfe wie @app).
-	#    Die statische Seite /kontakt/ der Website bleibt; sie kann auf /anfrage verlinken. Nie /api/anfrage/* (die Verwaltung bleibt intern).
-	@kontaktformular path /anfrage /api/anfrage
-	handle @kontaktformular {
-		header {
-			Strict-Transport-Security "max-age=31536000"
-			X-Content-Type-Options nosniff
-			X-Robots-Tag "noindex, nofollow"
-			Referrer-Policy no-referrer
-			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-			-Server
-			-X-Powered-By
-		}
-		reverse_proxy app:3000
-	}
-	# ── Ende Kontaktformular ──
-	# ── Bausteine bestellen (31.10., lib/bausteine/*) — eigener Block: genau GET/POST /api/bestellung (Formular der Seite /bausteine/<id>/, kommt AUS)
-	#    und der Download-Link der Liefer-Mail /api/baustein/laden an die App (dieselben Köpfe wie @app). Nie /api/bausteine/* (die Verwaltung bleibt intern).
-	@bausteine path /api/bestellung /api/baustein/laden
-	handle @bausteine {
-		header {
-			Strict-Transport-Security "max-age=31536000"
-			X-Content-Type-Options nosniff
-			X-Robots-Tag "noindex, nofollow"
-			Referrer-Policy no-referrer
-			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-			-Server
-			-X-Powered-By
-		}
-		reverse_proxy app:3000
-	}
-	# ── Ende Bausteine ──
+	# Härtung 13.12. abends: Die Website ist statisch, also ist nur Lesen erlaubt. Jede andere Methode (POST, PUT, DELETE …) wird abgelehnt.
+	@nurlesen not method GET HEAD
+	respond @nurlesen 405
+	# 13.12. (Kevin: „MAKE OS hat damit nichts zu tun, nur die Homepage und der Check“): Von dieser Website geht NICHTS mehr an die App.
+	# Newsletter, Nachricht und Check sind statische Seiten und senden direkt an den Versand-Dienst (prototype/fokus-innovation/inhalt/formulare.json).
+	# Die frühere Durchleitung an die App (drei Blöcke: Check und Newsletter, Kontaktformular, Bausteine) ist entfernt; alte Adressen leiten weiter:
+	#   /erstgespraech und /newsletter leiten schon oben (Signatur-Zeilen) zum Versand-Dienst.
+	#   /buchen*         alte Buchungslinks → /erstgespraech
+	#   /anfrage         altes Kontaktformular → /kontakt/#nachricht (der Anlass wandert mit)
+	#   /check ohne Schrägstrich → die statische Seite (die Abfrage, z. B. ?thema=…, wandert mit)
+	@altbuchen path /buchen /buchen/*
+	redir @altbuchen /erstgespraech 302
+	@altanfrage path /anfrage
+	redir @altanfrage /kontakt/?{query}#nachricht 302
+	@checkseite path /check
+	redir @checkseite /check/?{query} 308
+	@altapi path /api/* /_next/*
+	respond @altapi 404
 	# Kostenlos (30.10.): die frühere Übersicht /wissen/ heißt jetzt /kostenlos/ — die Ratgeber behalten ihre Adressen /wissen/<id>/.
 	@altwissen path /wissen /wissen/ /wissen/index.html
 	redir @altwissen /kostenlos/ 301
@@ -291,13 +282,26 @@ makeinnovation.de {
 		header @seiten Cache-Control "no-cache"
 		@schriften path /assets/schriften/*
 		header @schriften Cache-Control "public, max-age=2592000, immutable"
-		@stile path /css/* /js/* /assets/zeichen.svg /assets/bild/* /favicon.ico
+		@stile path /css/* /js/* /check/*.js /check/*.css /check/daten.json /assets/zeichen.svg /assets/bild/* /favicon.ico
 		header @stile Cache-Control "public, max-age=86400"
 		file_server {
 			hide *.md
 		}
 	}
 	handle_errors {
+		# Ohne Kennwort, aber im Hintergrund einer offenen Seite (fetch/HEAD der Skripte, z. B. „ist das Kontaktformular an?“):
+		# 401 OHNE WWW-Authenticate, damit auf Startseite, Impressum und Datenschutz kein Anmeldefenster aufspringt. Die Skripte
+		# zeigen den Link dann einfach nicht (bzw. nehmen die Mail). Seitenaufrufe (Sec-Fetch-Mode navigate) und Clients ohne den
+		# Kopf (curl, alte Browser) bekommen weiter die Anmeldung.
+		@ohne_kennwort_hintergrund {
+			expression `{err.status_code} == 401`
+			header Sec-Fetch-Mode cors no-cors same-origin websocket
+		}
+		handle @ohne_kennwort_hintergrund {
+			import fokus_koepfe
+			header -WWW-Authenticate
+			respond 401
+		}
 		# Ohne Kennwort (401): kurzer Text statt der 404-Seite — der Kopf WWW-Authenticate von basic_auth bleibt, der Browser fragt erneut.
 		@ohne_kennwort expression `{err.status_code} == 401`
 		handle @ohne_kennwort {
@@ -403,6 +407,30 @@ makerevenue.de {
 			file_server
 		}
 	}
+}
+
+# ─── akquise.makeinnovation.de — AI Akquise, das Vertriebswerkzeug (07.12.) ─────────────────────────────────────────────
+# Eigene Anwendung mit eigenem Compose-Projekt in /srv/ai-akquise (nicht Teil dieses Repos). Ihr Container hängt sich in das
+# Docker-Netz dieses Projekts und heißt dort „ai-akquise“ — Caddy erreicht ihn darüber, ein Port nach außen gibt es nicht.
+# Läuft er nicht, antwortet nur diese Adresse mit 502; MAKE OS bleibt unberührt. Die Läufe (/api/intern/*) gibt es von außen nicht.
+# Entfernen: diesen Block löschen.
+akquise.makeinnovation.de {
+	@packen not header Accept *text/event-stream*
+	encode @packen zstd gzip
+	request_header -x-middleware-subrequest
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		?Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+		-X-Powered-By
+	}
+	request_body {
+		max_size 8MB
+	}
+	respond /api/intern/* 404
+	reverse_proxy ai-akquise:3020
 }
 
 # ─── Entwurf einer Kanzlei-Website zur Abnahme (01.12.) — neutrale Adresse, kein Bezug zu unseren Marken ───

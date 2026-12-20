@@ -19,7 +19,7 @@ for (const name of readdirSync(hier).sort()) {
   const ohneKommentare = roh.replace(/<!--[\s\S]*?-->/g, '');
 
   if (!/<meta name="robots" content="noindex, nofollow">/.test(roh)) fehler.push('noindex fehlt');
-  if (!/<title>Beispiel · [^<]+ · MAKE Studios<\/title>/.test(roh)) fehler.push('Titel nicht „Beispiel · … · MAKE Studios“');
+  if (!/<title>Beispiel · [^<]+ · MAKE Visibility<\/title>/.test(roh)) fehler.push('Titel nicht „Beispiel · … · MAKE Visibility“');
   if (!roh.includes('href="../leiste.css"')) fehler.push('leiste.css nicht eingebunden');
   if (!roh.includes('class="ms-leiste"') || !roh.includes('class="ms-platz"')) fehler.push('Leiste oder Platzhalter fehlt');
   if (!/href="\.\.\/\.\.\/#erstgespraech(?:-(?:bau|technik|agentur|andere))?"/.test(roh)) fehler.push('Knopf „Erstgespräch“ fehlt');

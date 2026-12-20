@@ -1,4 +1,4 @@
-/* ─── MAKE Studios · Stile ─────────────────────────────────────────────────────────────────────────────
+/* ─── MAKE Visibility · Stile ─────────────────────────────────────────────────────────────────────────────
    Gestaltung: Blende als Zeichen („gesehen werden“), Papier · Tinte · Signal, Rhythmus hell → dunkel → hell.
    Der Film läuft über EINEN Fortschritt p (studio.js). Diese Datei legt die Bühne für den Film an;
    die Aufnahmen der Beispielseiten (referenzen/*.mp4) steuert seite.js;
@@ -370,7 +370,8 @@ html.dunkel .kopf .knopf:hover { background: var(--signal); }
 
 /* 05 Ergebnis: die fertigen Seiten als Bildschirme im Raum. studio.js fährt von einem zum nächsten. */
 .ergebnis { position: absolute; inset: 0; z-index: 10; display: none; overflow: hidden; overflow: clip; color: var(--papier); }
-.ergebnis-kopf { position: absolute; z-index: 3; left: var(--rand); top: calc(var(--kopf-h) + 4vh); max-width: min(640px, 36vw); }
+/* Der Titel endet vor der linken Kante des vorderen Bildschirms (die liegt bei rund 39vw): sonst stößt die erste Zeile an dessen Ecke. */
+.ergebnis-kopf { position: absolute; z-index: 3; left: var(--rand); top: calc(var(--kopf-h) + 4vh); max-width: min(640px, calc(36vw - var(--rand))); }
 .ergebnis-kopf .szenen-titel em { color: var(--signal); }
 .ergebnis-hinweis { margin-top: 14px; font: 500 12px/1.4 "Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: rgba(242, 237, 228, .62); }
 .ergebnis-raum { position: absolute; inset: 0; z-index: 1; perspective: 1400px; perspective-origin: 60% 50%; pointer-events: none; }
@@ -1105,7 +1106,7 @@ html.menue-offen { overflow: hidden; }
   .ablauf-liste li:nth-last-child(-n+3) { padding-bottom: 38px; }
   .ablauf-liste li:nth-last-child(-n+2) { padding-bottom: 0; }
   .tafel { width: 88vw; gap: 24px; }
-  .ergebnis-kopf { max-width: min(420px, 38vw); }
+  .ergebnis-kopf { max-width: min(420px, calc(36vw - var(--rand))); }
   .ergebnis-text { width: min(320px, 32vw); }
   .analyse-gruppe { grid-template-columns: 1fr; }
   .analyse-kopf { position: static; }
@@ -1141,11 +1142,12 @@ html.menue-offen { overflow: hidden; }
 }
 
 /* Kopf: Navigation wird enger, darunter übernimmt der Menü-Knopf (ohne JavaScript: Seitenlinks im Fuß).
-   Grenzen gemessen: volle Leiste braucht gut 1100 px, die enge gut 1000 px neben Zeichen und Knopf. */
-@media (max-width: 1139px) and (min-width: 1000px) {
+   Grenzen gemessen (sieben Einträge): volle Leiste braucht gut 1180 px, die enge gut 1055 px neben Zeichen und Knopf.
+   Darunter bräche die Leiste in zwei Zeilen um und ragte aus dem Kopf. Die untere Grenze steht auch in seite.js (Menü schließen). */
+@media (max-width: 1239px) and (min-width: 1112px) {
   .kopf-nav a { padding: 12px 10px; font-size: 14px; }
 }
-@media (max-width: 999px) {
+@media (max-width: 1111px) {
   .kopf-nav { display: none; }
   .menue-knopf { display: inline-flex; }
 }
@@ -1281,7 +1283,8 @@ html.menue-offen { overflow: hidden; }
   .ziel-text { font-size: 17px; margin-top: 16px; }
   .ziel-aktionen { margin-top: 22px; }
   .knopf-gross { min-height: 56px; padding: 0 22px; font-size: 16px; }
-  .anzeige { bottom: 14px; gap: 12px; font-size: 11px; }
+  /* 18px wie am großen Fenster: der Pause-Knopf (44px) ragt 16px unter die Zeile und wäre sonst unten angeschnitten */
+  .anzeige { bottom: 18px; gap: 12px; font-size: 11px; }
   .anzeige-kapitel { min-width: 0; }
   .anzeige-zeit { min-width: 0; }
   .familie-raster { grid-template-columns: 1fr; }
@@ -1339,7 +1342,8 @@ html.menue-offen { overflow: hidden; }
 .leistungen-raster + .preis-hinweis { margin-top: 28px; font-size: 14px; line-height: 1.6; color: rgba(242, 237, 228, .64); max-width: 70ch; }
 .preis-hinweis a { color: inherit; }
 .format .format-preis { grid-column: 2; margin: 2px 0 0; font: 600 14px/1.4 "Mono", monospace; letter-spacing: .04em; color: var(--text, inherit); }
-.bausteine li .paket-preis { margin-top: 10px; font: 600 14px/1.4 "Mono", monospace; letter-spacing: .04em; color: var(--signal); }
+/* Spalte 2 wie Titel und Text: ohne die Angabe rutscht der Preis in die schmale Nummernspalte und bricht Wort für Wort um */
+.bausteine li .paket-preis { grid-column: 2; margin-top: 10px; font: 600 14px/1.4 "Mono", monospace; letter-spacing: .04em; color: var(--signal); }
 .abschnitt-entwuerfe .abschnitt-text span[data-preis] { white-space: nowrap; font-weight: 600; }
 @media (max-width: 720px) { .format .format-preis { grid-column: 1; } }
 

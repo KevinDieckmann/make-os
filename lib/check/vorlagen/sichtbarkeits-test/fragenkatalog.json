@@ -2,7 +2,7 @@
  "version": "1.0",
  "stand": "2026-10-30",
  "freigabe": "Zur Abnahme durch den Inhaber (30.10.2026)",
- "sprache": "de, Sie-Form",
+ "sprache": "de, Du-Form",
  "hinweis": "IDs sind stabil und werden in Datenbank, Scoring und Bericht verwendet. Texte dürfen nur nach Freigabe durch den Inhaber geändert werden.",
  "anzahl_fragen": 15,
  "anzahl_kurzcheck": 14,
@@ -16,7 +16,7 @@
    "fragen": [
     {
      "id": "A1",
-     "text": "In welcher Branche ist Ihr Unternehmen tätig?",
+     "text": "In welcher Branche ist dein Unternehmen tätig?",
      "kurzcheck": true,
      "feld": "branche",
      "typ": "einfach",
@@ -66,13 +66,13 @@
      ],
      "zusatz": {
       "feld": "startup",
-      "text": "Sind Sie ein Start-up?",
+      "text": "Bist du ein Start-up?",
       "typ": "ja_nein"
      }
     },
     {
      "id": "A2",
-     "text": "Wie viele Mitarbeitende haben Sie?",
+     "text": "Wie viele Mitarbeitende hast du?",
      "kurzcheck": true,
      "feld": "groesse",
      "typ": "einfach",
@@ -106,7 +106,7 @@
     },
     {
      "id": "A5",
-     "text": "Welche Rolle haben Sie?",
+     "text": "Welche Rolle hast du?",
      "kurzcheck": false,
      "feld": "rolle",
      "typ": "einfach",
@@ -145,7 +145,7 @@
     },
     {
      "id": "A6",
-     "text": "Was ist Ihr wichtigstes Ziel in den nächsten 12 Monaten?",
+     "text": "Was ist dein wichtigstes Ziel in den nächsten 12 Monaten?",
      "kurzcheck": true,
      "feld": "ziel",
      "typ": "einfach",
@@ -185,12 +185,12 @@
    "name": "Botschaft",
    "dimension": null,
    "saeule": "botschaft",
-   "satz": "Zuerst zu Ihrer Botschaft.",
+   "satz": "Zuerst zu deiner Botschaft.",
    "intro": "Bereich Botschaft. 3 Fragen.",
    "fragen": [
     {
      "id": "S1",
-     "text": "Können Sie in einem Satz sagen, für wen Sie welches Problem lösen?",
+     "text": "Kannst du in einem Satz sagen, für wen du welches Problem löst?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -223,7 +223,7 @@
     },
     {
      "id": "S6",
-     "text": "Erkennen neue Besucher auf Ihrer Website in fünf Sekunden, was Sie anbieten und für wen?",
+     "text": "Erkennen neue Besucher auf deiner Website in fünf Sekunden, was du anbietest und für wen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -256,7 +256,7 @@
     },
     {
      "id": "S9",
-     "text": "Was unterscheidet Sie von anderen Anbietern, und sagen Sie das auch?",
+     "text": "Was unterscheidet dich von anderen Anbietern, und sagst du das auch?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -295,12 +295,12 @@
    "name": "Website",
    "dimension": null,
    "saeule": "website",
-   "satz": "Jetzt zu Ihrer Website.",
+   "satz": "Jetzt zu deiner Website.",
    "intro": "Bereich Website. 3 Fragen.",
    "fragen": [
     {
      "id": "S2",
-     "text": "Was bringt Ihnen Ihre Website heute?",
+     "text": "Was bringt dir deine Website heute?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -333,7 +333,7 @@
     },
     {
      "id": "S4",
-     "text": "Gibt es ein Video, das in unter zwei Minuten erklärt, was Sie anbieten?",
+     "text": "Gibt es ein Video, das in unter zwei Minuten erklärt, was du anbietest?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -366,7 +366,7 @@
     },
     {
      "id": "S7",
-     "text": "Hat jedes Ihrer Angebote eine eigene Seite mit einem klaren nächsten Schritt?",
+     "text": "Hat jedes deiner Angebote eine eigene Seite mit einem klaren nächsten Schritt?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -405,12 +405,12 @@
    "name": "Reichweite",
    "dimension": null,
    "saeule": "reichweite",
-   "satz": "Und wie weit reicht Ihre Sichtbarkeit?",
+   "satz": "Und wie weit reicht deine Sichtbarkeit?",
    "intro": "Bereich Reichweite. 3 Fragen.",
    "fragen": [
     {
      "id": "S3",
-     "text": "Wie oft zeigen Sie sich mit eigenen Inhalten, etwa Beiträgen, Videos oder Vorträgen?",
+     "text": "Wie oft zeigst du dich mit eigenen Inhalten, etwa Beiträgen, Videos oder Vorträgen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -443,7 +443,7 @@
     },
     {
      "id": "S5",
-     "text": "Wie gut kennt Ihre Zielgruppe Sie?",
+     "text": "Wie gut kennt deine Zielgruppe dich?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -476,7 +476,7 @@
     },
     {
      "id": "S8",
-     "text": "Was sagen Kunden öffentlich über Sie, etwa in Bewertungen, Empfehlungen oder Referenzen?",
+     "text": "Was sagen Kunden öffentlich über dich, etwa in Bewertungen, Empfehlungen oder Referenzen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -512,14 +512,14 @@
   {
    "id": "W",
    "key": "eigene_worte",
-   "name": "In Ihren Worten",
+   "name": "In deinen Worten",
    "dimension": null,
-   "satz": "Zum Schluss zwei Fragen in Ihren eigenen Worten.",
+   "satz": "Zum Schluss zwei Fragen in deinen eigenen Worten.",
    "intro": "Eigene Worte, ohne Punkte. 2 Pflichtfragen (31.10.: Auswahl geben, aber zwischendrin auch selbst schreiben).",
    "fragen": [
     {
      "id": "W1",
-     "text": "Was stört Sie an Ihrer Sichtbarkeit im Moment am meisten?",
+     "text": "Was stört dich an deiner Sichtbarkeit im Moment am meisten?",
      "kurzcheck": true,
      "typ": "offen",
      "pflicht": true,
@@ -530,7 +530,7 @@
     },
     {
      "id": "W2",
-     "text": "Woran würden Sie in 90 Tagen merken, dass es besser geworden ist?",
+     "text": "Woran würdest du in 90 Tagen merken, dass es besser geworden ist?",
      "kurzcheck": true,
      "typ": "offen",
      "pflicht": true,

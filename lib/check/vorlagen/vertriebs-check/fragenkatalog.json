@@ -2,7 +2,7 @@
  "version": "1.0",
  "stand": "2026-10-30",
  "freigabe": "Zur Abnahme durch den Inhaber (30.10.2026)",
- "sprache": "de, Sie-Form",
+ "sprache": "de, Du-Form",
  "hinweis": "IDs sind stabil und werden in Datenbank, Scoring und Bericht verwendet. Texte dürfen nur nach Freigabe durch den Inhaber geändert werden.",
  "anzahl_fragen": 15,
  "anzahl_kurzcheck": 14,
@@ -16,7 +16,7 @@
    "fragen": [
     {
      "id": "A1",
-     "text": "In welcher Branche ist Ihr Unternehmen tätig?",
+     "text": "In welcher Branche ist dein Unternehmen tätig?",
      "kurzcheck": true,
      "feld": "branche",
      "typ": "einfach",
@@ -66,13 +66,13 @@
      ],
      "zusatz": {
       "feld": "startup",
-      "text": "Sind Sie ein Start-up?",
+      "text": "Bist du ein Start-up?",
       "typ": "ja_nein"
      }
     },
     {
      "id": "A2",
-     "text": "Wie viele Mitarbeitende haben Sie?",
+     "text": "Wie viele Mitarbeitende hast du?",
      "kurzcheck": true,
      "feld": "groesse",
      "typ": "einfach",
@@ -106,7 +106,7 @@
     },
     {
      "id": "A5",
-     "text": "Welche Rolle haben Sie?",
+     "text": "Welche Rolle hast du?",
      "kurzcheck": false,
      "feld": "rolle",
      "typ": "einfach",
@@ -145,7 +145,7 @@
     },
     {
      "id": "A6",
-     "text": "Was ist Ihr wichtigstes Ziel in den nächsten 12 Monaten?",
+     "text": "Was ist dein wichtigstes Ziel in den nächsten 12 Monaten?",
      "kurzcheck": true,
      "feld": "ziel",
      "typ": "einfach",
@@ -185,12 +185,12 @@
    "name": "Organisation",
    "dimension": null,
    "saeule": "organisation",
-   "satz": "Zuerst: Wie ist Ihr Vertrieb organisiert?",
+   "satz": "Zuerst: Wie ist dein Vertrieb organisiert?",
    "intro": "Bereich Organisation. 3 Fragen.",
    "fragen": [
     {
      "id": "V1",
-     "text": "Wer kümmert sich bei Ihnen um den Vertrieb?",
+     "text": "Wer kümmert sich bei dir um den Vertrieb?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -295,12 +295,12 @@
    "name": "Zahlen",
    "dimension": null,
    "saeule": "zahlen",
-   "satz": "Jetzt zu Ihren Zahlen.",
+   "satz": "Jetzt zu deinen Zahlen.",
    "intro": "Bereich Zahlen. 3 Fragen.",
    "fragen": [
     {
      "id": "V2",
-     "text": "Wissen Sie, wie viele Angebote Sie im Monat schreiben und wie viele davon Sie gewinnen?",
+     "text": "Weißt du, wie viele Angebote du im Monat schreibst und wie viele davon du gewinnst?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -333,7 +333,7 @@
     },
     {
      "id": "V3",
-     "text": "Wie sicher wissen Sie heute, welcher Umsatz in den nächsten drei Monaten kommt?",
+     "text": "Wie sicher weißt du heute, welcher Umsatz in den nächsten drei Monaten kommt?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -366,7 +366,7 @@
     },
     {
      "id": "V7",
-     "text": "Wo stehen Ihre offenen Chancen und Angebote?",
+     "text": "Wo stehen deine offenen Chancen und Angebote?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -405,12 +405,12 @@
    "name": "Neukunden",
    "dimension": null,
    "saeule": "neukunden",
-   "satz": "Und wie kommen neue Kunden zu Ihnen?",
+   "satz": "Und wie kommen neue Kunden zu dir?",
    "intro": "Bereich Neukunden. 3 Fragen.",
    "fragen": [
     {
      "id": "V5",
-     "text": "Woher kommen Ihre neuen Kunden?",
+     "text": "Woher kommen deine neuen Kunden?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -443,7 +443,7 @@
     },
     {
      "id": "V8",
-     "text": "Wissen Sie, wer Ihr idealer Kunde ist, und sprechen Sie ihn gezielt an?",
+     "text": "Weißt du, wer dein idealer Kunde ist, und sprichst du ihn gezielt an?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -476,7 +476,7 @@
     },
     {
      "id": "V9",
-     "text": "Wie oft sprechen Sie neue Kontakte selbst an, etwa per Anruf, Mail, Netzwerk oder auf Veranstaltungen?",
+     "text": "Wie oft sprichst du neue Kontakte selbst an, etwa per Anruf, Mail, Netzwerk oder auf Veranstaltungen?",
      "kurzcheck": true,
      "typ": "einfach",
      "optionen": [
@@ -512,14 +512,14 @@
   {
    "id": "W",
    "key": "eigene_worte",
-   "name": "In Ihren Worten",
+   "name": "In deinen Worten",
    "dimension": null,
-   "satz": "Zum Schluss zwei Fragen in Ihren eigenen Worten.",
+   "satz": "Zum Schluss zwei Fragen in deinen eigenen Worten.",
    "intro": "Eigene Worte, ohne Punkte. 2 Pflichtfragen (31.10.: Auswahl geben, aber zwischendrin auch selbst schreiben).",
    "fragen": [
     {
      "id": "W1",
-     "text": "Wo hakt es in Ihrem Vertrieb gerade am meisten?",
+     "text": "Wo hakt es in deinem Vertrieb gerade am meisten?",
      "kurzcheck": true,
      "typ": "offen",
      "pflicht": true,
@@ -530,7 +530,7 @@
     },
     {
      "id": "W2",
-     "text": "Woran würden Sie in 90 Tagen merken, dass es besser geworden ist?",
+     "text": "Woran würdest du in 90 Tagen merken, dass es besser geworden ist?",
      "kurzcheck": true,
      "typ": "offen",
      "pflicht": true,

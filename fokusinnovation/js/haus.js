@@ -8,6 +8,8 @@ if (STILL) root.classList.add('still-s');
 const WENIGER = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (WENIGER && !STILL) root.classList.add('statisch');
 const STATISCH = root.classList.contains('statisch');
+const KULISSE = !STILL && !STATISCH && QUERY.get('stil') !== 'zeichnung';
+if (KULISSE) root.classList.add('mit-kulisse');
 let FEHLER = 0;
 function fehler(m) { FEHLER++; root.dataset.fehler = String(FEHLER); if (!STILL) return; let b = document.querySelector('.fail'); if (!b) { b = document.createElement('div'); b.className = 'fail'; document.body.append(b); } b.textContent = `${FEHLER} Fehler · ${m}`; }
 addEventListener('error', (e) => fehler(e.message || 'Fehler'));
@@ -100,7 +102,7 @@ for (const key in MARKE) { MARKE[key].key = key; MARKE[key].zone = { v: MARKE[ke
 const zwischen = (arr, v) => { if (arr.length < 2) return [arr[0], arr[0], 0]; const i = Math.max(0, Math.min(arr.length - 2, Math.floor(v))); return [arr[i], arr[i + 1], clamp01(v - i)]; };
 const zoneX = (key) => { const [a, b, t] = zwischen(MARKE[key].zx, MARKE[key].zone.v); return lerp(a, b, t); };
 const kernplatz = (key, R) => { const [A, B, t] = zwischen(MARKE[key].kern, MARKE[key].zone.v); return [lerp(A[0], B[0], t), lerp(A[1], B[1], t) + R + Math.sin(t * Math.PI) * 0.45, lerp(A[2], B[2], t)]; };
-const ZIELE = {"erstgespraech":"/erstgespraech","check":"/check?thema=sichtbarkeit-vertrieb&q=haus","innovations-check":"/check?q=haus","sichtbarkeit":"https://makestudios.de/","events":"/events/","vertrieb":"https://makerevenue.de/","einladung":"/anfrage?anlass=events","studios-seite":"https://makestudios.de/","vertriebssystem":"https://makerevenue.de/systemvertrieb/","newsletter":"/newsletter","innovation":"/innovation/","ki-agenten":"/innovation/ki-agenten/"};
+const ZIELE = {"erstgespraech":"/erstgespraech","check":"/check?thema=sichtbarkeit-vertrieb&q=haus","innovations-check":"/check?q=haus","sichtbarkeit":"https://makestudios.de/","events":"/events/","vertrieb":"https://makerevenue.de/","einladung":"/kontakt/?anlass=events#nachricht","studios-seite":"https://makestudios.de/","vertriebssystem":"https://makerevenue.de/systemvertrieb/","newsletter":"/newsletter/","innovation":"/innovation/","ki-agenten":"/innovation/ki-agenten/"};
 let sky = null, skyHy = 0, CITY = null, TEX = {}, oy = 0, beacon = 0, spots = 0, marks = 0, coreAt = null;
 const FONT = (w, s) => `${w} ${s}px "Schibsted Grotesk", system-ui, sans-serif`;
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -1388,7 +1390,7 @@ const AGENT = (() => {
   const megapixel = () => { let n = 0; for (const F of FLAECHEN.values()) n += F.c.width * F.c.height; return n / 1e6; };
   return { malen, setzen, frei, pose, sig, sanft, bogen, megapixel, TON, RAHMEN, MITTE, K_MAX };
 })();
-const RAEUME = [{"id":"studios","szene":"e1","name":"MAKE Studios","zeichnung":"studios","plan":{"tuer":[3.2,4.1]},"L":[{"id":"social-video","name":"Social Media & Video","x":-0.38,"z":6.15,"fig":{"mensch":"tom","gespraech":1,"teil":1,"haltung":"kamera","blick":-48,"licht":[-2.85,2,7.9],"weg":[[0.35,6.6],[1.6,6.95],[2.95,7.45]],"mit":[{"mensch":"lea","gespraech":1,"teil":0,"haltung":"vor-kamera","platz":[-1.85,7.85],"blick":140,"tasche":false,"licht":[-2.85,2,7.9],"weg":[[-1.35,7.3],[-0.35,6.95],[0.5,6.7],[1.7,6.95],[2.95,7.45]]},{"mensch":"mika","haltung":"aufnahme","platz":[2.25,7.5],"blick":35,"licht":[2.8,1.5,8.3],"weg":[[2.75,7.3],[3.3,7.8]],"schaut":[2,8.15,2.7]}],"fokus":{"x":-0.62,"d":4.3}},"V":[{"n":"Social Media","k":"social-media"},{"n":"Reels","k":"reels"},{"n":"Erklärvideo","k":"erklaervideo"},{"n":"Videostory","k":"videostory"}]},{"id":"website","name":"Website","x":0.75,"z":7.5,"fig":{"mensch":"jana","haltung":"tippt","blick":0,"licht":[0.75,1.9,8.4],"weg":[[1.5,7.05],[2.3,6.8],[3,7.2],[3.5,8]],"fokus":{"x":-0.6,"d":3.9},"schild":[0,0.66]},"V":[{"n":"Landing","k":"homepage-landing"},{"n":"Story","k":"homepage-story"},{"n":"Cinematic","k":"homepage-cinematic"}]},{"id":"pr-auftritte","name":"PR & Auftritte","x":2.3,"z":5.75,"fig":{"mensch":"clara","gespraech":6,"teil":0,"haltung":"sessel-spricht","blick":-90,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[2.9,6.3],[3.2,7.4]],"fokus":{"x":-0.65,"d":3.7},"schild":[-0.65,0.3],"mit":[{"mensch":"finn","gespraech":6,"teil":1,"haltung":"sitzt-sessel","platz":[1,5.75],"blick":90,"tasche":false,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[1,6.6],[2.2,6.9],[3.1,7.5]]}]},"V":[{"n":"PR und Kommunikation","k":"pr-kommunikation"},{"n":"Positionierung","k":"positionierung"}]}]},{"id":"revenue","szene":"e2","name":"MAKE Revenue","zeichnung":"revenue","plan":{"tuer":[-1.1,-0.2]},"L":[{"id":"tagesworkshop","name":"Tagesworkshop","x":3.1,"z":7.9,"fig":{"mensch":"paul","gespraech":7,"teil":0,"haltung":"zeigt","blick":-90,"weg":[[3,7.75],[1.3,7.75],[0.1,8]],"fokus":{"x":-0.8,"d":4.4},"mit":[{"mensch":"ida","gespraech":7,"teil":1,"haltung":"sitzt","platz":[1.2,6],"blick":0,"weg":[[0.5,6.5],[0.25,7.3],[-0.1,8]]},{"mensch":"mia","gespraech":7,"teil":1,"haltung":"schreibt","platz":[2.8,6.75],"blick":-90,"tasche":false,"weg":[[3.1,7.1],[2.95,7.7],[1.3,7.75],[0.1,8]]}]},"V":[{"n":"","k":"tagesworkshop"}]},{"id":"vertriebsleitung","name":"Vertriebsleitung auf Zeit","x":-0.6,"z":5.7,"fig":{"mensch":"tara","gespraech":8,"teil":0,"haltung":"sitzt-spricht","blick":90,"weg":[[-0.7,6.5],[-0.65,7.9]],"fokus":{"x":0.7,"d":3.7},"schild":[0.7,0.35],"mit":[{"mensch":"karl","gespraech":8,"teil":1,"haltung":"sitzt","platz":[0.8,5.7],"blick":-90,"weg":[[0.75,6.45],[0.2,7.3],[-0.3,8]]}]},"V":[{"n":"Head of Sales","k":"head-of-sales"},{"n":"Chief Sales Officer","k":"cso"}]},{"id":"vertriebssystem","name":"Vertrieb mit System","x":-2.85,"z":7.35,"fig":{"mensch":"emil","gespraech":2,"teil":1,"haltung":"tippt","blick":0,"weg":[[-2.85,6.3],[-1.6,6.4],[-0.8,7.7]],"fokus":{"x":0.9,"d":4.5},"mit":[{"mensch":"nora","gespraech":2,"teil":0,"haltung":"sitzt-zugewandt","platz":[-1.85,7.3],"blick":-100,"weg":[[-1.95,6.3],[-1.6,6.4],[-0.8,7.7]],"licht":[-1.8,1.2,8.4]},{"mensch":"tess","haltung":"telefon","platz":[-1.15,7.3],"blick":75,"licht":[-1.8,1.2,8.4],"weg":[[-0.85,7.9],[-0.55,8.5]]}],"schild":[0.5,0.08],"licht":[-2.85,1.3,8.4],"schaut":[-1.3,8.4,2.45]},"V":[{"n":"","k":"vertriebssystem"}]}]},{"id":"innovation","szene":"e3","name":"MAKE Innovation","zeichnung":"innovation","plan":{"tuer":[-1.5,-0.6]},"L":[{"id":"ki-agenten","name":"KI-Agenten","x":-3,"z":7.3,"fig":{"mensch":"aylin","gespraech":3,"teil":1,"haltung":"schreibt","blick":90,"weg":[[-3,6.4],[-1.5,6.3],[-0.9,7.7]],"fokus":{"x":1.5,"d":5.2},"mit":[{"mensch":"lina","gespraech":3,"teil":0,"haltung":"steht","platz":[-2,7.3],"blick":-90,"tasche":false,"weg":[[-2,6.4],[-1.5,6.3],[-0.9,7.7]],"schaut":[-2.5,8.5,2.5]},{"mensch":"david","haltung":"zeigt","platz":[-0.35,8.2],"blick":60,"tasche":false,"weg":[[-0.6,8.4]],"gespraech":5,"teil":0}],"schild":[-0.55,0.1],"schaut":[-2.5,8.5,2.5]},"V":[{"n":"Bauen lassen","k":"bauen-lassen"},{"n":"Selbst bauen mit Begleitung","k":"selbst-bauen"}]},{"id":"crm","name":"Second Brain","kern":true,"x":0.5,"z":7.85,"fig":{"mensch":"noah","haltung":"schreibt","blick":-120,"weg":[[0.2,7.75],[-0.8,7.75],[-1.05,8.4]],"fokus":{"x":0,"d":4.2},"schild":[0.8,0.12],"tasche":false,"gespraech":5,"teil":1},"V":[{"n":"","k":"crm"}]},{"id":"projekt","name":"Eigene Anwendungen","x":2.35,"z":7.4,"fig":{"mensch":"sven","gespraech":4,"teil":1,"haltung":"tippt","blick":0,"weg":[[1.8,7.5],[1.25,8.1],[-0.6,8.3]],"fokus":{"x":-1,"d":4.4},"mit":[{"mensch":"ben","gespraech":4,"teil":0,"haltung":"steht","platz":[3,7.05],"blick":-90,"tasche":false,"weg":[[3,6.6],[1.8,6.95],[1.28,8.05],[-0.6,8.3]]}],"schild":[0.35,0.84]},"V":[{"n":"","k":"umsetzungsprojekte"}]}]},{"id":"buehne","szene":"dach","name":"Community","zeichnung":"dach","L":[{"id":"abend","name":"Fokus Abend","x":-3.5,"z":1.9,"hoch":2.25,"fig":{"art":"gruppe","fokus":{"x":1.7,"d":7.4}},"V":[{"n":""}]},{"id":"abendpartner","name":"Abendpartner","x":2.2,"z":8.5,"hoch":2.75,"fig":{"art":"buehne","fokus":{"x":-1,"d":9.2}},"V":[{"n":"","k":"abendpartner"}]}]}];
+const RAEUME = [{"id":"studios","szene":"e1","name":"MAKE Visibility","zeichnung":"studios","plan":{"tuer":[3.2,4.1]},"L":[{"id":"social-video","name":"Social Media & Video","x":-0.38,"z":6.15,"fig":{"mensch":"tom","gespraech":1,"teil":1,"haltung":"kamera","blick":-48,"licht":[-2.85,2,7.9],"weg":[[0.35,6.6],[1.6,6.95],[2.95,7.45]],"mit":[{"mensch":"lea","gespraech":1,"teil":0,"haltung":"vor-kamera","platz":[-1.85,7.85],"blick":140,"tasche":false,"licht":[-2.85,2,7.9],"weg":[[-1.35,7.3],[-0.35,6.95],[0.5,6.7],[1.7,6.95],[2.95,7.45]]},{"mensch":"mika","haltung":"aufnahme","platz":[2.25,7.5],"blick":35,"licht":[2.8,1.5,8.3],"weg":[[2.75,7.3],[3.3,7.8]],"schaut":[2,8.15,2.7]}],"fokus":{"x":-0.62,"d":4.3}},"V":[{"n":"Social Media","k":"social-media"},{"n":"Reels","k":"reels"},{"n":"Erklärvideo","k":"erklaervideo"},{"n":"Videostory","k":"videostory"}]},{"id":"website","name":"Website","x":0.75,"z":7.5,"fig":{"mensch":"jana","haltung":"tippt","blick":0,"licht":[0.75,1.9,8.4],"weg":[[1.5,7.05],[2.3,6.8],[3,7.2],[3.5,8]],"fokus":{"x":-0.6,"d":3.9},"schild":[0,0.66]},"V":[{"n":"Landing","k":"homepage-landing"},{"n":"Story","k":"homepage-story"},{"n":"Cinematic","k":"homepage-cinematic"}]},{"id":"pr-auftritte","name":"PR & Auftritte","x":2.3,"z":5.75,"fig":{"mensch":"clara","gespraech":6,"teil":0,"haltung":"sessel-spricht","blick":-90,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[2.9,6.3],[3.2,7.4]],"fokus":{"x":-0.65,"d":3.7},"schild":[-0.65,0.3],"mit":[{"mensch":"finn","gespraech":6,"teil":1,"haltung":"sitzt-sessel","platz":[1,5.75],"blick":90,"tasche":false,"sessel":{"top":"#7d6a5e","front":"#463830","seite":"#382c26","kante":"#a89080"},"weg":[[1,6.6],[2.2,6.9],[3.1,7.5]]}]},"V":[{"n":"PR und Kommunikation","k":"pr-kommunikation"},{"n":"Positionierung","k":"positionierung"}]}]},{"id":"revenue","szene":"e2","name":"MAKE Revenue","zeichnung":"revenue","plan":{"tuer":[-1.1,-0.2]},"L":[{"id":"tagesworkshop","name":"Tagesworkshop","x":3.1,"z":7.9,"fig":{"mensch":"paul","gespraech":7,"teil":0,"haltung":"zeigt","blick":-90,"weg":[[3,7.75],[1.3,7.75],[0.1,8]],"fokus":{"x":-0.8,"d":4.4},"mit":[{"mensch":"ida","gespraech":7,"teil":1,"haltung":"sitzt","platz":[1.2,6],"blick":0,"weg":[[0.5,6.5],[0.25,7.3],[-0.1,8]]},{"mensch":"mia","gespraech":7,"teil":1,"haltung":"schreibt","platz":[2.8,6.75],"blick":-90,"tasche":false,"weg":[[3.1,7.1],[2.95,7.7],[1.3,7.75],[0.1,8]]}]},"V":[{"n":"","k":"tagesworkshop"}]},{"id":"vertriebsleitung","name":"Vertriebsleitung auf Zeit","x":-0.6,"z":5.7,"fig":{"mensch":"tara","gespraech":8,"teil":0,"haltung":"sitzt-spricht","blick":90,"weg":[[-0.7,6.5],[-0.65,7.9]],"fokus":{"x":0.7,"d":3.7},"schild":[0.7,0.35],"mit":[{"mensch":"karl","gespraech":8,"teil":1,"haltung":"sitzt","platz":[0.8,5.7],"blick":-90,"weg":[[0.75,6.45],[0.2,7.3],[-0.3,8]]}]},"V":[{"n":"Head of Sales","k":"head-of-sales"},{"n":"Chief Sales Officer","k":"cso"}]},{"id":"vertriebssystem","name":"Vertrieb mit System","x":-2.85,"z":7.35,"fig":{"mensch":"emil","gespraech":2,"teil":1,"haltung":"tippt","blick":0,"weg":[[-2.85,6.3],[-1.6,6.4],[-0.8,7.7]],"fokus":{"x":0.9,"d":4.5},"mit":[{"mensch":"nora","gespraech":2,"teil":0,"haltung":"sitzt-zugewandt","platz":[-1.85,7.3],"blick":-100,"weg":[[-1.95,6.3],[-1.6,6.4],[-0.8,7.7]],"licht":[-1.8,1.2,8.4]},{"mensch":"tess","haltung":"telefon","platz":[-1.15,7.3],"blick":75,"licht":[-1.8,1.2,8.4],"weg":[[-0.85,7.9],[-0.55,8.5]]}],"schild":[0.5,0.08],"licht":[-2.85,1.3,8.4],"schaut":[-1.3,8.4,2.45]},"V":[{"n":"","k":"vertriebssystem"}]}]},{"id":"innovation","szene":"e3","name":"MAKE Innovation","zeichnung":"innovation","plan":{"tuer":[-1.5,-0.6]},"L":[{"id":"ki-agenten","name":"KI-Agenten","x":-3,"z":7.3,"fig":{"mensch":"aylin","gespraech":3,"teil":1,"haltung":"schreibt","blick":90,"weg":[[-3,6.4],[-1.5,6.3],[-0.9,7.7]],"fokus":{"x":1.5,"d":5.2},"mit":[{"mensch":"lina","gespraech":3,"teil":0,"haltung":"steht","platz":[-2,7.3],"blick":-90,"tasche":false,"weg":[[-2,6.4],[-1.5,6.3],[-0.9,7.7]],"schaut":[-2.5,8.5,2.5]},{"mensch":"david","haltung":"zeigt","platz":[-0.35,8.2],"blick":60,"tasche":false,"weg":[[-0.6,8.4]],"gespraech":5,"teil":0}],"schild":[-0.55,0.1],"schaut":[-2.5,8.5,2.5]},"V":[{"n":"Bauen lassen","k":"bauen-lassen"},{"n":"Selbst bauen mit Begleitung","k":"selbst-bauen"}]},{"id":"crm","name":"Second Brain","kern":true,"x":0.5,"z":7.85,"fig":{"mensch":"noah","haltung":"schreibt","blick":-120,"weg":[[0.2,7.75],[-0.8,7.75],[-1.05,8.4]],"fokus":{"x":0,"d":4.2},"schild":[0.8,0.12],"tasche":false,"gespraech":5,"teil":1},"V":[{"n":"","k":"crm"}]},{"id":"projekt","name":"Eigene Anwendungen","x":2.35,"z":7.4,"fig":{"mensch":"sven","gespraech":4,"teil":1,"haltung":"tippt","blick":0,"weg":[[1.8,7.5],[1.25,8.1],[-0.6,8.3]],"fokus":{"x":-1,"d":4.4},"mit":[{"mensch":"ben","gespraech":4,"teil":0,"haltung":"steht","platz":[3,7.05],"blick":-90,"tasche":false,"weg":[[3,6.6],[1.8,6.95],[1.28,8.05],[-0.6,8.3]]}],"schild":[0.35,0.84]},"V":[{"n":"","k":"umsetzungsprojekte"}]}]},{"id":"buehne","szene":"dach","name":"MAKE ONE","zeichnung":"dach","L":[{"id":"abend","name":"Themenabende","x":-3.5,"z":1.9,"hoch":2.25,"fig":{"art":"gruppe","fokus":{"x":1.7,"d":7.4}},"V":[{"n":""}]},{"id":"abendpartner","name":"Sport, Touren, Kultur","x":2.2,"z":8.5,"hoch":2.75,"fig":{"art":"buehne","fokus":{"x":-1,"d":9.2}},"V":[{"n":""}]}]}];
 const MENSCHEN = {"jana":{"gr":0.96,"form":"b","statur":"schmal","haut":"#d9a784","haar":"#3a2418","frisur":"dutt","ober":{"art":"pulli","farbe":"akzent"},"unter":{"art":"hose","farbe":"#3a3f5c"},"schuhe":{"farbe":"#ece7de"},"tasche":"#5a4a3c","ohrring":true,"stand":{"r":"tasche","vor":0.06,"aus":0.24},"sitzt":"versetzt"},"tom":{"gr":1.05,"form":"a","statur":"kraeftig","haut":"#7d4f38","haar":"#17120f","frisur":"kurz","bart":true,"ober":{"art":"hoodie","farbe":"#4b5868"},"unter":{"art":"hose","farbe":"#2e3038"},"schuhe":{"farbe":"akzent","sohle":"#f0ebe2"},"tasche":"#2c2b33","uhr":true,"stand":{"l":"tasche","r":"tasche","breit":0.04,"aus":0.3},"sitzt":"weit","bauch":0.4,"schulter":1.06,"nase":1.1},"lea":{"gr":0.98,"form":"b","statur":"mittel","haut":"#e6b998","haar":"#8a4a2a","frisur":"lang","ober":{"art":"blazer","farbe":"#e9dfcf","zwei":"akzent","offen":true},"unter":{"art":"hose","farbe":"#4a4250"},"schuhe":{"farbe":"#3a3034","sohle":"#2a2226"},"scheitel":"mitte","ohrring":true,"stand":{"l":"kreuz","r":"kreuzu","vor":-0.05,"spitze":true},"sitzt":"ueber"},"mika":{"gr":1,"form":"a","statur":"schmal","haut":"#b98058","haar":"#1c1512","frisur":"locken","ober":{"art":"shirt","farbe":"#ede6da"},"unter":{"art":"hose","farbe":"#667048","laenge":"kurz"},"schuhe":{"farbe":"#f0ebe2"},"tasche":"akzent","uhr":true,"stand":{"l":"tasche","spitze":true,"kopf":0.05},"sitzt":"zurueck","rund":0.2},"paul":{"gr":1.03,"form":"a","statur":"mittel","haut":"#e0b090","haar":"#9a9690","frisur":"kurz","brille":true,"ober":{"art":"hemd","farbe":"akzent","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4a4640"},"schuhe":{"farbe":"#5a4030","sohle":"#2a2018"},"tasche":"#3c3430","uhr":true,"stand":{"l":"quer","r":"kinn","breit":0.01},"sitzt":"gerade","rund":0.4,"bauch":0.3,"nase":1.2,"alter":"alt","ansatz":"hoch"},"nora":{"gr":0.97,"form":"b","statur":"mittel","haut":"#a9714f","haar":"#201612","frisur":"bob","kopfhoerer":true,"ober":{"art":"blazer","farbe":"#2f3f6a","zwei":"#e6ecf6"},"unter":{"art":"hose","farbe":"#d9d2c4"},"schuhe":{"farbe":"akzent","sohle":"#eef2f8"},"tasche":"#27304a","pony":true,"ohrring":true,"stand":{"l":"mappe","vor":0.05},"sitzt":"versetzt"},"aylin":{"gr":0.97,"form":"b","statur":"schmal","haut":"#c68e68","haar":"#161214","frisur":"zopf","ober":{"art":"pulli","farbe":"akzent"},"unter":{"art":"hose","farbe":"#e4ddd0"},"schuhe":{"farbe":"#f0ebe2"},"tasche":"#4a4458","scheitel":"mitte","stand":{"l":"gefasst","r":"gefasst","aus":0.12,"breit":-0.02},"sitzt":"gerade"},"david":{"gr":1.02,"form":"a","statur":"mittel","haut":"#c99676","haar":"#4a3626","frisur":"kurz","bart":true,"ober":{"art":"shirt","farbe":"#d8d4e6"},"unter":{"art":"hose","farbe":"#3d3a52","schnitt":"schmal"},"schuhe":{"farbe":"akzent","sohle":"#f0ebe2"},"tasche":"#33303e","stand":{"l":"huefte","breit":0.03},"sitzt":"weit","schulter":1.03},"sven":{"gr":1.06,"form":"a","statur":"schmal","haut":"#ecc4a4","haar":"#b08a4c","frisur":"kurz","kopfhoerer":true,"ober":{"art":"hoodie","farbe":"#57507a"},"unter":{"art":"hose","farbe":"#2f2e3a"},"schuhe":{"farbe":"#e9e4dc"},"tasche":"akzent","scheitel":"rechts","augen":"#4a6a8a","stand":{"r":"tasche","aus":0.16},"sitzt":"zurueck","rund":0.8,"schulter":0.94,"kopfgr":0.97},"clara":{"gr":0.99,"form":"b","statur":"mittel","haut":"#8a5a40","haar":"#17110f","frisur":"locken","ober":{"art":"blazer","farbe":"akzent","zwei":"#f0ece4","offen":true},"unter":{"art":"hose","farbe":"#34304a","schnitt":"weit"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"tasche":"#3a3450","ohrring":true,"stand":{"r":"huefte","spitze":true,"vor":0.07},"sitzt":"ueber","nase":0.95},"jonas":{"gr":1.04,"form":"a","statur":"kraeftig","haut":"#dca886","haar":"#5a3a22","frisur":"kurz","brille":true,"ober":{"art":"hemd","farbe":"#e8e2d6","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4c4860"},"schuhe":{"farbe":"#6a4a34","sohle":"#2a2018"},"tasche":"akzent","uhr":true,"stand":{"l":"kreuz","r":"kreuzu","breit":0.05,"aus":0.3},"sitzt":"weit","rund":0.2,"bauch":0.7,"ansatz":"hoch"},"rosa":{"gr":0.94,"form":"b","statur":"kraeftig","haut":"#e8bfa2","haar":"#c9c2ba","frisur":"bob","brille":true,"ober":{"art":"bluse","farbe":"#d9c7e8"},"unter":{"art":"rock","farbe":"#3a3558"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"pony":true,"ohrring":true,"stand":{"l":"gefasst","r":"gefasst","aus":0.14},"sitzt":"gerade","rund":0.3,"bauch":0.5,"kopfgr":1.03,"alter":"alt"},"emil":{"gr":1.01,"form":"a","statur":"mittel","haut":"#9c6a4a","haar":"#1a1412","frisur":"kurz","ober":{"art":"blazer","farbe":"#3a3a48","zwei":"#e8e4dc"},"unter":{"art":"hose","farbe":"#3a3a48"},"schuhe":{"farbe":"#2a2420","sohle":"#1a1614"},"uhr":true,"scheitel":"rechts","stand":{"l":"tasche","breit":0.02},"sitzt":"ueber","schulter":1.02},"hanna":{"gr":0.98,"form":"b","statur":"schmal","haut":"#f0cdb0","haar":"#d8b070","frisur":"lang","ober":{"art":"pulli","farbe":"#e6dcc8","kragen":"rolli"},"unter":{"art":"hose","farbe":"#5a4a6a"},"schuhe":{"farbe":"#f0ebe2"},"scheitel":"mitte","augen":"#4a6a8a","stand":{"r":"becher","vor":-0.06,"spitze":true},"sitzt":"versetzt","nase":0.9},"omar":{"gr":1.03,"form":"a","statur":"mittel","haut":"#b07a56","haar":"#141010","frisur":"kurz","bart":true,"ober":{"art":"pulli","farbe":"#7a4a3a"},"unter":{"art":"hose","farbe":"#35384a"},"schuhe":{"farbe":"#e6e1d8"},"uhr":true,"stand":{"l":"ruecken","r":"ruecken","breit":0.04},"sitzt":"gerade","bauch":0.2,"nase":1.2},"yuki":{"gr":0.93,"form":"b","statur":"schmal","haut":"#e8c4a0","haar":"#141216","frisur":"bob","ober":{"art":"shirt","farbe":"#3f6a6a"},"unter":{"art":"hose","farbe":"#d8d0c0","laenge":"kurz"},"schuhe":{"farbe":"#2a2a30","sohle":"#e8e4dc"},"pony":true,"stand":{"kopf":0.07,"vor":0.05,"spitze":true},"sitzt":"zurueck","schulter":0.95,"kopfgr":1.04,"nase":0.8},"ben":{"gr":1.02,"form":"a","statur":"mittel","haut":"#c08a64","haar":"#2a1d14","frisur":"kurz","tasche":"#3a3a4a","ober":{"art":"shirt","farbe":"#8aa0c8"},"unter":{"art":"hose","farbe":"#2f3444"},"schuhe":{"farbe":"#ece7de"},"scheitel":"rechts","stand":{"l":"tasche","r":"tasche","breit":0.03},"sitzt":"weit","rund":0.2,"bauch":0.15},"ida":{"gr":0.95,"form":"b","statur":"schmal","haut":"#f1d3b8","haar":"#a6552e","frisur":"bob","tasche":"#6a4a3a","ober":{"art":"bluse","farbe":"#e8d6a8"},"unter":{"art":"hose","farbe":"#3a3a58"},"schuhe":{"farbe":"#8a6a52","sohle":"#2a2018"},"pony":true,"augen":"#5a7a4a","stand":{"l":"kinn","r":"quer"},"sitzt":"versetzt"},"karl":{"gr":1.07,"form":"a","statur":"kraeftig","haut":"#e8c0a0","haar":"#8d8d8d","frisur":"kurz","bart":true,"brille":true,"tasche":"#2c2b33","ober":{"art":"pulli","farbe":"#3d4f5e"},"unter":{"art":"hose","farbe":"#2c2c34"},"schuhe":{"farbe":"#2a2420","sohle":"#e8e4dc"},"uhr":true,"stand":{"l":"ruecken","r":"ruecken","breit":0.05,"aus":0.28},"sitzt":"weit","rund":0.6,"bauch":0.9,"schulter":1.04,"kopfgr":0.98,"nase":1.25,"alter":"alt","ansatz":"hoch"},"mia":{"gr":0.96,"form":"b","statur":"mittel","haut":"#7a4a34","haar":"#120d0c","frisur":"dutt","tasche":"#5a4466","ober":{"art":"hemd","farbe":"#c9d4ea","aermel":"hoch"},"unter":{"art":"hose","farbe":"#3a3248"},"schuhe":{"farbe":"#f0ebe2"},"ohrring":true,"stand":{"l":"huefte","r":"huefte","breit":0.03},"sitzt":"gerade"},"noah":{"gr":1,"form":"a","statur":"schmal","haut":"#e3b894","haar":"#3b2a1a","frisur":"locken","kopfhoerer":true,"tasche":"#2c3a58","ober":{"art":"hoodie","farbe":"#3a4a6a"},"unter":{"art":"hose","farbe":"#34343e","schnitt":"schmal"},"schuhe":{"farbe":"#ece7de"},"stand":{"l":"tasche","spitze":true},"sitzt":"zurueck","rund":0.6,"schulter":0.95},"lina":{"gr":0.97,"form":"b","statur":"schmal","haut":"#d4a07c","haar":"#5b3a22","frisur":"zopf","ober":{"art":"shirt","farbe":"#f0e6d6"},"unter":{"art":"rock","farbe":"#44406a"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"pony":true,"ohrring":true,"stand":{"l":"mappe","aus":0.12,"vor":0.04},"sitzt":"gerade","kopfgr":1.03,"nase":0.85},"tara":{"gr":0.98,"form":"b","statur":"mittel","haut":"#b98a68","haar":"#2a1a14","frisur":"lang","ober":{"art":"blazer","farbe":"#6a5aa8","zwei":"#efe9df"},"unter":{"art":"hose","farbe":"#2f2c3e"},"schuhe":{"farbe":"#2a2630","sohle":"#1c1a22"},"tasche":"#3a3050","scheitel":"mitte","ohrring":true,"stand":{"r":"becher","vor":-0.04},"sitzt":"ueber"},"finn":{"gr":1.04,"form":"a","statur":"mittel","haut":"#e6bc9a","haar":"#6a4a2a","frisur":"locken","bart":true,"brille":true,"ober":{"art":"hemd","farbe":"#cfd6e6","aermel":"hoch"},"unter":{"art":"hose","farbe":"#4a4a58"},"schuhe":{"farbe":"#6a5040","sohle":"#2a2018"},"tasche":"#44403a","stand":{"l":"tasche","breit":0.03,"kopf":-0.05},"sitzt":"versetzt","rund":0.3,"nase":1.15},"tess":{"gr":1,"form":"a","statur":"mittel","haut":"#d8a888","haar":"#3a2a20","frisur":"kurz","ober":{"art":"hemd","farbe":"akzent"},"unter":{"art":"hose","farbe":"#3a3850","laenge":"kurz"},"schuhe":{"farbe":"#e9e4dc"},"scheitel":"rechts","ohrring":true,"stand":{"r":"tasche","spitze":true},"sitzt":"versetzt"}};
 const RAUM = {};
 const rad = (g) => (g * Math.PI) / 180;
@@ -3989,7 +3991,7 @@ readers.push((now) => {
     else if (o.lage !== sS.v) sS.set(o.lage, { immediate: true });
   }
   const c = o.kreis;
-  star.style.visibility = c > 0 ? 'visible' : 'hidden'; star.style.opacity = c > 0 ? 1 : 0;
+  star.style.visibility = c > 0 ? 'visible' : 'hidden'; star.style.opacity = c > 0 ? Math.min(1, c / 0.06).toFixed(2) : 0;
   star.style.transform = `scale(${0.012 + Math.pow(c, 4) * 3.2})`; starTint.setAttribute('opacity', easeInOutSine(span(c, [0.2, 1])));
   canvasAn = c < 0.98 && bb.bottom > 0 && bb.top < h;
   kopfSetzen(bb.bottom <= (kopf ? kopf.offsetHeight : 0) * 0.6 || c > 0.97 ? 'hell' : o.lage < 0.5 ? 'szene' : 'glas');
@@ -4070,6 +4072,7 @@ function herunterschalten(grund) {
   sizeScene(); buildTextures();
 }
 painters.push((now) => {
+  if (KULISSE) return;
   if (STATISCH || !canvasAn || document.hidden || !sky) { rafAlt = 0; warVoll = false; return; }
   if (STILL) { if (sceneDirty) { drawScene(ansicht(0), 0); sceneDirty = false; snap(cv); place(); } return; }
   const abstand = rafAlt ? now - rafAlt : 0; rafAlt = now;
@@ -4320,59 +4323,7 @@ addEventListener('keydown', (e) => {
   const ziel = fahrt && fahrt.ziel != null ? fahrt.ziel + (vor ? 1 : -1) : letzte && o.t > 0.02 ? (vor ? N : N - 1) : vor ? o.i + 1 : o.t > 0.02 ? o.i : o.i - 1;
   szeneZu(Math.max(0, Math.min(N, ziel)));
 });
-const MAIL_OK = /^[^\s@<>"',;:]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,24}$/i;
-const STEMPEL_MIN_MS = 3500, STEMPEL_MAX_MS = 90 * 60 * 1000;
-const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
-function stempelHolen(url) {
-  let stand = null, laufend = null;
-  const holen = () => (laufend ||= fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null)).then((j) => { stand = j && j.ok && j.aktiv && j.stempel ? { ...j, seit: Date.now() } : null; return stand; })
-    .catch(() => { stand = null; return null; }).finally(() => { laufend = null; }));
-  return {
-    async bereit() { if (!stand || Date.now() - stand.seit > STEMPEL_MAX_MS) await holen(); return stand; },
-    async reif() { const d = STEMPEL_MIN_MS - (Date.now() - (stand ? stand.seit : 0)); if (d > 0) await pause(d); },
-  };
-}
-async function jsonSenden(url, body) {
-  const r = await fetch(url, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
-  return { r, j: await r.json().catch(() => null) };
-}
 const nl = $('#newsletter');
-if (nl) {
-  const nlApi = stempelHolen('/api/newsletter'), meldung = $('.nl-meldung', nl), einw = $('[data-einw]', nl), knopf = $('button[type="submit"]', nl);
-  const zeige = async () => {
-    const st = await nlApi.bereit();
-    if (st && st.wortlaut && einw.hidden) { $('[data-wortlaut]', einw).textContent = st.wortlaut; einw.hidden = false; }
-    return st;
-  };
-  nl.addEventListener('focusin', zeige, { once: true });
-  if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) { io.disconnect(); zeige(); } }, { rootMargin: '40% 0px' }); io.observe(nl); }
-  nl.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const feld = nl.elements.namedItem('email'), mail = feld.value.trim(), haken = nl.elements.namedItem('einwilligung');
-    feld.removeAttribute('aria-invalid'); haken.removeAttribute('aria-invalid');
-    if (!MAIL_OK.test(mail)) { feld.setAttribute('aria-invalid', 'true'); feld.focus(); meldung.textContent = 'Bitte gib eine gültige E-Mail-Adresse an.'; return; }
-    if (knopf.disabled) return;
-    knopf.disabled = true; knopf.setAttribute('aria-busy', 'true'); meldung.textContent = 'Einen Moment …';
-    try {
-      const st = await zeige();
-      if (!st) {
-        const seiteDa = await fetch(ZIELE.newsletter, { method: 'HEAD', cache: 'no-store', redirect: 'error' }).then((x) => x.ok).catch(() => false);
-        if (!seiteDa) { meldung.textContent = 'Die Anmeldung ist gerade nicht erreichbar. Du kannst es später noch einmal versuchen.'; return; }
-        meldung.textContent = 'Die Anmeldung läuft gerade über die Seite unseres Newsletters. Du wirst weitergeleitet.'; await pause(1200); location.assign(ZIELE.newsletter); return;
-      }
-      if (!haken.checked) { haken.setAttribute('aria-invalid', 'true'); haken.focus(); meldung.textContent = 'Bitte setze das Häkchen: Ohne deine Einwilligung können wir dir den Newsletter nicht schicken.'; return; }
-      await nlApi.reif();
-      const themen = [...nl.querySelectorAll('input[name="wahl"]:checked')].map((x) => x.value);
-      const { r, j } = await jsonSenden('/api/newsletter', { aktion: 'anmelden', email: mail, themen, einwilligung: true, fassung: st.fassung, stempel: st.stempel, webseite: nl.elements.namedItem('webseite').value });
-      if (r.ok && j && j.ok) { meldung.textContent = j.text || 'Fast geschafft: Bitte bestätige deine Anmeldung über den Link in der E-Mail, die wir dir geschickt haben.'; feld.value = ''; haken.checked = false; return; }
-      if (r.status === 404) { meldung.textContent = 'Die Anmeldung ist gerade nicht erreichbar. Du kannst es später noch einmal versuchen.'; return; }
-      if (r.status === 409) { await nlApi.bereit(); }
-      meldung.textContent = (j && j.fehler) || 'Das hat leider nicht geklappt. Bitte versuche es gleich noch einmal.';
-    } catch (_) { meldung.textContent = 'Keine Verbindung. Bitte prüfe dein Netz und versuche es noch einmal.'; }
-    finally { knopf.disabled = false; knopf.removeAttribute('aria-busy'); }
-  });
-}
 let neuMalen = null;
 function bilderMalen() {
   const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); malen(panels.indexOf(en.target)); } }), { rootMargin: '60% 0px' });
@@ -4404,6 +4355,252 @@ addEventListener('resize', () => {
     else if (rzAnteil != null && !cssAn) { const y = Math.round(spurTop() + rzAnteil * U); if (Math.abs(scrollY - y) >= 1) setze(y); }
   });
 });
+const KUL = KULISSE ? (() => {
+  const QUELLE = '/assets/kulisse/', BREITEN = [960, 1456, 1920, 2560, 3840], FORMAT = 16 / 9, RAND = 1.05, FUSS = 130;
+  const WARM = '255,186,120', ORANGE = '255,150,70', BLAU = '120,175,255', VIOLETT = '176,132,255', WEISS = '255,246,232';
+  const D = [
+    { id: 'hochhaus', film: 1, deko: [[0.2, 0.61, '255,128,56'], [0.8, 0.445, '110,170,255'], [0.2, 0.28, '176,132,255']], c: [0.5, 0.5], pan: [0.42, 0.58], ziel: [0.5, 0.66], hoch: 0.6, beg: { x: 0.615, y: 0.83, gr: 0.12, schau: [-0.6, 0.2], wink: true },
+      lichter: [[0.5, 0.655, 0.34, ORANGE, 9, 0], [0.5, 0.49, 0.34, BLAU, 9, 3], [0.5, 0.325, 0.34, VIOLETT, 9, 6], [0.5, 0.86, 0.07, WARM, 5, 1], [0.5, 0.115, 0.3, WARM, 7, 2]] },
+    { id: 'studios', raum: 'studios', film: 2, stock: 0.655, farbe: '255,128,56', wege: [[0.3, 0.27], [0.62, 0.34], [0.47, 0.5], [0.7, 0.62]], web: [[76.7, 33.7, 85.8, 41.1], [85.6, 33.3, 93.9, 37.3], [85.5, 37.4, 93.8, 41.5], [76.6, 41.4, 81.9, 46.6], [81.6, 41.6, 87.4, 47.2], [87.3, 41.7, 93.7, 47.6]],
+      buch: [
+        { ort: 'social-video', fig: [0.268, 0.3], sagt: 'Hier wird gedreht. Aus jedem Dreh wird Inhalt, der zeigt, was du kannst.', s: 9 },
+        { ort: [0.47, 0.6], fig: [0.455, 0.4], sagt: 'Am Schnittplatz wird aus dem Dreh ein fertiges Video.', s: 9 },
+        { ort: 'website', fig: [0.7, 0.37], sagt: 'Und hier entsteht deine Website, Abschnitt für Abschnitt.', s: 11, wirk: 'web' },
+        { ort: 'pr-auftritte', fig: [0.655, 0.47], sagt: 'Dazu kommen PR und Auftritte, damit die Richtigen von dir hören.', s: 9 },
+      ],
+      c: [0.5, 0.5], pan: [0.24, 0.78], beg: { x: 0.6, y: 0.41, gr: 0.12, schau: [-0.7, 0.3] },
+      orte: { 'social-video': [0.2, 0.37, 0.17, 0.44], website: [0.855, 0.26, 0.115, 0.3], 'pr-auftritte': [0.775, 0.5, 0.15, 0.34] },
+      lichter: [[0.365, 0.33, 0.13, WEISS, 6, 0], [0.108, 0.47, 0.06, WEISS, 4, 1], [0.47, 0.63, 0.13, VIOLETT, 5, 2], [0.855, 0.42, 0.2, WEISS, 8, 3], [0.15, 0.42, 0.22, ORANGE, 10, 4]] },
+    { id: 'revenue', raum: 'revenue', film: 2, stock: 0.49, farbe: '110,170,255', wege: [[0.3, 0.22], [0.5, 0.26], [0.62, 0.44], [0.8, 0.28]], webFarbe: '44 50 72',
+      web: [[22.2, 44.0, 25.9, 47.5], [26.4, 44.0, 30.2, 47.5], [30.75, 40.3, 34.5, 44.0], [26.4, 47.6, 30.2, 51.2], [35.05, 44.0, 38.8, 47.5]],
+      buch: [
+        { ort: 'vertriebssystem', fig: [0.43, 0.3], sagt: 'Hier siehst du jeden Kontakt und jeden nächsten Schritt auf einen Blick.', s: 11, wirk: 'web' },
+        { ort: [0.5, 0.52], fig: [0.6, 0.36], sagt: 'Niemand bleibt liegen. Der blaue Kollege erinnert, wenn eine Antwort fehlt.', s: 9 },
+        { ort: 'tagesworkshop', fig: [0.735, 0.3], sagt: 'Im Tagesworkshop bauen wir deinen Ablauf vom ersten Kontakt bis zum Abschluss.', s: 9 },
+        { ort: 'vertriebsleitung', fig: [0.6, 0.46], sagt: 'Und am Tisch wird aus Interesse ein Kunde.', s: 9 },
+      ],
+      c: [0.5, 0.5], pan: [0.22, 0.8], beg: { x: 0.615, y: 0.4, gr: 0.12, schau: [0.7, 0.5] },
+      orte: { vertriebssystem: [0.21, 0.31, 0.19, 0.6], vertriebsleitung: [0.74, 0.5, 0.15, 0.45], tagesworkshop: [0.875, 0.36, 0.11, 0.26] },
+      lichter: [[0.105, 0.45, 0.14, BLAU, 6, 0], [0.305, 0.45, 0.16, BLAU, 7, 2], [0.52, 0.37, 0.14, BLAU, 9, 4], [0.875, 0.5, 0.14, WEISS, 8, 1], [0.87, 0.17, 0.2, WEISS, 5, 3]] },
+    { id: 'innovation', raum: 'innovation', film: 1, stock: 0.325, farbe: '176,132,255', wege: [[0.44, 0.64], [0.58, 0.3], [0.7, 0.55], [0.3, 0.22]], webFarbe: '60 51 66',
+      web: [[46.1, 41.9, 48.3, 43.6], [48.2, 40.8, 51.0, 44.6], [51.1, 41.9, 53.3, 43.6], [53.2, 40.8, 56.0, 44.6], [48.3, 46.7, 51.05, 50.4], [48.3, 52.1, 51.05, 56.0]],
+      buch: [
+        { ort: 'crm', fig: [0.345, 0.5], sagt: 'Das ist dein Second Brain. Hier liegt das Wissen deiner Firma an einem Ort.', s: 9 },
+        { ort: 'ki-agenten', fig: [0.6, 0.35], sagt: 'Am Board planen wir, welche Arbeit ein Agent übernimmt.', s: 11, wirk: 'web' },
+        { ort: [0.72, 0.46], fig: [0.665, 0.3], sagt: 'Die Agenten holen sich, was sie brauchen, und erledigen die Aufgabe.', s: 9 },
+        { ort: 'projekt', fig: [0.645, 0.72], sagt: 'Du schaust drauf und gibst frei.', s: 9 },
+      ],
+      c: [0.5, 0.5], pan: [0.2, 0.8], beg: { x: 0.645, y: 0.72, gr: 0.17, schau: [0.9, -0.2] },
+      orte: { crm: [0.2, 0.33, 0.19, 0.55], 'ki-agenten': [0.495, 0.36, 0.11, 0.38], projekt: [0.82, 0.46, 0.17, 0.45] },
+      lichter: [[0.16, 0.42, 0.34, VIOLETT, 7, 0], [0.18, 0.345, 0.07, WEISS, 3.5, 1], [0.495, 0.5, 0.13, VIOLETT, 6, 2], [0.365, 0.29, 0.05, VIOLETT, 3, 0], [0.72, 0.41, 0.05, VIOLETT, 3.4, 1], [0.812, 0.405, 0.05, VIOLETT, 2.8, 2], [0.625, 0.515, 0.05, VIOLETT, 3.2, 0.5], [0.83, 0.57, 0.16, VIOLETT, 8, 3]] },
+    { id: 'dach', raum: 'dach', film: 1, stock: 0.13, farbe: '200,176,255', wege: [[0.4, 0.34], [0.55, 0.3], [0.8, 0.36], [0.28, 0.4]],
+      buch: [
+        { ort: 'abend', fig: [0.235, 0.3], sagt: 'Das ist MAKE ONE: Hier triffst du Gründer und CEOs. Ohne Verkaufsvortrag.', s: 9 },
+        { ort: 'abendpartner', fig: [0.555, 0.2], sagt: 'Dazu kommen Sport, Touren und Kultur, mit Leuten, die denselben Weg gehen.', s: 9 },
+      ],
+      c: [0.5, 0.5], pan: [0.2, 0.8], beg: { x: 0.6, y: 0.3, gr: 0.12, schau: [0.8, 0.3] },
+      orte: { abend: [0.125, 0.3, 0.12, 0.5], abendpartner: [0.66, 0.38, 0.13, 0.5] },
+      lichter: [[0.3, 0.19, 0.36, WARM, 6, 0], [0.7, 0.13, 0.3, WARM, 7, 2], [0.9, 0.5, 0.12, WARM, 5, 1], [0.13, 0.62, 0.16, WARM, 8, 3], [0.62, 0.4, 0.3, WARM, 11, 4]] },
+  ];
+  const NEU_AN = (() => { try { return new URLSearchParams(location.search).get('kulisse') === 'neu'; } catch (_) { return false; } })();
+  const NEU = { revenue: { film: 1, web: [[26.4, 40.5, 30.0, 44.0], [30.75, 40.5, 34.35, 44.0], [35.0, 40.5, 38.65, 44.0], [22.05, 44.2, 25.65, 47.6], [35.0, 44.15, 38.65, 47.6]] } };
+  if (NEU_AN) for (const d of D) { const n = NEU[d.id]; if (!n) continue; d.neu = true; d.film = n.film; if (n.web) d.web = n.web; }
+  const quelleVon = (d) => (d.neu ? '/assets/kulisse-neu/' : QUELLE);
+  D.forEach((d, j) => { if (!SZ[j]) return; if (d.beg) SZ[j].beg = d.beg; if (d.buch) d.buch.unshift({ ort: null, sagt: SZ[j].sagt || '', s: 6.5 }); });
+  const ebene = document.createElement('div'); ebene.className = 'kulisse'; ebene.setAttribute('aria-hidden', 'true');
+  const B = D.map((d) => {
+    const el = document.createElement('div'); el.className = `kul-b kul-${d.id}`;
+    const img = document.createElement('img'); img.className = 'kul-i'; img.alt = ''; img.decoding = 'async'; img.draggable = false; el.append(img);
+    for (const [u, v, r, farbe, dauer, start] of d.lichter) {
+      const l = document.createElement('i'); l.className = 'kul-l';
+      l.style.left = `${u * 100}%`; l.style.top = `${v * 100}%`; l.style.width = `${r * 100}%`;
+      l.style.background = `radial-gradient(closest-side, rgba(${farbe},.5), rgba(${farbe},.16) 55%, transparent)`;
+      l.style.animationDuration = `${dauer}s`; l.style.animationDelay = `${-start}s`; el.append(l);
+    }
+    const spot = document.createElement('i'); spot.className = 'kul-spot'; el.append(spot);
+    let web = null;
+    if (d.web) {
+      web = document.createElement('i'); web.className = 'kul-web'; if (d.webFarbe) web.style.setProperty('--pf', d.webFarbe);
+      for (const [l, o, r, u, pf] of d.web) { const t = document.createElement('i'); t.className = 'kul-web-t'; t.style.left = `${l}%`; t.style.top = `${o}%`; t.style.width = `${r - l}%`; t.style.height = `${u - o}%`; if (pf) t.style.setProperty('--pf', pf); web.append(t); }
+      el.append(web);
+    }
+    const agenten = [];
+    for (const [u, v, fa] of d.deko || []) { const a = document.createElement('i'); a.className = 'kul-agent fest da leer'; a.style.setProperty('--f', fa); a.style.left = `${u * 100}%`; a.style.top = `${v * 100}%`; a.style.animationDelay = `${-u * 7}s`; el.append(a); }
+    if (d.id === 'hochhaus') { const lift = document.createElement('i'); lift.className = 'kul-lift'; el.append(lift); }
+    const ring = document.createElement('i'); ring.className = 'kul-ring'; el.append(ring);
+    if (d.buch) for (let k = 0; k < 2; k++) {
+      const a = document.createElement('i'); a.className = 'kul-agent leer'; a.style.setProperty('--f', d.farbe); a.append(document.createElement('b')); el.append(a);
+      const p = d.wege[k]; agenten.push({ el: a, u: p[0], v: p[1], von: p, nach: p, t0: -1e9, dauer: 1, ph: k * 2.1, traegt: false, liefert: false, tr: '' });
+    }
+    ebene.append(el);
+    return { d, el, img, spot, web, ring, webN: -1, agenten, schritt: -1, zeit: 0, wortNr: 0, runde: 0, sagt0: '', kam: null, begDyn: { x: 0.5, y: 0.5, gr: 0.11, schau: [0, 0] }, geladen: false, da: false, tr: '', op: '', dw: 0, dh: 0, aH: 0, x: 0, y: 0, s: 1, spotL: null, v: null, vOp: '' };
+  });
+  const schirm = document.createElement('i'); schirm.className = 'kul-schirm'; ebene.append(schirm);
+  const fuss = document.createElement('i'); fuss.className = 'kul-fuss'; ebene.append(fuss);
+  const wort = document.createElement('p'); wort.className = 'kul-wort'; ebene.append(wort);
+  let wortBis = 0, wortAn = false, wortY = '';
+  stageEl.insertBefore(ebene, stageEl.firstChild);
+  const laden = (b) => { if (b.geladen) return; b.geladen = true; const q = quelleVon(b.d); b.img.srcset = BREITEN.map((w) => `${q}${b.d.id}-${w}.webp ${w}w`).join(', '); b.img.src = `${q}${b.d.id}-${BREITEN[BREITEN.length - 1]}.webp`; };
+  laden(B[0]);
+  let W = 0, H = 0, eng = false, gemessen = false;
+  function messen() {
+    const r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height; eng = schmal.matches; gemessen = true; ebene.classList.toggle('eng', eng);
+    for (const b of B) {
+      let aH = H;
+      if (eng) { const st = b.d.raum ? RAUM[b.d.raum] : null, oben = st && st.blatt ? st.blatt.getBoundingClientRect().top - r.top : 0; aH = oben > H * 0.25 && oben < H * 0.9 ? Math.min(H, oben + 34) : H * (b.d.hoch || 0.58); }
+      let dh = aH * RAND, dw = dh * FORMAT; if (dw < W * RAND) { dw = W * RAND; dh = dw / FORMAT; }
+      b.aH = aH; if (b.dw === dw && b.dh === dh) continue; b.dw = dw; b.dh = dh;
+      b.el.style.width = `${dw.toFixed(1)}px`; b.el.style.height = `${dh.toFixed(1)}px`; b.img.sizes = `${Math.round(dw * 1.15)}px`; b.tr = '';
+    }
+  }
+  addEventListener('resize', () => { gemessen = false; }, { passive: true });
+  if (schmal.addEventListener) schmal.addEventListener('change', () => { gemessen = false; });
+  function legen(b, cu, cv, z, ax, ay, op, dy, frei) {
+    const w = b.dw * z, h = b.dh * z;
+    let x = ax - cu * w, y = ay - cv * h;
+    if (!frei) { x = Math.min(0, Math.max(W - w, x)); y = h >= b.aH ? Math.min(0, Math.max(b.aH - h, y)) : 0; }
+    b.x = x; b.y = y + dy; b.s = z;
+    const tr = `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0) scale(${z.toFixed(4)})`, o = op >= 0.995 ? '' : op.toFixed(3);
+    if (tr !== b.tr) { b.tr = tr; b.el.style.transform = tr; }
+    if (o !== b.op) { b.op = o; b.el.style.opacity = o; }
+    if (!b.da) { b.da = true; b.el.classList.add('da'); }
+  }
+  const fort = (b) => { if (b.da) { b.da = false; b.el.classList.remove('da'); } };
+  const einwaerts = (t) => t * t * t;
+  const SCHARF = (() => { try { const v = document.createElement('video'); return !!v.canPlayType && v.canPlayType('video/mp4; codecs="hvc1.1.6.L150.B0"') !== ''; } catch (_) { return false; } })();
+  const MERK = 'make-film-stufe';
+  let STUFE_GRENZE = 2; try { const m = sessionStorage.getItem(MERK); if (m !== null && +m >= 0 && +m < 2) STUFE_GRENZE = +m; } catch (_) {  }
+  const ENDUNG = ['', '-x', '-xx'], FILM_STAND = '?v=1012', filmQuelle = (b, nr) => `${quelleVon(b.d)}${b.d.id}-${nr}${ENDUNG[b.vStufe]}.mp4${FILM_STAND}`;
+  const filmStufe = (b) => (!SCHARF ? 0 : Math.min(STUFE_GRENZE, !eng && b.dw * 1.07 * (window.devicePixelRatio || 1) > 2700 ? 2 : 1));
+  const SPAR_NETZ = !!(navigator.connection && navigator.connection.saveData), V_EIN = 0.5;
+  const los = (b, v) => { if (b.vAn) v.play().catch(() => {}); };
+  function filmEl(b, nr) {
+    const v = document.createElement('video'); v.className = 'kul-v'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.style.opacity = '0';
+    v.loop = b.d.film === 1;
+    v.addEventListener('ended', () => { if (v === b.v) filmWeiter(b); });
+    v.addEventListener('error', () => filmHinunter(b, false));
+    v.src = filmQuelle(b, nr); b.el.insertBefore(v, b.img.nextSibling); return v;
+  }
+  function filmWeiter(b) {
+    const n = b.d.film, alt = b.v, w = b.w, naechste = (b.vNr % n) + 1;
+    if (w && w.readyState >= 2) {
+      w.style.opacity = '1'; alt.style.opacity = '0'; b.v = w; b.w = alt; b.vNr = naechste; b.wNr = (naechste % n) + 1; b.vOp = '1'; b.vLief = true; b.vPruef = 0; los(b, w);
+      if (n === 2) alt.currentTime = 0; else alt.src = filmQuelle(b, b.wNr);
+    } else { b.vNr = naechste; b.vLief = false; alt.src = filmQuelle(b, naechste); los(b, alt); }
+  }
+  function filmHinunter(b, merken) {
+    if (!b.v || b.vStufe <= 0) return;
+    b.vStufe -= 1; if (merken) { STUFE_GRENZE = Math.min(STUFE_GRENZE, b.vStufe); try { sessionStorage.setItem(MERK, String(STUFE_GRENZE)); } catch (_) {  } }
+    const v = b.v, stelle = v.currentTime || 0; b.vLief = false; b.vPruef = 0;
+    v.src = filmQuelle(b, b.vNr); if (stelle > 0.2) v.addEventListener('loadedmetadata', () => { try { v.currentTime = stelle; } catch (_) {  } }, { once: true });
+    los(b, v); if (b.w) b.w.src = filmQuelle(b, b.wNr);
+  }
+  function filmen(b, an, vor) {
+    if (!b.d.film || reduce || SPAR_NETZ) { if (b.v && !b.v.paused) b.v.pause(); return; }
+    if (!b.v) { if (!an && !vor) return; b.vNr = 1; b.vStufe = filmStufe(b); b.v = filmEl(b, 1); }
+    const v = b.v; b.vAn = an;
+    if (an) { if (v.paused && v.readyState >= 2) v.play().catch(() => {}); } else if (!v.paused) v.pause();
+    const ct = v.currentTime, bereit = v.readyState >= 2;
+    if (an && bereit && !b.w && b.d.film > 1 && ct > 1) { b.wNr = (b.vNr % b.d.film) + 1; b.w = filmEl(b, b.wNr); }
+    const o = b.vLief ? 1 : !bereit ? 0 : ct > 0 ? Math.min(1, ct / V_EIN) : 0, os = o >= 0.995 ? '1' : o.toFixed(2); if (o >= 0.995) b.vLief = true;
+    if (os !== b.vOp) { b.vOp = os; v.style.opacity = os; }
+    if (an && b.vStufe > 0 && v.getVideoPlaybackQuality && !v.paused) {
+      const jetzt = performance.now();
+      if (!b.vPruef) { const q = v.getVideoPlaybackQuality(); b.vPruef = jetzt; b.vGes = q.totalVideoFrames; b.vVerl = q.droppedVideoFrames; }
+      else if (jetzt - b.vPruef > 5000) { const q = v.getVideoPlaybackQuality(), ges = q.totalVideoFrames - b.vGes, verl = q.droppedVideoFrames - b.vVerl; b.vPruef = jetzt; b.vGes = q.totalVideoFrames; b.vVerl = q.droppedVideoFrames; if (ges > 60 && verl / ges > 0.15) filmHinunter(b, true); }
+    } else b.vPruef = 0;
+  }
+  const mitte = (d, ort) => (!ort ? d.c : typeof ort === 'string' ? [d.orte[ort][0], d.orte[ort][1] + d.orte[ort][3] * 0.5] : ort);
+  const fliege = (a, nach, now, traegt, liefert) => { a.von = [a.u, a.v]; a.nach = nach; a.t0 = now; a.dauer = 1500 + 2600 * Math.hypot(nach[0] - a.u, (nach[1] - a.v) * 0.6); a.traegt = traegt; a.liefert = liefert; a.el.classList.toggle('leer', !traegt); };
+  function impuls(b, p) { const r = b.ring; r.style.left = `${p[0] * 100}%`; r.style.top = `${p[1] * 100}%`; r.classList.remove('los'); void r.offsetWidth; r.classList.add('los'); }
+  function agentSetzen(b, a, now, T) {
+    const e = clamp01((now - a.t0) / a.dauer), w = easeInOutSine(e);
+    a.u = lerp(a.von[0], a.nach[0], w); a.v = lerp(a.von[1], a.nach[1], w);
+    if (e >= 1 && a.traegt && a.liefert) { a.traegt = false; a.el.classList.add('leer'); impuls(b, [a.nach[0] - 0.035, a.nach[1] + 0.045]); }
+    const tr = `translate3d(${(a.u * b.dw).toFixed(1)}px,${((a.v - Math.sin(Math.PI * w) * 0.05 + Math.sin(T * 1.7 + a.ph) * 0.007) * b.dh).toFixed(1)}px,0)`;
+    if (tr !== a.tr) { a.tr = tr; a.el.style.transform = tr; }
+  }
+  function webSetzen(b, n) { if (!b.web || n === b.webN) return; b.webN = n; const k = b.web.children; for (let x = 0; x < k.length; x++) k[x].classList.toggle('an', x < n); }
+  function buchAus(b, j) {
+    if (b.schritt === -1) return; b.schritt = -1; b.runde = 0; b.zeit = 0; SZ[j].sagt = b.sagt0; SZ[j].sagtNr = 0; if (b.d.beg) SZ[j].beg = b.d.beg;
+    for (const a of b.agenten) a.el.classList.remove('da');
+  }
+  function drehbuch(b, j, now, T, halt, dt) {
+    const d = b.d, bu = d.buch;
+    if (b.schritt === -1) { b.sagt0 = bu[0].sagt; b.schritt = 0; b.zeit = 0; b.runde = 0; b.wortNr = 0; SZ[j].sagt = bu[0].sagt; SZ[j].sagtNr = 1; webSetzen(b, 0); for (const a of b.agenten) a.el.classList.add('da'); }
+    if (halt) {
+      b.zeit += dt;
+      if (b.zeit > bu[b.schritt].s * 1000) {
+        b.schritt = (b.schritt + 1) % bu.length; b.zeit = 0; if (b.schritt === 0) { b.runde++; webSetzen(b, 0); }
+        const s = bu[b.schritt]; SZ[j].sagt = b.runde === 0 ? s.sagt : ''; SZ[j].sagtNr = b.runde * 20 + b.schritt + 1;
+        if (s.ort) { const m = mitte(d, s.ort), o = typeof s.ort === 'string' ? d.orte[s.ort] : null; fliege(b.agenten[0], o ? [Math.min(0.96, m[0] + 0.035), Math.max(0.07, o[1] - 0.04)] : [m[0] + 0.04, m[1] - 0.14], now, true, true); }
+      }
+      if (b.wortNr !== SZ[j].sagtNr) { b.wortNr = SZ[j].sagtNr; if (eng && SZ[j].sagt) { wort.textContent = SZ[j].sagt; wortBis = now + 5600; } }
+      const s = bu[b.schritt]; if (s.wirk === 'web') { const zahl = b.web.children.length; webSetzen(b, Math.min(zahl, 1 + Math.floor((b.zeit / (s.s * 1000)) * (zahl + 1.2)))); }
+    }
+    const frei = b.agenten[1];
+    if (now - frei.t0 > frei.dauer + 2600) { const p = d.wege[(Math.random() * d.wege.length) | 0]; if (Math.hypot(p[0] - frei.u, p[1] - frei.v) > 0.08) fliege(frei, p, now, Math.random() < 0.55, false); else frei.t0 = now - frei.dauer; }
+    for (const a of b.agenten) agentSetzen(b, a, now, T);
+    return halt ? bu[b.schritt] : null;
+  }
+  let fokAlt = 0, schirmAlt = '', fussAlt = '';
+  painters.push((now, dt) => {
+    if (document.hidden || !canvasAn) return;
+    if (!gemessen) messen(); if (!gemessen) return;
+    if (!MESS.n && B[0].img.complete) MESS.n = 1;
+    const o = ORT, i = Math.max(0, Math.min(N - 1, o.i)), t = i < N - 1 ? clamp01(o.t) : 0, T = now / 1000;
+    const fokK = FOK.k.v; if ((fokK > 0.5) !== (fokAlt > 0.5)) gemessen = false; fokAlt = fokK;
+    const te = easeInOutSine(t);
+    for (let j = 0; j < N; j++) {
+      const b = B[j], d = b.d, ay = b.aH * (!eng && d.raum ? 0.46 : 0.5);
+      if (j !== i && !(j === i + 1 && t > 0)) { fort(b); filmen(b, false, j === i + 1); if (d.buch) buchAus(b, j); if (j === i + 1) laden(b); continue; }
+      laden(b);
+      const st = d.raum ? RAUM[d.raum] : null, ort = st && FOK.st === st && FOK.l ? d.orte[FOK.l.id] : null, f = ort ? fokK : 0, tj = T + j * 5.3;
+      const schritt = d.buch ? drehbuch(b, j, now, T, j === i && t < 0.02 && f < 0.01 && !(st && st.offen), dt) : null;
+      const m = schritt && schritt.ort ? mitte(d, schritt.ort) : null;
+      if (d.web && f > 0.3 && d.buch.some((x) => x.wirk === 'web' && x.ort === FOK.l.id)) webSetzen(b, b.web.children.length);
+      let zu = d.c[0], zv = d.c[1], zz = eng ? 1.02 : 1.07;
+      if (m) { if (eng) zu = m[0]; else { zu = lerp(zu, m[0], 0.5); zv = lerp(zv, m[1], 0.3); zz = 1.12; } }
+      else if (eng) zu = lerp(d.pan[0], d.pan[1], 0.5 - 0.5 * Math.cos((tj * 2 * Math.PI) / 38));
+      zu += Math.sin(tj / 7) * 0.008; zv += Math.cos(tj / 9) * 0.006; if (!eng) { zu += UM.x.v * 0.05; zv += UM.y.v * 0.025; }
+      if (!b.kam) b.kam = { u: zu, v: zv, z: zz }; else { const kk = 1 - Math.exp(-dt / 900); b.kam.u += (zu - b.kam.u) * kk; b.kam.v += (zv - b.kam.v) * kk; b.kam.z += (zz - b.kam.z) * kk; }
+      let cu = b.kam.u, cv = b.kam.v, z = b.kam.z, op = 1, dy = 0, ax = W / 2, ayj = ay, frei = false;
+      if (f > 0.001) { cu = lerp(cu, ort[0], f); cv = lerp(cv, ort[1] + ort[3] * 0.45, f); z = lerp(z, eng ? 1.2 : 1.26, f); if (!eng) ax = lerp(ax, W * 0.66, f); }
+      if (t > 0) {
+        if (i === 0) {
+          if (j === 0) { if (eng) { const n = easeInOutSine(span(t, [0, 0.8])); cu = lerp(cu, d.ziel[0], n); cv = lerp(cv, d.ziel[1], n); z *= 1 + 1.6 * n; } }
+          else { const n = smooth(span(t, [0.3, 0.74])); z *= 1.08 - 0.08 * n; op = n; }
+        } else { const weg = b.aH * 1.07; dy = j === i ? te * weg : -(1 - te) * weg; }
+      }
+      if (j === 0 && !eng) {
+        const w0 = Math.min(b.aH * 0.99 * FORMAT, W * 1.1), z0 = w0 / b.dw, x0 = W * 0.985 - 0.3 * w0, n = t > 0 ? easeInOutSine(span(t, [0, 0.8])) : 0;
+        z = z0 * Math.pow(2.86 / z0, n); cu = lerp(0.5 + UM.x.v * 0.012 + Math.sin(tj / 7) * 0.003, d.ziel[0], n); cv = lerp(0.5 + UM.y.v * 0.008 + Math.cos(tj / 9) * 0.003, d.ziel[1], n); ax = lerp(x0, W / 2, n); ayj = lerp(ay + 8, ay, n); frei = true;
+        const g = b.begDyn; g.x = (x0 + 0.215 * w0) / W; g.y = (ay + 8 + 0.385 * w0 / FORMAT) / H; g.gr = 0.12; g.schau = [-0.7, -0.5]; g.wink = true; SZ[0].beg = g;
+      }
+      legen(b, cu, cv, z, ax, ayj, op, dy, frei);
+      if (j === 0) { const un = i === 0 && t > 0 ? `blur(${(Math.round(smooth(span(t, [0.34, 0.7])) * 5) / 2).toFixed(1)}px)` : ''; if (un !== b.unscharf) { b.unscharf = un; b.el.style.filter = un === 'blur(0.0px)' ? '' : un; } }
+      filmen(b, j === i ? t < 0.75 : t > 0.15, false);
+      if (m && !eng) { const w = b.dw * b.s, h = b.dh * b.s, g = b.begDyn, p = schritt.fig || [m[0] + 0.09, m[1] - 0.06]; g.x = Math.max(0.07, Math.min(0.93, (b.x + p[0] * w) / W)); g.y = Math.max(0.2, Math.min(0.84, (b.y + p[1] * h) / H)); g.schau = [m[0] > p[0] ? 0.8 : -0.8, m[1] > p[1] ? 0.4 : -0.2]; SZ[j].beg = g; }
+      else if (d.buch && schritt && d.beg) SZ[j].beg = d.beg;
+      const hell = st ? st.offen || st.L.find((l) => l.hovZiel > 0) || null : null, sp = hell ? d.orte[hell.id] : schritt && typeof schritt.ort === 'string' ? d.orte[schritt.ort] : null, sk = sp ? sp.join() : '';
+      if (sk !== b.spotL) { b.spotL = sk; if (sp) { b.spot.style.left = `${sp[0] * 100}%`; b.spot.style.top = `${(sp[1] + sp[3] * 0.5) * 100}%`; b.spot.style.width = `${Math.max(sp[2] * 2.3, (sp[3] * 1.3) / FORMAT) * 100}%`; } b.spot.classList.toggle('an', !!sp); }
+    }
+    const a = t >= 0.5 && i < N - 1 ? i + 1 : i, ba = B[a], F = ba.d.raum ? FLOORS.find((x) => x.key === ba.d.raum) : null;
+    const k = a === i ? 1 - smooth(span(t, [0, 0.3])) : smooth(span(t, [0.7, 1]));
+    AKT = F && k > 0 ? { k, i: a, F } : { k: 0, F: null }; INS = AKT.F && !AKT.F.roof ? AKT : { k: 0, i: -1, F: null };
+    HOT.length = 0;
+    if (AKT.F && ba.da) {
+      const st = RAUM[ba.d.raum], w = ba.dw * ba.s, h = ba.dh * ba.s;
+      for (const l of st.L) { const p = ba.d.orte[l.id]; if (!p) continue; const x = ba.x + p[0] * w, y = ba.y + p[1] * h; if (x < W * 0.09 || x > W * 0.91 || y < 70 || y > ba.aH - 30) continue; HOT.push({ l, neben: false, x0: x - p[2] * w, y0: y, x1: x + p[2] * w, y1: y + p[3] * h, sx: x, sy: y, stiel: 0 }); }
+    }
+    schilderSetzen();
+    const so = i > 0 ? '0' : (1 - smooth(span(t, [0, 0.4]))).toFixed(2); if (so !== schirmAlt) { schirmAlt = so; schirm.style.opacity = so; }
+    if (eng) { const fy = `translate3d(0,${Math.round(lerp(B[i].aH, B[Math.min(N - 1, i + 1)].aH, easeInOutSine(t)) - FUSS)}px,0)`; if (fy !== fussAlt) { fussAlt = fy; fuss.style.transform = fy; } }
+    { const an = eng && t < 0.02 && now < wortBis && !FOK.st?.offen, wy = `translate3d(0,${Math.round(B[i].aH - 46)}px,0) translateY(-100%)`; if (an !== wortAn) { wortAn = an; wort.classList.toggle('an', an); } if (an && wy !== wortY) { wortY = wy; wort.style.transform = wy; } }
+  });
+  return { B, messen: () => { gemessen = false; } };
+})() : null;
 requestAnimationFrame(frame);
 const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
 (async () => {
@@ -4437,10 +4634,11 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r,
       if (!blaseEl) return;
       const still = root.dataset.nexoBlase === '1' || root.dataset.nexoFuehrt === '1';
       const sagt = SZ[i].sagt, steht = !karte && o.t === 0 && !!sagt && da && fw < 0.12 && pa > 0.5;
+      const si = i + (SZ[i].sagtNr || 0) * 100;
       if (o.t > 0.12 || (karte && o.t > 0)) sagtI = -1;
-      if (steht && sagtI !== i) { sagtI = i; sagtT = still ? -1e9 : now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; }
+      if (steht && sagtI !== si) { sagtI = si; sagtT = still ? -1e9 : now + BLASE.NACH; blaseEl.textContent = sagt; blaseW = blaseH = 0; }
       let op = 0; const alter = now - sagtT;
-      if (sagtI === i && !karte && o.t === 0 && alter > 0 && alter < BLASE.DAUER) op = Math.min(1, alter / BLASE.EIN) * (1 - clamp01((alter - (BLASE.DAUER - BLASE.AUS)) / BLASE.AUS));
+      if (sagtI === si && !karte && o.t === 0 && alter > 0 && alter < BLASE.DAUER) op = Math.min(1, alter / BLASE.EIN) * (1 - clamp01((alter - (BLASE.DAUER - BLASE.AUS)) / BLASE.AUS));
       if (still) op = 0;
       if (op > 0 && !blaseW) { blaseW = blaseEl.offsetWidth; blaseH = blaseEl.offsetHeight; }
       let tr = blaseTr;

@@ -24,7 +24,7 @@ export interface OeffentlicheFrage {
   pflicht?: true;
 }
 
-export interface OeffentlicherKatalog { vorlage: string; name: string; fragen: OeffentlicheFrage[]; abschnittSatz: Record<string, string>; /** Name je Abschnitt für den Fortschritt („Strategie und Führung“). */ abschnittName: Record<string, string> }
+export interface OeffentlicherKatalog { vorlage: string; name: string; fragen: OeffentlicheFrage[]; abschnittSatz: Record<string, string>; /** Satz je Abschnitt, wenn dessen Vertiefung beginnt (nur wo die Vorlage einen hat). */ abschnittSatzTiefer?: Record<string, string>; /** Name je Abschnitt für den Fortschritt („Strategie und Führung“). */ abschnittName: Record<string, string> }
 
 function oeffentlich(f: FrageMitAbschnitt): OeffentlicheFrage {
   return {
@@ -43,6 +43,7 @@ function oeffentlich(f: FrageMitAbschnitt): OeffentlicheFrage {
 export function oeffentlicherKatalog(v: CheckVorlage): OeffentlicherKatalog {
   // Zoes Satz je Abschnitt: der Satz aus dem Katalog (Vertriebscheck, Sichtbarkeitstest), sonst die festen Sätze des Innovations-Checks.
   const ausKatalog = Object.fromEntries(v.katalog.abschnitte.filter(a => !!a.satz).map(a => [a.id, a.satz!]));
-  const abschnittName: Record<string, string> = { X: 'Zum Schluss', ...Object.fromEntries(v.katalog.abschnitte.map(a => [a.id, a.dimension ? a.name : a.id === 'A' ? 'Ihr Unternehmen' : /^[HIJ]$/.test(a.id) ? 'Ihre Branche' : a.name])) };
-  return { vorlage: v.id, name: v.name, fragen: [...alleFragen(v.katalog), ...OFFENE_ZUSATZFRAGEN].map(oeffentlich), abschnittSatz: { ...ABSCHNITT_SATZ, ...ausKatalog }, abschnittName };
+  const abschnittName: Record<string, string> = { X: 'Zum Schluss', ...Object.fromEntries(v.katalog.abschnitte.map(a => [a.id, a.dimension ? a.name : a.id === 'A' ? 'Dein Unternehmen' : /^[HIJ]$/.test(a.id) ? 'Deine Branche' : a.name])) };
+  const tiefer = Object.fromEntries(v.katalog.abschnitte.filter(a => !!a.satz_tiefer).map(a => [a.id, a.satz_tiefer!]));
+  return { vorlage: v.id, name: v.name, fragen: [...alleFragen(v.katalog), ...OFFENE_ZUSATZFRAGEN].map(oeffentlich), abschnittSatz: { ...ABSCHNITT_SATZ, ...ausKatalog }, ...(Object.keys(tiefer).length ? { abschnittSatzTiefer: tiefer } : {}), abschnittName };
 }

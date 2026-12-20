@@ -28,7 +28,7 @@ async function senden(body: Record<string, unknown>): Promise<{ ok: boolean; tex
   try {
     const r = await fetch('/api/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    return r.ok && j.ok ? { ok: true, text: String(j.text ?? '') } : { ok: false, fehler: String(j.fehler ?? 'Das hat leider nicht geklappt. Bitte versuchen Sie es noch einmal.') };
+    return r.ok && j.ok ? { ok: true, text: String(j.text ?? '') } : { ok: false, fehler: String(j.fehler ?? 'Das hat leider nicht geklappt. Bitte versuche es noch einmal.') };
   } catch { return { ok: false, fehler: 'Keine Verbindung — bitte noch einmal versuchen.' }; }
 }
 
@@ -59,7 +59,7 @@ export function NewsletterAnmeldung({ marke, wortlaut, fassung, hinweis, stempel
     e.preventDefault();
     if (laeuft) return;
     setFehler('');
-    if (!haken) { setFehler('Bitte setzen Sie das Häkchen — ohne Ihre Einwilligung können wir Ihnen den Newsletter nicht schicken.'); return; }
+    if (!haken) { setFehler('Bitte setz das Häkchen. Ohne deine Einwilligung können wir dir den Newsletter nicht schicken.'); return; }
     setLaeuft(true);
     const r = await senden({ aktion: 'anmelden', email, vorname, einwilligung: true, fassung, stempel, webseite: falle });
     setLaeuft(false);
@@ -86,7 +86,7 @@ export function NewsletterAnmeldung({ marke, wortlaut, fassung, hinweis, stempel
           <section style={{ ...karte, display: 'grid', gap: 16 }}>
             <div style={{ display: 'grid', gap: 8 }}>
               <h1 style={titel}>Newsletter</h1>
-              <p style={{ ...leise, margin: 0 }}>Tragen Sie Ihre E-Mail-Adresse ein. Sie bekommen danach eine Mail mit einem Link — erst mit Ihrer Bestätigung sind Sie angemeldet.</p>
+              <p style={{ ...leise, margin: 0 }}>Trag deine E-Mail-Adresse ein. Du bekommst danach eine Mail mit einem Link. Erst mit deiner Bestätigung bist du angemeldet.</p>
             </div>
             <form onSubmit={e => void anmelden(e)} style={{ display: 'grid', gap: 14 }} noValidate>
               <label style={label}>
@@ -115,13 +115,13 @@ export function NewsletterAnmeldung({ marke, wortlaut, fassung, hinweis, stempel
           <section style={{ ...karte, display: 'grid', gap: 10 }}>
             <h1 style={titel}>Bitte bestätigen</h1>
             <p style={{ ...leise, margin: 0 }}>{modus.text}</p>
-            <p style={{ ...klein, margin: 0 }}>Keine Mail da? Schauen Sie bitte auch im Spam-Ordner nach. Der Link gilt {TOKEN_TAGE} Tage.</p>
+            <p style={{ ...klein, margin: 0 }}>Keine Mail da? Schau bitte auch im Spam-Ordner nach. Der Link gilt {TOKEN_TAGE} Tage.</p>
           </section>
         )}
         {modus.art === 'bestaetigen' && (
           <section style={{ ...karte, display: 'grid', gap: 12 }}>
             <h1 style={titel}>Anmeldung bestätigen</h1>
-            <p style={{ ...leise, margin: 0 }}>Mit einem Klick bestätigen Sie, dass Sie den Newsletter von {marke} an diese Adresse bekommen möchten.</p>
+            <p style={{ ...leise, margin: 0 }}>Mit einem Klick bestätigst du, dass du den Newsletter von {marke} an diese Adresse bekommen möchtest.</p>
             <form onSubmit={e => void bestaetigen(e)}>
               <button type="submit" disabled={laeuft} aria-busy={laeuft} style={knopf(!laeuft)}>{laeuft ? 'Wird bestätigt …' : 'Anmeldung bestätigen'}</button>
             </form>
