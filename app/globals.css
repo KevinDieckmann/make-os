@@ -1965,6 +1965,9 @@ html[data-vision-lage='offen'] .vision-himmel-schleier { background: linear-grad
 .vision-datum { font-size: clamp(15px, 1.1vw, 19px); color: var(--ink-dim, #A2ADB0); margin: 4px 0 18px; }
 .vision-zahl { display: grid; justify-items: center; gap: 2px; margin-top: 6px; }
 .vision-zahl-titel { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim, #A2ADB0); }
+/* (20.12.) Das „i“ bleibt neben dem Titel der Zahl — auch wenn der Titel am Handy zweizeilig wird (sonst rutschte es allein nach links). */
+.vision-zahl > .ui-erkl { flex-wrap: nowrap !important; justify-content: center; }
+.vision-zahl > .ui-erkl > div:first-child { text-align: center; }
 .vision-zahl-wert { font-size: clamp(56px, 6.4vw, 112px); font-weight: 250; letter-spacing: -.03em; line-height: 1; text-decoration: none; font-variant-numeric: tabular-nums; min-height: 44px; }
 .vision-zahl-wert:focus-visible { outline: 2px solid var(--vision-akzent, #21B5AA); outline-offset: 6px; border-radius: 12px; }
 .vision-zahl-warum { font-size: 14px; color: var(--ink-dim, #A2ADB0); }
