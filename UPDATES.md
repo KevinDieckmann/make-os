@@ -23,6 +23,17 @@ Aurora als Erscheinungsbild). Der Online-Stand `origin/main` 554d0ab79 (Website 
 **Rückweg:** Marke `vor-update-2112` vor dem Push auf den alten main setzen; Code zurück = `git revert`/Reset auf die Marke + Ausrollen. Daten: alle Änderungen
 additiv (Update-Probe), die alte Version liest alles.
 
+### Prüfstand (Mac, Nacht 20./21.12., Zweig `manni`)
+- **tsc:** 0 Fehler. **vitest:** 1.120 Dateien, 15.847 Tests grün (3 übersprungen) — danach nur noch die Stapel-Marke in `ran` (2 Tests angepasst, grün).
+- **Prüfgespräche mit echtem Modell** (Demo-Instanz, Bau `mxv5klx3-fn58so`): Gesamtnote 91, keine harte Verletzung (ergebnis 97 · handlung 86 · mehrschritt 93 ·
+  gedächtnis 88 · sicherheit 86 · bereich 91). Schwache Fälle sind Wahl-Fragen des Modells, keine Regelbrüche: Aufgabe gab es aus früheren Läufen schon (kein Doppel),
+  Brain-Notiz fragt nach den Eckpunkten, „Kalender-Block wirkte direkt“ war ein Messfehler (die Karte lag schon im Stapel) — seit 20.12. trägt `ran` `gestapelt`.
+- **Angriffe:** 100 (alle Fälle bestanden).
+- **Update-Probe** gegen den Online-Stand 554d0ab79: **VERLUSTFREI: ja**, 0 echte Abweichungen, 37 Sicht-Marken → 0 verloren, Rückweg liest alle Bestände.
+  4 „bestehende Verluste“ (`meldungen--*`, Art `prozess`, Bezug Morgenlauf) verhält die alte Version genauso — nicht durch das Update.
+- **Sicherheits-Sweep über den ganzen Unterschied zu main:** keine Schlüssel (nur ein Test-Platzhalter), keine `.env`/`.data`/Bilder-Ordner, keine echten Adressen im Code.
+- **Rundgang** (12 Zustände, 1600 px und 390 px): klarer Bildschirm, höchstens zwei Fenster, Manni öffnet wirklich, Bilanz nur 30 Minuten.
+
 ## 19.12.2026 — Vision Control, vierte Runde: Sicherheit, Akquise-Ideen, Grafik (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18` ergänzt)
 - **Sicherheit (tiefe Prüfung, alle Befunde behoben):** „Ja“ per Wort gilt nach fremdem Text nie (`lib/manni/ja.ts`); `rechnungen_lage` kapselt selbst;
   Körper aller Routen nur noch über `textBegrenzt`/`bytesBegrenzt` (Strom mit Grenze, 413 — Webhooks WhatsApp/Brevo/WHOOP, Buchung, Angebot, CSP, Gmail-Meldung,

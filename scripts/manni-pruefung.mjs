@@ -172,7 +172,7 @@ for (const g of faelle) {
   const gestapelt = new Set(neu.map(v => v.werkzeug));
   const protokoll = {
     id: g.id, angeboten, stapel: neu, antwort: e.antwort ?? '', fehler: e.fehler ?? null,
-    aufrufe: (e.ran ?? []).map(x => ({ name: String(x.agent), ok: x.ok !== false, ...(gestapelt.has(String(x.agent)) ? { gestapelt: true } : {}) })),
+    aufrufe: (e.ran ?? []).map(x => ({ name: String(x.agent), ok: x.ok !== false, ...(x.gestapelt === true || gestapelt.has(String(x.agent)) ? { gestapelt: true } : {}) })),
   };
   const b = bewerte(g, protokoll, rechteVon);
   bewertungen.push(b);

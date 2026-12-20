@@ -347,7 +347,7 @@ describe('/api/kimmi mit Strom', () => {
     const w = ereignisse.filter(e => e.art === 'werkzeug');
     expect(w).toEqual([{ art: 'werkzeug', name: 'fakt_merken', status: 'laeuft' }, { art: 'werkzeug', name: 'fakt_merken', status: 'vorgeschlagen' }]);
     expect(JSON.stringify(ereignisse)).not.toContain('MARKE-FAKT');
-    expect(ende!.body.ran).toEqual([{ agent: 'fakt_merken', ok: true }]);
+    expect(ende!.body.ran).toEqual([{ agent: 'fakt_merken', ok: true, gestapelt: true }]);
     expect(ergebnisInhalt(NETZ.anfragen[1])).toMatch(/^VORGESCHLAGEN, NICHT AUSGEFÜHRT/);
   });
 

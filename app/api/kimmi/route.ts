@@ -688,7 +688,8 @@ export async function POST(req: Request) {
         if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent });
         return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}) } };
       }
-      const ran = aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok }));
+      // 20.12.: `gestapelt` sagt, dass der Aufruf nur als Karte im Stapel liegt (auch wenn die gleiche Karte schon lag) — Prüfung und Oberfläche müssen es nicht raten.
+      const ran = aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok, ...(x.gestapelt ? { gestapelt: true } : {}) }));
       // create_task legt seit 07.09. direkt an (freie Hand laut Kompass) — es gibt deshalb keinen Bestätigungsknopf mehr.
       const handoffs = aus.blocks
         .filter(b => b.type === 'tool_use' && b.name === 'open_agent')

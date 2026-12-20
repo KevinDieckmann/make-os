@@ -96,7 +96,7 @@ describe('Manni auf Threads (C8)', () => {
     const f = (await manniFaeden('person-a')).find(x => x.id === alt.id)!;
     expect(f.nachrichten.slice(-2).map(n => [n.rolle, n.text])).toEqual([['person', 'Leg eine Aufgabe an: Steuerunterlagen sortieren.'], ['agent', 'Liegt im Stapel.']]);
     expect(f.nachrichten.at(-1)).toMatchObject({ von: 'zoe', ki: true, werkzeuge: [{ name: 'create_task', ok: true, gestapelt: true }] });
-    expect(r.d.ran).toEqual([{ agent: 'create_task', ok: true }]);
+    expect(r.d.ran).toEqual([{ agent: 'create_task', ok: true, gestapelt: true }]);
   });
 
   it('„neu“ legt einen Manni-Thread an; ein fremder oder unbekannter Thread → 404, nichts geschrieben', async () => {
