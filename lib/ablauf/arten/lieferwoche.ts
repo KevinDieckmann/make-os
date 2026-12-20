@@ -11,6 +11,7 @@
 //   abschliessen  zählt nach (weitergekommen · weiter offen) — schreibt nichts.
 // Antworten an Manni tragen nur Kennungen, Zahlen und feste Sätze (VISION_CONTROL_BAU.md › 4).
 
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 
 export const LIEFERWOCHE_ART = 'lieferwoche';
@@ -59,7 +60,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   const c = await L.cockpitLesen(start.person);
   if (!c.ok) return nein(c.status, c.fehler);
   const posten = lwPostenAus(c.zeilen, start.heute, L.lieferGewicht);
-  if (!posten.length) return nein(409, 'Diese Woche ist in der Lieferung nichts fällig, überfällig oder hängend — nichts gestartet.');
+  if (!posten.length) return nichtsZuTun('Diese Woche ist in der Lieferung nichts fällig, überfällig oder hängend — nichts gestartet.');
   const daten: LwDaten = { start: start.heute, posten };
   return {
     ok: true,

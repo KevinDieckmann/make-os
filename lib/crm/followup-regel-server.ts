@@ -23,7 +23,7 @@ import { neueKennung } from '@/lib/kennung';
 import { karteiHaushalt } from './sperrliste';
 import type { RueckKopf } from './kampagnen-post';
 import {
-  FOLLOWUP_REGEL, GRUND, REGEL_ID, antwortInKoepfen, faelligeStufe, haengendeStufe, leererRegelBestand, reaktionInAktivitaeten, regelBauen, regelBestandName, regelLage, regelnNachFrist,
+  FOLLOWUP_REGEL, GRUND, REGEL_ID, vorherigeGesendet, antwortInKoepfen, faelligeStufe, haengendeStufe, leererRegelBestand, reaktionInAktivitaeten, regelBauen, regelBestandName, regelLage, regelnNachFrist,
   regelnVon, stufenEntscheid, stufenSendeId, type FollowupRegel, type RegelBestand, type RegelLage, type RegelStufe, type RegelZustand, type StichtagLage, type StufenEingabe,
 } from './followup-regel';
 
@@ -297,6 +297,7 @@ export async function regelStufeAbarbeiten(regelId: string, jetzt = new Date()):
     return { art: 'ende', grund: e.grund };
   }
   if (e.art === 'karte') return alsKarte(s, e.grund, e.grund === GRUND.text || e.grund === GRUND.freigabe);
+  if (!vorherigeGesendet(r, s.nr)) return alsKarte(s, GRUND.vorher, false);
   // Sicherheitsprüfung 20.12.: automatisch nur MIT Abmelde-/Widerspruchshinweis (derselbe Link wie im Kampagnen-Motor, lib/datenschutz/abmelden.ts);
   // ohne Link (Adresse der Instanz bzw. Pepper fehlt) kein automatischer Versand — Karte zum Klick, die Regel läuft weiter.
   const { abmeldeLink } = await import('@/lib/datenschutz/abmelden');
@@ -330,7 +331,14 @@ export async function regelStufeAbarbeiten(regelId: string, jetzt = new Date()):
   } catch { antwort = null; }
   // Unklar (Ausnahme) oder abgelehnt: nie ein zweiter automatischer Versuch — Karte zum Klick. Unklar beendet die Regel.
   if (!antwort) return alsKarte({ ...s, zustand: 'sendet' }, GRUND.haengt, true);
-  if (antwort.status >= 400 || antwort.body.ok !== true) return alsKarte({ ...s, zustand: 'sendet' }, antwort.body.code === 'uwg' ? GRUND.uwg : GRUND.versand, false);
+  if (antwort.status >= 400 || antwort.body.ok !== true) {
+    // Abgelehnt = nicht rausgegangen: das Tageskontingent geht zurück (20.12., Gegenprüfung) — wie im Kampagnen-Motor.
+    await aendereRegeln(x => {
+      const z = x.zaehler?.[r.person];
+      return z && z.tag === heute && z.n > 0 ? { ...x, zaehler: { ...(x.zaehler ?? {}), [r.person]: { tag: heute, n: z.n - 1 } } } : x;
+    }, h);
+    return alsKarte({ ...s, zustand: 'sendet' }, antwort.body.code === 'uwg' ? GRUND.uwg : GRUND.versand, false);
+  }
 
   const messageId = typeof antwort.body.messageId === 'string' ? antwort.body.messageId : undefined;
   const threadId = typeof antwort.body.threadId === 'string' ? antwort.body.threadId : undefined;

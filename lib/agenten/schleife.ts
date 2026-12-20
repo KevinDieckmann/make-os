@@ -193,6 +193,11 @@ export function inhaltFuerModell(name: string, e: AufrufErgebnis): string {
 export const WERKZEUG_FEHLER = (name: string) => `Fehlgeschlagen: das Werkzeug ${name.slice(0, 60)} ist mit einem internen Fehler abgebrochen. Nichts weiter ausgeführt — sag es der Person offen und rate nicht.`;
 
 /** Hinweis an der Antwort, wenn sie an der Längengrenze bzw. mit einer Ablehnung des Modells endete — nie still abgeschnitten. */
+/**
+ * 20.12. (Prüfgespräche): nach Werkzeug-Runden liefert das Modell selten einen leeren Abschluss (kein Text, `end_turn`). Dann EIN Nachfassen in derselben
+ * Runde mit diesem Satz am Ende der Werkzeug-Ergebnisse — nichts wirkt doppelt (es läuft kein Werkzeug, die Ergebnisse stehen schon da).
+ */
+export const LEER_NACHFASSEN = '(Hinweis der Software: Deine letzte Antwort war leer. Antworte jetzt in Worten auf die Frage — mit dem, was die Werkzeuge ergeben haben, und dem nächsten Schritt.)';
 export const HINWEIS_ABGESCHNITTEN = '_(Antwort an der Längengrenze abgeschnitten — frag nach dem Rest. Ein begonnener Werkzeug-Aufruf wurde nicht ausgeführt.)_';
 export const HINWEIS_ABGELEHNT = '_(Das Modell hat an dieser Stelle abgelehnt weiterzuschreiben.)_';
 
@@ -211,6 +216,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
   const start = jetzt();
   const z: SchleifenZustand = { fremdGelesen: e.zustand.fremdGelesen, vertraulich: e.zustand.vertraulich, kategorien: new Set(e.zustand.kategorien), runde: 0 };
   const messages = e.messages;
+  let leerNachgefasst = false;
   const token = { ein: 0, aus: 0, cache_lesen: 0, cache_schreiben: 0 };
   const aufrufe: SchleifenAusgang['aufrufe'] = [];
   const werkzeugTexte: string[] = [];
@@ -250,17 +256,28 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     };
     const kiKontext = { lauf: e.ask.ki.lauf, person: e.ask.ki.person, kategorien: Array.from(z.kategorien) };
     let rundeGezeigt = false;
-    const r = e.ereignis
-      ? await askStream({ ...frage, ki: kiKontext }, {
+    const rufe = () => (e.ereignis
+      ? askStream({ ...frage, ki: kiKontext }, {
         ...(e.signal ? { signal: e.signal } : {}),
         onText: stueck => { const vorweg = gezeigt && !rundeGezeigt ? '\n\n' : ''; rundeGezeigt = gezeigt = true; melde({ art: 'text', text: vorweg + stueck }); },
       })
-      : await askText({ ...frage, ki: kiKontext });
-    runden++;
-    if (r.usage) {
-      token.ein += r.usage.ein; token.aus += r.usage.aus; token.cache_lesen += r.usage.cacheLesen; token.cache_schreiben += r.usage.cacheSchreiben;
+      : askText({ ...frage, ki: kiKontext }));
+    const buchen = (x: Awaited<ReturnType<typeof rufe>>) => {
+      runden++;
+      if (!x.usage) return;
+      token.ein += x.usage.ein; token.aus += x.usage.aus; token.cache_lesen += x.usage.cacheLesen; token.cache_schreiben += x.usage.cacheSchreiben;
       // Vertex EU +10 % (lib/ki/kosten.ts `AUFSCHLAG`) — derselbe Preis, den `ki-verbrauch` bucht.
-      cent += kosten(modell, r.usage.ein, r.usage.aus, r.usage.cacheLesen, r.usage.cacheSchreiben, r.anbieter && r.anbieter !== 'anthropic' ? r.anbieter : undefined);
+      cent += kosten(modell, x.usage.ein, x.usage.aus, x.usage.cacheLesen, x.usage.cacheSchreiben, x.anbieter && x.anbieter !== 'anthropic' ? x.anbieter : undefined);
+    };
+    let r = await rufe();
+    buchen(r);
+    // Leerer Abschluss nach Werkzeug-Ergebnissen: einmal nachfassen (siehe LEER_NACHFASSEN).
+    const letzte = messages[messages.length - 1] as { role?: string; content?: unknown } | undefined;
+    if (!r.ok && r.status === 200 && r.error === 'leere Antwort' && !leerNachgefasst && !browserWeg() && letzte?.role === 'user' && Array.isArray(letzte.content)) {
+      leerNachgefasst = true;
+      letzte.content = [...(letzte.content as Block[]), { type: 'text', text: LEER_NACHFASSEN } as Block];
+      r = await rufe();
+      buchen(r);
     }
     if (browserWeg()) { status = 'abgebrochen'; grund = ABBRUCH_BROWSER; break; }
     if (!r.ok) {

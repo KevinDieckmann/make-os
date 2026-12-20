@@ -11,6 +11,7 @@
 //   abschliessen  zählt nach (erledigt · weiter offen) — schreibt nichts.
 // Grenze RDG: Titel, Frist und Fundstelle kommen aus dem festen Katalog des Schilds — nie eine rechtliche Bewertung („keine Rechtsberatung“).
 
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 import { brauchtKarte, zugAlsKarte } from '../zug-karte';
 
@@ -59,7 +60,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   const l = await lesen(start.person, start.heute);
   if (!l) return nein(403, KEIN_ZUGANG);
   const posten = fdPostenAus(l.lage.gesellschaften);
-  if (!posten.length) return nein(409, 'Keine Pflicht ist überfällig, fällig oder in den nächsten 30 Tagen offen — nichts gestartet.');
+  if (!posten.length) return nichtsZuTun('Keine Pflicht ist überfällig, fällig oder in den nächsten 30 Tagen offen — nichts gestartet.');
   const daten: FdDaten = { start: start.heute, posten };
   return {
     ok: true,

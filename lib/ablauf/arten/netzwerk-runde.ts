@@ -10,6 +10,7 @@
 // Antworten an Manni tragen nur Kennungen, Zahlen und Zustände — kein Name, keine Notiz.
 
 import { ERGEBNISSE, anzeigename, type Ergebnis } from '@/lib/make-one/crm';
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 import { brauchtKarte, zugAlsKarte } from '../zug-karte';
 
@@ -45,7 +46,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   if (!s) return nein(403, KEIN_CRM);
   const { pflegeKandidaten } = await import('@/lib/manni/marketing-lage');
   const liste = pflegeKandidaten(s.kontakte, s.crm.wertelisten, s.heute, start.person, typeof roh === 'number' ? roh : NR.anzahl);
-  if (!liste.length) return nein(409, 'Alle Beziehungen sind im Takt — niemand ist lange nicht kontaktiert. Nichts gestartet.');
+  if (!liste.length) return nichtsZuTun('Alle Beziehungen sind im Takt — niemand ist lange nicht kontaktiert. Nichts gestartet.');
   const eintraege: NrEintrag[] = liste.map(p => ({ kontaktId: p.kontaktId, kreis: p.kreis, seit: p.seit, takt: p.takt }));
   return {
     ok: true,

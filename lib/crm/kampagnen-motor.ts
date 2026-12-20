@@ -624,8 +624,10 @@ export async function reihenSchalterSetzen(an: boolean, person: string, wer: Wer
  * Takt: Entwürfe aus vorab freigegebenen Reihen ohne Klick freigeben — nur, was `reiheEntscheid` erlaubt. Kein Modell, kein Netz (außer dem Postfach-
  * Register). Was nicht passt, bleibt Entwurf und trägt den Grund als Hinweis (Einzelklick wie bisher).
  */
-export async function reihenFreigeben(jetzt = new Date(), o: { kampagneId?: string } = {}): Promise<{ freigegeben: number; einzeln: number }> {
+export async function reihenFreigeben(jetzt = new Date(), o: { kampagneId?: string; rueckflussOk?: boolean } = {}): Promise<{ freigegeben: number; einzeln: number }> {
   const z = { freigegeben: 0, einzeln: 0 };
+  // 20.12. (Gegenprüfung): ist der Rückfluss in diesem Lauf gescheitert, wäre eine Antwort nicht gesehen — dann gibt der Takt nichts frei.
+  if (o.rueckflussOk === false) return z;
   const post = await ladePost();
   const reihen = post.reihen ?? {};
   const kandidaten = post.eintraege.filter(x => x.status === 'entwurf' && x.kanal === 'mail' && x.schrittId !== FUND_SCHRITT && reihen[x.kampagneId] && (!o.kampagneId || x.kampagneId === o.kampagneId));
@@ -638,7 +640,8 @@ export async function reihenFreigeben(jetzt = new Date(), o: { kampagneId?: stri
   const { formularPostfachBereichOk } = await import('./formulare');
   const risiko = await eigenesRisiko();
   const kx = await kontextLaden(post.ungueltig, jetzt);
-  const darfMerk = new Map<string, boolean>(), pfMerk = new Map<string, boolean>();
+  const darfMerk = new Map<string, boolean>(), pfMerk = new Map<string, boolean>(), frischMerk = new Map<string, boolean>();
+  const { spiegelFrisch } = await import('./spiegel-frische');
   const fussText = await fusszeileFuer(post.einstellungen);
   const fussJetzt = (kampagneId: string) => reiheFussAbdruck(kampagneId, fussText, post.einstellungen);
   const entscheide = new Map<string, { frei: true; kalt: boolean; rot: boolean; herkunft?: string } | { frei: false; grund: string }>();
@@ -657,6 +660,8 @@ export async function reihenFreigeben(jetzt = new Date(), o: { kampagneId?: stri
     if (!darfMerk.has(r.von)) darfMerk.set(r.von, await darfSteuern(r.von));
     const pk = `${r.von}|${r.postfach}`;
     if (!pfMerk.has(pk)) pfMerk.set(pk, await ladePostfach(r.von, r.postfach).then(pf => !!pf && pf.quelle !== 'whatsapp' && formularPostfachBereichOk(pf.bereich), () => false));
+    if (!frischMerk.has(pk)) frischMerk.set(pk, await spiegelFrisch(r.von, r.postfach, jetzt));
+    if (!frischMerk.get(pk)) { entscheide.set(x.id, { frei: false, grund: ANTWORT_NICHT_PRUEFBAR }); continue; }
     const a = lage.ampel('mail');
     const farbe: 'gruen' | 'gelb' | 'rot' = a.farbe === 'gruen' ? 'gruen' : a.farbe === 'gelb' ? 'gelb' : 'rot';
     const kaltOk = !!r.kalt && kaltGrund({ kalt: true, risikoAn: !!risiko, email: lage.email, widerspruch: lage.widerspruch }) === null;
@@ -786,6 +791,9 @@ async function vorschauLinkNeu(fundId: string | undefined, heute: string): Promi
  *   vorlaeufig  Adresse geändert, Ampel inzwischen rot, „eigenes Risiko“ aus → zurück in den Entwurf mit Hinweis (neu prüfen, neu freigeben)
  */
 export type SendeSperre = { art: 'sperre' | 'veraltet' | 'vorlaeufig'; text: string };
+/** 20.12.: Warum eine vorab freigegebene Reihen-Mail (noch) nicht ohne Klick geht. */
+export const ANTWORT_NICHT_PRUEFBAR = 'Antwort-Prüfung gerade nicht möglich (Postfach-Spiegel nicht frisch)';
+export const AUTOMATIK_AUS = 'Automatik aus oder angehalten';
 export function sendeSperre(x: PostEintrag, k: Kampagne | undefined, lage: ZielLage, risiko: { seit: string; von: string } | null, ungueltig: Set<string>): SendeSperre | null {
   if (!k || k.geloeschtAm) return { art: 'veraltet', text: 'Die Kampagne gibt es nicht mehr.' };
   if (k.status !== 'aktiv') return null; // pausiert: bleibt freigegeben, geht weiter, sobald sie wieder aktiv ist (der Aufrufer überspringt)
@@ -823,7 +831,7 @@ export function sendeSperre(x: PostEintrag, k: Kampagne | undefined, lage: ZielL
  * gescheitert), gibt sein Kontingent zurück. Vorübergehende Fehler (Verbindung, Anmeldung, 429, 5xx) bleiben freigegeben und kommen mit Rückoff
  * wieder; die freigebende Person bekommt dazu höchstens EINE Glocke am Tag.
  */
-export async function versenden(jetzt = new Date()): Promise<{ gesendet: number; fehler: number; gesperrt: number; spaeter: number }> {
+export async function versenden(jetzt = new Date(), o: { rueckflussOk?: boolean } = {}): Promise<{ gesendet: number; fehler: number; gesperrt: number; spaeter: number }> {
   const z = { gesendet: 0, fehler: 0, gesperrt: 0, spaeter: 0 };
   const am = jetzt.toISOString();
   // „Gesendet am“ läuft von `jetzt` aus weiter (03.11.): im Betrieb die echte Sendezeit, mit übergebenem Zeitpunkt (Tests, Nachholen) dieselbe Uhr wie Tag/Kontingent —
@@ -890,6 +898,12 @@ export async function versenden(jetzt = new Date()): Promise<{ gesendet: number;
   const kx = await kontextLaden(vorher.ungueltig, jetzt);
   const { inboxSenden } = await import('@/lib/inbox/senden-server');
   const hakt = new Map<string, { kampagneId: string; n: number }>(); // freigebende Person → vorübergehend gescheiterte Mails (Glocke)
+  const frischMerk = new Map<string, boolean>();
+  const frischFuer = async (person: string, postfach: string) => {
+    const pk = `${person}|${postfach}`;
+    if (!frischMerk.has(pk)) frischMerk.set(pk, await import('./spiegel-frische').then(m => m.spiegelFrisch(person, postfach, jetzt)));
+    return frischMerk.get(pk)!;
+  };
   for (const x of geholt) {
     const k = kx.crm.kampagnen.find(y => y.id === x.kampagneId);
     const lage = zielLage(x.ziel, kx);
@@ -914,6 +928,18 @@ export async function versenden(jetzt = new Date()): Promise<{ gesendet: number;
     // sonst zurück in den Entwurf zum Einzelklick (Altbestand ohne Abdrücke ebenso; fail-closed).
     if (x.freigabe!.vorab && k) {
       const r = vorher.reihen?.[x.kampagneId];
+      // 20.12. (Gegenprüfung): Not-Aus und Schalter gelten auch für schon vom Takt freigegebene Mails — sonst liefen sie nach „aus“ weiter.
+      const schalter = vorher.einstellungen.reihenAutomatik;
+      const angehalten = await import('@/lib/agenten/einstellung').then(m => m.auftragGesperrt({ name: 'kampagnen-reihen' })).then(v => !!v, () => true);
+      if (angehalten || !r || !schalter || schalter.seit > r.am) {
+        await ergebnis({ status: 'entwurf', hinweis: `Vorab-Freigabe greift nicht (${AUTOMATIK_AUS}) — bitte einzeln prüfen und freigeben.`, freigabe: undefined, sendetSeit: undefined });
+        z.spaeter++; continue;
+      }
+      // Ohne gelaufenen Rückfluss bzw. frischen Spiegel wäre eine Antwort nicht gesehen: warten (bleibt freigegeben, Kontingent zurück).
+      if (o.rueckflussOk === false || !(await frischFuer(x.freigabe!.von, x.freigabe!.postfach))) {
+        await ergebnis({ status: 'freigegeben', hinweis: `Wartet: ${ANTWORT_NICHT_PRUEFBAR}.`, sendetSeit: undefined, naechsterVersuch: new Date(jetzt.getTime() + 15 * 60_000).toISOString() });
+        z.spaeter++; continue;
+      }
       const mitAbsender = zielLage(x.ziel, kx, absenderDerKampagne(k));
       const gleich = !!r && reiheWerteGleich(r, x.ziel, werteAbdruck({ kampagneId: k.id, ziel: x.ziel, werte: mitAbsender.werte, fremddaten: mitAbsender.fremddaten }), reiheFussAbdruck(k.id, fuss, vorher.einstellungen));
       if (!gleich) {
@@ -1298,8 +1324,8 @@ export async function motorImTakt(jetzt = new Date(), o: { sofort?: boolean } = 
     await teil('fortschreiben', () => sequenzenFortschreiben(jetzt));
     await teil('rueckfluss', () => rueckfluss(jetzt));
     // 19.12.: nach dem Rückfluss (eine Antwort beendet das Ziel zuerst), vor dem Versand — vorab freigegebene Reihen.
-    await teil('reihen', () => reihenFreigeben(jetzt));
-    await teil('versand', () => versenden(jetzt));
+    await teil('reihen', () => reihenFreigeben(jetzt, { rueckflussOk: ergebnis.rueckfluss === true }));
+    await teil('versand', () => versenden(jetzt, { rueckflussOk: ergebnis.rueckfluss === true }));
     await teil('aufraeumen', () => postAufraeumen(jetzt));
     const w = await import('./willkommen');
     await teil('willkommen', () => w.willkommenImTakt(jetzt));

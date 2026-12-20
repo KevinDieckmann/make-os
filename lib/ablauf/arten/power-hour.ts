@@ -19,6 +19,7 @@ import { KATEGORIEN, werIstDran, type Karte } from '@/lib/crm/heute';
 import { ampel } from '@/lib/crm/recht';
 import type { PowerHourSitzung } from '@/lib/crm/typen';
 import { STUFEN } from '@/lib/crm/pipeline';
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 
 export const POWER_HOUR_ART = 'power-hour';
@@ -113,7 +114,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   const n = typeof roh === 'number' ? roh : PH.karten;
   const r = await kartenFuer(start.person, start.heute, n);
   if (!r.ok) return r;
-  if (!r.karten.length) return nein(409, 'Heute steht niemand in der Power Hour — nichts gestartet.');
+  if (!r.karten.length) return nichtsZuTun('Heute steht niemand in der Power Hour — nichts gestartet.');
   const karten: PhKarte[] = r.karten.map(c => ({
     kontaktId: c.kontakt.id, kategorie: c.kategorie,
     ...(c.chance?.id ?? c.bezug ? { bezug: c.chance?.id ?? c.bezug } : {}),

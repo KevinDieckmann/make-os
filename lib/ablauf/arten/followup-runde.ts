@@ -13,6 +13,7 @@
 import { ERGEBNISSE, anzeigename, type Ergebnis } from '@/lib/make-one/crm';
 import { MIT_NAECHSTEM } from './power-hour';
 import type { Faellig } from '@/lib/crm/followup';
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 import { brauchtKarte, zugAlsKarte } from '../zug-karte';
 
@@ -84,7 +85,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   const s = await sicht(start.person);
   if (!s) return nein(403, KEIN_CRM);
   const runde = rundeAus(await faelligeFuer(s), start.person, s.eingeschraenkt, typeof roh === 'number' ? roh : FR.anzahl);
-  if (!runde.length) return nein(409, 'Heute ist kein Follow-up fällig oder überfällig — nichts gestartet.');
+  if (!runde.length) return nichtsZuTun('Heute ist kein Follow-up fällig oder überfällig — nichts gestartet.');
   const eintraege: FrEintrag[] = runde.map(f => ({
     id: f.id, art: f.art, faellig: f.faellig, gruppe: f.gruppe,
     ...(f.kontaktId ? { kontaktId: f.kontaktId } : {}), ...(f.bezug?.art ? { bezugArt: f.bezug.art } : {}), ...(f.bezug?.id ? { bezugId: f.bezug.id } : {}),

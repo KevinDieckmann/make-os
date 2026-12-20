@@ -266,7 +266,11 @@ export const GRUND = {
   haengt: 'Ein früherer Sendeversuch ist nicht sauber zu Ende gegangen — nicht noch einmal von selbst; bitte an der Karte entscheiden.',
   uwg: 'Der Text klingt werblich, und für diese Person fehlt die Grundlage für Werbung (§ 7 UWG) — bitte an der Karte selbst entscheiden.',
   versand: 'Der Versand ist gescheitert — nicht noch einmal von selbst; bitte an der Karte entscheiden.',
+  vorher: 'Eine frühere Mail dieser Regel ist nicht automatisch rausgegangen — diese Mail geht deshalb auch nicht von selbst; bitte an der Karte entscheiden.',
 } as const;
+
+/** 20.12. (Gegenprüfung): automatisch nur, wenn ALLE früheren Stufen wirklich gesendet sind — nie Mail 2 vor Mail 1. */
+export const vorherigeGesendet = (r: Pick<FollowupRegel, 'stufen'>, nr: number): boolean => r.stufen.every(q => q.nr >= nr || q.zustand === 'gesendet');
 
 /**
  * Was geschieht mit dieser fälligen Stufe? Reihenfolge = Strenge: erst alles, was die Regel BEENDET (Antwort, Sperre), dann alles, was NIE

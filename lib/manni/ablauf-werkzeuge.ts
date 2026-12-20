@@ -58,6 +58,9 @@ async function ablaufStartenLauf(input: Record<string, unknown>, _origin: string
   if (!r.ok && r.ablauf && r.ablauf.art === art && r.status === 409) {
     return erfolg(`Läuft schon — ich mache beim aktuellen Schritt weiter (nichts neu angelegt). Die Person sieht die Schritte in der Schritt-Leiste. Für die Angaben zum aktuellen Schritt: ablauf_lage.\n${standText(r.ablauf)}`, { ablauf: r.ablauf.id });
   }
+  // Leere Runde (nichts fällig, niemand dran) ist eine gültige Auskunft, kein Fehlschlag (20.12.): Manni sagt das so und schlägt
+  // höchstens das Naheliegende vor — nichts wird angelegt.
+  if (!r.ok && r.leer) return erfolg(`Nichts zu tun: ${r.fehler} Kein Ablauf angelegt. Sag das der Person in einem Satz und biete höchstens den naheliegenden nächsten Schritt an.`);
   if (!r.ok) {
     const laeuft = r.ablauf ? ` Der laufende Ablauf: ${ablaufKopf(r.ablauf)} — mach dort mit ablauf_weiter weiter.` : '';
     return fehlschlag(klasseAusStatus(r.status), `Nicht gestartet: ${r.fehler}${laeuft}`);

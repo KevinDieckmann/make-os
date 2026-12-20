@@ -144,7 +144,13 @@ describe('starten friert die Karten des Tages ein', () => {
     expect(drei.ok && phDaten(drei.ablauf).karten).toHaveLength(3);
     await saat();
     await db.saveJson('kontakte', { kontakte: [] });
-    expect(await kern.ablaufStarten('anna', 'business', POWER_HOUR_ART, {})).toMatchObject({ ok: false, status: 409 });
+    expect(await kern.ablaufStarten('anna', 'business', POWER_HOUR_ART, {})).toMatchObject({ ok: false, status: 409, leer: true });
+    expect(await roh()).toEqual([]);
+    // 20.12.: Für Manni ist die leere Runde eine gültige Auskunft (kein Fehlschlag), angelegt wird nichts.
+    const { ABLAUF_WERKZEUGE, ABLAUF_STARTEN } = await import('@/lib/manni/ablauf-werkzeuge');
+    const w = await ABLAUF_WERKZEUGE[ABLAUF_STARTEN].lauf({ art: POWER_HOUR_ART }, 'http://x', 'anna', { sicht: 'business' } as never);
+    expect(w).toMatchObject({ ok: true });
+    expect(JSON.stringify(w)).toContain('Nichts zu tun');
     expect(await roh()).toEqual([]);
   });
 });

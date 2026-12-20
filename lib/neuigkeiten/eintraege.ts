@@ -125,6 +125,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Am Handy: Manni groß, sprechen statt tippen, Aufgaben geben, Netzwerken und Freigaben mit einem Daumen — und was ihr besprochen habt, öffnet er auf Wunsch gleich.', bereich: 'alle', weg: '/os/manni' },
       ] },
       { art: 'besser', punkte: [
+        { text: 'Mehr Sicherheit bei automatischen Mails: Ein Not-Aus oder das Ausschalten der Automatik hält auch schon freigegebene Reihen-Mails an. Reihen und Follow-ups warten, solange das Postfach nicht frisch abgeglichen ist, und eine spätere Follow-up-Mail geht nie vor der früheren raus.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Manni antwortet verlässlicher: Bleibt eine Antwort nach dem Nachsehen leer, fragt er sich einmal selbst nach, statt nur „bitte noch einmal fragen“ zu sagen. Eine Brain-Notiz legt er immer als Karte an, auch ohne Kunden-Bezug.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Jede Karte sagt, was passiert, wofür, und ob es nach außen geht oder Geld betrifft. Bei Rechnungen stehen Betrag, Empfänger und Fälligkeit direkt darauf.', bereich: 'business', weg: WEG.freigaben() },
         { text: 'Geld, Wirkung nach außen und Löschen gibt nur noch ein Klick frei — nicht ein gesprochenes „ok“ und keine Nachricht von unterwegs.', bereich: 'alle', weg: WEG.freigaben() },
         { text: 'Jede Freigabe wird fälschungssicher festgehalten, bevor etwas passiert.', bereich: 'alle', weg: WEG.freigaben('protokoll') },

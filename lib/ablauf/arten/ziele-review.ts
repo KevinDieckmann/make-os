@@ -8,6 +8,7 @@
 //   ueberspringen · abschliessen (zählt, schreibt nichts).
 // Antworten an Manni: Kennungen und Zahlen — keine Ziel-Titel (die stehen auf der Bühne; lesen kann Manni sie über `planung_lage`).
 
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufBereich, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufStart, AblaufZug } from '../typen';
 
 export const ZIELE_REVIEW_ART = 'ziele-review';
@@ -55,7 +56,7 @@ function bauen(bereich: AblaufBereich, art: string, titel: string, beschreibung:
     const { z } = await lesen(start.person, bereich);
     if (!z.ok) return nein(z.status, z.fehler);
     const ziele = zrZieleAus(Array.isArray(z.json[h as string]) ? z.json[h as string] as ZielRoh[] : []);
-    if (!ziele.length) return nein(409, `Keine offenen Ziele im Horizont ${h} — nichts gestartet.`);
+    if (!ziele.length) return nichtsZuTun(`Keine offenen Ziele im Horizont ${h} — nichts gestartet.`);
     const daten: ZrDaten = { horizont: h as ZrDaten['horizont'], ziele };
     return {
       ok: true, titel: `${titel} · ${h === 'monat' ? 'Monat' : 'Quartal'}`,

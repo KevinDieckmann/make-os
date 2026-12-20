@@ -334,6 +334,44 @@ describe('Vorab-Freigabe der ganzen Reihe', () => {
   });
 });
 
+describe('Gegenprüfung 20.12.: Spiegel, Rückfluss, Not-Aus', () => {
+  const spiegelAlt = async (pf: string) => db.updateJson<Record<string, any>>('imap-stand--kevin', c => ({ v: 1, person: 'kevin', koepfe: c?.koepfe ?? {}, postfaecher: { ...(c?.postfaecher ?? {}), [pf]: { ...(c?.postfaecher?.[pf] ?? { ordner: {} }), at: '2000-01-01T00:00:00.000Z' } } })); // eslint-disable-line @typescript-eslint/no-explicit-any
+  it('Spiegel des Absenders nicht frisch → keine Vorab-Freigabe, schon freigegebene Mails warten (nichts gesendet)', async () => {
+    const pf = await vorbereiten();
+    await M.sequenzenFortschreiben(MONTAG);
+    expect((await reiheFrei(pf)).status).toBe(200);
+    await spiegelAlt(pf);
+    expect((await M.versenden(MONTAG)).gesendet).toBe(0);
+    expect((await eintraege('q1')).every(x => x.status === 'freigegeben' && /Antwort-Prüfung/.test(x.hinweis ?? ''))).toBe(true);
+    expect(server.gesendet).toHaveLength(0);
+  });
+  it('Rückfluss gescheitert → der Takt gibt nichts frei und sendet keine Vorab-Mail', async () => {
+    const pf = await vorbereiten();
+    await M.sequenzenFortschreiben(MONTAG);
+    expect((await reiheFrei(pf)).status).toBe(200);
+    expect(await M.reihenFreigeben(MONTAG, { rueckflussOk: false })).toEqual({ freigegeben: 0, einzeln: 0 });
+    expect((await M.versenden(MONTAG, { rueckflussOk: false })).gesendet).toBe(0);
+    expect(server.gesendet).toHaveLength(0);
+  });
+  it('Not-Aus nach der Vorab-Freigabe → schon freigegebene Mails gehen zurück in den Entwurf, nichts gesendet', async () => {
+    const pf = await vorbereiten();
+    await M.sequenzenFortschreiben(MONTAG);
+    expect((await reiheFrei(pf)).status).toBe(200);
+    await db.saveJson('agenten-einstellung--h', { heads: {}, notAus: { seit: MONTAG.toISOString(), von: 'kevin' } });
+    expect((await M.versenden(MONTAG)).gesendet).toBe(0);
+    expect((await eintraege('q1')).every(x => x.status === 'entwurf' && !x.freigabe)).toBe(true);
+    expect(server.gesendet).toHaveLength(0);
+  });
+  it('Schalter nach der Vorab-Freigabe ausgeschaltet → ebenso Entwurf, nichts gesendet', async () => {
+    const pf = await vorbereiten();
+    await M.sequenzenFortschreiben(MONTAG);
+    expect((await reiheFrei(pf)).status).toBe(200);
+    expect((await POST({ aktion: 'reihen-schalter', an: false })).status).toBe(200);
+    expect((await M.versenden(MONTAG)).gesendet).toBe(0);
+    expect((await eintraege('q1')).every(x => x.status === 'entwurf')).toBe(true);
+  });
+});
+
 describe('Kalt-Mail auf eigenes Risiko', () => {
   it('ohne „eigenes Risiko“ → 409; mit Schalter nur geschäftliche Adressen ohne Widerspruch, Herkunft vermerkt, Hinweis sichtbar', async () => {
     const pf = await vorbereiten();

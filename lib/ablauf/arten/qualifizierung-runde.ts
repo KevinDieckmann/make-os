@@ -9,6 +9,7 @@
 //   ueberspringen · abschliessen (schreibt nichts).
 // Nach fremdem Text im Gespräch wird jede Wirkung Karte. Antworten an Manni: nur Kennungen, Zahlen, Stufen-Kennungen der EIGENEN Scoring-Einstellungen.
 
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 import { brauchtKarte, zugAlsKarte } from '../zug-karte';
 
@@ -69,7 +70,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   if (!s) return nein(403, KEIN_CRM);
   const { runde } = await rundeFuer(s, start.person);
   const eintraege: QrEintrag[] = runde.slice(0, typeof roh === 'number' ? roh : QR.anzahl).map(z => ({ id: z.id, art: z.art === 'firma' ? 'firma' : 'person' }));
-  if (!eintraege.length) return nein(409, 'In der Qualifizierungsrunde ist gerade kein Lead dran — nichts gestartet.');
+  if (!eintraege.length) return nichtsZuTun('In der Qualifizierungsrunde ist gerade kein Lead dran — nichts gestartet.');
   return {
     ok: true,
     schritte: [

@@ -11,6 +11,7 @@
 //   abschliessen zählt nach — schreibt nichts.
 // Nach fremdem Text im Gespräch werden erledigt/spaeter/aufgabe nur Karte. Antworten an Manni tragen nur Kennungen, Zahlen, feste Sätze.
 
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufBereich, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 import { brauchtKarte } from '../zug-karte';
 
@@ -50,7 +51,7 @@ export function inboxDurchgangArt(bereich: AblaufBereich): AblaufArt {
     if (!r.ok) return nein(503, r.fehler);
     if (!r.postfaecher) return nein(409, `In ${name} ist kein Postfach verbunden (Inbox › Postfächer) — nichts gestartet.`);
     const alle = durchgangAuswahl(r.liste, l => w.arbeitsliste(l));
-    if (!alle.length) return nein(409, `In der Inbox ${name} wartet gerade nichts auf dich — nichts gestartet.`);
+    if (!alle.length) return nichtsZuTun(`In der Inbox ${name} wartet gerade nichts auf dich — nichts gestartet.`);
     const posten: IdPosten[] = alle.slice(0, ID.maxPosten).map(g => ({ h: w.gespraechHandle(g.id), fach: g.fach }));
     const mehr = alle.length - posten.length;
     return {

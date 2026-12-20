@@ -14,6 +14,7 @@
 // mit eigener Kennung und eigenem Bestand `ablaeufe--<haushalt>--privat`. Privat friert NUR Karten GENAU des Bereichs Privat ein (`genauImBereich`,
 // lib/manni/bereich.ts; unklare brauchen erst ihren Bereich); Business bleibt bit-gleich (Sicht der Seite, `passtZurSicht`).
 
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 
 export const FREIGABEN_DURCHGANG_ART = 'freigaben-durchgang';
@@ -65,7 +66,7 @@ async function offeneKurz(person: string, bereich: FgBereich) {
 const schritteFuerIm = (bereich: FgBereich) => async (start: AblaufStart): Promise<AblaufErgebnis<AblaufAnfang>> => {
   const offen = await offeneKurz(start.person, bereich);
   const karten = fgKartenAus(offen);
-  if (!karten.length) return nein(409, `Im Freigabe-Stapel (${BEREICH_WORT[bereich]}) liegt keine offene Karte — nichts gestartet.`);
+  if (!karten.length) return nichtsZuTun(`Im Freigabe-Stapel (${BEREICH_WORT[bereich]}) liegt keine offene Karte — nichts gestartet.`);
   const mehr = offen.filter(k => k.werkzeug !== 'ablauf_weiter').length - karten.length;
   const { rechteWort } = await import('@/lib/manni/unternehmen-werkzeuge');
   const daten: FgDaten = { start: start.heute, karten };

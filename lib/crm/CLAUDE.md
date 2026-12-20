@@ -370,6 +370,8 @@ Entscheidung des Inhabers 19.12. (Klickrunde, Wahl „Automatisch, Text vorab fr
   Person der Regel (`regelnVon`; Route GET, `followup_regeln_lage` — nie Mailtext). Inhaber und volle Mitglieder (`darfSteuern`), ein Konto „nur Business“ legt keine an.
   Art. 15/17 über person-weitere.ts (Regeln der Person fallen ganz weg), Konto-Export/-Löschen in konto-daten.ts, VVT `vv-followup-regel`, beendete Regeln 180 Tage
   (`regelnNachFrist`, täglich im Lauf). CRM: je Stufe ein Follow-up Art `mail` (`fu-v-fr…`, über `/api/crm/followup`); Senden erledigt es (die Route schreibt die Aktivität).
+- **Reihenfolge (20.12.):** eine Stufe geht nur automatisch, wenn alle früheren GESENDET sind (`vorherigeGesendet`, sonst Karte `GRUND.vorher`); ein abgelehnter oder
+  gescheiterter Versand gibt den Tageszähler zurück.
 - **Takt:** `followupRegelnImTakt` (app/api/manni/takt, alle 5 Min., `laufInArt('followup-regeln')`) und Morgenlauf-Schritt „Follow-up-Regeln“. Oberfläche:
   `components/os/crm/FollowupRegelnKarte.tsx` (Follow-up › Fällig: eigene Regeln, Abbrechen, Schalter). Neue Leitplanke = Feld in `StichtagLage` + Zweig in `stufenEntscheid` + Test.
 
@@ -395,4 +397,7 @@ Entscheidungen des Inhabers 19.12. (Klickrunden): „Ganze Reihe, Texte vorab“
   (`sendeSperre`). `freigabe.eigenesRisiko` → `uwgBestaetigt`. **Tageslimit** zusätzlich zur Grenze je Postfach: `kaltJeKampagne` (Vorgabe 30) und `kaltGesamt`
   (Vorgabe 100, höchstens 100) in den Motor-Einstellungen, Zähler `tage[<tag>|kalt|<kampagne>]` und `tage[<tag>|kalt|*]`. Der Satz `KALT_HINWEIS` („Kalt-Mail auf
   eigenes Risiko — § 7 UWG, keine Rechtsberatung“) steht an Kampagne, Karte und Entscheidung.
+- **Gegenprüfung 20.12.:** vorab freigegeben/gesendet wird nur, wenn der Spiegel des Absender-Postfachs frisch ist (`spiegelFrisch`, lib/crm/spiegel-frische.ts,
+  ≤ 90 Min., fail-closed) und der Rückfluss im selben Takt geklappt hat (`rueckflussOk`) — sonst wartet die Mail (`ANTWORT_NICHT_PRUEFBAR`, nächster Versuch +15 Min.,
+  Zähler zurück). `versenden` prüft Not-Aus und Schalter (seit vor der Freigabe) NOCH EINMAL beim Senden — sonst zurück in den Entwurf (`AUTOMATIK_AUS`).
 - Neue Leitplanke = Feld im Eingang von `reiheEntscheid`/`kaltGrund` + Test. Nie einen zweiten Weg bauen, der Entwürfe ohne Klick auf „freigegeben“ setzt.

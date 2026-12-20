@@ -7,6 +7,7 @@
 //   ueberspringen zurückstellen.  abschliessen  zählt nach (gestellt · weiter Entwurf) — schreibt nichts.
 // Antworten an Manni nur Kennungen, Zahlen, feste Sätze; Kunde/Titel entstehen nur in `anzeige` (Oberfläche).
 
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 
 export const RECHNUNGS_LAUF_ART = 'rechnungs-lauf';
@@ -34,7 +35,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   if (!re.ok) return nein(re.status, re.fehler);
   const alle = re.rechnungen.filter(r => r.status === 'geplant' && r.art !== 'storno').length;
   const posten = rlPostenAus(re.rechnungen);
-  if (!posten.length) return nein(409, 'Es gibt keinen Rechnungsentwurf — nichts gestartet.');
+  if (!posten.length) return nichtsZuTun('Es gibt keinen Rechnungsentwurf — nichts gestartet.');
   return {
     ok: true,
     titel: `Rechnungs-Lauf · ${posten.length} Entwürfe${alle > posten.length ? ` (+${alle - posten.length} später)` : ''}`,

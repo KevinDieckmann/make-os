@@ -11,6 +11,7 @@
 
 import { standVon } from '@/lib/crm/crm-stand';
 import type { Chance } from '@/lib/crm/typen';
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 import { brauchtKarte, zugAlsKarte } from '../zug-karte';
 import { euroText } from '@/lib/finanzen/beleg-betrag';
@@ -92,7 +93,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   if (!s) return nein(403, KEIN_CRM);
   const { gesundheit, OFFENE_STUFEN } = await import('@/lib/crm/pipeline');
   const runde = dealsDerRunde(s.crm.chancen, start.person, c => gesundheit(c, start.heute, s.crm.wertelisten).ampel, OFFENE_STUFEN, typeof roh === 'number' ? roh : PR.anzahl);
-  if (!runde.length) return nein(409, 'Es gibt keinen offenen Deal der Person — nichts gestartet.');
+  if (!runde.length) return nichtsZuTun('Es gibt keinen offenen Deal der Person — nichts gestartet.');
   const eintraege: PrEintrag[] = runde.map(x => ({ dealId: x.c.id, stufe: x.c.stufe, ampel: x.ampel }));
   return {
     ok: true,

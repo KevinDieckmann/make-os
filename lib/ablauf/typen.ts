@@ -95,7 +95,11 @@ export function ablaeufeBereich(name: string): AblaufBereich | null {
 // ── Arten (Daten) ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Ein Ergebnis der Art bzw. des Kerns: ok mit Wert — oder ein Satz mit Status (400 Eingabe · 403 Rechte · 404 · 409 Konflikt · 413 Grenze · 5xx). */
-export type AblaufErgebnis<T> = ({ ok: true } & T) | { ok: false; status: number; fehler: string; ablauf?: AblaufMitStand };
+export type AblaufErgebnis<T> = ({ ok: true } & T) | { ok: false; status: number; fehler: string; ablauf?: AblaufMitStand; leer?: true };
+
+/** „Nichts zu tun“ beim Start (20.12.): die Runde ist leer (nichts fällig, niemand dran). Kein Fehler, sondern eine gültige Auskunft —
+ *  Status bleibt 409 (die Oberfläche zeigt den Satz wie bisher), `leer` sagt Manni, dass er das als Ergebnis nimmt, nicht als Fehlschlag. */
+export const nichtsZuTun = (fehler: string) => ({ ok: false as const, status: 409, fehler, leer: true as const });
 
 /** Was die Art beim Start bekommt. `eingabe` ist die Eingabe des Aufrufers (Modell oder Oberfläche) — die Art prüft sie selbst. */
 export interface AblaufStart { person: string; haushalt: string; bereich: AblaufBereich; heute: string; jetzt: string; eingabe: Record<string, unknown> }

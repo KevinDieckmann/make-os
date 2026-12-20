@@ -11,6 +11,7 @@
 //   abschliessen  zählt nach (bezahlt · gemahnt · weiter offen) — schreibt nichts.
 // Antworten an Manni tragen nur Kennungen, Zahlen und feste Sätze — keinen Text Dritter (VISION_CONTROL_BAU.md › 4); Namen entstehen in `anzeige`.
 
+import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 
 export const FORDERUNGS_LAUF_ART = 'forderungs-lauf';
@@ -47,7 +48,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   if (!re.ok) return nein(re.status, re.fehler);
   const alle = re.rechnungen.filter(r => r.status === 'gestellt' && r.art !== 'storno');
   const posten = flPostenAus(alle, start.heute, lage.tageUeberfaellig, f.mahnstufe);
-  if (!posten.length) return nein(409, 'Keine Rechnung ist überfällig — nichts gestartet.');
+  if (!posten.length) return nichtsZuTun('Keine Rechnung ist überfällig — nichts gestartet.');
   const mehr = alle.filter(r => lage.tageUeberfaellig(r, start.heute) > 0).length - posten.length;
   const daten: FlDaten = { start: start.heute, posten };
   return {

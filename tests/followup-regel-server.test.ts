@@ -521,6 +521,36 @@ describe('Der Stichtag: gesendet wird genau der freigegebene Text — einmal', (
   });
 });
 
+describe('Gegenprüfung 20.12.', () => {
+  it('Stufe 2 geht nie automatisch, wenn Stufe 1 nur als Karte zum Klick lag (nie Mail 2 vor Mail 1)', async () => {
+    const zwei = [...STUFEN, { tage: 6, betreff: 'Noch einmal nachgefragt', text: TEXT1 }];
+    const { r } = await bereit(zwei);
+    await regelAendern(r.id, x => ({ ...x, stufen: x.stufen.map(q => (q.nr === 1 ? { ...q, zustand: 'karte' as const } : q)) }));
+    const jetzt = amStichtag(r, 2);
+    await spiegel(jetzt);
+    inboxSenden.mockClear();
+    const e = await S.regelStufeAbarbeiten(r.id, jetzt);
+    expect(e).toMatchObject({ art: 'karte' });
+    expect(inboxSenden).not.toHaveBeenCalled();
+  });
+  it('abgelehnter Versand gibt das Tageskontingent zurück', async () => {
+    const { r, jetzt } = await bereit();
+    sendeAntwort = { status: 409, body: { ok: false, code: 'uwg', fehler: 'werblich' } };
+    expect((await S.regelStufeAbarbeiten(r.id, jetzt)).art).toBe('karte');
+    sendeAntwort = { status: 200, body: { ok: true } };
+    const z = (await bestand()).zaehler?.anna;
+    expect(z?.n ?? 0).toBe(0);
+  });
+  it('rein: vorherigeGesendet', async () => {
+    const { vorherigeGesendet } = await import('@/lib/crm/followup-regel');
+    const st = (a: string, b: string) => ({ stufen: [{ nr: 1, zustand: a }, { nr: 2, zustand: b }] }) as never;
+    expect(vorherigeGesendet(st('gesendet', 'wartet'), 2)).toBe(true);
+    expect(vorherigeGesendet(st('karte', 'wartet'), 2)).toBe(false);
+    expect(vorherigeGesendet(st('entfaellt', 'wartet'), 2)).toBe(false);
+    expect(vorherigeGesendet(st('karte', 'wartet'), 1)).toBe(true);
+  });
+});
+
 describe('Abbrechen, Sicht, Schalter', () => {
   it('abgebrochen → nichts geht mehr hinaus; Follow-up abgesagt; Abbrechen ist frei (Werkzeug) und nur für die eigene Regel', async () => {
     const { r, jetzt } = await bereit(ZWEI);
