@@ -64,5 +64,16 @@ export function heuteSatz(heute: string): string {
 
 /** Datum + Berliner Uhrzeit für einen Systemprompt, mit der Regel für relative Angaben. */
 export function jetztSatz(d = new Date()): string {
-  return `${heuteSatz(localDay(d))} Es ist ${UHR_FORMAT.format(d)} Uhr. Relative Angaben („morgen“, „bis Freitag“, „nächste Woche“) rechnest du von diesem Datum aus um, nie von einem angenommenen.`;
+  return `${heuteSatz(localDay(d))} Es ist ${UHR_FORMAT.format(d)} Uhr. Relative Angaben („morgen“, „bis Freitag“, „nächste Woche“) rechnest du von diesem Datum aus um, nie von einem angenommenen. ${tageVoraus(localDay(d))}`;
+}
+
+const WT_KURZ = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] as const;
+/** 20.12. (Rundgang: Manni nannte „Mi 25.12.“ für einen Freitag): die Wochentage der nächsten 14 Tage stehen fertig da — nie selbst ausrechnen. */
+export function tageVoraus(heute: string, n = 14): string {
+  const t0 = Date.parse(`${heute.slice(0, 10)}T12:00:00Z`);
+  const tage = Array.from({ length: n }, (_, i) => {
+    const t = new Date(t0 + (i + 1) * 86_400_000);
+    return `${WT_KURZ[t.getUTCDay()]} ${String(t.getUTCDate()).padStart(2, '0')}.${String(t.getUTCMonth() + 1).padStart(2, '0')}.`;
+  });
+  return `Wochentage der nächsten ${n} Tage (nimm sie von hier, rechne sie nie selbst): ${tage.join(' · ')}.`;
 }
