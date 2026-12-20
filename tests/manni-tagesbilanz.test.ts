@@ -235,7 +235,7 @@ describe('Route, Register, Oberfläche', () => {
     expect(takt).toBeGreaterThanOrEqual(30_000);
     expect(ui).toMatch(/localStorage\.setItem\(daten\.weg, '1'\)/);
     const start = readFileSync('components/os/manni/MissionStart.tsx', 'utf8');
-    expect(start).toContain('{abend ? <AbendBilanz modus={modus} /> : <MorgenBriefing modus={modus} beiLauf={setBriefing} />}');
+    expect(start).toMatch(/\{abend \? <div className="vision-tagesbilanz"[^>]*><AbendBilanz modus=\{modus\} \/><\/div> : <MorgenBriefing modus=\{modus\}/);
     expect(start).toContain('istAbend(jetzt) && !briefing');
   });
 });

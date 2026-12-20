@@ -253,6 +253,8 @@ describe('Klarer Bildschirm · nur das Wichtigste (20.12.)', () => {
   it('Auftrag an Manni: nur das Wichtigste, kurz', async () => {
     const { readFileSync } = await import('node:fs');
     expect(readFileSync('app/api/kimmi/route.ts', 'utf8')).toMatch(/Öffne NUR das Wichtigste/);
+    expect(readFileSync('app/api/kimmi/route.ts', 'utf8')).toMatch(/ruf ansicht_zeigen IMMER auf/);
+    expect(readFileSync('lib/manni/modus.ts', 'utf8')).toMatch(/ruf ansicht_zeigen IMMER auf/);
     expect(readFileSync('app/globals.css', 'utf8')).toMatch(/\[data-vision-ansicht='klar'\] \.mission-instrumente \{ display: none/);
   });
 });

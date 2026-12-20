@@ -2212,7 +2212,8 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
 
   /* Die Ruhe ist wirklich klar: Erde mit Manni, Gruß, Datum, die eine Zahl. Hinweistext, Tagesbilanz und „Mehr zu Vision Control“ stehen
      nur in „Alles offen“ (die Zahlen des Tages liegen hinter dem Symbol „Heute wichtig“, der Umschalter der Ansicht oben bei den Symbolen). */
-  html[data-vision-ansicht='klar'] :is(.vision-hinweis, .vision-mehr, .vision-bilanz) { display: none !important; }
+  html[data-vision-ansicht='klar'] :is(.vision-hinweis, .vision-mehr, .vision-tagesbilanz) { display: none !important; }
+  /* (20.12.) Die Bilanz am Ende eines Ablaufs (`.vision-bilanz` in der Schritt-Leiste) bleibt auch im klaren Bildschirm sichtbar — jeder Schritt wird gezeigt. */
   html[data-vision-ansicht='klar'] .vision-ruhe { min-height: calc(100vh - 72px); box-sizing: border-box; padding-top: 2vh; padding-bottom: calc(var(--klar-unten) + 8px); justify-content: center;
     transition: transform var(--vision-dauer) var(--vision-kurve), opacity var(--vision-dauer) var(--vision-kurve); }
   /* Spricht Manni (Blase sichtbar), rückt die Bühne nach links und wird etwas kleiner — die Antwort steht frei daneben, nichts überdeckt den Gruß. */

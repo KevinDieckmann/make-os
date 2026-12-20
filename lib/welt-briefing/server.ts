@@ -14,7 +14,7 @@ import { localDay } from '@/lib/zeit';
 import { oeffentlichesZiel, istIpAdresse, type Ziel } from '@/lib/netz/oeffentlich';
 import { httpAbrufen, type Antwort } from '@/lib/fulfillment/analyse/web-lesen';
 import { feedLesen, reinerText, type FeedEintrag } from './feeds';
-import { KAPITEL_IDS, QUELLEN_VORGABE, kapitelBilden, istKapitelId, type Kapitel, type KapitelId, type Quelle } from './kapitel';
+import { KAPITEL_IDS, QUELLEN_VORGABE, blaulicht, kapitelBilden, istKapitelId, type Kapitel, type KapitelId, type Quelle } from './kapitel';
 
 export const BRIEFING_BESTAND = 'welt-briefing';
 export const gesehenBestand = (person: string) => `welt-briefing-gesehen--${person}`;
@@ -163,7 +163,8 @@ export interface BriefingSicht {
 export async function briefingLesen(): Promise<BriefingSicht> {
   const d = await loadJson<BriefingDatei>(BRIEFING_BESTAND);
   return {
-    kapitel: Array.isArray(d?.kapitel) ? d!.kapitel.filter(k => istKapitelId(k?.id)).sort((a, b) => KAPITEL_IDS.indexOf(a.id) - KAPITEL_IDS.indexOf(b.id)) : [],
+    // Auch ein schon gespeicherter Abruf zeigt im Stadt-Kapitel keine Blaulicht-Meldung (20.12.) — nur Anzeige, der Bestand bleibt, wie er ist.
+    kapitel: Array.isArray(d?.kapitel) ? d!.kapitel.filter(k => istKapitelId(k?.id)).map(k => (k.id === 'stadt' && Array.isArray(k.meldungen) ? { ...k, meldungen: k.meldungen.filter(m => !blaulicht(m?.titel ?? '')) } : k)).filter(k => k.id !== 'stadt' || k.meldungen.length).sort((a, b) => KAPITEL_IDS.indexOf(a.id) - KAPITEL_IDS.indexOf(b.id)) : [],
     geholt: d?.geholt ?? null,
     quellen: quellenWirksam(d),
     eigeneQuellen: !!d?.quellen?.length,

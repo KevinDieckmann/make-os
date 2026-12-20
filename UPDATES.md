@@ -4,6 +4,25 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## Upload 21.12.2026 — Manni & Vision Control (vorbereitet in der Nacht 20./21.12., Zweig `manni`; Was ist neu `u-2026-12-18`)
+Inhalt: alles aus den Abschnitten 18.–20.12. unten (Manni statt ZOE, Vision Control mit klarem Bildschirm und Gesprächsmodus, Abläufe/Power Hour,
+Follow-up-Regel und Kampagnen-Reihe mit Vorab-Freigabe, Kalt-Mail auf eigenes Risiko mit Tagesgrenze, Lead-Import mit Lead-Fit, Stadt-Blick, Brain-Ansicht,
+Aurora als Erscheinungsbild). Der Online-Stand `origin/main` 554d0ab79 (Website 07.–15.12.) ist eingemergt — der Zweig ist ein reiner Vorlauf von main.
+**Gates (am Mac, Nacht 20./21.12.):** siehe Abschnitt „Prüfstand“ direkt darunter (tsc · vitest · Prüfgespräche mit echtem Modell · Angriffe · Update-Probe gegen 554d0ab79).
+**Schritte am 21.12. (nur auf Kevins Wort):**
+1. Server-Sicherung direkt davor (`deploy/sicherung.sh`, GO_LIVE_CHECKLISTE.md) — beide Instanzen.
+2. Neuer Ordner für die Stadt-Luftbilder: `sudo mkdir -p /srv/make-os/welt-bilder && sudo chown make: /srv/make-os/welt-bilder`, dann vom Mac
+   `.welt-bilder/` (267 MB, Berlin) hochladen (`scp -O -l 8000 -r .welt-bilder/berlin make@…:/srv/make-os/welt-bilder/`) ODER auf dem Server
+   `node scripts/welt-bilder-laden.mjs` (lädt aus dem offenen Geoportal Berlin/Brandenburg, DL-DE Zero). Ohne Bilder zeigt der Stadt-Blick einen ruhigen Hinweis.
+3. `main` auf den Stand `manni` bringen (Fast-Forward, kein Konflikt) und pushen → GitHub Action → Ausrollen (~5 Min.). compose.yml hat ein neues Volume
+   (`/srv/make-os/welt-bilder` ro) — das Ausrollen übernimmt es mit `docker compose up -d`.
+4. Prüfen: anmelden, Vision Control öffnen (Business), „Wie stehen wir diese Woche?“, Power Hour starten und abbrechen, Privat umschalten, Brain öffnen,
+   Gesprächsmodus einmal am Rechner (Mikrofon) — die Spracherkennung gibt es nur auf dem Server, lokal war sie nicht prüfbar.
+5. Erscheinungsbild ist ab jetzt **Aurora** (`MAKE_OS_CI` ohne Wert). Rückweg zum alten Bild: `.env` `MAKE_OS_CI=klar` + `docker compose up -d`.
+6. Automatiken starten AUS: Follow-up-Regeln, Kampagnen-Reihen und Kalt-Mails laufen erst, wenn ihr sie im Gespräch anlegt und freigebt.
+**Rückweg:** Marke `vor-update-2112` vor dem Push auf den alten main setzen; Code zurück = `git revert`/Reset auf die Marke + Ausrollen. Daten: alle Änderungen
+additiv (Update-Probe), die alte Version liest alles.
+
 ## 19.12.2026 — Vision Control, vierte Runde: Sicherheit, Akquise-Ideen, Grafik (nur lokal, Branch `manni`; Was ist neu `u-2026-12-18` ergänzt)
 - **Sicherheit (tiefe Prüfung, alle Befunde behoben):** „Ja“ per Wort gilt nach fremdem Text nie (`lib/manni/ja.ts`); `rechnungen_lage` kapselt selbst;
   Körper aller Routen nur noch über `textBegrenzt`/`bytesBegrenzt` (Strom mit Grenze, 413 — Webhooks WhatsApp/Brevo/WHOOP, Buchung, Angebot, CSP, Gmail-Meldung,

@@ -153,7 +153,7 @@ function Ruhe({ modus }: { modus: MissionModus }) {
       {!briefing && <p className="vision-datum">{jetzt ? datumZeile(jetzt) : ' '}</p>}
       {!briefing && <EineZahl modus={modus} />}
       <HandyEinstieg modus={modus} />
-      {abend ? <div className="vision-bilanz" style={{ width: '100%', display: 'contents' }}><AbendBilanz modus={modus} /></div> : <MorgenBriefing modus={modus} beiLauf={setBriefing} />}
+      {abend ? <div className="vision-tagesbilanz" style={{ width: '100%', display: 'contents' }}><AbendBilanz modus={modus} /></div> : <MorgenBriefing modus={modus} beiLauf={setBriefing} />}
       {!briefing && <p className="vision-hinweis">{modus === 'privat' ? `Sag ${ASSISTENT_NAME} links, worum es geht — Gesundheit, Routinen, Familie oder Haushalt.` : `Sag ${ASSISTENT_NAME} links, was zu tun ist — er holt die Ansicht in die Mitte und zeigt jeden Schritt.`}</p>}
     </section>
   );
