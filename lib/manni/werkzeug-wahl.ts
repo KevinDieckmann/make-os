@@ -148,7 +148,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['setze_meilenstein', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage', 'fokus_schalten', 'meilenstein_austausch'] },
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
-    werkzeuge: ['suche_wissen', 'fakt_merken', 'frag_gedaechtnis', 'notiz_anlegen', 'notiz_ergaenzen'] },
+    // 20.12. (Prüfgespräche): notiz_anlegen an zweiter Stelle — trifft ein Satz vier Bereiche, bekommt jeder nur drei Plätze, und „Leg im Brain eine Notiz an“
+    // fand das Werkzeug sonst nicht (Manni antwortete, er könne nicht ins Brain schreiben).
+    werkzeuge: ['suche_wissen', 'notiz_anlegen', 'fakt_merken', 'frag_gedaechtnis', 'notiz_ergaenzen'] },
   // 19.12. spät: Korrektur an Mannis Verhalten → EIN Lernsatz als Karte (lib/manni/brain-auftraege.ts) — „künftig“, „mach das nie wieder so“, „antworte kürzer“.
   { id: 'lernen', muster: W('künftig', 'kuenftig', 'in zukunft', 'nie wieder', 'nicht mehr so', 'mach das (nie|nicht mehr)', 'antworte (kürzer|kuerzer|knapper)', 'frag (nicht|nie) (erst|vorher)', 'lern(e|satz)', 'merk dir,? (dass )?du'),
     werkzeuge: ['lernsatz_merken'] },

@@ -48,3 +48,17 @@ describe('Schleife: leerer Abschluss', () => {
     expect(gesendet).toHaveLength(1);
   });
 });
+
+describe('Schleife: Nachfassen fragt nur Text ab', () => {
+  it('das Nachfassen schickt toolChoice none und wenig Denken', async () => {
+    const { askText } = await import('@/lib/anthropic');
+    const { schleife } = await import('@/lib/agenten/schleife');
+    antworten = [werkzeug, leer, text];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await schleife({ ...basis(), ausfuehren: async () => ({ inhalt: 'ok', ok: true }) } as any);
+    const aufrufe = (askText as unknown as { mock: { calls: [{ toolChoice?: string; effort?: string }][] } }).mock.calls;
+    const letzter = aufrufe[aufrufe.length - 1][0];
+    expect(letzter.toolChoice).toBe('none');
+    expect(letzter.effort).toBe('low');
+  });
+});

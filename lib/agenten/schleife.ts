@@ -256,12 +256,13 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     };
     const kiKontext = { lauf: e.ask.ki.lauf, person: e.ask.ki.person, kategorien: Array.from(z.kategorien) };
     let rundeGezeigt = false;
-    const rufe = () => (e.ereignis
-      ? askStream({ ...frage, ki: kiKontext }, {
+    // `nachfassen`: nur Text (toolChoice none) und wenig Denken — eine leere Antwort entsteht meist, wenn das Modell sein Budget im Denken verbraucht.
+    const rufe = (nachfassen = false) => { const f = nachfassen ? { ...frage, toolChoice: 'none' as const, effort: 'low' as const } : frage; return (e.ereignis
+      ? askStream({ ...f, ki: kiKontext }, {
         ...(e.signal ? { signal: e.signal } : {}),
         onText: stueck => { const vorweg = gezeigt && !rundeGezeigt ? '\n\n' : ''; rundeGezeigt = gezeigt = true; melde({ art: 'text', text: vorweg + stueck }); },
       })
-      : askText({ ...frage, ki: kiKontext }));
+      : askText({ ...f, ki: kiKontext })); };
     const buchen = (x: Awaited<ReturnType<typeof rufe>>) => {
       runden++;
       if (!x.usage) return;
@@ -276,7 +277,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     if (!r.ok && r.status === 200 && r.error === 'leere Antwort' && !leerNachgefasst && !browserWeg() && letzte?.role === 'user' && Array.isArray(letzte.content)) {
       leerNachgefasst = true;
       letzte.content = [...(letzte.content as Block[]), { type: 'text', text: LEER_NACHFASSEN } as Block];
-      r = await rufe();
+      r = await rufe(true);
       buchen(r);
     }
     if (browserWeg()) { status = 'abgebrochen'; grund = ABBRUCH_BROWSER; break; }
