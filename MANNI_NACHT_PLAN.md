@@ -1,0 +1,36 @@
+# Manni — Nachtplan in Schleifen (22./23.12.2026, 10–15 KI-Stunden)
+
+Kevin 22.12. spät: „mindestens 2 mal härten · alle Funktionen überprüfen, die eingebaut wurden · mehr Funktionen und Kundengewinnung prüfen ·
+Handy sauber, einfacher, mit Manni besprechen · Manni mehr Aufgaben in der Software · immer wieder auf Klarheit überarbeiten, auch im Design:
+nicht Masse, das Wichtigste klar · überall klare Prozesse · Schleifen die ganze Nacht, wenn nichts mehr kommt: härten und aufräumen.“
+
+Grundregeln: alles lokal auf `manni`, nichts online (Upload nur auf Kevins Wort). Nichts an Dritte. Business/Privat serverseitig getrennt.
+Je Schleife: bauen → tsc → Tests → Vorschau → Bild ansehen → Commit. Grundlage der Prüfung: alles seit dem Online-Stand `35ad526ef`
+(132 Dateien in lib/app/components).
+
+## Schleife 1
+| # | Arbeit | Wer | Stand |
+|---|---|---|---|
+| 1.1 | **Härtung 1:** Sicherheitsprüfung aller Änderungen seit 35ad526ef (Zugang je Person, Business/Privat, Fremdtext, Freigaben, Grenzen, Kürzen, Register) — Befunde beheben, Wächter | Agent | **fertig:** 1 Befund (niedrig, Sprung-Adresse mit `..`) behoben; Brain-Chat filtert Loop-Funde nach Sicht; Wächter `tests/haertung-2212.test.ts` |
+| 1.2 | **Alle Funktionen prüfen:** 79 Prüfgespräche + Angriffs-Prüfsatz mit echtem Modell; schwache Fälle nachbessern | ich | läuft |
+| 1.3 | **Handy:** Vision Control am Handy (390 px) — Gespräch mit Manni als Hauptsache, Sprechen/Diktat, Ergebnis als Blatt, wenig sichtbar; Bilder vorher/nachher | Agent | läuft |
+| 1.4 | **Kundengewinnung prüfen:** Power Hour, Follow-up-Regeln, Mail-Reihe, Kampagne aus Gesprächen, Lead-Fit, Funde — End-to-End in der Vorschau | ich | geplant |
+| 1.5 | **Mehr Aufgaben für Manni:** Lücken „Manni kann X nicht bedienen“ finden (Seiten ohne Werkzeug), 5–10 schließen | Agenten | 12 Lücken gefunden; 9 in Arbeit (Funde, Positionierung, Lead, Follow-up, Bühne-Reiter, Buchungsanfragen, Mandat beenden, Aufgaben-Felder, Visitenkarte); Kampagne-Motor (groß) folgt |
+
+## Schleife 2
+| # | Arbeit | Stand |
+|---|---|---|
+| 2.1 | **Härtung 2:** zweite, unabhängige Sicherheitsprüfung (andere Blickwinkel: Angreifer von außen, fremde Person im Haushalt, Prompt-Injection über Mail/Telegram) | geplant |
+| 2.2 | **Klarheit:** Vision Control + meistgenutzte Seiten — je Ansicht oben das Wichtigste (höchstens 3–5 Dinge), Prozess als Weg sichtbar, Rest eingeklappt | geplant |
+| 2.3 | Prüfgespräche erneut, Bilder Desktop + Handy | geplant |
+
+## Weitere Schleifen (bis nichts mehr kommt)
+- Schleifen: schwächste Prüfgespräche, schwächste Ansicht, toter Code, doppelte Wege.
+- Aufräumen: Altlasten, Kommentare, Tests stabil, Doku in den Bereichs-CLAUDE.md.
+- Härten: Grenzen, Fehlerpfade, fail-closed.
+- Nebenbei (Spur Wissen): Köpfe 38/39 fertig (991 Köpfe, 40 Themen); Gemini-Runde 2 übernehmen; prüfen: Kusama/Parton-Meldungen.
+
+## Abbruch / Sicherheit
+- Keine Datenmigrationen, nur additive Änderungen (Live-Daten-Regel).
+- Rote Tests werden nie „weggeschaltet“ — Ursache beheben oder im Bericht nennen.
+- Morgen-Bericht: was gebaut, was gefunden, was offen, Bilder.

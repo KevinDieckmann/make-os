@@ -262,8 +262,9 @@ export async function loopsStand(haushalt: string, sicht: 'privat' | 'business' 
  * Für den Brain-Chat (nur lesend): die Funde der Loops der letzten Tage als Text — offene (zum Annehmen in Brain › Inbox) und angenommene,
  * je mit Loop, Stand und ihren Fundstellen. Der Aufrufer kapselt das in `fremd()` (Web-Inhalte). Leer → null.
  */
-export async function loopFundeFuerChat(heute = localDay(), tage = 14): Promise<string | null> {
-  const f = await fundeLesen(heute, tage);
+export async function loopFundeFuerChat(heute = localDay(), tage = 14, sicht?: 'privat' | 'business' | null): Promise<string | null> {
+  // 22.12. (Härtung 1): Funde nur aus Loops der Sicht — der Business-Chat sieht nie Funde von Privat-Loops und umgekehrt (`loopInSicht`).
+  const f = (await fundeLesen(heute, tage)).filter(x => { const l = loopVon(x.loop); return !sicht || (l ? loopInSicht(l, sicht) : false); });
   if (!f.length) return null;
   const zeile = (x: Fund) => {
     const l = loopVon(x.loop);

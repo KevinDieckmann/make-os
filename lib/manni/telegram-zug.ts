@@ -52,7 +52,9 @@ export const TG_MODUS_SATZ = {
 const KARTE = /^[A-Za-z0-9_-]{1,80}$/;
 /** Nur eigene Adressen (`/os…`, ohne `//`, ohne Steuerzeichen) — dieselbe Regel wie `buehneOeffnen` (components/os/manni/buehne-oeffnen.ts). */
 export function eigenerPfad(href: unknown): href is string {
-  return typeof href === 'string' && href.length <= 400 && /^\/os(?:[/?#]|$)/.test(href) && !href.includes('//') && !/[\s\\\u0000-\u001f]/.test(href);
+  // Härtung 22.12.: keine Punkt-Segmente („..“, auch kodiert %2e) — der Browser löste „/os/../api/…“ sonst zu einem Pfad AUSSERHALB von /os auf.
+  return typeof href === 'string' && href.length <= 400 && /^\/os(?:[/?#]|$)/.test(href) && !href.includes('//') && !/[\s\\\u0000-\u001f]/.test(href)
+    && !/(?:^|\/)(?:\.|%2e){1,2}(?:[/?#]|$)/i.test(href.split(/[?#]/)[0]);
 }
 export function istKartenKennung(id: unknown): id is string {
   return typeof id === 'string' && KARTE.test(id);

@@ -21,6 +21,7 @@ import { bestand, darfSehen, neueste, notiz, suche, sichtAufloesen, WURZELN } fr
 import { frageBrain, type Zug } from '@/lib/manni/brain-chat';
 import { hasAnthropicKey } from '@/lib/anthropic';
 import { modellSchranke } from '@/lib/zugang/umfang';
+import { sichtDerAnfrage } from '@/lib/zugang/sicht-bereich';
 import { KI_SCHLUESSEL_FEHLT } from '@/lib/betrieb/betreiber';
 
 export const runtime = 'nodejs';
@@ -101,7 +102,7 @@ export async function POST(req: Request) {
         .map(z => ({ rolle: z.rolle as Zug['rolle'], text: String(z.text) }))
     : [];
   try {
-    const d = await frageBrain(frage, verlauf, { person: zugang.person });
+    const d = await frageBrain(frage, verlauf, { person: zugang.person }, sichtDerAnfrage(req));
     return NextResponse.json(d);
   } catch (err) {
     return NextResponse.json({ ok: false, fehler: err instanceof Error ? err.message.slice(0, 200) : 'Unbekannter Fehler.' });

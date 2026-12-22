@@ -15,7 +15,8 @@ export interface BlattWunsch { href: string; titel: string; dazu?: boolean }
 export const FREIGABEN_BLATT_EREIGNIS = 'make-freigaben-blatt';
 export interface FreigabenBlattWunsch { id?: string }
 
-const eigen = (href: string) => /^\/os(?:[/?#]|$)/.test(href) && !href.includes('//');
+// Härtung 22.12.: keine Punkt-Segmente („..“, auch kodiert %2e) — sonst führte „/os/../api/…“ aus /os heraus.
+const eigen = (href: string) => /^\/os(?:[/?#]|$)/.test(href) && !href.includes('//') && !/(?:^|\/)(?:\.|%2e){1,2}(?:[/?#]|$)/i.test(href.split(/[?#]/)[0]);
 
 /** Läuft gerade das Vollbild-Gespräch am Handy? */
 export function handyGespraech(): boolean {

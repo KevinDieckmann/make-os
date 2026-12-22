@@ -2361,3 +2361,31 @@ html[data-brain-system='an'] .vision-himmel-schleier { background: radial-gradie
 /* Nebel ohne Stufen (22.12., 4K): ein feines, festes Korn über den dunklen Verläufen bricht die 8-Bit-Bänder (Dither) — liegt unter den Sternen. */
 .brain-system-korn { position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='k'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.2'/></filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>"); }
+
+/* ─── Vision Control · Handy, klar (22.12., Kevin: „Am Handy einfacher — das Gespräch ist die Hauptsache, das Wichtigste klar, nicht Masse“) ──────
+   Nur ≤ 720 px; Tablet und Rechner bleiben bit-gleich (außerhalb der Abfrage nur die neue Klasse `.vision-handy-einstieg` als Zeile und das
+   unsichtbare `.vision-blatt-hinter`). Wächter: tests/manni-handy-klar.test.ts.
+   · Ruhe (/os/manni ohne ?chat=1): Manni klein (96 px, MissionStart), Gruß und Zahl kleiner, der Satz „… links“ entfällt (am Handy gibt es kein
+     Links) — und „Mit … sprechen“ steht fest unten über der Handy-Leiste, immer mit dem Daumen erreichbar. Die schwebende Kugel entfällt dort
+     (sie täte dasselbe wie der Knopf).
+   · Das Besprochene (BuehnenBlatt): ein Blatt von unten, oben bleibt ein gedimmter Streifen des Gesprächs — ein Tipp darauf schließt. */
+.vision-handy-einstieg { display: flex; align-items: center; gap: 8px; }
+.vision-blatt-hinter { display: none; }
+@media (max-width: 720px) {
+  .vision-ruhe:not([data-briefing='an']) { min-height: 0; justify-content: flex-start; gap: 2px; padding: 16px 20px 96px; }
+  .vision-ruhe [data-licht-anker='gross'] { margin-bottom: 4px; }
+  .vision-ruhe .vision-gruss { font-size: 30px; }
+  .vision-ruhe .vision-datum { font-size: 14px; margin: 2px 0 10px; }
+  .vision-ruhe .vision-zahl-wert { font-size: 48px; }
+  .vision-ruhe .vision-hinweis { display: none; }
+  .vision-ruhe .vision-handy-einstieg {
+    position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--os-leiste-handy, 0px); box-sizing: border-box;
+    padding: 10px calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px));
+    background: var(--vision-glas, rgba(8,13,16,.86)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(var(--ci-hauch-rgb, 255,255,255),.08);
+  }
+  body:has(.vision-handy-einstieg) .zoe-fab { display: none !important; }
+  .vision-blatt { top: calc(env(safe-area-inset-top, 0px) + 48px); border-radius: 20px 20px 0 0; border-top: 1px solid rgba(var(--ci-hauch-rgb, 255,255,255),.1); padding-top: 14px; }
+  .vision-blatt .vision-blatt-griff { display: block; }
+  .vision-blatt-hinter { display: block; position: fixed; inset: 0; z-index: 89; background: rgba(3,5,8,.55); }
+}

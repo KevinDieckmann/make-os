@@ -250,6 +250,9 @@ function BuehnenBlatt({ modus }: { modus: 'business' | 'privat' }) {
   };
   const knopf = { minWidth: 44, minHeight: 44, borderRadius: 12, border: `1px solid ${FARBE.linie}`, background: 'transparent', color: FARBE.ink, cursor: 'pointer', font: 'inherit' } as const;
   return (
+    <>
+    {/* Am Handy (22.12.) ein Blatt von unten: oben bleibt ein Streifen des Gesprächs gedimmt sichtbar — ein Tipp darauf schließt (nie eine Wirkung dahinter). */}
+    <div className="vision-blatt-hinter" onClick={schliessen} aria-hidden />
     <div className="vision-blatt" role="dialog" aria-modal="true" aria-label={blatt.titel || 'Ansicht'}>
       <div {...wisch} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px' }}>
         <span aria-hidden className="vision-blatt-griff" />
@@ -276,5 +279,6 @@ function BuehnenBlatt({ modus }: { modus: 'business' | 'privat' }) {
       )}
       <iframe key={blatt.href} src={fensterAdresse(blatt.href)} title={blatt.titel || 'Ansicht'} style={{ flex: 1, width: '100%', border: 'none', background: FARBE.grund }} />
     </div>
+    </>
   );
 }

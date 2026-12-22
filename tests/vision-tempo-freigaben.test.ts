@@ -282,7 +282,9 @@ describe('7 · Handy-Einstieg', () => {
   });
   it('„N warten“ schon in der Übersicht — aus dem Stapel der Sicht, mit Weg zu den Freigaben des Bereichs', () => {
     expect(s).toContain('fetch(`/api/manni/stapel?space=${modus}`');
-    expect(s).toMatch(/<Link href=\{WEG\.freigaben\(undefined, modus\)\}[\s\S]{0,500}minHeight: 44[\s\S]{0,300}warten'\} auf dein Ja/);
+    expect(s).toMatch(/<Link href=\{WEG\.freigaben\(undefined, modus\)\}[\s\S]{0,500}minHeight: 44[\s\S]{0,300}warten'\} ›/);
+    // Ganz ausgesprochen für den Vorleser (22.12.: am Handy steht sichtbar nur „N warten ›“ neben dem Knopf).
+    expect(s).toMatch(/aria-label=\{`\$\{wartet\} \$\{wartet === 1 \? 'Freigabe wartet' : 'Freigaben warten'\} auf dein Ja — öffnen`\}/);
     // Kein eigener schneller Takt: gelesen wird über den gemeinsamen Lader (60 s, nur sichtbar).
     expect(s).toContain('useSichtbarLaden(laden, 60_000);');
   });

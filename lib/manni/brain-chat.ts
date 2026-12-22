@@ -118,7 +118,7 @@ export function quellenAuswahl(antwort: string, gelesen: string[], bekannt: Map<
 interface Block { type: string; id?: string; name?: string; input?: Record<string, unknown>; text?: string }
 
 /** Eine Frage an das Brain — mit eigener Suche, bis zu fünf Runden. */
-export async function frageBrain(frage: string, verlauf: Zug[], sicht: Sicht): Promise<Antwort> {
+export async function frageBrain(frage: string, verlauf: Zug[], sicht: Sicht, bereich?: 'privat' | 'business' | null): Promise<Antwort> {
   const bekannt = new Map<string, Quelle>();
   const merke = (t: { id: string; titel: string; bereich: string; scope?: string }) => bekannt.set(t.id, { id: t.id, titel: t.titel, bereich: t.bereich, scope: t.scope });
   const gelesen: string[] = [];
@@ -131,7 +131,7 @@ export async function frageBrain(frage: string, verlauf: Zug[], sicht: Sicht): P
 
   // Wissens-Loops (22.12.): „Was ist neu im Brain?“ / „Was haben die Loops gefunden?“ — die Funde der Loops (offen + angenommen, mit Fundstellen)
   // kommen gekapselt dazu. Nur lesend; offene Funde nennt die Antwort zum Annehmen in Brain › Inbox.
-  const loopFunde = istLoopFrage(suchtext) ? await loopFundeFuerChat().catch(() => null) : null;
+  const loopFunde = istLoopFrage(suchtext) ? await loopFundeFuerChat(undefined, undefined, bereich).catch(() => null) : null;
   const msgs: unknown[] = [
     ...verlaufNachrichten(verlauf),
     { role: 'user', content: `${frage}\n\nErste Treffer aus dem Brain:\n${fremd('obsidian-brain', trefferText(erste.treffer, erste.durchsucht))}${loopFunde ? `\n\nFunde der Wissens-Loops (Web-Recherche, Vorschläge fürs Brain):\n${fremd('wissens-loops', loopFunde)}\nNenne zu jedem Fund Loop, Status und mindestens eine Fundstelle (Adresse); offene Funde als „wartet in Brain › Inbox — annehmen?“.` : ''}` },

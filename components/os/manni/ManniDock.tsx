@@ -785,7 +785,7 @@ function ManniDockInhalt() {
       {handy && (
         <HandyKopf name={ASSISTENT_NAME} zeile={offline && !denkt ? offline.replace('\n', ' — ') : zeile} achtung={!!offline && !denkt}
           licht={<LichtManni zustand={zustand} groesse={32} huepfer={freut} modus={space} anker="kopf" />}
-          wartet={freigabenZahl} menueOffen={menue} onZurueck={() => router.push(WEG.manni(space))} onFreigaben={() => { setBlattStart(undefined); setBlatt(true); }} onMenue={() => setMenue(true)} />
+          wartet={freigabenZahl} menueOffen={menue} onFreigaben={() => { setBlattStart(undefined); setBlatt(true); }} onMenue={() => setMenue(true)} />
       )}
       {!handy && <VisionModusSchalter />}
       {!handy && <div className="manni-dock-kopf" style={{ display: 'flex', alignItems: 'center', gap: schmal ? 6 : 10, padding: schmal ? '10px 8px 6px 10px' : '14px 12px 8px 16px' }}>
@@ -947,7 +947,8 @@ function ManniDockInhalt() {
           vorlesen={vorlesen} kannVorlesen={stimme.kannSprechen} wach={ohr.wach} kannHoeren={!!ohr.moeglich} mitStadt={staedte.length > 0}
           onGespraech={f => { setMenue(false); void gespraechOeffnen(f); }} onNeu={() => { setMenue(false); neuesGespraech(); }}
           onVorlesen={stimmeUmschalten} onWeckwort={() => ohr.weckwortSetzen(!ohr.wach)}
-          onStadt={() => { setMenue(false); if (staedte[0]) stadtBlickOeffnen({ stadt: staedte[0].id }); }} onZu={menueZu} />
+          onStadt={() => { setMenue(false); if (staedte[0]) stadtBlickOeffnen({ stadt: staedte[0].id }); }}
+          onUebersicht={() => { setMenue(false); router.push(WEG.manni(space)); }} onZu={menueZu} />
       )}
       {/* Gesprächsmodus auf dem klaren Bildschirm: Untertitel unter Manni — was du gesagt hast, was er gerade sagt (je höchstens zwei Zeilen). */}
       {!handy && gespraech.an && (

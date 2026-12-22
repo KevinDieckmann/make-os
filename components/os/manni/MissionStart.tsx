@@ -141,6 +141,8 @@ export function MissionStart() {
 /** Die Ruhe: Manni groß in der Mitte, Gruß, Datum und die eine Zahl. */
 function Ruhe({ modus }: { modus: MissionModus }) {
   const gross = useMedien('(min-width: 1800px)');
+  // Handy (22.12., Kevin: „Am Handy einfacher — das Wichtigste klar“): Manni klein, damit Zahl und „Mit … sprechen“ ohne Rollen erreichbar sind.
+  const handy = useMedien('(max-width: 720px)');
   const [jetzt, setJetzt] = useState<Date | null>(null);
   useEffect(() => { setJetzt(new Date()); const iv = window.setInterval(() => setJetzt(new Date()), 60_000); return () => window.clearInterval(iv); }, []);
   // Morgen-Briefing (18.12., B1): läuft es, steht nur die Meldung links und die Erde rechts — Gruß und Zahl warten (feste Stelle, damit es nicht neu startet).
@@ -149,7 +151,7 @@ function Ruhe({ modus }: { modus: MissionModus }) {
   const abend = !!jetzt && istAbend(jetzt) && !briefing;
   return (
     <section className="vision-ruhe" aria-label="Vision Control" data-briefing={briefing ? 'an' : undefined} style={briefing ? { alignItems: 'flex-start' } : undefined}>
-      {!briefing && <LichtManni zustand="ruhig" groesse={gross ? 300 : 220} modus={modus} anker="gross" />}
+      {!briefing && <LichtManni zustand="ruhig" groesse={handy ? 96 : gross ? 300 : 220} modus={modus} anker="gross" />}
       {!briefing && <h1 className="vision-gruss">{jetzt ? grussFuer(berlinerStunde(jetzt)) : ' '}</h1>}
       {!briefing && <p className="vision-datum">{jetzt ? datumZeile(jetzt) : ' '}</p>}
       {!briefing && <EineZahl modus={modus} />}
@@ -184,15 +186,17 @@ function HandyEinstieg({ modus }: { modus: MissionModus }) {
   const handy = useMedien('(max-width: 720px)');
   const wartet = useWartet(modus, handy);
   return (
-    <div className="mission-handy" style={{ width: '100%', maxWidth: 420, margin: '14px 0 6px' }}>
-      <Knopf haupt voll onClick={() => router.push(WEG.manniChat(modus))}>Mit {ASSISTENT_NAME} sprechen</Knopf>
+    // Am Handy (22.12.) unten fest über der Handy-Leiste (`.vision-handy-einstieg`, app/globals.css): immer mit dem Daumen erreichbar, egal wie weit
+    // Briefing oder Bilanz darunter reichen — EINE Zeile: die Hauptaktion breit, daneben klein, was auf ein Ja wartet.
+    <div className="mission-handy" style={{ width: '100%', maxWidth: 420, margin: '14px 0 6px' }}><div className="vision-handy-einstieg">
+      <div style={{ flex: 1, minWidth: 0 }}><Knopf haupt voll onClick={() => router.push(WEG.manniChat(modus))}>Mit {ASSISTENT_NAME} sprechen</Knopf></div>
       {!!wartet && (
         <Link href={WEG.freigaben(undefined, modus)} aria-label={`${wartet} ${wartet === 1 ? 'Freigabe wartet' : 'Freigaben warten'} auf dein Ja — öffnen`}
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: 8, borderRadius: 999, border: `1px solid ${BEDEUTUNG_FARBE.achtung}`, color: BEDEUTUNG_FARBE.achtung, fontSize: 14, textDecoration: 'none' }}>
-          {wartet} {wartet === 1 ? 'wartet' : 'warten'} auf dein Ja ›
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, padding: '0 14px', borderRadius: 999, border: `1px solid ${BEDEUTUNG_FARBE.achtung}`, color: BEDEUTUNG_FARBE.achtung, fontSize: 14, textDecoration: 'none', whiteSpace: 'nowrap', flex: 'none' }}>
+          {wartet} {wartet === 1 ? 'wartet' : 'warten'} ›
         </Link>
       )}
-    </div>
+    </div></div>
   );
 }
 

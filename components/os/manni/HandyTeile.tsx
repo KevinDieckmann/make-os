@@ -21,7 +21,7 @@ import type { FadenKurz } from '@/lib/agenten/typen';
 import type { HandyEinstieg } from '@/lib/manni/einstiege';
 import type { MissionModus } from '@/lib/manni/modus';
 import { fortschritt, schrittBilder, schrittImFokus, type SchrittBild } from '@/lib/manni/huelle';
-import { VisionModusSchalter } from './VisionModusSchalter';
+import { VisionModusKurz, VisionModusSchalter } from './VisionModusSchalter';
 import { SchrittZuege } from './SchrittZuege';
 import { useAblauf, ablaufAdresse } from './useAblauf';
 import { buehneOeffnen, freigabeZeigen } from './buehne-oeffnen';
@@ -69,25 +69,30 @@ const rund = { minWidth: 44, minHeight: 44, borderRadius: ECKE.knopf, border: `1
 
 // ── Kopfzeile ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export function HandyKopf({ name, zeile, achtung, licht, wartet, menueOffen, onZurueck, onFreigaben, onMenue }: {
+export function HandyKopf({ name, zeile, achtung, licht, wartet, menueOffen, onFreigaben, onMenue }: {
   name: string; zeile: string; achtung?: boolean; licht: ReactNode; wartet: number; menueOffen: boolean;
-  onZurueck: () => void; onFreigaben: () => void; onMenue: () => void;
+  onFreigaben: () => void; onMenue: () => void;
 }) {
+  // 22.12. (Kevin: „oben nur Schalter Business/Privat kompakt + Manni klein“): Licht · Name/Zustand · Schalter · Zahl der Freigaben · Menü — EINE
+  // Zeile. „Zur Übersicht“ steht im Menü. Ein Fehler (offline) bekommt eine eigene Zeile darunter, damit er ganz lesbar bleibt.
   return (
-    <header className="manni-handy-kopf" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderBottom: `1px solid ${FARBE.linieWeich}`, flex: 'none' }}>
-      <button type="button" onClick={onZurueck} aria-label="Zur Übersicht" style={{ ...rund, border: 'none', fontSize: 24 }}>‹</button>
-      <span aria-hidden style={{ flex: 'none', display: 'inline-flex' }}>{licht}</span>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: 16, fontWeight: 650, color: FARBE.ink, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
-        <div role="status" style={{ fontSize: 13, lineHeight: 1.25, color: achtung ? BEDEUTUNG_FARBE.achtung : FARBE.inkDim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{zeile}</div>
+    <header className="manni-handy-kopf" style={{ flex: 'none', borderBottom: `1px solid ${FARBE.linieWeich}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px 6px 12px' }}>
+        <span aria-hidden style={{ flex: 'none', display: 'inline-flex' }}>{licht}</span>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: 16, fontWeight: 650, color: FARBE.ink, lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
+          {!achtung && <div role="status" style={{ fontSize: 13, lineHeight: 1.25, color: FARBE.inkDim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{zeile}</div>}
+        </div>
+        <VisionModusKurz />
+        {wartet > 0 && (
+          <button type="button" onClick={onFreigaben} aria-haspopup="dialog" aria-label={`${wartet} ${wartet === 1 ? 'Freigabe wartet' : 'Freigaben warten'} — öffnen`} title="Wartet auf dein Ja"
+            style={{ ...rund, fontSize: 14, fontWeight: 650, padding: '0 10px', borderRadius: 999, color: BEDEUTUNG_FARBE.achtung, borderColor: BEDEUTUNG_FARBE.achtung, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+            {wartet}
+          </button>
+        )}
+        <button type="button" onClick={onMenue} aria-haspopup="dialog" aria-expanded={menueOffen} aria-label="Menü des Gesprächs" style={rund}>⋯</button>
       </div>
-      {wartet > 0 && (
-        <button type="button" onClick={onFreigaben} aria-haspopup="dialog" aria-label={`${wartet} ${wartet === 1 ? 'Freigabe wartet' : 'Freigaben warten'} — öffnen`}
-          style={{ ...rund, fontSize: 14, fontWeight: 600, padding: '0 12px', borderRadius: 999, color: BEDEUTUNG_FARBE.achtung, borderColor: BEDEUTUNG_FARBE.achtung, whiteSpace: 'nowrap' }}>
-          {wartet} {wartet === 1 ? 'wartet' : 'warten'}
-        </button>
-      )}
-      <button type="button" onClick={onMenue} aria-haspopup="dialog" aria-expanded={menueOffen} aria-label="Menü des Gesprächs" style={rund}>⋯</button>
+      {achtung && <div role="status" style={{ padding: '0 12px 8px', fontSize: 13, lineHeight: 1.35, color: BEDEUTUNG_FARBE.achtung }}>{zeile}</div>}
     </header>
   );
 }
@@ -97,10 +102,10 @@ export function HandyKopf({ name, zeile, achtung, licht, wartet, menueOffen, onZ
 const zeileKnopf = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', minHeight: 52, padding: '0 14px', borderRadius: ECKE.knopf, border: `1px solid ${FARBE.linieWeich}`, background: FARBE.flaeche, color: FARBE.ink, cursor: 'pointer', font: 'inherit', fontSize: 16, textAlign: 'left' } as const;
 const abschnitt = { fontSize: 11, letterSpacing: '.08em', textTransform: 'uppercase', color: FARBE.inkLeise, fontWeight: 600, margin: '6px 2px 0' } as const;
 
-export function HandyMenue({ name, faeden, aktuell, heute, gesperrt, vorlesen, kannVorlesen, wach, kannHoeren, mitStadt, onGespraech, onNeu, onVorlesen, onWeckwort, onStadt, onZu }: {
+export function HandyMenue({ name, faeden, aktuell, heute, gesperrt, vorlesen, kannVorlesen, wach, kannHoeren, mitStadt, onGespraech, onNeu, onVorlesen, onWeckwort, onStadt, onUebersicht, onZu }: {
   name: string; faeden: FadenKurz[] | null; aktuell: string; heute: string; gesperrt: boolean;
   vorlesen: boolean; kannVorlesen: boolean; wach: boolean; kannHoeren: boolean; mitStadt: boolean;
-  onGespraech: (f: FadenKurz) => void; onNeu: () => void; onVorlesen: () => void; onWeckwort: () => void; onStadt: () => void; onZu: () => void;
+  onGespraech: (f: FadenKurz) => void; onNeu: () => void; onVorlesen: () => void; onWeckwort: () => void; onStadt: () => void; onUebersicht: () => void; onZu: () => void;
 }) {
   useEffect(() => {
     const zu = (e: KeyboardEvent) => { if (e.key === 'Escape') onZu(); };
@@ -139,6 +144,9 @@ export function HandyMenue({ name, faeden, aktuell, heute, gesperrt, vorlesen, k
             <p style={{ fontSize: 13, lineHeight: 1.4, color: FARBE.inkLeise, margin: '0 2px' }}>An: das Mikrofon bleibt offen, solange diese Seite offen ist, und er reagiert nur auf Sätze, die mit „{name}“ beginnen — alles andere wird verworfen, nichts gespeichert. Das kostet Akku.</p>
           </>
         )}
+        {/* Zurück zur Übersicht (Gruß, die eine Zahl, Briefing) — seit 22.12. hier statt als „‹“ in der Kopfzeile. */}
+        <p style={abschnitt}>Vision Control</p>
+        <button type="button" onClick={onUebersicht} aria-label="Zur Übersicht" style={zeileKnopf}>Übersicht <span aria-hidden style={{ color: FARBE.inkLeise }}>‹</span></button>
         {mitStadt && <><p style={abschnitt}>Ansichten</p><button type="button" onClick={onStadt} style={zeileKnopf}>Stadt-Blick <span aria-hidden style={{ color: FARBE.inkLeise }}>↗</span></button></>}
       </div>
     </>

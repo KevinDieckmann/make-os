@@ -71,3 +71,38 @@ export function VisionModusSchalter() {
     </div>
   );
 }
+
+/**
+ * Am Handy im Vollbild-Gespräch (22.12., Kevin: „oben nur der Schalter Business/Privat kompakt und Manni klein“): derselbe bewusste Wechsel als
+ * schmale Pille in der Kopfzeile — ohne Brain (das steht im Menü). Gewechselt wird nur per Tippen; man bleibt im Gespräch, nun mit den
+ * Gesprächen und Inhalten des neuen Modus (`WEG.manniChat`). Konto „nur Business“: keine Pille (es gibt nichts zu wählen).
+ */
+export function VisionModusKurz() {
+  const router = useRouter();
+  const { wahl, setzen } = useSpace();
+  const nurBusiness = useNurBusiness();
+  const jetzt = modusAus(wahl) ?? 'business';
+  if (nurBusiness) return null;
+  const waehlen = (m: MissionModus) => {
+    if (m === jetzt) return;
+    setzen(m);
+    router.push(WEG.manniChat(m));
+  };
+  return (
+    <span role="group" aria-label="Modus von Vision Control" className="vision-modus-kurz"
+      style={{ display: 'inline-flex', flex: 'none', gap: 2, padding: 2, borderRadius: 999, border: `1px solid ${VISION.rand}`, background: VISION.hauch }}>
+      {MODI.map(m => {
+        const an = m.id === jetzt;
+        const farbe = VISION[m.id].akzent;
+        return (
+          <button key={m.id} type="button" onClick={() => waehlen(m.id)} aria-pressed={an} title={an ? `${m.label} ist gewählt` : `Bewusst zu ${m.label} wechseln`}
+            style={{ minHeight: 44, minWidth: 44, padding: '0 10px', borderRadius: 999, cursor: an ? 'default' : 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: 650,
+              border: `1px solid ${an ? `${farbe}80` : 'transparent'}`, background: an ? `${farbe}24` : 'transparent', color: an ? farbe : FARBE.inkDim,
+              transition: 'background .4s ease, color .4s ease, border-color .4s ease' }}>
+            {m.label}
+          </button>
+        );
+      })}
+    </span>
+  );
+}

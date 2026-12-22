@@ -24,6 +24,7 @@ import { Inbox } from './wissen/Inbox';
 import { Loops } from './wissen/Loops';
 import { BrainKugel } from './kugel/BrainKugel';
 import { WISSEN_GRENZEN } from '@/lib/manni/wissen-grenzen';
+import { useSpace } from '@/hooks/useSpace';
 
 interface Stand {
   person?: string;
@@ -157,6 +158,7 @@ export function block(b: Block, i: number, oeffne: (ziel: string) => void, oben 
 // ── Die Seite ───────────────────────────────────────────────────────────────
 
 export function WissenView() {
+  const { wahl: bereichWahl } = useSpace();
   const breit = useBreit();
   const [stand, setStand] = useState<Stand | null>(null);
   const [frage, setFrage] = useState('');
@@ -203,7 +205,7 @@ export function WissenView() {
     setChat(c => merke([...c, { rolle: 'ich', text: f }]));
     setEingabe('');
     setDenkt(true);
-    const d = await fetch('/api/manni/wissen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ frage: f, verlauf: bisher }) })
+    const d = await fetch(`/api/manni/wissen?space=${bereichWahl}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ frage: f, verlauf: bisher }) })
       .then(r => r.json()).catch(() => ({ ok: false, fehler: 'Nicht erreichbar — läuft MAKE OS?' }));
     setDenkt(false);
     setChat(c => merke([...c, d.ok ? { rolle: 'brain', text: String(d.antwort ?? ''), quellen: Array.isArray(d.quellen) ? d.quellen : [] } : { rolle: 'brain', text: String(d.fehler ?? 'Keine Antwort.'), fehler: true, quellen: Array.isArray(d.quellen) ? d.quellen : [] }]));
