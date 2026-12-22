@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { nurGeraeteStimmen } from '@/lib/manni/stimme';
+import { MERK_ANZAHL, vorlesenStuecke } from '@/lib/sprache/stimme-wolke';
 import { useManniOhr } from './useManniOhr';
 
 /**
@@ -65,6 +66,8 @@ export interface Stimme {
   hoerZu(): void;
   hoerAuf(): void;
   lies(text: string, danach?: () => void): void;
+  /** Text schon abrufen, bevor er dran ist (nur die Stimme aus der Wolke; sonst nichts). */
+  vorbereiten(text: string): void;
   schweig(): void;
 }
 
@@ -89,9 +92,14 @@ export function useStimme(onSatz: (text: string) => void, opt?: { bereich?: 'pri
   wolkeRef.current = wolkeAn;
   const tonRef = useRef<HTMLAudioElement | null>(null);
   const tonUrl = useRef<string | null>(null);
-  const abbruch = useRef<AbortController | null>(null);
+  /** Jede neue Ansage (und jedes Schweigen) zählt hoch — ein älterer Lauf spielt danach nichts mehr ab. */
+  const laufNr = useRef(0);
+  /** Fertige Stücke der Wolke (Text → Ton), zuletzt benutzte hinten; nur im Arbeitsspeicher dieser Seite. */
+  const merk = useRef(new Map<string, Promise<Blob | null>>());
+  const abrufe = useRef(new Set<AbortController>());
   useEffect(() => {
     try { setGeraetStattWolke(localStorage.getItem(MERKER_GERAET_STATT_WOLKE) === '1'); } catch { /* egal */ }
+    merk.current.clear();
     if (bereich !== 'business') { setWolke(null); return; }
     let aus = false;
     fetch('/api/sprache/vorlesen?space=business', { cache: 'no-store' })
@@ -157,17 +165,44 @@ export function useStimme(onSatz: (text: string) => void, opt?: { bereich?: 'pri
   const ohrStopp = ohr.stopp, ohrEinmal = ohr.einmal;
   const hoerAuf = useCallback(() => { ohrStopp(); }, [ohrStopp]);
 
-  /** Ton der Wolke anhalten (laufender Abruf, abspielender Ton). */
-  const tonStopp = useCallback(() => {
-    abbruch.current?.abort(); abbruch.current = null;
+  /** Abspielenden Ton der Wolke freigeben (ohne den Lauf zu beenden). */
+  const tonFrei = useCallback(() => {
     const t = tonRef.current; tonRef.current = null;
     if (t) { t.onended = null; t.onerror = null; try { t.pause(); } catch { /* egal */ } }
     if (tonUrl.current) { URL.revokeObjectURL(tonUrl.current); tonUrl.current = null; }
+  }, []);
+  /** Laufende Ansage der Wolke beenden (vorab abgerufene Stücke bleiben im Speicher). */
+  const tonStopp = useCallback(() => { laufNr.current += 1; tonFrei(); }, [tonFrei]);
+
+  /** Ein Stück aus der Wolke holen — aus dem Speicher, sonst vom Server. Fehler → null (und nie gemerkt). */
+  const holen = useCallback((stueck: string): Promise<Blob | null> => {
+    const m = merk.current;
+    const da = m.get(stueck);
+    if (da) { m.delete(stueck); m.set(stueck, da); return da; }
+    const ac = new AbortController();
+    abrufe.current.add(ac);
+    const p = fetch('/api/sprache/vorlesen?space=business', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: stueck }), signal: ac.signal, cache: 'no-store',
+    }).then(async r => {
+      if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio/')) {
+        // Nicht eingerichtet, Monatsgrenze, nur Business → für diese Sitzung gar nicht mehr fragen.
+        if (r.status === 404 || r.status === 409 || r.status === 429) { wolkeRef.current = false; setWolke(null); }
+        return null;
+      }
+      return await r.blob();
+    }).catch(() => null).finally(() => { abrufe.current.delete(ac); });
+    void p.then(b => { if (!b && m.get(stueck) === p) m.delete(stueck); });
+    m.set(stueck, p);
+    while (m.size > MERK_ANZAHL) { const alt = m.keys().next().value; if (alt === undefined) break; m.delete(alt); }
+    return p;
   }, []);
 
   const schweig = useCallback(() => {
     danachRef.current = null;
     tonStopp();
+    // Wer Manni unterbricht, will die angefangenen Abrufe nicht mehr — sie kosten sonst Zeichen.
+    for (const ac of abrufe.current) ac.abort();
+    abrufe.current.clear();
     try { window.speechSynthesis.cancel(); } catch { /* egal */ }
     setSpricht(false);
   }, [tonStopp]);
@@ -208,31 +243,37 @@ export function useStimme(onSatz: (text: string) => void, opt?: { bereich?: 'pri
     if (!sauber) { danach?.(); return; }
     danachRef.current = danach ?? null;
     if (!wolkeRef.current) { geraetLies(sauber); return; }
-    // Stimme aus der Wolke (nur Business): ein Satz → MP3. Jeder Fehler → derselbe Satz mit der Stimme des Geräts.
-    const ac = new AbortController();
-    abbruch.current = ac;
+    // Stimme aus der Wolke (nur Business), in Stücken: das erste kurz (Manni beginnt sofort), das nächste wird geholt, während das
+    // vorige läuft. Jeder Fehler → der Rest mit der Stimme des Geräts.
+    const stuecke = vorlesenStuecke(sauber);
+    const lauf = laufNr.current;
     setSpricht(true);   // schon beim Abruf: das Ohr pausiert, Manni hört sich nicht selbst
-    let erledigt = false;
-    const rueckfall = () => { if (erledigt || ac.signal.aborted) return; erledigt = true; tonStopp(); geraetLies(sauber); };
-    fetch('/api/sprache/vorlesen?space=business', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: sauber.slice(0, 1500) }), signal: ac.signal, cache: 'no-store',
-    }).then(async r => {
-      if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio/')) {
-        // Nicht eingerichtet, Monatsgrenze, nur Business → für diese Sitzung gar nicht mehr fragen.
-        if (r.status === 404 || r.status === 409 || r.status === 429) setWolke(null);
-        rueckfall(); return;
-      }
-      const blob = await r.blob();
-      if (ac.signal.aborted) return;
+    let i = 0;
+    const aktuell = () => laufNr.current === lauf;
+    const rueckfall = () => { if (!aktuell()) return; const rest = stuecke.slice(i).join(' '); tonStopp(); geraetLies(rest || sauber); };
+    const spiele = async (): Promise<void> => {
+      if (!aktuell()) return;
+      if (i >= stuecke.length) { tonFrei(); raus(); return; }
+      const blob = await holen(stuecke[i]);
+      if (!aktuell()) return;
+      if (!blob) { rueckfall(); return; }
+      if (i + 1 < stuecke.length) void holen(stuecke[i + 1]);
+      tonFrei();
       const url = URL.createObjectURL(blob);
       tonUrl.current = url;
       const t = new Audio(url);
       tonRef.current = t;
-      t.onended = () => { if (erledigt) return; erledigt = true; tonStopp(); raus(); };
+      t.onended = () => { if (!aktuell()) return; i += 1; void spiele(); };
       t.onerror = rueckfall;
-      await t.play();
-    }).catch(rueckfall);
-  }, [hoerAuf, tonStopp, geraetLies, raus]);
+      try { await t.play(); } catch { rueckfall(); }
+    };
+    void spiele();
+  }, [hoerAuf, tonStopp, tonFrei, holen, geraetLies, raus]);
+
+  const vorbereiten = useCallback((text: string) => {
+    if (!wolkeRef.current) return;
+    for (const s of vorlesenStuecke(text.trim())) void holen(s);
+  }, [holen]);
 
   // Beim Verlassen der Seite nicht weiterreden.
   useEffect(() => () => { tonStopp(); try { window.speechSynthesis?.cancel(); } catch { /* egal */ } }, [tonStopp]);
@@ -241,5 +282,5 @@ export function useStimme(onSatz: (text: string) => void, opt?: { bereich?: 'pri
   const alleStimmen = wolke ? [{ name: WOLKE, kurz: `${wolke} (Server)` }, ...stimmen] : stimmen;
   const gewaehlt = wolkeAn ? WOLKE : stimmName;
 
-  return { kannHoeren, kannSprechen: kannSprechen || !!wolke, hoert, spricht, teil, fehler, stimmName: gewaehlt, stimmen: alleStimmen, waehleStimme, hoerZu, hoerAuf, lies, schweig };
+  return { kannHoeren, kannSprechen: kannSprechen || !!wolke, hoert, spricht, teil, fehler, stimmName: gewaehlt, stimmen: alleStimmen, waehleStimme, hoerZu, hoerAuf, lies, vorbereiten, schweig };
 }

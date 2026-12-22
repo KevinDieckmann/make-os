@@ -70,3 +70,42 @@ export function verbrauchNach(v: StimmeVerbrauch | null, monat: string, n: numbe
   const bisher = v && v.monat === monat ? v.zeichen : 0;
   return { monat, zeichen: bisher + n };
 }
+
+// ── Vorlesen in Stücken (22.12., „Manni soll schneller antworten“) ──
+// Der erste Satz geht allein raus (kurzer Abruf → Manni beginnt sofort), die folgenden werden zu Stücken bis `STUECK_MAX` gebündelt und
+// abgerufen, während das vorige Stück noch läuft. Ein zu langer Satz wird an Komma bzw. Leerzeichen geteilt — nie mitten im Wort.
+
+/** Längstes Stück je Abruf (Zeichen). */
+export const STUECK_MAX = 280;
+/** So viele fertige Stücke merkt sich der Browser (wiederkehrende Sätze wie „Ich höre.“ kommen dann ohne neuen Abruf). */
+export const MERK_ANZAHL = 40;
+
+function teilen(satz: string, max: number): string[] {
+  const teile: string[] = [];
+  let rest = satz;
+  while (rest.length > max) {
+    const fenster = rest.slice(0, max);
+    let schnitt = Math.max(fenster.lastIndexOf(', '), fenster.lastIndexOf('; '), fenster.lastIndexOf(' – '));
+    if (schnitt < max * 0.4) schnitt = fenster.lastIndexOf(' ');
+    if (schnitt <= 0) schnitt = max;
+    teile.push(rest.slice(0, schnitt + 1).trim());
+    rest = rest.slice(schnitt + 1).trim();
+  }
+  if (rest) teile.push(rest);
+  return teile;
+}
+
+/** Text → Stücke zum Vorlesen. Leer → []. Die Stücke ergeben zusammen wieder den ganzen Text (nur Leerraum vereinheitlicht). */
+export function vorlesenStuecke(text: string, max = STUECK_MAX): string[] {
+  const t = text.replace(/\s+/g, ' ').trim();
+  if (!t) return [];
+  const saetze = (t.match(/[^.!?…]+(?:[.!?…]+["“”»)]*|$)\s*/g) ?? [t]).map(s => s.trim()).filter(Boolean).flatMap(s => teilen(s, max));
+  const stuecke: string[] = [];
+  for (const s of saetze) {
+    const letztes = stuecke[stuecke.length - 1];
+    // Das erste Stück bleibt allein (schneller Start); danach wird gebündelt, solange es passt.
+    if (stuecke.length > 1 && letztes.length + 1 + s.length <= max) stuecke[stuecke.length - 1] = `${letztes} ${s}`;
+    else stuecke.push(s);
+  }
+  return stuecke;
+}

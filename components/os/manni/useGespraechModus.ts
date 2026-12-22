@@ -12,7 +12,7 @@ import { klickPflicht, type Karte } from './karte';
 import { klarMelden } from './klar-buehne';
 
 interface Ohr { hoert: boolean; schreibt: boolean; wach: boolean; einmal: () => void; fertig: () => void }
-interface Stimme { spricht: boolean; lies: (text: string, danach?: () => void) => void; schweig: () => void }
+interface Stimme { spricht: boolean; lies: (text: string, danach?: () => void) => void; vorbereiten?: (text: string) => void; schweig: () => void }
 interface Zug { id: string; wer: 'ich' | 'manni'; text: string; karten?: Karte[] }
 interface Strom { lies: () => { text: string }; abo: (h: () => void) => () => void }
 
@@ -81,11 +81,15 @@ export function useGespraechModus(p: {
     zuletztGesagt.current = [...zuletztGesagt.current, satz].slice(-4);
     setSagt(satz);
     st.lies(pRef.current.aufbereiten(satz), () => naechsterSatz());
+    // Den nächsten Satz schon holen, während dieser läuft (Stimme aus der Wolke) — keine Pause zwischen den Sätzen.
+    const folgt = schlange.current[0];
+    if (folgt) st.vorbereiten?.(pRef.current.aufbereiten(folgt));
   }, []);
   const vorlesen = useCallback((saetze: string[], danach?: () => void) => {
     schlange.current.push(...saetze.filter(Boolean));
     if (danach) fertigDanach.current = danach;
     if (!liestGerade.current) naechsterSatz();
+    else if (schlange.current.length === saetze.filter(Boolean).length && schlange.current[0]) pRef.current.stimme.vorbereiten?.(pRef.current.aufbereiten(schlange.current[0]));
   }, [naechsterSatz]);
 
   const ausfuehren = useCallback((w: Wirkung[]) => {
