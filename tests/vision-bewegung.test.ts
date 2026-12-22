@@ -115,7 +115,8 @@ describe('gesammelt statt springend', () => {
     const d = lies('components/os/manni/ManniDock.tsx');
     expect(d).toMatch(/const sammler = ansichtenSammler\(/);
     expect(d).toMatch(/sammler\.dazu\(f\)/);
-    expect(d).toMatch(/oeffnen\(\{ titel: b\.titel, href: b\.href \}\);\s*\}\s*sammler\.fertig\(\);/);
+    // 22.12. (A2): der Aufruf trägt bei einem Zusammenhang zusätzlich Rolle und Zahl der übrigen Bezüge.
+    expect(d).toMatch(/oeffnen\(\{ titel: b\.titel, href: b\.href\b[^;]*\);\s*\}\s*sammler\.fertig\(\);/);
   });
 });
 

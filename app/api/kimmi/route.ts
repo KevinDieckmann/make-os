@@ -585,6 +585,9 @@ export async function POST(req: Request) {
       // 19.12. (lib/manni/extern-oeffnen.ts): Knöpfe „LinkedIn/WhatsApp/Anruf/Mail öffnen“ DIESES Zugs — nur aus dem Ergebnis von extern_oeffnen und erneut
       // durch die Allowlist (`externKnopfAus`); nie aus dem Text des Modells. Die Oberfläche zeigt sie als Knopf, geöffnet wird nur per Klick.
       const externKnoepfe: ExternKnopf[] = [];
+      // 22.12. (A3 „Manni zeigt statt erzählt“): Bild-Objekte DIESES Zugs aus `daten.bild` der Werkzeuge — nur durch die Prüfstelle (lib/manni/antwort-bild.ts),
+      // höchstens EINES geht an die Oberfläche (das zuletzt gelieferte). Nie aus dem Text des Modells, nie gespeichert.
+      const bildKandidaten: unknown[] = [];
       // 19.12. (Assists): die E-Mail-Adressen, die WÖRTLICH in der Nachricht der Person dieses Zugs stehen — nur sie darf `termin_vorbereiten` als frei
       // genannte Adresse einladen (Karte, nach außen, nur per Klick). Aus `message` gelesen, nie aus dem Verlauf, einem Anhang oder einem Werkzeug-Ergebnis.
       const adressenDesZugs = adressenImSatz(message);
@@ -618,9 +621,11 @@ export async function POST(req: Request) {
           if (name === 'ansicht_zeigen') {
             const p = vertragsPruefung(name, a.input ?? {}, { sicht: werkzeugSicht });
             // 22.12. (A2): mit `zusammenhang` der Datensatz samt Bezügen — der Server wählt 2–4 Ansichten; ans Modell nur Art-Namen.
-            if (p.ok && a.input?.zusammenhang === true && istZArt(a.input?.art) && typeof a.input?.kennung === 'string' && werkzeugSicht === 'business') {
-              const mit = Array.isArray(a.input.mit) ? (a.input.mit as unknown[]).filter(istZArt) : [];
-              const z = await zusammenhangZiele({ art: a.input.art, kennung: a.input.kennung }, { person, sicht: werkzeugSicht }, { wunsch: mit }).catch(() => null);
+            const zEin = (a.input ?? {}) as { zusammenhang?: unknown; art?: unknown; kennung?: unknown; mit?: unknown };
+            const zArt = zEin.art, zKennung = zEin.kennung;
+            if (p.ok && zEin.zusammenhang === true && istZArt(zArt) && typeof zKennung === 'string' && werkzeugSicht === 'business') {
+              const mit = Array.isArray(zEin.mit) ? (zEin.mit as unknown[]).filter(istZArt) : [];
+              const z = await zusammenhangZiele({ art: zArt, kennung: zKennung }, { person, sicht: werkzeugSicht }, { wunsch: mit }).catch(() => null);
               if (z?.ziele.length) {
                 zusammenhangGruppe = z;
                 if (buehne && strom) for (const d of z.ziele) strom.sende({ art: 'buehne', titel: d.ziel.titel, href: d.ziel.href, rolle: d.rolle, ...(d.rolle === 'haupt' && z.mehr ? { mehr: z.mehr } : {}) });
@@ -666,6 +671,7 @@ export async function POST(req: Request) {
             // head_fragen: die Antwort trägt die Kategorien, mit denen der Head lief (Schalter, Einwilligung — nie mehr).
             if (name === 'head_fragen' && lauf.ok) kats.push(...(await headFrageKategorien(person, String(a.input?.head ?? '')).catch(() => [] as KiKategorie[])));
             const quelle = FREMD_WERKZEUGE[name] ?? null;
+            if (lauf.ok && lauf.ergebnis.daten) { const bd = (await import('@/lib/manni/antwort-bild')).bildAusDaten(lauf.ergebnis.daten); if (bd) bildKandidaten.push(bd); }
             if (name === 'extern_oeffnen' && lauf.ok) { const kn = externKnopfAus((lauf.ergebnis.daten as { extern?: unknown } | undefined)?.extern); if (kn) externKnoepfe.push(kn); }
             // Der Ausgang kommt typisiert aus der Hülle (V3) — ein Vorschlag im Stapel ist kein Fehlschlag, nie mehr ein Muster über den Text.
             return { inhalt: lauf.text, ok: lauf.ok, ...(lauf.gestapelt ? { gestapelt: true } : {}), ...(lauf.vorschlagId ? { vorschlagId: lauf.vorschlagId } : {}), ...(quelle ? { quelle } : {}), kategorien: kats };
@@ -739,7 +745,7 @@ export async function POST(req: Request) {
         // Es hat schon etwas gewirkt (Werkzeuge) bzw. Manni hatte angefangen: die Antwort hält fest, was passiert ist — nie still.
         const reply = [aus.text, ...researchSaetze, `⚠️ ${satz}${werkzeuge.length ? ` Schon ausgeführt: ${schonGelaufen()}.` : ''}`].filter(Boolean).join('\n\n');
         if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent });
-        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}) } };
+        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(bildKandidaten.length ? { bild: (await import('@/lib/manni/antwort-bild')).bildDerAntwort(bildKandidaten) } : {}) } };
       }
       // 20.12.: `gestapelt` sagt, dass der Aufruf nur als Karte im Stapel liegt (auch wenn die gleiche Karte schon lag) — Prüfung und Oberfläche müssen es nicht raten.
       const ran = aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok, ...(x.gestapelt ? { gestapelt: true } : {}) }));
@@ -776,7 +782,7 @@ export async function POST(req: Request) {
       // Abläufe (18.12., lib/ablauf): lief in diesem Zug ein Ablauf-Werkzeug, nennt die Antwort den Ablauf (nur die Kennung) — die Oberfläche lädt ihn nach.
       const ablaufId = aus.aufrufe.some(x => x.name.startsWith('ablauf_')) ? await ablaufZuletzt(person, werkzeugSicht) : null;
       // KI-VO Art. 50 (05.10.): Manni-Antworten tragen das Kennzeichen — die Oberfläche markiert sie, wo sie weitergehen können.
-      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ...(gruppe ? { zusammenhang: { mehr: gruppe.mehr } } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}) } };
+      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ...(gruppe ? { zusammenhang: { mehr: gruppe.mehr } } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(bildKandidaten.length ? { bild: (await import('@/lib/manni/antwort-bild')).bildDerAntwort(bildKandidaten) } : {}) } };
     } catch (err) {
       // Interner Fehler (nicht das Modell): verständlich sagen; lief noch nichts, geht die Frage wieder heraus (Härtetest 09.10.).
       console.warn('[kimmi] Zug gescheitert:', err instanceof Error ? err.message.slice(0, 160) : 'unbekannt');

@@ -10,6 +10,7 @@
 // Doku der Zuordnung: AGENTEN_KONZEPT.md › „Paket 4 — so verdrahtet“.
 
 import { werkzeugBereichImModus } from './modus';
+import { zusammenhangWunsch } from './zusammenhang';
 import { aktionenFuerSicht, OHNE_KATALOG } from './aktionen';
 import { liestAusVon } from './aktionen/liest-aus';
 
@@ -430,12 +431,16 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
   // 22.12.: „Bereite die Power Hour vor“ → erst nachsehen (sales_lage), nicht starten.
   const vorbereiten = e.modus !== 'privat' && VORBEREITEN_VERTRIEB.test(e.text);
   if (vorbereiten) nimm('sales_lage');
+  // 22.12. (A2 Zusammenhänge): „alles zu …“, „Deal … mit Angebot und letzter Mail“ → erst die Kennung nachsehen (crm_suche), dann ansicht_zeigen mit zusammenhang.
+  if (e.modus !== 'privat' && zusammenhangWunsch(e.text)) nimm('crm_suche');
   const vorneAlle: string[] = [];
   const listen = bereiche.map(id => {
     const b = MANNI_BEREICHE.find(x => x.id === id)!;
     // Vorne: das Lese-Werkzeug des Bezugs; nennt die Frage einen Eintrag der Markttraktion, danach crm_vorschlag (der Weg „dort festhalten“).
     const genannt = id === 'vertrieb' ? VERTRIEB_VORNE.filter(v => [e.text, ...(e.frueher ?? []).slice(-1)].some(t => v.muster.test(t))).map(v => v.werkzeug) : [];
-    const vorne = id === 'vertrieb' ? [...(e.bezug ? [BEZUG_WERKZEUG[e.bezug.art]] : []), ...(e.crmGenannt ? ['crm_vorschlag'] : []), ...genannt].filter(Boolean) : [];
+    // 22.12.: Nennt der Satz den Kontostand ausdrücklich, steht das Werkzeug dafür vorn im Bereich Finanzen (sonst fiel es bei drei Bereichen über die Grenze).
+    const vorne = id === 'vertrieb' ? [...(e.bezug ? [BEZUG_WERKZEUG[e.bezug.art]] : []), ...(e.crmGenannt ? ['crm_vorschlag'] : []), ...genannt].filter(Boolean)
+      : id === 'finanzen' && /kontostand/i.test(e.text) ? ['setze_kontostand'] : [];
     vorneAlle.push(...vorne);
     let werkzeuge: readonly string[] = b.werkzeuge;
     // Vertrieb mit Vorrang: die Plätze aus dem Kern gehen an Qualifizierung, Einwand, Kunde setzen — direkt hinter die ersten 13.

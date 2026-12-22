@@ -16,7 +16,7 @@ import { anzeigename, STUFE_LABEL, STAMMDATEN_FELDER, ereignisMs, type Kontakt, 
 import type { Chance, Firma, Mandat, Angebot, Kampagne, Event, CrmBestand } from '@/lib/crm/typen';
 import { hatTerminVerweise, kontakteMitTerminZeit } from '@/lib/crm/aktivitaeten';
 import { crmSicht, crmAntwort, ausgeblendetText, eindeutig, NICHT_IM_HINTERGRUND, ABLAGE_QUELLE, EINGESCHRAENKT_NAME, type CrmSicht } from './crm-sicht';
-import { fehlschlag, istWerkzeugErgebnis, type WerkzeugErgebnis, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
+import { erfolg, fehlschlag, istWerkzeugErgebnis, type WerkzeugErgebnis, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
 import { MARKE_EVENTS } from '@/lib/crm/marke';
 import { preiseText } from '@/lib/crm/produkt-karte';
 import { nachfassWerktage as nachfassWerktageVon, qualiWiedervorlageTage } from '@/lib/crm/stellschrauben';
@@ -420,7 +420,10 @@ async function pipeline(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
     block('Nächste Schritte', naechste.slice(0, 40).map(c => `- ${c.naechsterSchritt!.datum} · ${c.id} ${c.titel}: ${c.naechsterSchritt!.text} (${c.besitzer})`)),
     block('Alle offenen Deals', offen.map(c => dealZeile(s, c, heute, p.gesundheit))),
   ].join('\n\n');
-  return crmAntwort(`PIPELINE ${heute} · ${offen.length} offene Deals · ${rot.length} hängen · Einzelner Deal: pipeline mit deal`, koerper, i.teil, t => `pipeline mit teil: ${t}`);
+  // A3 (22.12.): Trichter nach Stufen — nur Zahlen je Stufe (lib/manni/antwort-bild.ts).
+  const { trichterBild } = await import('@/lib/manni/antwort-bild');
+  const bild = trichterBild(pr.jeStufe);
+  return erfolg(crmAntwort(`PIPELINE ${heute} · ${offen.length} offene Deals · ${rot.length} hängen · Einzelner Deal: pipeline mit deal`, koerper, i.teil, t => `pipeline mit teil: ${t}`), bild ? { bild } : undefined);
 }
 
 // ── mandate_lage ──────────────────────────────────────────────────────────
@@ -609,7 +612,10 @@ async function kennzahlenLesen(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckga
     block('Übergaben zwischen den Welten', uebergaben(kontakte, crm, heute).map(u => `- ${u.titel} ${u.anzahl} (${u.von}→${u.an}): ${u.text}`)),
     block('Befunde (was zu tun ist)', befunde(kontakte, crm, heute).map(b => `- P${b.prio} ${b.titel}: ${b.grund} (${b.bereich})`)),
   ].join('\n\n');
-  return crmAntwort(`KENNZAHLEN ${heute} · Index ${idx.index ?? '—'} · ${sales.length + marketing.length + event.length} Kennzahlen${ausgeblendetText(s.eingeschraenkt.size)}`, koerper, i.teil, x => `kennzahlen mit teil: ${x}`);
+  // A3 (22.12.): Vergleich Traktions-Index heute gegen vor 30 Tagen (gemerkter Tageswert, dieselbe Auswahl wie `verlaufAus`).
+  const { vergleichBild, vorDreissig } = await import('@/lib/manni/antwort-bild');
+  const bild = vergleichBild('traktion-index', 'vor-30', vorDreissig(datei.tage, heute), idx.index);
+  return erfolg(crmAntwort(`KENNZAHLEN ${heute} · Index ${idx.index ?? '—'} · ${sales.length + marketing.length + event.length} Kennzahlen${ausgeblendetText(s.eingeschraenkt.size)}`, koerper, i.teil, x => `kennzahlen mit teil: ${x}`), bild ? { bild } : undefined);
 }
 
 async function salesLage(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {

@@ -74,6 +74,7 @@ import { FreigabenListe, useSichtbarLaden } from './Freigaben';
 import { AnhangChips, AnhangKnoepfe, useDockAnhaenge } from './DockAnhang';
 import { NUR_ANHANG_TEXT } from '@/lib/manni/chat-anhang';
 import { externKnoepfeAus } from '@/lib/manni/extern-adresse';
+import { antwortBildAus } from '@/lib/manni/antwort-bild';
 import { gespraechKosten, kostenText, EntstehendeAntwort, fadenLaden, faedenLaden, schrittNach, stromSpeicher, STROM_LEER, ZugAnsicht, zuegeAusFaden, werkzeugText, type Lauf, type Schritt, type Zug, type ZugAktionen } from './DockGespraech';
 
 const ASSISTENT_NAME = assistentName();
@@ -480,7 +481,7 @@ function ManniDockInhalt() {
     const oeffnen = (f: Fenster) => {
       if (geoeffnet.some(x => x.href === f.href)) return;
       geoeffnet.push(f);
-      if (dazu) {
+      if (dazu && !f.rolle) {
         const hier = `${window.location.pathname}${window.location.search}`.replace(/([?&])fenster=1(&|$)/, '$1').replace(/[?&]$/, '');
         const weg = window.location.pathname;
         const titel = SEITEN_SUCHE.find(s => s.href.split(/[?#]/)[0] === weg)?.titel ?? 'Aktuelle Ansicht';
@@ -495,7 +496,7 @@ function ManniDockInhalt() {
       const r = await postMitStrom('/api/kimmi', { message: q, zoeFaden: fadenRef.current || 'neu', space, anfrageId, buehne: true, ansicht: pfad, ...(gAnRef.current ? { stimme: true } : {}), ...(bezug ? { bezug } : {}), ...(mit.length ? { anhaenge: mit.map(a => ({ art: 'datei', id: a.id })) } : {}) }, e => {
         const jetzt = strom.lies();
         if (e.art === 'buehne') {
-          oeffnen({ titel: e.titel, href: e.href });
+          oeffnen({ titel: e.titel, href: e.href, ...(e.rolle ? { rolle: e.rolle } : {}), ...(e.mehr ? { mehr: e.mehr } : {}) });
           // Den jüngsten „öffnet eine Ansicht“-Schritt mit dem Titel beschriften („öffnet Rechnungen ✓“).
           const i = jetzt.schritte.map(s => s.name === 'ansicht_zeigen' && !s.titel).lastIndexOf(true);
           if (i >= 0) { schritte = jetzt.schritte.map((s, j) => (j === i ? { ...s, titel: e.titel } : s)); strom.setze({ ...jetzt, schritte }); }
@@ -515,7 +516,7 @@ function ManniDockInhalt() {
         return;
       }
       if (r.netz) { scheitern({ netz: true }); return; }
-      const d = (r.body ?? {}) as { reply?: string; fehler?: unknown; error?: unknown; nachrichtId?: unknown; kostenCent?: unknown; ohneBeleg?: unknown; fadenId?: unknown; ok?: unknown; ran?: unknown; buehne?: { titel?: unknown; href?: unknown }; buehnen?: { titel?: unknown; href?: unknown }[]; vorschlagIds?: unknown; extern?: unknown };
+      const d = (r.body ?? {}) as { reply?: string; fehler?: unknown; error?: unknown; nachrichtId?: unknown; kostenCent?: unknown; ohneBeleg?: unknown; fadenId?: unknown; ok?: unknown; ran?: unknown; buehne?: { titel?: unknown; href?: unknown }; buehnen?: { titel?: unknown; href?: unknown; rolle?: unknown }[]; zusammenhang?: { mehr?: unknown }; vorschlagIds?: unknown; extern?: unknown; bild?: unknown };
       if (typeof d.fadenId === 'string' && d.fadenId) { fadenRef.current = d.fadenId; void faedenLaden(space).then(fs => { if (fs) setFaeden(fs); }); }
       // Kein Ergebnis (abgerissen, abgelehnt, Modell nicht erreichbar): kein „Ich bin gerade nicht erreichbar.“ — ein Hinweis mit Grund und „Nochmal senden“.
       if (r.unterbrochen || d.ok === false || r.status >= 400) {
@@ -542,10 +543,16 @@ function ManniDockInhalt() {
         ...(Array.isArray(d.ohneBeleg) ? { ohneBeleg: d.ohneBeleg.filter((x): x is string => typeof x === 'string') } : {}),
         // 19.12.: Knöpfe nach außen (LinkedIn/WhatsApp/Anruf/Mail) — nur geprüfte Adressen (Allowlist), geöffnet nur per Klick.
         ...(externKnoepfeAus(d.extern).length ? { extern: externKnoepfeAus(d.extern) } : {}),
+        // 22.12. (A3): EIN Bild zur Antwort — erneut durch die Prüfstelle; was nicht passt, erscheint nicht.
+        ...(antwortBildAus(d.bild) ? { bild: antwortBildAus(d.bild)! } : {}),
       }]);
       // Ohne Strom (Rückfall auf JSON) kommen die Ansichten erst hier — dieselbe Regel: eine = Seite, mehrere = Raster.
       for (const b of Array.isArray(d.buehnen) ? d.buehnen : ziel ? [ziel] : []) {
-        if (typeof b.href === 'string' && /^\/os(?:[/?#]|$)/.test(b.href) && typeof b.titel === 'string') oeffnen({ titel: b.titel, href: b.href });
+        if (typeof b.href !== 'string' || !/^\/os(?:[/?#]|$)/.test(b.href) || typeof b.titel !== 'string') continue;
+        // 22.12. (A2): Zusammenhang — Rolle je Ansicht, die Zahl der übrigen Bezüge am Hauptfenster.
+        const rolle = 'rolle' in b && (b.rolle === 'haupt' || b.rolle === 'bezug') ? b.rolle : undefined;
+        const mehr = rolle === 'haupt' && typeof d.zusammenhang?.mehr === 'number' ? d.zusammenhang.mehr : 0;
+        oeffnen({ titel: b.titel, href: b.href, ...(rolle ? { rolle } : {}), ...(mehr > 0 ? { mehr } : {}) });
       }
       sammler.fertig();
       setFreut(n => n + 1);

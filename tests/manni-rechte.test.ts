@@ -44,7 +44,7 @@ const FREI = [
     // 19.12. Runde 2, Paket K: Kennungen für Website/Social/Brevo/WhatsApp lesen; Nachricht über Brevo-Vorlage bzw. WhatsApp legt nur eine Karte.
     'kanaele_stand', 'kanal_nachricht_vorbereiten',
     // 18.12. A5b: Heute, Projekt-Struktur, Inbox — lesen (Inbox ohne Text Dritter) bzw. interne Handgriffe der eigenen Arbeit.
-    'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
+    'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion', 'mails_suchen', 'mail_faden_lesen',
     // 19.12. Vertrieb mit Manni: Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
     'einwand_antwort', 'termin_brief',
     // 19.12.: neue Mail an einen Kontakt — legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).

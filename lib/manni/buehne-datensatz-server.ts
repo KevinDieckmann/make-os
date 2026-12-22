@@ -181,7 +181,7 @@ const LESER: Record<BuehnenArt, Leser> = {
     const w = await import('./inbox-werkzeuge');
     const r = await w.gespraecheDerSicht(k.person, k.sicht);
     if (!r.ok) return [];
-    return r.liste.filter(g => g.fach !== 'geblockt').map(g => ({ kennung: w.gespraechHandle(g.id), titel: g.betreff || 'Gespräch', bereich: k.sicht, ...(g.quelle !== 'whatsapp' ? { offen: g.id } : {}) }));
+    return r.liste.filter(g => g.fach !== 'geblockt').map(g => ({ kennung: w.gespraechHandle(g.id), titel: (g.zuordnung?.sperre === 'eingeschraenkt' ? '' : g.betreff) || 'Gespräch', bereich: k.sicht, ...(g.quelle !== 'whatsapp' ? { offen: g.id } : {}) }));
   },
 };
 
@@ -233,6 +233,15 @@ export async function datensatzFund(art: unknown, kennung: unknown, wer: { perso
   const k = await kontextFuer(wer.person, wer.sicht);
   if (!k) return null;
   return (await fundeFuer(art, k)).find(f => f.kennung === kennung) ?? null;
+}
+
+/**
+ * ALLE Datensätze der Art, die die Person in dieser Sicht sehen darf (dieselben Leser und Schranken wie `ansicht_zeigen`), oder null ohne Kontext
+ * (kein Konto im Haushalt, Team-Konto, Sicht, die das Konto nicht hat). Für die Zusammenhänge (22.12., lib/manni/zusammenhang-server.ts). Liest nur.
+ */
+export async function sichtbareDatensaetze(art: BuehnenArt, wer: { person: string | null | undefined; sicht: BuehnenSicht | null | undefined }): Promise<BuehnenFund[] | null> {
+  const k = await kontextFuer(wer.person, wer.sicht);
+  return k ? fundeFuer(art, k) : null;
 }
 
 /** Ein Ziel mit dem, was das Modell und der gespeicherte Verlauf darüber erfahren dürfen (`neutral`: nie der Titel eines Datensatzes). */

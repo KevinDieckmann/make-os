@@ -187,6 +187,17 @@ export function blattDazu(liste: readonly BlattSeite[], neu: BlattSeite, dazu: b
   return { seiten, vorn: seiten.length - 1 };
 }
 
+/**
+ * Wischen zwischen den Reitern des Blatts (rein; 22.12., A2 Zusammenhänge): waagerecht ≥ `BLATT_WISCH_PX` und deutlich mehr waagerecht als senkrecht —
+ * nach links = nächste Ansicht, nach rechts = vorige; am Rand bleibt es stehen. Gewischt wird nur über der Kopf- und Reiterzeile (nie über der Seite selbst,
+ * die rollt). Entschieden wird damit nie etwas — es wechselt nur, welche Ansicht vorn liegt.
+ */
+export const BLATT_WISCH_PX = 48;
+export function blattGewischt(vorn: number, anzahl: number, dx: number, dy: number): number {
+  if (anzahl < 2 || Math.abs(dx) < BLATT_WISCH_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return vorn;
+  return Math.min(anzahl - 1, Math.max(0, vorn + (dx < 0 ? 1 : -1)));
+}
+
 // ── Direkt erledigt → „Rückgängig“ erreichbar ──────────────────────────────────────────────────────────────────────────────────────────
 
 /**

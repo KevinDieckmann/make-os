@@ -10,7 +10,8 @@
 // `geplant: true` = das Werkzeug wird gerade gebaut und steht noch nicht im Register — der Wächter überspringt den Eintrag, die Oberfläche zeigt ihn nicht.
 
 export type BefehlsGruppe =
-  | 'tag' | 'leads' | 'termine' | 'angebote' | 'nachfassen' | 'pipeline' | 'marketing' | 'netzwerk' | 'automatik' | 'auswertung' | 'mail';
+  | 'tag' | 'leads' | 'termine' | 'angebote' | 'nachfassen' | 'pipeline' | 'marketing' | 'netzwerk' | 'automatik' | 'auswertung' | 'mail'
+  | 'zusammenhang';
 
 /** Reihenfolge = Reihenfolge in der Oberfläche und im Export. */
 export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = [
@@ -26,6 +27,8 @@ export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = 
   { id: 'auswertung', titel: 'Auswertung' },
   // 22.12. (MANNI_5X_PLAN A1 „Mail ganz“)
   { id: 'mail', titel: 'Mails' },
+  // 22.12. (MANNI_5X_PLAN A2 „Zusammenhänge“)
+  { id: 'zusammenhang', titel: 'Zusammenhänge öffnen' },
 ];
 
 /** Was ein Befehl bewirkt: nur lesen · eine Karte zum Ja (nichts wirkt ohne Klick) · eine geführte Runde. */
@@ -268,6 +271,16 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['mail_antwort_vorbereiten'], wirkung: 'karte', modus: B },
   { id: 'mail-anhang', gruppe: 'mail', satz: 'Leg den Anhang aus der Mail von Herrn Muster am Kontakt ab', varianten: ['Speicher das PDF aus der Mail der Beispiel GmbH an der Firma'],
     werkzeuge: ['inbox_aktion', 'mail_faden_lesen'], wirkung: 'karte', modus: B },
+  // ── Zusammenhänge (22.12., A2: lib/manni/zusammenhang.ts + zusammenhang-server.ts) — 2–4 Ansichten nebeneinander, Hauptobjekt links ──────────
+  // Die eindeutigen Sätze löst der Server ohne Modell (`zusammenhangAufloesen`); sonst sucht Manni die Kennung und ruft ansicht_zeigen mit zusammenhang.
+  { id: 'zusammenhang-alles', gruppe: 'zusammenhang', satz: 'Zeig mir alles zur Beispiel GmbH', varianten: ['Alles zu Herrn Muster', 'Was haben wir alles zur Beispiel GmbH?'],
+    werkzeuge: ['ansicht_zeigen', 'crm_suche'], wirkung: 'lesen', modus: B },
+  { id: 'zusammenhang-deal', gruppe: 'zusammenhang', satz: 'Mach den Deal Beispiel GmbH mit Angebot und letzter Mail auf', varianten: ['Öffne den Deal Beispiel GmbH mit dem Angebot', 'Zeig den Deal Beispiel GmbH mit dem nächsten Termin'],
+    werkzeuge: ['ansicht_zeigen', 'pipeline', 'crm_suche'], wirkung: 'lesen', modus: B },
+  { id: 'zusammenhang-kontakt', gruppe: 'zusammenhang', satz: 'Öffne den Kontakt Herr Muster mit allem', varianten: ['Zeig Herrn Muster im Zusammenhang', 'Öffne Kontakt Herr Muster mit Deal und letzter Mail'],
+    werkzeuge: ['ansicht_zeigen', 'crm_suche'], wirkung: 'lesen', modus: B },
+  { id: 'zusammenhang-mandat', gruppe: 'zusammenhang', satz: 'Öffne das Mandat Beispiel GmbH mit allen Bezügen', varianten: ['Zeig das Mandat Beispiel GmbH mit Lieferung und Angebot'],
+    werkzeuge: ['ansicht_zeigen', 'mandate_lage', 'crm_suche'], wirkung: 'lesen', modus: B },
 ];
 
 /** Die Befehle, die schon gehen (ohne `geplant`) — Oberfläche, Wächter, Export. */

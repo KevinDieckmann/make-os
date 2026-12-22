@@ -21,6 +21,8 @@ import { werkzeugWort } from '@/lib/manni/werkzeug-worte';
 import { direktGetan } from './handy';
 import { schritteLage } from './buehne-staffel';
 import { externErlaubt, externNeuerTab, type ExternKnopf } from '@/lib/manni/extern-adresse';
+import type { AntwortBild } from '@/lib/manni/antwort-bild';
+import { AntwortBildKarte } from './AntwortBild';
 
 // ── Werkzeuge in Worten ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -78,6 +80,8 @@ export interface Zug {
   ohneBeleg?: string[];
   /** Knöpfe „LinkedIn/WhatsApp/Anruf/Mail öffnen“ (19.12., lib/manni/extern-oeffnen.ts) — nur dieser Zug, nur geprüfte Adressen, öffnen nur per Klick. */
   extern?: ExternKnopf[];
+  /** EIN Bild zur Antwort (22.12., A3, lib/manni/antwort-bild.ts) — nur dieser Zug, nicht im Faden gespeichert. */
+  bild?: AntwortBild;
   daumen?: { wert: 'hoch' | 'runter'; grund?: string };
   /** Dateien an der eigenen Nachricht (18.12.): nur Kennung und Name aus der Ablage — nie Inhalt. */
   anhaenge?: { id: string; name?: string }[];
@@ -224,6 +228,7 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
       )}
       {schritteOffen && z.schritte && <SchrittListe schritte={z.schritte} />}
       <Rich text={z.text} />
+      {z.bild && <AntwortBildKarte bild={z.bild} oeffnen={aktionen.oeffnen} />}
       {z.ran && z.ran.length > 0 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
           {z.ran.map((x, i) => (

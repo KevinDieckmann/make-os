@@ -11,7 +11,7 @@
 // Leistung: die Erde zeichnet höchstens 30 (offen 24) Bilder je Sekunde, pausiert bei verborgenem Tab (Motor) und rechnet die Auflösung nach
 // der Pixeldichte (WELT_DPR_MAX). Der Lichtstrom misst nur bei Größe/Rollen/Seitenwechsel und alle 1,5 s — kein Abruf beim Server.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type TouchEvent as BeruehrEreignis } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Erde } from '../welt/Erde';
 import { useMission } from './useMission';
@@ -25,7 +25,7 @@ import { WELT_FOKUS_EREIGNIS, briefingBlick, type WeltFokus } from './welt-fokus
 import { BRAIN_WELT_EREIGNIS, type BrainWeltOrt } from '../kugel/BrainSystem';
 import { StadtBlick } from './StadtBlick';
 import { useVisionSeiten, useVisionSeitenTasten } from './vision-seiten';
-import { blattDazu, type BlattSeite } from './handy';
+import { blattDazu, blattGewischt, type BlattSeite } from './handy';
 import { assistentName } from '@/lib/make-one/assistent';
 import { useKlarSteuerung } from './klar-buehne';
 
@@ -231,8 +231,17 @@ function BuehnenBlatt({ modus }: { modus: 'business' | 'privat' }) {
     window.addEventListener('keydown', zu);
     return () => { window.removeEventListener(BLATT_EREIGNIS, auf); window.removeEventListener('popstate', leeren); window.removeEventListener('keydown', zu); };
   }, [leeren, schliessen]);
+  // Wischen über Kopf und Reitern wechselt die Ansicht (22.12., A2: ein Zusammenhang liegt am Handy als gestapelte Blätter) — nie über der Seite selbst.
+  const wischStart = useRef<{ x: number; y: number } | null>(null);
   const blatt = seiten[Math.min(vorn, seiten.length - 1)];
   if (!blatt) return null;
+  const wisch = seiten.length > 1 ? {
+    onTouchStart: (e: BeruehrEreignis) => { const t = e.touches[0]; wischStart.current = t ? { x: t.clientX, y: t.clientY } : null; },
+    onTouchEnd: (e: BeruehrEreignis) => {
+      const a = wischStart.current, t = e.changedTouches[0]; wischStart.current = null;
+      if (a && t) setVorn(v => blattGewischt(v, seiten.length, t.clientX - a.x, t.clientY - a.y));
+    },
+  } : {};
   const ganz = () => {
     const href = blatt.href;
     const eigenerSchritt = !!(window.history.state as { manniBlatt?: boolean } | null)?.manniBlatt;
@@ -242,7 +251,7 @@ function BuehnenBlatt({ modus }: { modus: 'business' | 'privat' }) {
   const knopf = { minWidth: 44, minHeight: 44, borderRadius: 12, border: `1px solid ${FARBE.linie}`, background: 'transparent', color: FARBE.ink, cursor: 'pointer', font: 'inherit' } as const;
   return (
     <div className="vision-blatt" role="dialog" aria-modal="true" aria-label={blatt.titel || 'Ansicht'}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px' }}>
+      <div {...wisch} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px' }}>
         <span aria-hidden className="vision-blatt-griff" />
         <button type="button" onClick={schliessen} aria-label="Zurück zum Gespräch" style={{ ...knopf, display: 'inline-flex', alignItems: 'center', gap: 8, padding: '0 12px 0 8px', fontSize: 15, fontWeight: 600, flex: 'none' }}>
           <span aria-hidden style={{ fontSize: 20 }}>‹</span>
@@ -254,11 +263,15 @@ function BuehnenBlatt({ modus }: { modus: 'business' | 'privat' }) {
         <button type="button" onClick={ganz} aria-label={`${blatt.titel} als ganze Seite öffnen`} title="Als ganze Seite öffnen" style={{ ...knopf, fontSize: 16, flex: 'none' }}>↗</button>
       </div>
       {seiten.length > 1 && (
-        <div role="tablist" aria-label="Geöffnete Ansichten" style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '0 8px 6px' }}>
+        <div role="tablist" aria-label="Geöffnete Ansichten" {...wisch} style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '0 8px 6px' }}>
           {seiten.map((x, i) => (
             <button key={x.href} type="button" role="tab" aria-selected={i === vorn} onClick={() => setVorn(i)}
               style={{ flex: 'none', minHeight: 44, padding: '0 14px', borderRadius: 22, cursor: 'pointer', font: 'inherit', fontSize: 14, whiteSpace: 'nowrap', border: `1px solid ${i === vorn ? VISION[modus].akzent : FARBE.linie}`, background: 'transparent', color: i === vorn ? VISION[modus].akzent : FARBE.inkDim }}>{x.titel}</button>
           ))}
+          {/* Wo stehe ich? Punkte unter den Reitern (nur Anzeige). */}
+          <span aria-hidden style={{ display: 'inline-flex', alignItems: 'center', gap: 4, paddingLeft: 4, flex: 'none' }}>
+            {seiten.map((x, i) => <span key={x.href} style={{ width: 6, height: 6, borderRadius: 3, background: i === vorn ? VISION[modus].akzent : FARBE.linie }} />)}
+          </span>
         </div>
       )}
       <iframe key={blatt.href} src={fensterAdresse(blatt.href)} title={blatt.titel || 'Ansicht'} style={{ flex: 1, width: '100%', border: 'none', background: FARBE.grund }} />

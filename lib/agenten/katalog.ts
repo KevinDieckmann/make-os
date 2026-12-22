@@ -32,7 +32,9 @@ export const KATALOG: readonly HeadDef[] = [
     auftrag: 'Führt Vertrieb und Kundenbetreuung: Leads, Deals, Power Hour und Angebote — alles nach außen nur als Vorschlag.',
     kategorien: ['crm', 'kalender', 'aufgaben'],
     werkzeugGruppen: ['markttraktion', 'crm', 'kontakte', 'kalender', 'aufgaben'],
-    werkzeuge: ['crm_suche', 'kontakt_akte', 'firma_akte', 'pipeline', 'mandate_lage', 'angebote_lage', 'sales_lage', 'qualifizierung_lage', 'kennzahlen', 'datenqualitaet', 'crm_datei_lesen', 'crm_vorschlag', 'entwurf_ansprache', 'freie_zeit', 'create_task'],
+    werkzeuge: ['crm_suche', 'kontakt_akte', 'firma_akte', 'pipeline', 'mandate_lage', 'angebote_lage', 'sales_lage', 'qualifizierung_lage', 'kennzahlen', 'datenqualitaet', 'crm_datei_lesen', 'crm_vorschlag', 'entwurf_ansprache', 'freie_zeit', 'create_task',
+      // 22.12. Kundengewinnung: Funde, Antworten der Woche, häufige Einwände — Manni holt sie per Vorrang-Regel, der Head immer.
+      'funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig'],
     kontext: 'heads', eingebaut: { quelle: 'heads', modi: HEADS_MODI.sales }, voraussetzung: 'modul:markttraktion',
     kennzahlen: [{ index: 'traktion', id: 'gespraeche' }, { index: 'traktion', id: 'win_rate' }, { index: 'traktion', id: 'ueberfaellig' }],
     stufe: 'ausgewogen', aufwand: 'medium',

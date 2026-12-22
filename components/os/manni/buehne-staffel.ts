@@ -8,7 +8,7 @@
 //   · Staffel: neue Fenster gleiten nacheinander herein (`STAFFEL_MS` Abstand), nur über transform/opacity (app/globals.css › „Vision · Bewegung“).
 //   · Laufende Arbeitsschritte: mehrere gleichzeitig („öffnet Pipeline ✓ · liest Rechnungen …“) als EINE Zeile mit Zähler.
 
-import { fensterGrenze, type Fenster } from './fenster';
+import { FENSTER_MAX, fensterGrenze, fensterSauber, istGruppe, type Fenster } from './fenster';
 
 /** Gemeinsame Dauer und Kurve aller Bühnen-Übergänge — dieselben Werte stehen als `--vision-dauer`/`--vision-kurve` in app/globals.css. */
 export const BUEHNE_DAUER_MS = 420;
@@ -35,9 +35,16 @@ export function ansichtenPlan(liste: readonly Fenster[], max = fensterGrenze()):
     if (!f || typeof f.href !== 'string' || !eigen(f.href)) continue;
     const da = sauber.findIndex(x => x.href === f.href);
     if (da >= 0) continue;
-    sauber.push({ titel: String(f.titel ?? '').slice(0, 120), href: f.href });
+    sauber.push(fensterSauber(f));
   }
-  const fenster = sauber.slice(-Math.max(1, max));
+  // Zusammenhang (22.12., A2): ab dem jüngsten Hauptobjekt zählt nur seine Gruppe — Hauptobjekt zuerst, bis zu vier, auch im klaren Bildschirm.
+  const h = sauber.map(f => f.rolle === 'haupt').lastIndexOf(true);
+  if (h >= 0) {
+    const gruppe = [sauber[h], ...sauber.slice(h + 1).filter(f => f.rolle === 'bezug')].slice(0, FENSTER_MAX);
+    if (istGruppe(gruppe)) return { art: 'raster', fenster: gruppe };
+    return { art: 'seite', fenster: [{ titel: gruppe[0].titel, href: gruppe[0].href }] };
+  }
+  const fenster = sauber.slice(-Math.max(1, max)).map(f => ({ titel: f.titel, href: f.href }));
   return { art: fenster.length === 0 ? 'nichts' : fenster.length === 1 ? 'seite' : 'raster', fenster };
 }
 
@@ -48,6 +55,24 @@ export function rasterLage(n: number): { spalten: string; zeilen: string; breit:
     zeilen: n <= 2 ? '1fr' : '1fr 1fr',
     breit: i => n === 3 && i === 2,
   };
+}
+
+/**
+ * Aufteilung eines Zusammenhangs (rein; 22.12., A2): das Fenster im Fokus groß links über alle Zeilen, die übrigen rechts untereinander in der
+ * Reihenfolge der Liste. Eingeklappte Bezüge bekommen nur ihre Kopfzeile (`auto`); sind alle eingeklappt, nimmt eine leere Zeile den Rest auf.
+ * Die Plätze werden über das Raster vergeben — die Reihenfolge im DOM bleibt, eingebettete Seiten laden beim Fokus-Wechsel nicht neu.
+ */
+export function gruppenLage(hrefs: readonly string[], fokus: string, zu: ReadonlySet<string> = new Set()): {
+  spalten: string; zeilen: string; platz: Map<string, { spalte: string; zeile: string }>;
+} {
+  const f = hrefs.includes(fokus) ? fokus : hrefs[0];
+  const rechts = hrefs.filter(h => h !== f);
+  const zeilen = rechts.map(h => (zu.has(h) ? 'auto' : 'minmax(0, 1fr)'));
+  if (rechts.length && rechts.every(h => zu.has(h))) zeilen.push('minmax(0, 1fr)');
+  const platz = new Map<string, { spalte: string; zeile: string }>();
+  if (f !== undefined) platz.set(f, { spalte: '1', zeile: '1 / -1' });
+  rechts.forEach((h, i) => platz.set(h, { spalte: '2', zeile: String(i + 1) }));
+  return { spalten: rechts.length ? 'minmax(0, 1.4fr) minmax(0, 1fr)' : '1fr', zeilen: zeilen.join(' ') || '1fr', platz };
 }
 
 /** Welche Fenster sind NEU gegenüber dem vorigen Stand (für die Staffel) — und an welcher Stelle der Staffel stehen sie? */

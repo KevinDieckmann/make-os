@@ -28,8 +28,8 @@ import type { ArtErgebnis } from '@/lib/manni/stapel-arten';
 import type { Vorschlag } from '@/lib/manni/stapel';
 import type { WerkzeugKontext } from '@/lib/manni/werkzeuge';
 import type { WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
-import { brauchtFreigabe, fehlschlag } from '@/lib/werkzeuge/vertrag';
-import { localDay, tagePlus } from '@/lib/zeit';
+import { brauchtFreigabe, erfolg, fehlschlag } from '@/lib/werkzeuge/vertrag';
+import { localDay, tagePlus, tagVon } from '@/lib/zeit';
 import { wandzeitAus, KALENDER_GRUPPE } from './kalender-vorschlag';
 import { adresseGueltig, adresseStehtImSatz } from './adresse-im-satz';
 import { BAU_KOPF, bauKennung } from '@/lib/bau/kennung';
@@ -123,7 +123,12 @@ async function lesen(input: Record<string, unknown>, _origin: string, person?: s
     // A5a (18.12.): Bezug nur als Kennungen und Antworten der Gäste nur als Zahl (`terminZusatz`) — nie Namen oder Adressen der Gäste.
     return `${sperre ? `(${sperre})` : `termin=${t.id}`} · ${zeit} · ${kurz(t.titel, 120)}${t.ort ? ` · ${kurz(t.ort, 80)}` : ''}${t.mitTeilnehmern ? ` · mit ${t.teilnehmer?.length ?? 'mehreren'} Gästen` : ''}${terminZusatz(t)}`;
   });
-  return `${liste.length} Termine von ${von} über ${tage} Tage${liste.length > zeilen.length ? ` (die ersten ${zeilen.length})` : ''}${belegt ? `, dazu ${belegt} nur „Belegt“` : ''} — Zeilen mit termin=… kann termin_vorbereiten verschieben oder absagen:\n${zeilen.join('\n')}`;
+  const text = `${liste.length} Termine von ${von} über ${tage} Tage${liste.length > zeilen.length ? ` (die ersten ${zeilen.length})` : ''}${belegt ? `, dazu ${belegt} nur „Belegt“` : ''} — Zeilen mit termin=… kann termin_vorbereiten verschieben oder absagen:\n${zeilen.join('\n')}`;
+  // A3 (22.12.): Zeitstrahl — je Tag nur die Zahl der Termine bzw. „Belegt“-Zeiten (aus dem Starttag, nie aus dem Titel; ohne Suchwort, sonst passt die Zahl nicht).
+  if (suche) return text;
+  const { zeitstrahlBild } = await import('@/lib/manni/antwort-bild');
+  const bild = zeitstrahlBild(von, tage, r.termine.map(t => ({ start: t.ganztags ? t.start.slice(0, 10) : tagVon(t.start), ...(t.maskiert ? { belegt: true } : {}) })));
+  return bild ? erfolg(text, { bild }) : text;
 }
 
 /** A5a (18.12., rein): Bezug als Kennungen (Kontakt, Firma, Deal, Mandat, Aufgabe, Event) und Antworten der Gäste als Zahl — für die Zeile von termine_lesen. */

@@ -152,7 +152,10 @@ async function dealsInGefahrLauf(input: Record<string, unknown>, _origin: string
   if (!liste.length) return erfolg(`${kopf}\nKein offener Deal in Gefahr.`);
   const titel = new Map(s.crm.chancen.map(c => [c.id, c.titel]));
   const koerper = liste.map(d => `- ${d.id} ${titel.get(d.id) ?? ''} · ${d.wert}/100 ${d.ampel}\n   Gründe: ${d.gruende.join('; ') || '—'}\n   Nächste Schritte: ${d.schritte.join('; ') || '—'}`).join('\n');
-  return crmAntwort(kopf, koerper, input.teil, t => `deals_in_gefahr mit teil: ${t}`);
+  // A3 (22.12.): das Bild trägt nur Kennung, Wert, Ampel und den schwersten Grund als Schlüssel (lib/manni/antwort-bild.ts) — nie den Titel.
+  const { ampelBild } = await import('@/lib/manni/antwort-bild');
+  const bild = ampelBild(liste);
+  return erfolg(crmAntwort(kopf, koerper, input.teil, t => `deals_in_gefahr mit teil: ${t}`), bild ? { bild } : undefined);
 }
 
 // ── prognose ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -174,9 +177,13 @@ async function prognoseLauf(input: Record<string, unknown>, _origin: string, per
   ].join('\n');
   // Titel der Hebel-Deals nur gekapselt.
   const ids = Array.from(new Set(pr.hebel.flatMap(h => h.deals)));
-  if (!ids.length) return erfolg(kopf);
+  // A3 (22.12.): Balken gegen Ziel — nur Zahlen und der Zeitraum.
+  const { zielBild } = await import('@/lib/manni/antwort-bild');
+  const bild = zielBild(pr);
+  const daten = bild ? { bild } : undefined;
+  if (!ids.length) return erfolg(kopf, daten);
   const titel = new Map(s.crm.chancen.map(c => [c.id, `${c.titel} · ${c.stufe}${c.erwartetAm ? ` · erwartet ${c.erwartetAm}` : ''}`]));
-  return crmAntwort(kopf, ids.map(id => `- ${id} ${titel.get(id) ?? ''}`).join('\n'), input.teil, t => `prognose mit teil: ${t}`);
+  return erfolg(crmAntwort(kopf, ids.map(id => `- ${id} ${titel.get(id) ?? ''}`).join('\n'), input.teil, t => `prognose mit teil: ${t}`), daten);
 }
 
 // ── Verdrahtung (Spread in werkzeuge.ts, register.ts, werkzeug-defs.ts) ─────────────────────────────────────────────────────────────

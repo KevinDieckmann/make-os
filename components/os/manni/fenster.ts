@@ -9,7 +9,19 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-export interface Fenster { titel: string; href: string }
+/**
+ * Eine Ansicht der Bühne. `rolle`/`mehr` (22.12., A2 Zusammenhänge): die Fenster eines Zusammenhangs — `haupt` (links, im Fokus) und `bezug` (rechts,
+ * mit Lichtfaden zum Hauptobjekt); `mehr` = weitere Bezüge, die nicht mehr passen (nur am Hauptfenster). Eine Gruppe darf auch im klaren Bildschirm vier.
+ */
+export interface Fenster { titel: string; href: string; rolle?: 'haupt' | 'bezug'; mehr?: number }
+/** Ist die Liste ein Zusammenhang (erstes Fenster = Hauptobjekt, dahinter nur Bezüge)? (rein) */
+export const istGruppe = (liste: readonly Fenster[]): boolean => liste.length >= 2 && liste[0].rolle === 'haupt' && liste.slice(1).every(f => f.rolle === 'bezug');
+/** Nur die Felder, die eine Ansicht tragen darf (rein) — Rolle und Zahl nur in gültiger Form. */
+export const fensterSauber = (f: Fenster): Fenster => ({
+  titel: String(f.titel ?? '').slice(0, 120), href: f.href,
+  ...(f.rolle === 'haupt' || f.rolle === 'bezug' ? { rolle: f.rolle } : {}),
+  ...(f.rolle === 'haupt' && typeof f.mehr === 'number' && Number.isInteger(f.mehr) && f.mehr > 0 ? { mehr: Math.min(f.mehr, 999) } : {}),
+});
 export const FENSTER_MAX = 4;
 /** Im klaren Bildschirm höchstens zwei Ansichten zugleich (Inhaber 20.12.: „er soll immer nur die wichtigsten Sachen laden“). „Alles offen“: vier. */
 export const KLAR_FENSTER_MAX = 2;
@@ -24,21 +36,24 @@ const eigen = (href: string) => /^\/os(?:[/?#]|$)/.test(href) && !href.includes(
 function lesen(): Fenster[] {
   try {
     const roh = JSON.parse(sessionStorage.getItem(MERKER) ?? '[]') as unknown;
-    return Array.isArray(roh) ? roh.filter((f): f is Fenster => !!f && typeof f.href === 'string' && typeof f.titel === 'string' && eigen(f.href)).slice(0, FENSTER_MAX) : [];
+    return Array.isArray(roh) ? roh.filter((f): f is Fenster => !!f && typeof f.href === 'string' && typeof f.titel === 'string' && eigen(f.href)).slice(0, FENSTER_MAX).map(fensterSauber) : [];
   } catch { return []; }
 }
 
 /** Die Fenster der Bühne setzen (leer = wieder eine einzelne Seite). Doppelte Adressen fallen weg, höchstens vier — die jüngsten bleiben. */
 export function fensterSetzen(liste: Fenster[]) {
   const sauber: Fenster[] = [];
-  for (const f of liste) if (eigen(f.href) && !sauber.some(x => x.href === f.href)) sauber.push({ titel: f.titel.slice(0, 120), href: f.href });
-  const neu = sauber.slice(-fensterGrenze());
+  for (const f of liste) if (eigen(f.href) && !sauber.some(x => x.href === f.href)) sauber.push(fensterSauber(f));
+  // Ein Zusammenhang (A2) bleibt ganz — bis zu vier auch im klaren Bildschirm; alles andere wie bisher (die jüngsten bleiben).
+  const gruppe = istGruppe(sauber);
+  const neu = gruppe ? sauber.slice(0, FENSTER_MAX) : sauber.slice(-fensterGrenze()).map(f => ({ titel: f.titel, href: f.href }));
   try { if (neu.length) sessionStorage.setItem(MERKER, JSON.stringify(neu)); else sessionStorage.removeItem(MERKER); } catch { /* ohne Speicher: nur dieser Moment */ }
   window.dispatchEvent(new CustomEvent(EREIGNIS, { detail: neu }));
 }
 
 /** Eine Ansicht dazulegen — ist noch keine offen, kommt die gerade gezeigte Seite als erstes Fenster mit. */
 export function fensterDazu(f: Fenster, aktuell?: Fenster) {
+  // Neben einen Zusammenhang gelegt, ist die Liste keine Gruppe mehr (die Rollen fallen in `fensterSetzen` weg).
   const jetzt = lesen();
   fensterSetzen(jetzt.length ? [...jetzt, f] : [...(aktuell ? [aktuell] : []), f]);
 }

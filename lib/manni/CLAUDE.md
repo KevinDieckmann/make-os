@@ -809,3 +809,38 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   offene Deals → nur Hinweis. Einwände stehen in Begründung und Notiz (kein Deal-Feld).
 - **Prüfgespräche:** Teilnote „Qualität“ (Länge, Vorrede, erfundene Kennungen, nächster Schritt/Rückfrage, Zahlen; Gewichte 15/30/25/10/20), Fälle mit eigener Vorbedingung
   (`vorher.ablauf`, `leerErlaubt`), 14 neue Vertriebsfälle. Die Kennungs-/Zahlenprüfung greift im echten Lauf erst, wenn `/api/kimmi` `ran[].ausgabe` mitliefert.
+
+## Mail ganz (22.12., MANNI_5X_PLAN.md › A1; Wächter `tests/manni-mail-ganz.test.ts`)
+- **`mails_suchen`** und **`mail_faden_lesen`** (lib/manni/inbox-werkzeuge.ts; Vertrag `lesen`, Fremd-Quelle `postfach`, kapseln selbst, Gruppe `inbox` → beide Modi):
+  gelesen NUR über `gespraecheDerSicht` (= `stromFuer(person, { space })`) bzw. erst `gespraechWaehlen` in der Sicht, DANN `gespraechLesen` — nie die Post einer anderen
+  Person, nie ein Postfach des anderen Bereichs. Filter rein in `mailsFiltern` (Kontakt c-… nur Business · Firma · Zeitraum heute/gestern/woche/monat · eingegangen · offen).
+  Kopfzeile nur Kennungen `ig-…`/Zahlen; Betreff, Absender, Text, Anhang-Namen nur im `fremd()`-Block, Text über `tokenSchwaerzen`. Lange Fäden in Teilen (`fadenTeile`,
+  Teil 1 = jüngste Nachrichten, nie gekürzt). Anhänge nummeriert über `anhangListe` (älteste zuerst, eingebettete Bilder nie) — dieselbe Nummer nimmt `inbox_aktion`.
+- **Art. 18:** `manniDarfGespraech` — eingeschränkte Gespräche fehlen in beiden Werkzeugen (nur gezählt), ebenso in `lies_postfach` (`postfachImBereich`,
+  `postfachFuerManni`) und im Titel der Bühnen-Art `gespraech`.
+- **Anhang ablegen:** `inbox_aktion` „ablegen“ mit `anhang` (Nummer) und `ablage` projekt · kontakt · firma · deal — immer Karte; CRM-Ziele nur Business, nur mit Anhang,
+  Bezug NUR aus der Zuordnung des Gesprächs (`crmAblageBezug`), die Teil-Kennung liest der Server frisch aus dem Faden (nie vom Modell). Schreibweg bleibt `/api/inbox/ablegen`.
+- Antworten weiter nur `mail_antwort_vorbereiten`, neue Mail `mail_neu_vorbereiten`. **Offen:** Weiterleiten (bräuchte einen eigenen Sendeweg über `inboxSenden`
+  mit Anhängen der Ursprungsmail) und Anhänge einer Mail in eine neue Mail übernehmen.
+
+## Zusammenhänge — mehrere Ansichten zugleich (22.12., MANNI_5X_PLAN.md › A2; Wächter `tests/manni-zusammenhang.test.ts`)
+- **Satz ohne Modell:** `zusammenhangWunsch` (lib/manni/zusammenhang.ts, rein) zerlegt „Zeig mir alles zu …“, „<Verb> <Art> <Name> mit <Art> und <Art> (auf)“,
+  „… mit allem“, „… im Zusammenhang“; `/api/kimmi` löst VOR `oeffnenAufloesen` über `zusammenhangAufloesen` (zusammenhang-server.ts) auf — nur Business, nur
+  Eindeutiges (ohne Art über Firma · Kontakt · Deal · Mandat hinweg genau EIN Treffer), sonst wie bisher. Mit Modell: `ansicht_zeigen` mit `art` + `kennung` +
+  `zusammenhang: true` (+ `mit`) — kein neues Werkzeug.
+- **Auswahl** rein `bezuegeVon`/`zusammenhangWaehlen`: Hauptobjekt + höchstens drei Bezüge (`ZUSAMMENHANG_MAX` 4), genannte Arten allein (je der jüngste), sonst je Art
+  einer nach `RANG`; Rest als `mehr` („+n weitere“). **Netz** nur aus `sichtbareDatensaetze` (dieselben Leser wie die Bühne) + `crmSicht` + Inbox der Sicht
+  (Zuordnung mit Sperre fällt weg) + Termin-Bezüge; ein Bezug ohne Titel (hängt an einem Art.-18-Kontakt) bleibt draußen. Ans Modell/in den Verlauf nur Art-Namen.
+- **Bühne:** Ereignis `buehne` und Antwort `buehnen[]` tragen optional `rolle` (haupt · bezug) und am Hauptfenster `mehr`; eine Gruppe (`istGruppe`) bleibt ganz,
+  auch im klaren Bildschirm (sonst zwei). `MissionRaster` zeigt sie als `ZusammenhangRaster` (Fokus groß links, Bezüge rechts, Lichtfaden als statische Linie im Ton
+  des Modus, Titel-Klick = Fokus, „▾“ einklappen — Plätze nur über `gruppenLage`, DOM-Reihenfolge bleibt, nichts lädt neu). Handy: Blätter mit Reitern, Wischen über
+  Kopf/Reitern (`blattGewischt`), nie über der Seite. Nichts gespeichert außer dem Fenster-Merker im Sitzungsspeicher.
+
+## Manni zeigt statt erzählt — EIN Bild je Antwort (22.12., MANNI_5X_PLAN.md › A3; Wächter `tests/manni-antwort-bild.test.ts`)
+- **Werkzeuge mit Zahlen** liefern zusätzlich `erfolg(text, { bild })`; das Bild-Objekt baut NUR `lib/manni/antwort-bild.ts` (rein, browser-sicher): Arten `trichter`
+  (pipeline ohne deal) · `ampel` (deals_in_gefahr) · `ziel` (prognose) · `zeitstrahl` (termine_lesen ohne Suchwort) · `vergleich` (kennzahlen, Traktions-Index vor 30 Tagen).
+  Nur Kennungen, Zahlen und Schlüssel aus festen Listen — nie Titel, Namen, Betreff, Text Dritter; Grenzen in `BILD_GRENZEN`.
+- **EINE Prüfstelle** `antwortBildAus` (Route UND Dock): was nicht genau passt, fällt weg. `/api/kimmi` sammelt `daten.bild` der Werkzeuge des Zugs und schickt höchstens EINES
+  (`bildDerAntwort`, das zuletzt gelieferte) als Feld `bild`; nicht im Faden gespeichert (wie `extern`). Zeichner `components/os/manni/AntwortBild.tsx` rechnet nichts
+  (Anteile/Wörter/Wege aus `trichterZeilen` · `ampelZeilen` · `zielTeile` · `zeitstrahlSaeulen` · `vergleichTeile` · `bildZiel` · `bildSatz`), Klick über `oeffnen` (Handy: Blatt).
+  Rot nur für rote Deals; Lücke/Rückgang gelb. Neue Art = Typ + Prüfung + Bauer + Zeichen-Werte + Zweig im Zeichner + Fall im Wächter.
