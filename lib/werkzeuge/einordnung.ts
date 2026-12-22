@@ -36,6 +36,8 @@ const a = (rechte: Rechteklasse, x: Omit<Einordnung, 'rechte' | 'herkunft'> = {}
 const s = (rechte: Rechteklasse, x: Omit<Einordnung, 'rechte' | 'herkunft'> = {}): Einordnung => ({ rechte, herkunft: 'steuerung', ...x });
 // Markttraktion lesen (28.09., C7): alle kapseln selbst (Kopfzeile + fremd(), lib/manni/crm-werkzeuge.ts).
 const MT = { fremd: 'markttraktion', gekapselt: true } as const;
+/** 22.12. (Kundengewinnung 2.6): Quelle der gekapselten Antworten-Liste (wie KG_QUELLE in lib/manni/kundengewinnung-werkzeuge.ts). */
+const KG_FREMD = 'kundengewinnung';
 
 export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // ── Aufgaben, Planung, Kalender ─────────────────────────────────────────────────────────────────────────────────────────
@@ -79,6 +81,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   projekt_anlegen: z('intern'),
   inbox_lage: z('lesen'),
   inbox_aktion: z('intern'),
+  // 22.12. (A1 „Mail ganz“): Mails suchen und einen Faden ganz lesen — Text Dritter, kapseln selbst.
+  mails_suchen: z('lesen', { fremd: 'postfach', gekapselt: true }),
+  mail_faden_lesen: z('lesen', { fremd: 'postfach', gekapselt: true }),
   // 19.12. (Abdeckung P4): Aufgabe/Projekt archivieren bzw. in den Papierkorb — Klasse `loeschen`: IMMER Karte, nur der Klick aus der eigenen Sitzung
   // (nie endgültig; lib/manni/projekt-werkzeuge.ts). Fokus-Zähler starten/beenden (bucht beim Beenden die Zeit) — intern, Register: immer Karte.
   aufgabe_ablegen: z('loeschen'),
@@ -116,6 +121,17 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   followup_regel_vorbereiten: z('vorschlag'),
   followup_regeln_lage: z('lesen'),
   followup_regel_abbrechen: z('intern'),
+  // 22.12.: Vertrieb lesen (lib/manni/automatik-werkzeuge.ts) — was automatisch läuft, Deal-Gesundheit 0–100, Prognose gegen das Vertriebsziel.
+  // Gruppe „markttraktion“ → Business, KI-Kategorie „crm“; Titel (Deals, Prozesse) nur gekapselt.
+  automatik_lage: z('lesen', { fremd: 'prozesse', gekapselt: true }),
+  deals_in_gefahr: z('lesen', MT),
+  prognose: z('lesen', MT),
+  // 22.12. (Kundengewinnung 2.6, lib/manni/kundengewinnung-werkzeuge.ts): Funde-Stand und Einwand-Bibliothek nur Zahlen/eigene Sätze; Antworten der Woche
+  // tragen Namen aus der Kartei → gekapselt; die Firmen-Suche stellt Einstellungen um und startet einen Lauf (OSM) — nur als Karte (Register: Freigabe).
+  funde_stand: z('lesen'),
+  funde_suche_vorbereiten: z('intern'),
+  antworten_woche: z('lesen', { fremd: KG_FREMD, gekapselt: true }),
+  einwaende_haeufig: z('lesen'),
   // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts) — legt NUR eine Karte (Stapel-Art „mehrkanal“, Rechteklasse `aussen` an der
   // Karte: frei nur per Klick aus der eigenen Sitzung); der Klick legt die Kampagne über die Routen des Motors an. Gruppe „markttraktion“ → Business.
   mehrkanal_ablauf_vorbereiten: z('vorschlag'),

@@ -14,6 +14,8 @@ import type { AblaufBereich } from './typen';
 export const OHNE_ARBEIT_KEIN_START: readonly string[] = [
   'power-hour', 'followup-runde', 'qualifizierung-runde', 'pipeline-review', 'netzwerk-runde', 'forderungs-lauf', 'rechnungs-lauf',
   'fristen-durchgang', 'lieferwoche', 'inbox-durchgang', 'inbox-durchgang-privat', 'freigaben-durchgang', 'freigaben-durchgang-privat',
+  // 22.12. (Vertrieb geschärft)
+  'termine-nachbereiten', 'angebote-runde', 'empfehlung-runde', 'wiedervorlage-runde', 'linkedin-runde',
 ];
 
 /** Beendete Art → Kandidaten in dieser Reihenfolge (Kennungen aus lib/ablauf/arten — nie ändern). */
@@ -26,6 +28,11 @@ export const NACH_ABLAUF: Readonly<Record<string, readonly string[]>> = {
   'netzwerk-runde': ['followup-runde'],
   'termin-vorbereiten': ['followup-runde'],
   'event-nachbereiten': ['followup-runde'],
+  'termine-nachbereiten': ['followup-runde', 'angebote-runde'],
+  'angebote-runde': ['followup-runde', 'wiedervorlage-runde'],
+  'wiedervorlage-runde': ['followup-runde', 'linkedin-runde'],
+  'linkedin-runde': ['followup-runde'],
+  'empfehlung-runde': ['followup-runde'],
   // Tag: erst die Inbox, dann die Freigaben.
   'tag-starten': ['inbox-durchgang', 'freigaben-durchgang'],
   'inbox-durchgang': ['freigaben-durchgang', 'followup-runde'],

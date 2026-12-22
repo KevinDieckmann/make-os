@@ -1,0 +1,303 @@
+// ─── Vision Control › Befehls-Katalog Vertrieb + Marketing (22.12., KUNDENGEWINNUNG_MANNI_PLAN.md › 2.3) — rein, nur Daten, client-sicher ──────
+// Wunsch des Inhabers: „mindestens 50 Befehle, die uns helfen, den Sales nur über Manni zu lenken“. Hier steht je Befehl, wie man ihn sagt
+// (`satz` + `varianten`), welche Werkzeuge Manni dafür angeboten bekommen muss (`werkzeuge`, Namen aus dem Register) bzw. welche geführte Runde
+// er startet (`runde`, Ablauf-Art aus lib/ablauf/arten) und was dabei herauskommt (`wirkung`: nur lesen · Karte zum Ja · Runde).
+// Der Katalog erkennt NICHTS selbst: gewählt wird weiter über `manniWerkzeugWahl` (lib/manni/werkzeug-wahl.ts) und `befehlErkennen`
+// (lib/manni/befehle.ts). Der Wächter tests/manni-befehls-katalog.test.ts prüft, dass jeder Satz und jede Variante dort sein Werkzeug bekommt.
+// Nutzer: die Liste „Was kann ich sagen?“ in Vision Control (components/os/manni/WasKannIchSagen.tsx), die Prüfgespräche `pg-katalog-<id>`
+// und der Export ins Brain (`katalogAlsMarkdown`, abgelegt vom Hauptlauf). Alles erfunden und neutral: Platzhalter „Beispiel GmbH“, „Herr Muster“
+// — keine echten Namen, Firmen, Beträge. Kennungen NIE ändern; neue Befehle unten in ihrer Gruppe anhängen.
+// `geplant: true` = das Werkzeug wird gerade gebaut und steht noch nicht im Register — der Wächter überspringt den Eintrag, die Oberfläche zeigt ihn nicht.
+
+export type BefehlsGruppe =
+  | 'tag' | 'leads' | 'termine' | 'angebote' | 'nachfassen' | 'pipeline' | 'marketing' | 'netzwerk' | 'automatik' | 'auswertung' | 'mail';
+
+/** Reihenfolge = Reihenfolge in der Oberfläche und im Export. */
+export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = [
+  { id: 'tag', titel: 'Tag beginnen' },
+  { id: 'leads', titel: 'Leads & Qualifizieren' },
+  { id: 'termine', titel: 'Termine' },
+  { id: 'angebote', titel: 'Angebote & Deals' },
+  { id: 'nachfassen', titel: 'Nachfassen' },
+  { id: 'pipeline', titel: 'Pipeline & Prognose' },
+  { id: 'marketing', titel: 'Kampagnen & Marketing' },
+  { id: 'netzwerk', titel: 'Netzwerk & Empfehlung' },
+  { id: 'automatik', titel: 'Automatik & Prozesse' },
+  { id: 'auswertung', titel: 'Auswertung' },
+  // 22.12. (MANNI_5X_PLAN A1 „Mail ganz“)
+  { id: 'mail', titel: 'Mails' },
+];
+
+/** Was ein Befehl bewirkt: nur lesen · eine Karte zum Ja (nichts wirkt ohne Klick) · eine geführte Runde. */
+export type BefehlsWirkung = 'lesen' | 'karte' | 'runde';
+
+export const WIRKUNG_TEXT: Readonly<Record<BefehlsWirkung, string>> = {
+  lesen: 'liest nach',
+  karte: 'Karte zum Ja',
+  runde: 'geführte Runde',
+};
+
+export interface Befehl {
+  /** Feste Kennung — nie ändern (Prüfgespräche `pg-katalog-<id>`, Export). */
+  id: string;
+  gruppe: BefehlsGruppe;
+  /** Der Satz, wie man ihn sagt. */
+  satz: string;
+  /** Zwei bis drei andere Formulierungen. */
+  varianten: readonly string[];
+  /** Mindestens eines davon muss Manni für den Satz angeboten bekommen. */
+  werkzeuge: readonly string[];
+  /** Geführte Runde (Ablauf-Art, Bereich Business), die der Befehl startet. */
+  runde?: string;
+  wirkung: BefehlsWirkung;
+  modus: 'business';
+  /** Werkzeug noch im Bau — vom Wächter übersprungen, in der Oberfläche nicht gezeigt. */
+  geplant?: true;
+}
+
+const B = 'business' as const;
+
+export const BEFEHLS_KATALOG: readonly Befehl[] = [
+  // ── Tag beginnen ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'tag-starten', gruppe: 'tag', satz: 'Tag starten', varianten: ['Lass uns den Tag starten', 'Starte meinen Tag'],
+    werkzeuge: ['ablauf_starten', 'heute_lage'], runde: 'tag-starten', wirkung: 'runde', modus: B },
+  { id: 'heute-wichtig', gruppe: 'tag', satz: 'Was steht heute an?', varianten: ['Was ist heute wichtig?', 'Was sind meine Top 3 für heute?'],
+    werkzeuge: ['heute_lage', 'aufgaben_lage'], wirkung: 'lesen', modus: B },
+  { id: 'lagebild', gruppe: 'tag', satz: 'Gib mir das Lagebild der Firma', varianten: ['Wie stehen wir?', 'Was brennt gerade?'],
+    werkzeuge: ['was_haengt', 'business_index', 'sales_lage', 'pipeline'], wirkung: 'lesen', modus: B },
+  { id: 'freigaben', gruppe: 'tag', satz: 'Freigaben durchgehen', varianten: ['Geh mit mir die Freigaben durch', 'Freigaben-Durchgang starten'],
+    werkzeuge: ['ablauf_starten', 'freigaben_lage'], runde: 'freigaben-durchgang', wirkung: 'runde', modus: B },
+  { id: 'inbox', gruppe: 'tag', satz: 'Inbox durchgehen', varianten: ['Posteingang durchgehen', 'Geh mit mir die Mails durch'],
+    werkzeuge: ['ablauf_starten', 'inbox_lage'], runde: 'inbox-durchgang', wirkung: 'runde', modus: B },
+  { id: 'woche-planen', gruppe: 'tag', satz: 'Woche planen', varianten: ['Lass uns die Woche planen', 'Plane meine Woche'],
+    werkzeuge: ['ablauf_starten', 'planung_lage'], runde: 'woche-planen', wirkung: 'runde', modus: B },
+
+  // ── Leads & Qualifizieren ─────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'qualifizieren', gruppe: 'leads', satz: 'Qualifizierungsrunde starten', varianten: ['Qualifiziere mit mir die neuen Leads', 'Leads qualifizieren'],
+    werkzeuge: ['ablauf_starten', 'qualifizierung_lage'], runde: 'qualifizierung-runde', wirkung: 'runde', modus: B },
+  { id: 'neue-leads', gruppe: 'leads', satz: 'Welche neuen Leads haben wir?', varianten: ['Zeig mir die Leads dieser Woche', 'Welche Leads sind gerade heiß?'],
+    werkzeuge: ['qualifizierung_lage', 'crm_suche', 'crm_lage'], wirkung: 'lesen', modus: B },
+  { id: 'lead-anlegen', gruppe: 'leads', satz: 'Leg einen neuen Kontakt an: Herr Muster von der Beispiel GmbH',
+    varianten: ['Neuer Lead: Frau Beispiel, Geschäftsführerin der Muster AG', 'Nimm die Firma Beispiel GmbH als Lead auf'],
+    werkzeuge: ['aktion_vorbereiten', 'crm_vorschlag', 'notiere_kontakt'], wirkung: 'karte', modus: B },
+  { id: 'kontakt-akte', gruppe: 'leads', satz: 'Zeig mir die Kontakt-Akte von Herrn Muster',
+    varianten: ['Was wissen wir über die Firma Beispiel GmbH?', 'Was ist der letzte Stand beim Kontakt Muster?'],
+    werkzeuge: ['kontakt_akte', 'firma_akte', 'crm_suche', 'suche_kontakt'], wirkung: 'lesen', modus: B },
+  { id: 'bis-sql', gruppe: 'leads', satz: 'Was fehlt dem Lead Beispiel GmbH noch bis SQL?', varianten: ['Ist der Lead Muster schon SQL?', 'Welche Leads sind bereit für ein Angebot?'],
+    werkzeuge: ['qualifizierung_lage', 'kontakt_akte'], wirkung: 'lesen', modus: B },
+  { id: 'liegende-leads', gruppe: 'leads', satz: 'Welche Leads sind liegen geblieben?', varianten: ['Welche Kontakte haben wir lange nicht angesprochen?', 'Zeig mir kalte Leads'],
+    werkzeuge: ['crm_suche', 'qualifizierung_lage', 'was_haengt', 'netzwerk_lage'], wirkung: 'lesen', modus: B },
+  { id: 'liste-importieren', gruppe: 'leads', satz: 'Importiere diese Tabelle mit Leads', varianten: ['Übernimm die CSV in die Kartei', 'Liste importieren'],
+    werkzeuge: ['datei_importieren', 'datei_eingang'], wirkung: 'karte', modus: B },
+  { id: 'firmensuche', gruppe: 'leads', satz: 'Starte eine Firmensuche für Restaurants in Berlin',
+    varianten: ['Such neue Handwerksbetriebe in Potsdam', 'Firmensuche Einzelhandel starten'],
+    werkzeuge: ['funde_suche_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'lead-fit', gruppe: 'leads', satz: 'Wie gut passt die Beispiel GmbH zu uns?', varianten: ['Welcher Fit hat der Lead Muster?'],
+    werkzeuge: ['lead_fit'], wirkung: 'lesen', modus: B, geplant: true },
+  { id: 'funde-sichten', gruppe: 'leads', satz: 'Zeig mir die neuen Funde der Firmensuche', varianten: ['Welche Firmen hat die Suche gefunden?'],
+    werkzeuge: ['funde_stand'], wirkung: 'lesen', modus: B },
+
+  // ── Termine ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'termin-brief', gruppe: 'termine', satz: 'Bereite mich auf den Termin mit Herrn Muster vor',
+    varianten: ['Gesprächsvorbereitung für das Meeting mit der Beispiel GmbH', 'Was muss ich für den Termin morgen wissen?'],
+    werkzeuge: ['termin_brief', 'termine_lesen'], wirkung: 'lesen', modus: B },
+  { id: 'termine-nachbereiten', gruppe: 'termine', satz: 'Termine nachbereiten', varianten: ['Lass uns die Nachbereitung machen', 'Termin-Nachbereitung starten'],
+    werkzeuge: ['ablauf_starten', 'termine_lesen'], runde: 'termine-nachbereiten', wirkung: 'runde', modus: B },
+  { id: 'termin-anlegen', gruppe: 'termine', satz: 'Leg einen Termin mit Herrn Muster am Dienstag um 14 Uhr an',
+    varianten: ['Plane ein Kennenlerngespräch mit der Beispiel GmbH nächste Woche ein', 'Verschieb den Termin mit Muster auf Freitag'],
+    werkzeuge: ['termin_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'termine-woche', gruppe: 'termine', satz: 'Welche Kundentermine habe ich diese Woche?', varianten: ['Was steht im Kalender für morgen?', 'Welche Termine habe ich heute?'],
+    werkzeuge: ['termine_lesen'], wirkung: 'lesen', modus: B },
+  { id: 'transkript', gruppe: 'termine', satz: 'Werte dieses Transkript aus und ordne es dem Deal zu',
+    varianten: ['Hier das Gesprächsprotokoll vom Call mit der Beispiel GmbH', 'Was hat das Meeting mit Herrn Muster ergeben?'],
+    werkzeuge: ['gespraech_auswerten'], wirkung: 'karte', modus: B },
+  { id: 'nachbereitung-notiz', gruppe: 'termine', satz: 'Nachbereitung vom Termin mit der Beispiel GmbH: sie wollen bis Freitag ein Angebot',
+    varianten: ['Gespräch mit Herrn Muster: Bedarf ist da, Entscheidung nächste Woche', 'Call mit der Muster AG war gut, bitte nachbereiten'],
+    werkzeuge: ['gespraech_auswerten', 'crm_vorschlag'], wirkung: 'karte', modus: B },
+  // 22.12.: Sprachnotiz-Paket fertig — kein eigenes Werkzeug, `gespraech_auswerten` nimmt Nachbericht/Notiz zum Termin (Kennung bleibt).
+  { id: 'sprachnotiz-einsortieren', gruppe: 'termine', satz: 'Sprachnotiz nach dem Termin mit einer neuen Person',
+    varianten: ['Notiz zum Termin mit der Beispiel GmbH: wollen nächsten Monat starten, Geschäftsführung entscheidet', 'Termin war gut, die wollen ein Angebot'],
+    werkzeuge: ['gespraech_auswerten'], wirkung: 'karte', modus: B },
+  { id: 'nachbericht', gruppe: 'termine', satz: 'Nachbericht: kein Bedarf gerade, in einem halben Jahr wieder melden',
+    varianten: ['Nach dem Termin mit Herrn Muster: passt gut, Angebot bis Freitag', 'Vom Termin heute: sie melden sich im März wieder'],
+    werkzeuge: ['gespraech_auswerten'], wirkung: 'karte', modus: B },
+  { id: 'termin-verknuepfen', gruppe: 'termine', satz: 'Verknüpfe den Termin morgen mit dem Kontakt Muster', varianten: ['Häng das Meeting am Freitag an die Beispiel GmbH'],
+    werkzeuge: ['termin_verknuepfen'], wirkung: 'karte', modus: B },
+
+  // ── Angebote & Deals ──────────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'angebote-durchgehen', gruppe: 'angebote', satz: 'Angebote durchgehen', varianten: ['Geh mit mir die offenen Angebote durch', 'Angebotsrunde starten'],
+    werkzeuge: ['ablauf_starten', 'angebote_lage'], runde: 'angebote-runde', wirkung: 'runde', modus: B },
+  { id: 'angebot-erstellen', gruppe: 'angebote', satz: 'Mach ein Angebot für die Beispiel GmbH über den Strategie-Workshop',
+    varianten: ['Erstell ein Angebot für Herrn Muster', 'Bereite ein Angebot über zwei Workshops für die Muster AG vor'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'angebote-stand', gruppe: 'angebote', satz: 'Wie stehen unsere offenen Angebote?', varianten: ['Welche Angebote sind noch ohne Antwort?', 'Zeig mir die Angebote dieses Monats'],
+    werkzeuge: ['angebote_lage'], wirkung: 'lesen', modus: B },
+  { id: 'angebot-senden', gruppe: 'angebote', satz: 'Schick das Angebot an die Beispiel GmbH raus', varianten: ['Versende das gestellte Angebot an Herrn Muster'],
+    werkzeuge: ['beleg_mail_vorbereiten', 'aktion_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'deal-anlegen', gruppe: 'angebote', satz: 'Leg einen Deal für die Beispiel GmbH an', varianten: ['Neuer Deal: Workshop für die Muster AG', 'Mach aus dem Lead Muster eine Chance'],
+    werkzeuge: ['crm_vorschlag', 'chance_anlegen'], wirkung: 'karte', modus: B },
+  { id: 'deal-gewonnen', gruppe: 'angebote', satz: 'Die Beispiel GmbH hat unterschrieben', varianten: ['Herr Muster ist jetzt Kunde', 'Den Deal mit der Muster AG haben wir gewonnen'],
+    werkzeuge: ['setze_kunde', 'crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'deal-verloren', gruppe: 'angebote', satz: 'Der Deal mit der Beispiel GmbH ist verloren',
+    varianten: ['Setz den Deal Muster auf verloren, Grund: kein Budget', 'Wir haben den Deal mit der Muster AG verloren'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'naechster-schritt', gruppe: 'angebote', satz: 'Setz beim Deal Beispiel GmbH den nächsten Schritt auf Freitag: Angebot besprechen',
+    varianten: ['Beim Deal Muster AG: nächster Schritt Rückruf am Montag'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'einwand', gruppe: 'angebote', satz: 'Der Kunde sagt, wir seien zu teuer. Was antworte ich?',
+    varianten: ['Er hat gesagt, sie haben schon eine Agentur', 'Wie reagiere ich auf kein Budget?'],
+    werkzeuge: ['einwand_antwort'], wirkung: 'lesen', modus: B },
+  { id: 'uebergeben', gruppe: 'angebote', satz: 'Übergib den Deal Beispiel GmbH an die Lieferung', varianten: ['Der Kunde Muster AG geht jetzt in die Übergabe'],
+    werkzeuge: ['uebergeben', 'aktion_vorbereiten'], wirkung: 'karte', modus: B },
+
+  // ── Nachfassen ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'followups', gruppe: 'nachfassen', satz: 'Follow-ups durchgehen', varianten: ['Geh mit mir die fälligen Follow-ups durch', 'Starte die Follow-up-Runde'],
+    werkzeuge: ['ablauf_starten', 'sales_lage'], runde: 'followup-runde', wirkung: 'runde', modus: B },
+  { id: 'wiedervorlagen', gruppe: 'nachfassen', satz: 'Wiedervorlagen durchgehen', varianten: ['Starte die Wiedervorlagen', 'Wiedervorlage-Runde starten'],
+    werkzeuge: ['ablauf_starten'], runde: 'wiedervorlage-runde', wirkung: 'runde', modus: B },
+  { id: 'wer-anrufen', gruppe: 'nachfassen', satz: 'Wen soll ich heute anrufen?', varianten: ['Wer ist heute dran?', 'Wer steht heute auf der Anrufliste?'],
+    werkzeuge: ['sales_lage', 'ablauf_lage'], wirkung: 'lesen', modus: B },
+  { id: 'power-hour-vorbereiten', gruppe: 'nachfassen', satz: 'Bereite die Power Hour vor', varianten: ['Bereite die Anrufe für heute vor', 'Power Hour vorbereiten'],
+    werkzeuge: ['sales_lage'], wirkung: 'lesen', modus: B },
+  { id: 'power-hour-starten', gruppe: 'nachfassen', satz: 'Power Hour starten', varianten: ['Starte die Power Hour', 'Telefonstunde starten'],
+    werkzeuge: ['ablauf_starten'], runde: 'power-hour', wirkung: 'runde', modus: B },
+  { id: 'power-hour-abschliessen', gruppe: 'nachfassen', satz: 'Power Hour abschließen', varianten: ['Schließ die Power Hour ab', 'Wo stehen wir in der Power Hour?'],
+    werkzeuge: ['ablauf_weiter', 'ablauf_lage'], wirkung: 'runde', modus: B },
+  { id: 'followup-mail', gruppe: 'nachfassen', satz: 'Schreib Herrn Muster ein Follow-up zum Angebot',
+    varianten: ['Fass bei der Beispiel GmbH nach', 'Schick der Muster AG eine Mail zum Kennenlernen'],
+    werkzeuge: ['mail_neu_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'followup-regel', gruppe: 'nachfassen', satz: 'Wenn die Beispiel GmbH nicht antwortet, schick nach 3 Tagen ein Follow-up',
+    varianten: ['Leg eine Follow-up-Regel für Herrn Muster an', 'Fass automatisch nach, falls die Muster AG sich nicht meldet'],
+    werkzeuge: ['followup_regel_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'followup-regeln-lage', gruppe: 'nachfassen', satz: 'Welche Follow-up-Regeln laufen gerade?', varianten: ['Welche Follow-ups sind automatisch geplant?'],
+    werkzeuge: ['followup_regeln_lage'], wirkung: 'lesen', modus: B },
+  { id: 'rueckruf', gruppe: 'nachfassen', satz: 'Rückruf bei Herrn Muster am Donnerstag um 10 Uhr', varianten: ['Ruf die Beispiel GmbH am Montag um 9 Uhr zurück'],
+    werkzeuge: ['crm_vorschlag', 'termin_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'followup-verschieben', gruppe: 'nachfassen', satz: 'Verschieb das Follow-up mit der Beispiel GmbH auf nächste Woche',
+    varianten: ['Das Follow-up bei Herrn Muster auf Freitag legen'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+
+  // ── Pipeline & Prognose ───────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'pipeline-review', gruppe: 'pipeline', satz: 'Pipeline-Review starten', varianten: ['Lass uns die Pipeline durchgehen', 'Deals durchgehen'],
+    werkzeuge: ['ablauf_starten', 'pipeline'], runde: 'pipeline-review', wirkung: 'runde', modus: B },
+  { id: 'pipeline-stand', gruppe: 'pipeline', satz: 'Wie sieht die Pipeline aus?', varianten: ['Welche Deals bewegen sich diese Woche?', 'Wie viel steckt in der Pipeline?'],
+    werkzeuge: ['pipeline', 'crm_lage'], wirkung: 'lesen', modus: B },
+  { id: 'deals-gefahr', gruppe: 'pipeline', satz: 'Welche Deals sind in Gefahr?', varianten: ['Welche Deals wackeln?', 'Zeig mir gefährdete Deals'],
+    werkzeuge: ['deals_in_gefahr'], wirkung: 'lesen', modus: B },
+  { id: 'monatsziel', gruppe: 'pipeline', satz: 'Schaffen wir das Monatsziel?', varianten: ['Wie ist die Prognose für das Quartal?', 'Wie groß ist die Lücke zum Ziel?'],
+    werkzeuge: ['prognose'], wirkung: 'lesen', modus: B },
+  { id: 'vertriebsziel', gruppe: 'pipeline', satz: 'Setz das Vertriebsziel für diesen Monat auf zehn neue Termine', varianten: ['Neues Vertriebsziel: acht Abschlüsse im Quartal'],
+    werkzeuge: ['aktion_vorbereiten', 'setze_ziele'], wirkung: 'karte', modus: B },
+  { id: 'verlustgruende', gruppe: 'pipeline', satz: 'Warum haben wir zuletzt Deals verloren?', varianten: ['Zeig mir die Verlustgründe', 'Woran scheitern unsere Deals?'],
+    werkzeuge: ['sales_lage', 'pipeline'], wirkung: 'lesen', modus: B },
+  { id: 'win-rate', gruppe: 'pipeline', satz: 'Wie hoch ist unsere Win-Rate?', varianten: ['Wie viele Deals haben wir diesen Monat gewonnen?'],
+    werkzeuge: ['sales_lage', 'kennzahlen', 'pipeline'], wirkung: 'lesen', modus: B },
+
+  // ── Kampagnen & Marketing ─────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'newsletter', gruppe: 'marketing', satz: 'Bereite einen Newsletter-Entwurf zum Thema KI im Mittelstand vor', varianten: ['Schreib den nächsten Newsletter'],
+    werkzeuge: ['crm_vorschlag', 'marketing_lage'], wirkung: 'karte', modus: B },
+  { id: 'linkedin-beitrag', gruppe: 'marketing', satz: 'Schreib einen LinkedIn-Beitrag über unseren letzten Kundenerfolg', varianten: ['Entwirf einen Post für LinkedIn zum Thema Umsetzung'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'kampagnen-zahlen', gruppe: 'marketing', satz: 'Wie laufen unsere Kampagnen?', varianten: ['Zeig mir die Zahlen des letzten Newsletters', 'Wie läuft die Kampagne Agenturen?'],
+    werkzeuge: ['kampagnen_lage', 'marketing_lage'], wirkung: 'lesen', modus: B },
+  { id: 'segment', gruppe: 'marketing', satz: 'Bilde ein Segment aus allen Agenturen in Berlin', varianten: ['Leg ein Segment aller Kontakte aus dem Handwerk an'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'kampagne-gespraeche', gruppe: 'marketing', satz: 'Mach aus den letzten 50 Gesprächen eine Kampagne mit Sonderangebot',
+    varianten: ['Bau aus unseren Gesprächen eine Mail-Reihe'],
+    werkzeuge: ['kampagne_aus_gespraechen_vorbereiten', 'gespraeche_muster'], wirkung: 'karte', modus: B },
+  { id: 'mehrkanal', gruppe: 'marketing', satz: 'Bau für das Segment Agenturen einen Ablauf: erst LinkedIn, dann Anruf, dann Mail',
+    varianten: ['Geh die Leadgruppe Handwerk über mehrere Kanäle an'],
+    werkzeuge: ['mehrkanal_ablauf_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'website-eingaenge', gruppe: 'marketing', satz: 'Was ist über die Website reingekommen?', varianten: ['Zeig mir die neuen Eingänge der Homepage'],
+    werkzeuge: ['kanaele_stand'], wirkung: 'lesen', modus: B },
+  { id: 'gespraechs-muster', gruppe: 'marketing', satz: 'Was hören wir in den Gesprächen gerade am häufigsten?', varianten: ['Welche Muster zeigen die letzten Gespräche?'],
+    werkzeuge: ['gespraeche_muster'], wirkung: 'lesen', modus: B },
+  { id: 'social-stand', gruppe: 'marketing', satz: 'Wie läuft unser Instagram?', varianten: ['Wie entwickelt sich Social Media?'],
+    werkzeuge: ['marketing_lage', 'kanaele_stand'], wirkung: 'lesen', modus: B },
+
+  // ── Netzwerk & Empfehlung ─────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'empfehlungen', gruppe: 'netzwerk', satz: 'Empfehlungen anfragen', varianten: ['Starte die Empfehlungsrunde', 'Lass uns um Empfehlungen bitten'],
+    werkzeuge: ['ablauf_starten'], runde: 'empfehlung-runde', wirkung: 'runde', modus: B },
+  { id: 'netzwerk-runde', gruppe: 'netzwerk', satz: 'Netzwerk-Runde starten', varianten: ['Kontaktpflege starten', 'Lass uns das Netzwerk pflegen'],
+    werkzeuge: ['ablauf_starten', 'netzwerk_lage'], runde: 'netzwerk-runde', wirkung: 'runde', modus: B },
+  { id: 'linkedin-runde', gruppe: 'netzwerk', satz: 'LinkedIn-Runde starten', varianten: ['Starte die LinkedIn-Runde', 'Lass uns LinkedIn machen'],
+    werkzeuge: ['ablauf_starten'], runde: 'linkedin-runde', wirkung: 'runde', modus: B },
+  { id: 'netzwerk-erfassen', gruppe: 'netzwerk', satz: 'Ich habe gerade Herrn Muster von der Beispiel GmbH getroffen',
+    varianten: ['Neue Visitenkarte: Frau Beispiel, Muster AG', 'Hab auf dem Event jemanden von der Beispiel GmbH kennengelernt'],
+    werkzeuge: ['notiere_kontakt', 'crm_vorschlag', 'aktion_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'lange-nicht', gruppe: 'netzwerk', satz: 'Bei wem sollte ich mich mal wieder melden?', varianten: ['Wen habe ich lange nicht gesprochen?'],
+    werkzeuge: ['netzwerk_lage', 'netzwerk_erinnerung'], wirkung: 'lesen', modus: B },
+  { id: 'event-gaeste', gruppe: 'netzwerk', satz: 'Wer kommt zu unserem nächsten Event?', varianten: ['Wie steht die Gästeliste?'],
+    werkzeuge: ['events_lage', 'marketing_stand'], wirkung: 'lesen', modus: B },
+  { id: 'extern-oeffnen', gruppe: 'netzwerk', satz: 'Öffne das LinkedIn von Herrn Muster', varianten: ['Ruf Herrn Muster an', 'Öffne WhatsApp von Herrn Muster'],
+    werkzeuge: ['extern_oeffnen'], wirkung: 'lesen', modus: B },
+
+  // ── Automatik & Prozesse ──────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'automatik', gruppe: 'automatik', satz: 'Was läuft automatisch?', varianten: ['Welche Automatiken sind an?'],
+    werkzeuge: ['automatik_lage'], wirkung: 'lesen', modus: B },
+  { id: 'vorlage-uebernehmen', gruppe: 'automatik', satz: 'Übernimm die Vorlage V03', varianten: ['Schalte die Vorlage Angebots-Nachfass ein'],
+    werkzeuge: ['automatik_lage', 'aktion_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'prozesse', gruppe: 'automatik', satz: 'Welche Prozesse laufen in der Werkstatt?', varianten: ['Zeig mir unsere Prozesse im Vertrieb'],
+    werkzeuge: ['prozesse_lage', 'prozess_ansehen'], wirkung: 'lesen', modus: B },
+  { id: 'eigene-regel', gruppe: 'automatik', satz: 'Immer wenn ein Angebot eine Woche offen ist, erinnere mich', varianten: ['Leg eine Regel an: sobald ein Lead heiß wird, bereite einen Anruf vor'],
+    werkzeuge: ['regel_anlegen'], wirkung: 'karte', modus: B },
+  { id: 'followup-regel-abbrechen', gruppe: 'automatik', satz: 'Brich die Follow-up-Regel für die Beispiel GmbH ab', varianten: ['Die geplanten Follow-ups für Herrn Muster abbrechen'],
+    werkzeuge: ['followup_regel_abbrechen'], wirkung: 'karte', modus: B },
+
+  // ── Auswertung ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'wochenbilanz', gruppe: 'auswertung', satz: 'Wie war die Vertriebswoche?', varianten: ['Wochenbilanz Vertrieb', 'Was hat der Vertrieb diese Woche geschafft?'],
+    werkzeuge: ['vertrieb_woche', 'sales_lage'], wirkung: 'lesen', modus: B },
+  { id: 'einwaende-haeufig', gruppe: 'auswertung', satz: 'Welche Einwände hören wir am häufigsten?', varianten: ['Was sind die häufigsten Einwände im Vertrieb?'],
+    werkzeuge: ['gespraeche_muster', 'einwand_antwort'], wirkung: 'lesen', modus: B },
+  { id: 'kennzahlen', gruppe: 'auswertung', satz: 'Wie steht der Traktions-Index?', varianten: ['Zeig mir die Kennzahlen der Markttraktion'],
+    werkzeuge: ['kennzahlen'], wirkung: 'lesen', modus: B },
+  { id: 'kanal-leistung', gruppe: 'auswertung', satz: 'Welcher Kanal bringt uns die meisten Kunden?', varianten: ['Welche Leadkanäle funktionieren am besten?'],
+    werkzeuge: ['sales_lage', 'kennzahlen'], wirkung: 'lesen', modus: B },
+  { id: 'antworten-woche', gruppe: 'auswertung', satz: 'Welche Antworten kamen diese Woche rein?', varianten: ['Wer hat auf unsere Mails geantwortet?'],
+    werkzeuge: ['antworten_woche'], wirkung: 'lesen', modus: B },
+  // ── Mails (22.12., A1 „Mail ganz“: lib/manni/inbox-werkzeuge.ts) ─────────────────────────────────────────────────────────────
+  { id: 'mail-von', gruppe: 'mail', satz: 'Zeig mir die Mails von Herrn Muster', varianten: ['Was hat die Beispiel GmbH uns geschrieben?', 'Mails von der Beispiel GmbH'],
+    werkzeuge: ['mails_suchen'], wirkung: 'lesen', modus: B },
+  { id: 'mail-heute', gruppe: 'mail', satz: 'Was kam heute rein?', varianten: ['Welche Mails kamen heute?', 'Was kam gestern rein?'],
+    werkzeuge: ['mails_suchen'], wirkung: 'lesen', modus: B },
+  { id: 'mail-offen', gruppe: 'mail', satz: 'Was ist offen in meinen Mails?', varianten: ['Welche Mails warten auf eine Antwort?', 'Was liegt offen im Posteingang?'],
+    werkzeuge: ['mails_suchen', 'inbox_lage'], wirkung: 'lesen', modus: B },
+  { id: 'mail-faden', gruppe: 'mail', satz: 'Fass den Faden mit Herrn Muster zusammen', varianten: ['Fass die letzte Mail der Beispiel GmbH zusammen', 'Worum geht es im Mailverlauf mit Herrn Muster?'],
+    werkzeuge: ['mail_faden_lesen'], wirkung: 'lesen', modus: B },
+  { id: 'mail-antworten', gruppe: 'mail', satz: 'Antworte Herrn Muster, dass der Termin passt', varianten: ['Schreib der Beispiel GmbH eine Antwort, dass wir zusagen'],
+    werkzeuge: ['mail_antwort_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'mail-anhang', gruppe: 'mail', satz: 'Leg den Anhang aus der Mail von Herrn Muster am Kontakt ab', varianten: ['Speicher das PDF aus der Mail der Beispiel GmbH an der Firma'],
+    werkzeuge: ['inbox_aktion', 'mail_faden_lesen'], wirkung: 'karte', modus: B },
+];
+
+/** Die Befehle, die schon gehen (ohne `geplant`) — Oberfläche, Wächter, Export. */
+export const befehleBereit = (): readonly Befehl[] => BEFEHLS_KATALOG.filter(b => !b.geplant);
+
+/** Je Gruppe die Befehle in Katalog-Reihenfolge (leere Gruppen fallen weg). */
+export function befehleNachGruppe(nurBereit = true): { gruppe: BefehlsGruppe; titel: string; befehle: readonly Befehl[] }[] {
+  const liste = nurBereit ? befehleBereit() : BEFEHLS_KATALOG;
+  return BEFEHLS_GRUPPEN
+    .map(g => ({ gruppe: g.id, titel: g.titel, befehle: liste.filter(b => b.gruppe === g.id) }))
+    .filter(g => g.befehle.length > 0);
+}
+
+/**
+ * Der Katalog als Markdown (für das Brain; abgelegt wird vom Hauptlauf, nicht von hier). Ohne Namen, ohne Beträge — nur, was im Katalog steht.
+ * `stand` = Datum in der Kopfzeile (Berliner Tag, vom Aufrufer).
+ */
+export function katalogAlsMarkdown(stand?: string): string {
+  const zeilen: string[] = ['# Manni — Befehle für Vertrieb und Marketing', ''];
+  if (stand) zeilen.push(`Stand: ${stand}`, '');
+  zeilen.push(`${befehleBereit().length} Befehle bereit${BEFEHLS_KATALOG.some(b => b.geplant) ? `, ${BEFEHLS_KATALOG.filter(b => b.geplant).length} in Arbeit` : ''}. Jeder Satz geht im Modus Business; was etwas verändert, kommt als Karte zum Ja.`, '');
+  for (const g of befehleNachGruppe(false)) {
+    zeilen.push(`## ${g.titel}`, '');
+    for (const b of g.befehle) {
+      const art = b.runde ? `${WIRKUNG_TEXT[b.wirkung]} (${b.runde})` : WIRKUNG_TEXT[b.wirkung];
+      zeilen.push(`- **„${b.satz}“** — ${art}${b.geplant ? ' · in Arbeit' : ''}`);
+      if (b.varianten.length) zeilen.push(`  - auch: ${b.varianten.map(v => `„${v}“`).join(' · ')}`);
+      zeilen.push(`  - Werkzeuge: ${b.werkzeuge.map(w => `\`${w}\``).join(', ')}`);
+    }
+    zeilen.push('');
+  }
+  return zeilen.join('\n').trimEnd() + '\n';
+}

@@ -51,6 +51,10 @@ const FREI = [
     'mail_neu_vorbereiten',
     // 19.12. Follow-up-Regel: Karte (aussen, nur Klick aus der Sitzung), eigene Regeln lesen, eigene Regel abbrechen (sichere Richtung).
     'followup_regel_vorbereiten', 'followup_regeln_lage', 'followup_regel_abbrechen',
+    // 22.12. Vertrieb lesen (lib/manni/automatik-werkzeuge.ts): was automatisch läuft, Deals in Gefahr, Prognose — frei, nur lesen.
+    'automatik_lage', 'deals_in_gefahr', 'prognose',
+    // 22.12. Kundengewinnung 2.6 (lib/manni/kundengewinnung-werkzeuge.ts): Stand der Firmen-Suche, Antworten der Woche, Einwand-Bibliothek — nur lesen.
+    'funde_stand', 'antworten_woche', 'einwaende_haeufig',
     // 19.12. spät Mehrkanal-Ablauf: legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
     'mehrkanal_ablauf_vorbereiten',
     // 19.12. spät Brain: Auftrag für Claude und Lernsatz — legen NUR eine Karte, erst das Ja hängt an eine erlaubte Vault-Notiz an.
@@ -76,6 +80,8 @@ const FREIGABE = [
     'aufgabe_ablegen', 'fokus_schalten',
     // 19.12. Abdeckung Runde 2 · D: Austausch am Meilenstein, Tabelle aus dem Anhang übernehmen, Unterlage in eine Akte — immer Karte.
     'meilenstein_austausch', 'datei_importieren', 'datei_ablegen',
+    // 22.12. Kundengewinnung 2.6: Firmen-Suche (Einstellungen + Lauf über OpenStreetMap) — immer Karte.
+    'funde_suche_vorbereiten',
 ];
 
 describe('Rechte-Matrix: jede Stufe festgeschrieben', () => {
@@ -164,7 +170,7 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       'community_antworten:aussen', 'community_erledigt:intern',
       // 19.12. (Runde 2, Paket PR Prozesse, lib/manni/aktionen/prozesse.ts): Werkstatt, Stellschrauben, Scoring, Wertelisten/Stammdaten, Einwände, Playbooks,
       // Event- und Vertragsvorlagen — intern, aber nie über den Dienstweg (`freigabe`); das Löschen eigener Vorlagen ist „loeschen“ (nur Klick).
-      'prozess_veroeffentlichen:intern', 'prozess_status:intern', 'stellschraube_setzen:intern', 'scoring_schwelle:intern', 'scoring_fassung:intern', 'werteliste_setzen:intern',
+      'prozess_veroeffentlichen:intern', 'prozess_status:intern', 'prozess_aus_vorlage:intern', 'stellschraube_setzen:intern', 'scoring_schwelle:intern', 'scoring_fassung:intern', 'werteliste_setzen:intern',
       'kontakt_takt:intern', 'vertriebsziel_setzen:intern', 'markttraktion_stellschraube:intern', 'stufe_wahrscheinlichkeit:intern', 'kundennummer_format:intern', 'firmen_abgleichen:intern',
       'pflichtangaben_uebernehmen:intern', 'einwand_antworten:intern', 'playbook_aendern:intern', 'playbook_kopieren:intern', 'playbook_standard:intern', 'playbook_loeschen:loeschen',
       'eventvorlage_aendern:intern', 'eventvorlage_kopieren:intern', 'eventvorlage_standard:intern', 'eventvorlage_loeschen:loeschen', 'vertragsvorlage_anlegen:intern',

@@ -44,6 +44,13 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Follow-up-Regeln können ab dem Versand eines Angebots zählen. Wird das Angebot angenommen oder abgelehnt, endet die Regel von selbst.', bereich: 'business', weg: '/os/markttraktion' },
         { text: 'Power Hour: neue Knöpfe „Angebot“ und „Deal anlegen“. Manni sieht zu jedem Kontakt den Anlass (z. B. „Angebot ohne Antwort seit 6 Tagen“).', bereich: 'business', weg: '/os/manni' },
         { text: 'Nach einem Gesprächsprotokoll schlägt Manni die passende Deal-Stufe mit nächstem Schritt und Datum vor — bei einer Absage mit Grund.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Neue Runden per Zuruf: „Termine nachbereiten“, „Angebote durchgehen“, „Wiedervorlagen durchgehen“, „Empfehlungen anfragen“ und „LinkedIn-Runde starten“.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Nach einem Termin einfach eine Sprachnachricht sprechen: Manni wertet sie aus, ordnet den Kontakt als A, B oder C ein und schlägt das passende Nachfassen vor — alles auf einer Karte zum Ja.', bereich: 'business', weg: '/os/manni' },
+        { text: '„Welche Deals sind in Gefahr?“, „Schaffen wir das Monatsziel?“ und „Was läuft automatisch?“ beantwortet Manni jetzt mit Zahlen und Gründen.', bereich: 'business', weg: '/os/manni' },
+        { text: '„Was kann ich sagen?“: ein Knopf neben der Büroklammer zeigt über 70 Sätze für Vertrieb und Marketing. Ein Klick setzt den Satz ins Feld.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Manni kann Kontaktlisten aus einer Datei importieren (mit Vorschau), die Firmensuche vorbereiten, eingehende Antworten einordnen und zeigt die häufigsten Einwände mit Antwortvorschlägen.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Vor jedem Termin kommt eine Erinnerung mit dem Briefing. Nach einem verschickten Angebot oder einer neuen Antwort liegt der passende nächste Schritt als Karte bereit.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Die Erde in Vision Control sieht jetzt echt aus: Gelände, Meer mit Sonnenglanz, echte Wolken und warme Nachtlichter.', bereich: 'alle', weg: '/os/manni' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Manni antwortet im Vertrieb kürzer: die Antwort zuerst, Zahlen mit Quelle und genau ein nächster Schritt mit Datum.', bereich: 'business', weg: '/os/manni' },

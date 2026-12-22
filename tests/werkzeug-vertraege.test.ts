@@ -79,6 +79,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'kanaele_stand', 'kanal_nachricht_vorbereiten',
   // 18.12. A5b „Heute, Aufgaben und Projekte, Inbox“ (lib/manni/heute-werkzeuge.ts · projekt-werkzeuge.ts · inbox-werkzeuge.ts).
   'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
+  // 22.12. A1 „Mail ganz“ (lib/manni/inbox-werkzeuge.ts): Mails suchen, Faden ganz lesen (beide gekapselt).
+  'mails_suchen', 'mail_faden_lesen',
   // 18.12. Gegenprüfung (Punkt 4): Termin mit Kontakt verknüpfen — immer Karte (lib/manni/termin-verknuepfen.ts).
   'termin_verknuepfen',
   // 19.12. Vertrieb mit Manni (lib/manni/vertrieb-hilfe-werkzeuge.ts): Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
@@ -89,6 +91,10 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'gespraeche_muster', 'kampagne_aus_gespraechen_vorbereiten',
   // 19.12. Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts): Karte (frei nur per Klick aus der Sitzung), eigene Regeln lesen, eigene Regel abbrechen.
   'followup_regel_vorbereiten', 'followup_regeln_lage', 'followup_regel_abbrechen',
+  // 22.12. Vertrieb lesen (lib/manni/automatik-werkzeuge.ts): was automatisch läuft, Deals in Gefahr, Prognose — frei, nur lesen.
+  'automatik_lage', 'deals_in_gefahr', 'prognose',
+  // 22.12. Kundengewinnung 2.6 (lib/manni/kundengewinnung-werkzeuge.ts): Funde-Stand, Firmen-Suche (Karte), Antworten der Woche (gekapselt), Einwand-Bibliothek.
+  'funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig',
   // 19.12. spät Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts): Karte (frei nur per Klick aus der Sitzung).
   'mehrkanal_ablauf_vorbereiten',
   // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen.

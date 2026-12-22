@@ -67,6 +67,11 @@ const CRM_IN: Readonly<Record<CrmStellschraubeId, { prozesse: readonly string[];
   nachfassWerktage: { prozesse: ['sp-event-nachfassen', 'sp-netzwerken', 'sp-makeone'], gruppe: 'Nachfassen' },
   qualiWiedervorlageTage: { prozesse: ['sp-lead-sql'], gruppe: 'Qualifizierung' },
   verschobenGelb: { prozesse: ['sp-deal'], gruppe: 'Deal' },
+  // 22.12. (Paket 2.2): Nachfassen nach Fit — gehört zum Follow-up.
+  fitAAnrufWerktage: { prozesse: ['sp-followup'], gruppe: 'Nachfassen nach Fit' },
+  fitBMailWerktage: { prozesse: ['sp-followup'], gruppe: 'Nachfassen nach Fit' },
+  fitBAnrufTage: { prozesse: ['sp-followup'], gruppe: 'Nachfassen nach Fit' },
+  fitCMailTage: { prozesse: ['sp-followup'], gruppe: 'Nachfassen nach Fit' },
 };
 
 /** Vorgaben der vorhandenen Bestände (nur gelesen — die Quelle der Wahrheit ist jeweils der Bestand bzw. sein Säuberer). */

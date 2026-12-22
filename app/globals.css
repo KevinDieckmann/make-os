@@ -2358,3 +2358,6 @@ html[data-brain-system='an'] .vision-himmel-schleier { background: radial-gradie
 @keyframes brain-system-live { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 .brain-system-live { animation: brain-system-live 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .brain-system-live { animation: none; } }
+/* Nebel ohne Stufen (22.12., 4K): ein feines, festes Korn über den dunklen Verläufen bricht die 8-Bit-Bänder (Dither) — liegt unter den Sternen. */
+.brain-system-korn { position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='k'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.2'/></filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>"); }

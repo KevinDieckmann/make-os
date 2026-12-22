@@ -23,6 +23,7 @@ import { kugelEingabe, type KugelEingabe } from './eingabe';
 import { TASTE_ZOOM, LUPE_MAX } from './steuerung';
 import { systemLayout, SYSTEM_MENGEN, SYSTEM_MENGEN_HANDY } from './system-layout';
 import type { KameraStand, Motor } from './motor';
+import { FLAECHE_BEZUG, pixelDichte } from './dichte';
 import { Leer, useHandy } from '../ui';
 
 const ASSISTENT_NAME = assistentName();
@@ -136,7 +137,7 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
     }
     if (mitteSchild.current) mitteSchild.current.style.transform = `translate(${mitte.x.toFixed(1)}px, ${(mitte.y + m.schirmRadius() * PLANET_RADIUS + 14).toFixed(1)}px) translate(-50%, 0)`;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = pixelDichte();
     const w = Math.round(rahmen.width * dpr), h = Math.round(rahmen.height * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const g = c.getContext('2d');
@@ -315,14 +316,20 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
         onPointerMove={zeigerBewegt} onPointerLeave={() => zeige(null)} onPointerUp={tippen}
         onPointerDown={() => { if (rundflug) setRundflug(false); }}
         style={{ position: 'relative', width: '100%', height: handy ? '78vh' : hoehe, cursor: hover ? 'pointer' : 'grab', touchAction: gezoomt ? 'none' : 'pan-y', overflow: 'hidden', userSelect: 'none', WebkitUserSelect: 'none', borderRadius: 18 }}>
-        {/* Nebel hinter den Sternen — weich, aus den Lichtfarben des Modus; die Mitte bleibt frei für die Erde. */}
+        {/* Nebel hinter den Sternen — weich, aus den Lichtfarben des Modus; die Mitte bleibt frei für die Erde. Gegen Stufen in den
+            dunklen Verläufen: sanft auslaufende Stopps und ein feines Rauschen darüber (globals.css › .brain-system-nebel::after). */}
         <div aria-hidden className="brain-system-nebel" style={{
           position: 'absolute', inset: '-10%', pointerEvents: 'none',
-          background: `radial-gradient(38% 30% at 36% 34%, ${VISION[modus].licht[2]}22, transparent 70%), radial-gradient(34% 26% at 66% 30%, ${VISION[modus].licht[0]}1c, transparent 72%), radial-gradient(46% 22% at 54% 70%, ${VISION[modus].licht[4]}16, transparent 70%), radial-gradient(18% 16% at 50% 50%, transparent 0%, transparent 100%)`,
+          background: [
+            `radial-gradient(38% 30% at 36% 34%, ${VISION[modus].licht[2]}22, ${VISION[modus].licht[2]}0c 45%, transparent 72%)`,
+            `radial-gradient(34% 26% at 66% 30%, ${VISION[modus].licht[0]}1c, ${VISION[modus].licht[0]}0a 45%, transparent 74%)`,
+            `radial-gradient(46% 22% at 54% 70%, ${VISION[modus].licht[4]}16, ${VISION[modus].licht[4]}08 45%, transparent 72%)`,
+          ].join(', '),
           filter: 'blur(24px)',
         }} />
+        <div aria-hidden className="brain-system-korn" />
         <Kugel name="brain-system" art="brain" daten={layout.daten} zustand={RUHE}
-          optionen={{ neigung: 0.58, fuellung: handy ? 0.95 : 1.32, drehTempo: 0.018, grund: 1, tiefe: 0.35, punktPx: handy ? 3.4 : 4.2, zeigerRadius: 0.05, flare: 0.03, bloom: 1.5 }}
+          optionen={{ neigung: 0.58, fuellung: handy ? 0.95 : 1.32, drehTempo: 0.018, grund: 1, tiefe: 0.35, punktPx: handy ? 3.4 : 4.2, zeigerRadius: 0.05, flare: 0.03, bloom: 1.5, flaecheBezug: FLAECHE_BEZUG }}
           nachBild={nachBild} onMotor={m => { motor.current = m; }} bedienbar beiKamera={beiKamera}
           rueckfall={<Rueckfall aus={() => setMitGl(false)} />} />
         <canvas ref={linien} aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />

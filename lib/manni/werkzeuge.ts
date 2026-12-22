@@ -28,6 +28,8 @@ import { ABLAUF_WERKZEUGE } from '@/lib/manni/ablauf-werkzeuge';
 import { MAIL_WERKZEUGE } from '@/lib/manni/mail-entwurf';
 import { MAIL_NEU_WERKZEUG, MAIL_NEU_WERKZEUGE } from '@/lib/manni/mail-neu';
 import { FOLLOWUP_REGEL_WERKZEUGE } from '@/lib/manni/followup-regel-werkzeuge';
+import { AUTOMATIK_WERKZEUGE } from '@/lib/manni/automatik-werkzeuge';
+import { KUNDENGEWINNUNG_WERKZEUGE } from '@/lib/manni/kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUGE } from '@/lib/manni/mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUGE } from '@/lib/manni/brain-auftraege';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
@@ -1225,6 +1227,8 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   [MAIL_NEU_WERKZEUG]: { gruppe: MAIL_NEU_WERKZEUGE[MAIL_NEU_WERKZEUG].gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE[MAIL_NEU_WERKZEUG].lauf) },
   // 19.12.: Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts) — Karte, eigene Regeln lesen, abbrechen; prüfen Person, Haushalt und Sicht selbst.
   ...FOLLOWUP_REGEL_WERKZEUGE,
+  ...AUTOMATIK_WERKZEUGE, // 22.12.: automatik_lage, deals_in_gefahr, prognose (lib/manni/automatik-werkzeuge.ts)
+  ...KUNDENGEWINNUNG_WERKZEUGE, // 22.12. (Kundengewinnung 2.6): funde_stand, funde_suche_vorbereiten, antworten_woche, einwaende_haeufig
   // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe als Karte (lib/manni/mehrkanal-server.ts) — prüft Person, Haushalt, Sicht und darfSteuern selbst.
   ...MEHRKANAL_WERKZEUGE,
   // 19.12. spät: Auftrag für Claude und Lernsatz ins Brain (lib/manni/brain-auftraege.ts) — Karte; geschrieben erst auf das Ja, prüfen die Person selbst.

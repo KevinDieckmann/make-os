@@ -46,6 +46,15 @@ async function inboxZahl(person: string, bereich: AblaufBereich): Promise<number
   } catch { return null; }
 }
 
+/** Die erste Zeile im Business-Briefing: höchstens drei Vertriebs-Handgriffe (lib/ablauf/vertrieb-handgriffe.ts) — oder null. */
+async function vertriebsZeileFuer(person: string, termine: number): Promise<string | null> {
+  try {
+    const { vertriebZahlenLesen, vertriebsHandgriffe, vertriebsZeile } = await import('../vertrieb-handgriffe');
+    const z = await vertriebZahlenLesen(person, termine);
+    return z ? vertriebsZeile(vertriebsHandgriffe(z)) : null;
+  } catch { return null; }
+}
+
 export function tagStartenArt(bereich: AblaufBereich): AblaufArt {
   const art = bereich === 'privat' ? TAG_STARTEN_PRIVAT_ART : TAG_STARTEN_ART;
   const name = bereich === 'privat' ? 'Privat' : 'Business';
@@ -128,7 +137,9 @@ export function tagStartenArt(bereich: AblaufBereich): AblaufArt {
       const { briefingZahlen } = await import('@/lib/heute/briefing-server');
       const z = (await briefingZahlen(k.person, bereich, new Date()).catch(() => null))?.zahlen;
       if (!z) return { ok: true, text: 'Schritt Briefing: die Zahlen sind gerade nicht lesbar — die Person sieht das Briefing auf der Bühne. Möglich: erledigt · ueberspringen.' };
-      return { ok: true, text: `Schritt Briefing (${name}): ${z.termine.anzahl} Termine heute · ${z.ueberfaellig} Aufgaben überfällig · ${z.heuteFaellig} heute fällig · ${z.kritisch} kritisch${bereich === 'business' ? ` · ${z.followups} Follow-ups fällig` : ''} · ${z.freigaben} Karten warten auf Freigabe · Top 3 ${z.top3.art === 'festgelegt' ? 'festgelegt' : z.top3.art === 'vorschlag' ? 'vorgeschlagen' : 'leer'} · Fokus ${z.fokus ? 'gesetzt' : 'nicht gesetzt'}. Den Wortlaut sieht die Person auf der Bühne (Titel liest du mit heute_lage). Möglich: erledigt · ueberspringen.` };
+      // 22.12. (Vertrieb geschärft): im Business zuerst höchstens drei Vertriebs-Handgriffe — nur Zahlen, nie Namen (fail-soft: ohne Sicht keine Zeile).
+      const vertrieb = bereich === 'business' ? await vertriebsZeileFuer(k.person, z.termine.anzahl) : null;
+      return { ok: true, text: `${vertrieb ? `${vertrieb}\n` : ''}Schritt Briefing (${name}): ${z.termine.anzahl} Termine heute · ${z.ueberfaellig} Aufgaben überfällig · ${z.heuteFaellig} heute fällig · ${z.kritisch} kritisch${bereich === 'business' ? ` · ${z.followups} Follow-ups fällig` : ''} · ${z.freigaben} Karten warten auf Freigabe · Top 3 ${z.top3.art === 'festgelegt' ? 'festgelegt' : z.top3.art === 'vorschlag' ? 'vorgeschlagen' : 'leer'} · Fokus ${z.fokus ? 'gesetzt' : 'nicht gesetzt'}. Den Wortlaut sieht die Person auf der Bühne (Titel liest du mit heute_lage). Möglich: erledigt · ueberspringen.` };
     }
     if (s.id === 'inbox') {
       const n = await inboxZahl(k.person, bereich);

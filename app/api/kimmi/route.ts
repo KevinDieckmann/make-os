@@ -58,11 +58,13 @@ import { werkzeugDefs, openAgentDef, ansichtZeigenDef, type WerkzeugDef } from '
 import { AKTION_WERKZEUG, aktionWerkzeugDef } from '@/lib/manni/aktion-werkzeug';
 import { type BuehnenZiel } from '@/lib/manni/buehne';
 import { buehnenZielAusEingabe, oeffnenAufloesen, type GeprueftesZiel } from '@/lib/manni/buehne-datensatz-server';
+import { zusammenhangAufloesen, zusammenhangZiele, type ZusammenhangErgebnis } from '@/lib/manni/zusammenhang-server';
+import { istZArt, zusammenhangSatz } from '@/lib/manni/zusammenhang';
 import { DATENSATZ_NICHT_DA } from '@/lib/manni/buehne-datensatz';
 import { EXTERN_MAX, externKnopfAus, type ExternKnopf } from '@/lib/manni/extern-adresse';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { manniWerkzeugWahl, MANNI_BUEHNE } from '@/lib/manni/werkzeug-wahl';
-import { ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from '@/lib/ablauf/server';
+import { ablaufArtLaufend, ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from '@/lib/ablauf/server';
 import { befehlErkennen } from '@/lib/manni/befehle';
 import { gegenstandPerSatz } from '@/lib/manni/befehle-gegenstand-server';
 import { researchNotizVorschlagen } from '@/lib/manni/research-notiz';
@@ -130,10 +132,15 @@ function vertriebsRegeln(n: string): string {
     '- Verloren nur mit Grund: sagt ' + n + ' „verloren“ ohne Grund, frag in einem Satz nach dem Grund.',
     '- Neue Leads zuerst qualifizieren (Bedarf, Entscheider, Zeitpunkt, Budget), dann Termin; ein Erstkontakt bleibt vorsichtig und persönlich.',
     '- Zahlen im Vertrieb (Pipeline-Wert, offene Angebote, Quote) kommen nur aus den Werkzeugen dieses Zugs — nie geschätzt, nie aus dem Gedächtnis.',
+    '- Regeln und Abläufe („nach 3 Tagen nachfassen“, „Mail, dann Anruf am Tag 5“, „erst LinkedIn, dann Anruf, dann Mail“): Firma oder Kontakt zuerst mit der Suche auflösen, dann SOFORT die Karte (followup_regel_vorbereiten bzw. mehrkanal_ablauf_vorbereiten) mit den genannten Tagen vorbereiten — Texte aus der Vorlage, fehlende Tage mit 3 Werktagen bzw. +1 Woche annehmen und als Annahme nennen. Nachfragen nur, wenn die Suche nichts oder mehrere Treffer liefert.',
+    '- „Bereite … vor“ heißt nie „starte“: eine Runde (Power Hour, Follow-ups, Review) wird nur auf ausdrücklichen Start gestartet; zum Vorbereiten liest du die Lage (sales_lage) und nennst, was dran ist.',
+    '- Nach einem Termin diktiert (Nachbericht, Sprachnotiz): gespraech_auswerten mit dem Text unverändert, auch ohne Kontakt — der Server nimmt den letzten Termin und nennt die Annahme. Fit A/B/C und Einordnung nie selbst behaupten: die Karte „So sortiere ich ein“ ist die Rückfrage.',
+    '- Strategie, Kampagne, Einwand oder Angebotsaufbau: zieh die Leitsätze aus dem Brain heran (suche_wissen „Leitsätze Kundengewinnung“), nenne höchstens einen als Prüffrage mit Herkunft — nie als Personen-Nachahmung, Zahlen gehen vor.',
+    '- Der laufende Kontakt einer Runde ist gemeint, wenn ' + n + ' „der Kontakt“, „ihm/ihr“ oder „hier“ sagt — nimm ihn aus der Runde (ablauf_lage), frag nicht nach.',
   ].join('\n');
 }
 
-const VORLAGE_WERKZEUGE = [AKTION_WERKZEUG, 'crm_vorschlag', 'gespraech_auswerten', 'plan_block', 'termin_vorbereiten', 'mail_antwort_vorbereiten', 'mail_neu_vorbereiten', 'kampagne_aus_gespraechen_vorbereiten', 'followup_regel_vorbereiten', 'mehrkanal_ablauf_vorbereiten', 'beleg_mail_vorbereiten', 'notiz_anlegen', 'fakt_merken', 'claude_auftrag', 'lernsatz_merken', 'erfasse_rechnung', 'erfasse_zahlung', 'chance_anlegen', 'setze_ziele', 'setze_meilenstein'] as const;
+const VORLAGE_WERKZEUGE = [AKTION_WERKZEUG, 'crm_vorschlag', 'gespraech_auswerten', 'plan_block', 'termin_vorbereiten', 'mail_antwort_vorbereiten', 'mail_neu_vorbereiten', 'kampagne_aus_gespraechen_vorbereiten', 'followup_regel_vorbereiten', 'mehrkanal_ablauf_vorbereiten', 'funde_suche_vorbereiten', 'beleg_mail_vorbereiten', 'notiz_anlegen', 'fakt_merken', 'claude_auftrag', 'lernsatz_merken', 'erfasse_rechnung', 'erfasse_zahlung', 'chance_anlegen', 'setze_ziele', 'setze_meilenstein'] as const;
 
 /**
  * Der System-Text des Gesprächs. 08.10. spät (Datenschutz vor dem Upload): keine festen Namen, keine Gesundheitsangaben,
@@ -226,6 +233,8 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     // 18.12. (Prüfung vor dem Probelauf): in Vision Control ist Manni der digitale CEO — er handelt vor, statt nur anzubieten.
     // 18.12. (zwei Modi, lib/manni/modus.ts): im Modus Privat der persönliche Begleiter statt des digitalen CEO; in beiden Modi der Satz zum
     // bewussten Wechsel (nur der Mensch schaltet um; Fragen aus dem anderen Modus → `andererModusSatz`, ohne Inhalte). Fest je Modus → stabil.
+    // 22.12. (A2): Zusammenhänge — mehrere zusammengehörende Ansichten zugleich, nur Business.
+    hat('ansicht_zeigen') && space !== 'privat' ? `ZUSAMMENHÄNGE: Will ${n} einen Datensatz MIT seinen Bezügen sehen („alles zu …“, „den Deal mit Angebot und letzter Mail“), ruf ansicht_zeigen EINMAL mit art + kennung + zusammenhang: true auf (gewünschte Bezüge in mit) — der Server öffnet ihn links und bis zu drei Bezüge daneben. Nicht mehrere einzelne Aufrufe dafür.` : '',
     hat('ansicht_zeigen') && space ? modusRegelSatz(space, n) : '',
     hat('ansicht_zeigen') && space === 'privat' ? rollePrivatSatz(n) : hat('ansicht_zeigen') && hat('aktion_vorbereiten') ? `DEINE ROLLE IN VISION CONTROL: Hier bist du der digitale CEO des Business von ${n} — nur Business, nie Privates. Du führst: du siehst nach, entscheidest, was zuerst dran ist, und BEREITEST DIE AKTION GLEICH VOR, statt sie nur anzubieten. Findest du beim Lagebild oder in einer Antwort etwas, das hängt (überfällige Rechnung, Deal ohne nächsten Schritt, fälliges Follow-up, nahe Frist), dann lege im selben Zug die passende Karte an (Mahnung, nächster Deal-Schritt, Aufgabe, Entwurf) — höchstens drei Karten je Zug, die wichtigste zuerst — gibt es mehr, nenne die Zahl der übrigen („+4 weitere — soll ich?“); sagt ${n} ausdrücklich „für jedes“/„für alle“, lege alle an. Jede Karte ändert erst auf das Ja von ${n} etwas; sag knapp „Liegt als Karte bereit — Ja?“. Für Kennungen (Rechnung, Deal, Mandat, Kontakt) sieh IMMER zuerst mit dem Lese-Werkzeug nach — erfinde nie eine Kennung. Ziele und Meilensteine legst du hier über aktion_vorbereiten an. Kannst du etwas nicht selbst, gib es mit an_head dem zuständigen Head und sag, wann der Bericht kommt.` : '',
     // 18.12.: größere Aufträge als EIN Auftrag mit Schritten an den Head — die Person sieht Plan und Stand rechts (components/os/manni/Auftraege.tsx).
@@ -328,6 +337,8 @@ export async function POST(req: Request) {
   const werkzeugSicht = nurBusiness ? 'business' : buehnenModus ?? bereichAus(payload.space);
   // `ansicht_zeigen` (18.12., F2): feste Seite ODER Datensatz — EINE Prüfung für das Ausführen und für die Antwort (je Eingabe einmal gelesen).
   const buehnenMerker = new Map<string, Promise<GeprueftesZiel | null>>();
+  // Die zuletzt geöffnete Gruppe eines Zusammenhangs (22.12., A2) — ersetzt am Ende die einzelnen Bühnen-Ziele.
+  let zusammenhangGruppe: ZusammenhangErgebnis | null = null;
   const buehnenGeprueft = (ein: unknown): Promise<GeprueftesZiel | null> => {
     const e = (ein && typeof ein === 'object' ? ein : {}) as { seite?: unknown; art?: unknown; kennung?: unknown; warum?: unknown };
     const schluessel = JSON.stringify([e.seite ?? null, e.art ?? null, e.kennung ?? null, e.warum ?? null]);
@@ -338,6 +349,14 @@ export async function POST(req: Request) {
   // Bühne mit Kennung (18.12., F2): „öffne Kontakt …“, „zeig mir den Deal …“ — ohne Modell, wenn JEDES genannte Ziel eindeutig ist und die Person es in
   // dieser Sicht sehen darf (dieselben Prüfer wie `ansicht_zeigen`, lib/manni/buehne-datensatz-server.ts). Sonst antwortet Manni wie bisher.
   // In die Antwort geht nur die Art („Kontakt“), nie der Titel eines Datensatzes; der Titel steht allein an `buehne` (Kopfzeile des Fensters).
+  // Zusammenhänge (22.12., A2): „Zeig mir alles zu …“, „Mach den Deal … mit Angebot und letzter Mail auf“ → 2–4 Ansichten zugleich, ohne Modell —
+  // nur Business, nur Eindeutiges, nur Sichtbares (lib/manni/zusammenhang-server.ts). In die Antwort gehen nur Art-Namen und Zahlen.
+  if (buehne && !payload.noTools && werkzeugSicht === 'business') {
+    const z = await zusammenhangAufloesen(message, { person, sicht: werkzeugSicht }).catch(() => null);
+    if (z?.ziele.length) {
+      return NextResponse.json({ ok: true, reply: zusammenhangSatz(z.ziele.map(d => d.neutral), z.mehr), handoffs: [], vorschlagIds: [], ran: [], buehne: z.ziele[0].ziel, buehnen: z.ziele.map(d => ({ ...d.ziel, rolle: d.rolle })), zusammenhang: { mehr: z.mehr } });
+    }
+  }
   if (buehne && !payload.noTools) {
     const direkt = await oeffnenAufloesen(message, { person, sicht: werkzeugSicht, nurBusiness }).catch(() => null);
     if (direkt?.length) {
@@ -502,7 +521,7 @@ export async function POST(req: Request) {
     // Nennt die Frage eine Firma/Person der Markttraktion (Namen aus dem Bestand, lib/manni/bereich-server.ts), kommt der Vertrieb mit crm_vorschlag
     // dazu (09.10. spät) — so kann Manni einen Fakt dort vorschlagen, wo er hingehört, statt nur einen Merksatz.
     const crmGenannt = !payload.noTools && crmErlaubt && kiS.bereiche.crm ? await textNenntCrm([message, ...frueher]).catch(() => false) : false;
-    const wahlBasis = { bezug: crmBezug, verfuegbar, crmGenannt: crmGenannt || !!ablaufBezug, ablauf: await ablaufLaeuftFuer(person, werkzeugSicht), modus: buehnenModus, anhang: anhaenge.length > 0 || !!zug?.faden.nachrichten.slice(-GRENZEN.promptNachrichten).some(x => x.rolle === 'person' && !!x.anhaenge?.length) };
+    const wahlBasis = { bezug: crmBezug, verfuegbar, crmGenannt: crmGenannt || !!ablaufBezug, ablauf: await ablaufLaeuftFuer(person, werkzeugSicht), ablaufArt: await ablaufArtLaufend(person, werkzeugSicht), modus: buehnenModus, anhang: anhaenge.length > 0 || !!zug?.faden.nachrichten.slice(-GRENZEN.promptNachrichten).some(x => x.rolle === 'person' && !!x.anhaenge?.length) };
     const wahlZug = payload.noTools ? { namen: [] as string[], bereiche: [] as string[] } : manniWerkzeugWahl({ text: message, frueher, ...wahlBasis });
     // 19.12. (Kosten): im Gespräch kommen Werkzeuge nur dazu — sonst schreibt jeder Zug den Cache neu (lib/manni/werkzeug-wahl-gespraech.ts).
     const wahl = payload.noTools || !zug ? wahlZug : wahlImGespraech(wahlZug, zug.faden.nachrichten.filter(x => x.rolle === 'person').slice(0, -1).map(x => x.text),
@@ -598,6 +617,17 @@ export async function POST(req: Request) {
           // ansicht_zeigen (13.12., Vision Control): nur Navigation — die Seite muss es geben und zur Sicht und zum Konto passen.
           if (name === 'ansicht_zeigen') {
             const p = vertragsPruefung(name, a.input ?? {}, { sicht: werkzeugSicht });
+            // 22.12. (A2): mit `zusammenhang` der Datensatz samt Bezügen — der Server wählt 2–4 Ansichten; ans Modell nur Art-Namen.
+            if (p.ok && a.input?.zusammenhang === true && istZArt(a.input?.art) && typeof a.input?.kennung === 'string' && werkzeugSicht === 'business') {
+              const mit = Array.isArray(a.input.mit) ? (a.input.mit as unknown[]).filter(istZArt) : [];
+              const z = await zusammenhangZiele({ art: a.input.art, kennung: a.input.kennung }, { person, sicht: werkzeugSicht }, { wunsch: mit }).catch(() => null);
+              if (z?.ziele.length) {
+                zusammenhangGruppe = z;
+                if (buehne && strom) for (const d of z.ziele) strom.sende({ art: 'buehne', titel: d.ziel.titel, href: d.ziel.href, rolle: d.rolle, ...(d.rolle === 'haupt' && z.mehr ? { mehr: z.mehr } : {}) });
+                const e = ausgangVermerken(name, erfolg(`Auf der Bühne geöffnet (${zusammenhangSatz(z.ziele.map(d => d.neutral), z.mehr).replace(/^Geöffnet: /, '')})`));
+                return { inhalt: e.meldung, ok: e.ok, zaehlt: false };
+              }
+            }
             // Seit 18.12. (F2) auch EIN Datensatz (`art` + `kennung`): geprüft mit dem Leser des Bereichs; ans Modell geht nur die Art, nie der Titel.
             const datensatz = a.input?.art !== undefined || a.input?.kennung !== undefined;
             const gp = p.ok ? await buehnenGeprueft(a.input) : null;
@@ -726,10 +756,11 @@ export async function POST(req: Request) {
         .filter(b => b.type === 'tool_use' && b.name === 'ansicht_zeigen')
         .map(b => buehnenGeprueft(b.input))))
         .filter((x): x is GeprueftesZiel => !!x);
-      const buehnenZiele: BuehnenZiel[] = buehnenGepruefte.map(g => g.ziel);
-      const buehnenZiel_ = buehne ? buehnenZiele[buehnenZiele.length - 1] ?? null : null;
+      const gruppe = buehne ? (zusammenhangGruppe as ZusammenhangErgebnis | null) : null;
+      const buehnenZiele: BuehnenZiel[] = gruppe ? gruppe.ziele.map(d => ({ ...d.ziel, rolle: d.rolle })) : buehnenGepruefte.map(g => g.ziel);
+      const buehnenZiel_ = buehne ? (gruppe ? gruppe.ziele[0].ziel : buehnenZiele[buehnenZiele.length - 1] ?? null) : null;
       // In den gespeicherten Verlauf geht bei einem Datensatz nur die Art („Kontakt“) — der Titel ist fremder Text.
-      const buehnenNeutral = buehnenZiel_ ? buehnenGepruefte[buehnenGepruefte.length - 1].neutral : '';
+      const buehnenNeutral = gruppe ? gruppe.ziele.map(d => d.neutral).join(', ') : buehnenZiel_ ? buehnenGepruefte[buehnenGepruefte.length - 1].neutral : '';
 
       const fallback = buehnenZiel_ ? `Ich habe dir „${buehnenNeutral}“ geöffnet.` : handoffs.length ? 'Ich habe etwas für dich vorbereitet:'
         : werkzeuge.length ? `Erledigt: ${schonGelaufen()} — eine Zusammenfassung habe ich nicht mehr geschrieben; frag nach, wenn du Details willst.`
@@ -745,7 +776,7 @@ export async function POST(req: Request) {
       // Abläufe (18.12., lib/ablauf): lief in diesem Zug ein Ablauf-Werkzeug, nennt die Antwort den Ablauf (nur die Kennung) — die Oberfläche lädt ihn nach.
       const ablaufId = aus.aufrufe.some(x => x.name.startsWith('ablauf_')) ? await ablaufZuletzt(person, werkzeugSicht) : null;
       // KI-VO Art. 50 (05.10.): Manni-Antworten tragen das Kennzeichen — die Oberfläche markiert sie, wo sie weitergehen können.
-      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}) } };
+      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ...(gruppe ? { zusammenhang: { mehr: gruppe.mehr } } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}) } };
     } catch (err) {
       // Interner Fehler (nicht das Modell): verständlich sagen; lief noch nichts, geht die Frage wieder heraus (Härtetest 09.10.).
       console.warn('[kimmi] Zug gescheitert:', err instanceof Error ? err.message.slice(0, 160) : 'unbekannt');

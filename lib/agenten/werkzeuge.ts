@@ -228,18 +228,19 @@ export const BEREICHS_LESER = new Set(['lies_postfach', 'suche_arbeit']);
 /** Postfächer der Person nur im Bereich des Heads (Inbox 2 filtert serverseitig über `imBereich`). */
 export async function postfachImBereich(person: string, bereich: 'privat' | 'business', input: Record<string, unknown>): Promise<WerkzeugRueckgabe> {
   const { stromFuer } = await import('@/lib/inbox/strom-server');
-  const { lageText } = await import('@/lib/inbox/manni-sicht');
+  const [{ lageText }, { tokenSchwaerzen }] = await Promise.all([import('@/lib/inbox/manni-sicht'), import('@/lib/fulfillment/kunde/token')]);
   const s = await stromFuer(person, { space: bereich });
   if (!s.postfaecher.length) return `Im Bereich ${bereich === 'business' ? 'Business' : 'Privat'} ist kein Postfach verbunden.`;
   const suche = String(input.suche ?? '').trim().slice(0, 60).toLowerCase();
   const anzahl = Math.min(20, Math.max(1, Number(input.anzahl) || (suche ? 5 : 20)));
+  // 22.12. (A1): Personen mit eingeschränkter Verarbeitung (Art. 18) nie an das Modell — Anzeige nur in der Inbox selbst.
   const liste = s.gespraeche
-    .filter(g => g.fach !== 'geblockt' && (suche ? `${g.betreff} ${g.ausschnitt} ${g.gegenueber.email} ${g.gegenueber.name ?? ''}`.toLowerCase().includes(suche) : g.inArbeit && g.fach !== 'info'))
+    .filter(g => g.fach !== 'geblockt' && g.zuordnung?.sperre !== 'eingeschraenkt' && (suche ? `${g.betreff} ${g.ausschnitt} ${g.gegenueber.email} ${g.gegenueber.name ?? ''}`.toLowerCase().includes(suche) : g.inArbeit && g.fach !== 'info'))
     .sort((a, b) => b.am.localeCompare(a.am)).slice(0, anzahl);
   const namen = Object.fromEntries(s.bereiche.map(b => [b.id, b.name]));
   const kopf = s.lage.map(l => lageText(l, l.bereich ? namen[l.bereich] ?? l.bereich : 'Ohne Bereich')).join('\n');
   if (!liste.length) return `${suche ? 'Kein Gespräch zum Suchwort.' : 'Nichts offen.'}\nLAGE:\n${kopf}`;
-  const zeilen = liste.map(g => `• [${g.fach}] ${(g.zuordnung?.name ?? g.gegenueber.name ?? g.gegenueber.email).slice(0, 40)} — ${g.betreff.slice(0, 90)}${g.ausschnitt ? ` · ${g.ausschnitt.slice(0, 160)}` : ''}`);
+  const zeilen = liste.map(g => `• [${g.fach}] ${(g.zuordnung?.name ?? g.gegenueber.name ?? g.gegenueber.email).slice(0, 40)} — ${g.betreff.slice(0, 90)}${g.ausschnitt ? ` · ${tokenSchwaerzen(g.ausschnitt.slice(0, 160))}` : ''}`);
   return `GESPRÄCHE (${liste.length}; nur Kopf und Ausschnitt):\n${zeilen.join('\n')}\n\nLAGE:\n${kopf}`;
 }
 

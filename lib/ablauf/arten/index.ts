@@ -32,6 +32,11 @@ import { INBOX_DURCHGANG_PRIVAT } from './inbox-durchgang-privat';
 import { NETZWERK_RUNDE } from './netzwerk-runde';
 import { EVENT_VORBEREITEN } from './event-vorbereiten';
 import { EVENT_NACHBEREITEN } from './event-nachbereiten';
+import { TERMINE_NACHBEREITEN } from './termine-nachbereiten';
+import { ANGEBOTE_RUNDE } from './angebote-runde';
+import { EMPFEHLUNG_RUNDE } from './empfehlung-runde';
+import { WIEDERVORLAGE_RUNDE } from './wiedervorlage-runde';
+import { LINKEDIN_RUNDE } from './linkedin-runde';
 
 export const ABLAUF_ARTEN: readonly AblaufArt[] = [
   POWER_HOUR,
@@ -56,6 +61,7 @@ export const ABLAUF_ARTEN: readonly AblaufArt[] = [
   PROZESS_VORBEREITEN,
   TAG_STARTEN, TAG_STARTEN_PRIVAT, INBOX_DURCHGANG, INBOX_DURCHGANG_PRIVAT, // A5b (18.12.)
   NETZWERK_RUNDE, EVENT_VORBEREITEN, EVENT_NACHBEREITEN, // A3 (18.12.)
+  TERMINE_NACHBEREITEN, ANGEBOTE_RUNDE, EMPFEHLUNG_RUNDE, WIEDERVORLAGE_RUNDE, LINKEDIN_RUNDE, // Vertrieb geschärft (22.12.)
 ];
 
 /** Die Art zu einer Kennung — oder null. */

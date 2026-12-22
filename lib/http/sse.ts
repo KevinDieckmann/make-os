@@ -18,7 +18,7 @@ export type StromEreignis =
   | { art: 'text'; text: string }
   | { art: 'werkzeug'; name: string; status: WerkzeugStand }
   /** Vision Control (13.12.): Manni hat eine Ansicht gewählt — die Oberfläche öffnet sie sofort, nicht erst am Ende der Antwort. */
-  | { art: 'buehne'; titel: string; href: string };
+  | { art: 'buehne'; titel: string; href: string; rolle?: 'haupt' | 'bezug'; mehr?: number };
 
 /** Das letzte Ereignis: dieselbe Antwort wie ohne Streaming. */
 export interface StromEnde { status: number; body: unknown }
@@ -36,7 +36,7 @@ export function sseZeile(name: string, daten: unknown): string {
 /** Ein Stück-Ereignis aus der Schleife in die Leitung. */
 export function ereignisZeile(e: StromEreignis): string {
   if (e.art === 'text') return sseZeile('text', { text: e.text });
-  if (e.art === 'buehne') return sseZeile('buehne', { titel: e.titel, href: e.href });
+  if (e.art === 'buehne') return sseZeile('buehne', { titel: e.titel, href: e.href, ...(e.rolle ? { rolle: e.rolle } : {}), ...(e.mehr ? { mehr: e.mehr } : {}) });
   return sseZeile('werkzeug', { name: e.name, status: e.status });
 }
 
@@ -76,7 +76,12 @@ export function ereignisAus(r: Roh): StromEreignis | { art: 'ende'; ende: StromE
     return { art: 'werkzeug', name: d.name.slice(0, 80), status: d.status };
   }
   // Nur eigene Seiten (`/os…`, kein `//`) — die Oberfläche öffnet nie eine Adresse, die nicht zu MAKE OS gehört.
-  if (r.name === 'buehne' && typeof d.href === 'string' && /^\/os(?:[/?#]|$)/.test(d.href) && typeof d.titel === 'string') return { art: 'buehne', titel: d.titel.slice(0, 120), href: d.href.slice(0, 400) };
+  if (r.name === 'buehne' && typeof d.href === 'string' && /^\/os(?:[/?#]|$)/.test(d.href) && typeof d.titel === 'string') {
+    // 22.12. (A2): Zusammenhang — Rolle der Ansicht in der Gruppe (haupt links, bezug rechts) und die Zahl der übrigen Bezüge.
+    const rolle = d.rolle === 'haupt' || d.rolle === 'bezug' ? d.rolle : undefined;
+    const mehr = typeof d.mehr === 'number' && Number.isInteger(d.mehr) && d.mehr > 0 ? Math.min(d.mehr, 999) : undefined;
+    return { art: 'buehne', titel: d.titel.slice(0, 120), href: d.href.slice(0, 400), ...(rolle ? { rolle } : {}), ...(mehr ? { mehr } : {}) };
+  }
   if (r.name === 'ende' && typeof d.status === 'number') return { art: 'ende', ende: { status: d.status, body: d.body ?? null } };
   return null;
 }

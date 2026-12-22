@@ -3,10 +3,11 @@
 //   · Datenpunkte als helle Sterne auf ihrer Bahn (`lib/brain/system.ts` › `bahnenBilden`), gleichmäßig verteilt mit leichtem Zittern, Größe nach
 //     Verbindungen und Aktualität (dieselbe Rechnung wie die Kugel: `bedeutung`, `frische`), Helligkeit nach Aktualität;
 //   · je Bahn ein leiser Staubring in ihrer Farbe (nur Form, nie zeigbar);
-//   · außen ein breites, dunkles Sternenband (die Galaxie) und ein paar ferne Sterne rundum.
+//   · außen ein breites, dunkles Sternenband (die Galaxie) und ein paar ferne Sterne rundum — seit 22.12. in echten Sternfarben (Temperatur →
+//     Farbe, `STERN_FARBEN`) und mit einer Helligkeit nach Potenzgesetz (`sternHelligkeit`: viele schwache, wenige helle).
 // Deterministisch (feste Saat): dieselben Daten ergeben dasselbe Bild. Farben kommen als Hex von außen (Token), hier steht keine.
 
-import { KUGEL } from '@/lib/make-one/design';
+import { KUGEL, STERN_FARBEN } from '@/lib/make-one/design';
 import type { BrainPunkt } from '@/lib/brain/kugel';
 import type { Bahn } from '@/lib/brain/system';
 import { alsRgb, hashZahl, klemme, zufall, type Vec3 } from './geometrie';
@@ -25,6 +26,19 @@ export interface SystemLayout {
   index: Map<string, number>;
   ids: string[];
 }
+
+/** Sternfarbe (rgb 0…1) nach Spektralklasse, gewählt mit dem Anteil der Klasse am Himmel. */
+const STERN_RGB = STERN_FARBEN.map(s => ({ rgb: alsRgb(s.farbe), anteil: s.anteil }));
+export function sternFarbe(u: number): Vec3 {
+  let summe = 0;
+  for (const s of STERN_RGB) { summe += s.anteil; if (u < summe) return s.rgb; }
+  return STERN_RGB[STERN_RGB.length - 1].rgb;
+}
+/**
+ * Helligkeit 0…1 nach Potenzgesetz (wie die Zahl der Sterne je Größenklasse): die meisten schwach, wenige hell — Median ~0,05,
+ * 90 % unter 0,2, nur rund 2–3 % über 0,7.
+ */
+export const sternHelligkeit = (u: number) => Math.min(1, 0.025 / Math.pow(Math.max(1e-4, 1 - u), 0.9));
 
 /** Grob normalverteilt (Summe aus drei Zufallszahlen), Mittel 0, Streuung ~ s. */
 const gauss = (z: () => number, s: number) => (z() + z() + z() - 1.5) * s * 1.4;
@@ -81,7 +95,8 @@ export function systemLayout(punkte: readonly BrainPunkt[], bahnen: readonly Bah
     const t = (z() + z()) / 2;
     const r = BAND_INNEN + (BAND_AUSSEN - BAND_INNEN) * t;
     pos.set([Math.cos(w) * r, gauss(z, 0.018 + 0.03 * t), Math.sin(w) * r], i * 3);
-    farbe.set(misch(grau, alsRgb(KUGEL.glut), z() * 0.5), i * 3);
+    // Das Band bleibt leise (Staub der Galaxie), mit einem Hauch Sternfarbe.
+    farbe.set(misch(misch(grau, alsRgb(KUGEL.glut), z() * 0.5), sternFarbe(z()), 0.35), i * 3);
     wert.set([0.3 + z() * 0.45, 0.12 + z() * 0.2, z(), 0], i * 4);
   }
 
@@ -89,8 +104,9 @@ export function systemLayout(punkte: readonly BrainPunkt[], bahnen: readonly Bah
   for (let k = 0; k < mengen.sterne; k++, i++) {
     const zz = z() * 2 - 1, w = z() * Math.PI * 2, rr = Math.sqrt(1 - zz * zz);
     pos.set([Math.cos(w) * rr * STERNE_RADIUS, zz * STERNE_RADIUS, Math.sin(w) * rr * STERNE_RADIUS], i * 3);
-    farbe.set(misch(grau, alsRgb(KUGEL.glut), 0.6), i * 3);
-    wert.set([0.35 + z() * 0.5, 0.1 + z() * 0.25, z(), 0], i * 4);
+    const hell = sternHelligkeit(z());
+    farbe.set(sternFarbe(z()), i * 3);
+    wert.set([0.3 + hell * 1.5, 0.08 + hell * 0.92, z(), 0], i * 4);
   }
 
   return { daten: { pos: pos.subarray(0, i * 3), farbe: farbe.subarray(0, i * 3), wert: wert.subarray(0, i * 4), pickbar }, index, ids };

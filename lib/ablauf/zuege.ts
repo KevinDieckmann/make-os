@@ -272,6 +272,44 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     ueberspringen('Später'),
     abschliessen('Rückblick abschließen'),
   ],
+  // 22.12. (Vertrieb geschärft): fünf weitere Runden. Direkt nur interne Handgriffe; Entwürfe, Deal, Version, Verloren, Parken über Manni (Karte).
+  'termine-nachbereiten': [
+    zug('gespraech', 'Gespräch', { aktion: 'ergebnis', ergebnis: 'gespraech' }, { felder: [...NAECHSTER, NOTIZ] }),
+    zug('termin', 'Folgetermin', { aktion: 'ergebnis', ergebnis: 'termin' }, { felder: [...NAECHSTER, NOTIZ] }),
+    zug('kein_bedarf', 'Kein Bedarf', { aktion: 'ergebnis', ergebnis: 'kein_bedarf' }, { felder: [NOTIZ] }),
+    ueberspringen(),
+    manni('auswerten', 'Protokoll auswerten', 'Werte das Gespräch zum aktuellen Termin aus (Deal-Stufe, nächster Schritt): '),
+    manni('folgetermin', 'Termin vorschlagen', 'Schlag für den aktuellen Kontakt einen Folgetermin vor am: '),
+    abschliessen('Nachbereitung abschließen'),
+  ],
+  'angebote-runde': [
+    zug('verschieben', 'Nachfassen am', { aktion: 'verschieben' }, { felder: [TAG_AB_HEUTE('faellig', 'Nachfassen am'), { pfad: 'notiz', wort: 'Woran erinnern (optional)', art: 'text', max: 300 }] }),
+    ueberspringen(),
+    manni('entwurf', 'Nachfass-Mail', 'Entwirf eine Nachfass-Mail zum aktuellen Angebot: '),
+    manni('regel', 'Follow-up-Regel', 'Bereite für das aktuelle Angebot eine Follow-up-Regel vor (Mail, wenn bis dahin keine Antwort): '),
+    manni('version', 'Neue Version', 'Lege vom aktuellen Angebot eine neue Version an.'),
+    manni('raus', 'Verloren', 'Das aktuelle Angebot ist verloren. Grund: '),
+    abschliessen('Runde abschließen'),
+  ],
+  'empfehlung-runde': [
+    zug('erledigt', 'Gefragt', { aktion: 'erledigt' }),
+    ueberspringen(),
+    manni('entwurf', 'Empfehlungs-Mail', 'Entwirf eine kurze Bitte um eine Empfehlung an den aktuellen Kunden: '),
+    abschliessen('Runde abschließen'),
+  ],
+  'wiedervorlage-runde': [
+    zug('reaktivieren', 'Reaktivieren', { aktion: 'setze' }),
+    ueberspringen(),
+    manni('entwurf', 'Nachfassen', 'Entwirf eine Nachricht zum Wiederanknüpfen an den aktuellen Lead: '),
+    manni('parken', 'Weiter parken', 'Park den aktuellen Lead weiter bis: '),
+    abschliessen('Runde abschließen'),
+  ],
+  'linkedin-runde': [
+    zug('erledigt', 'Erledigt', { aktion: 'erledigen' }),
+    ueberspringen(),
+    manni('oeffnen', 'LinkedIn öffnen', 'Öffne LinkedIn für den aktuellen Schritt.'),
+    abschliessen('Runde abschließen'),
+  ],
 };
 
 // ── Lesen ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

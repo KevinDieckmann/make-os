@@ -368,6 +368,15 @@ async function firmaAkte(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
 
 // ── pipeline (inkl. Deal-Akte) ────────────────────────────────────────────
 
+/** 22.12.: „Deals in Gefahr“ (Deal-Gesundheit 0–100, lib/crm/deal-gesundheit.ts) — höchstens zehn, schlechteste zuerst; alle über deals_in_gefahr. */
+async function gefahrBlock(s: CrmSicht, nur?: (c: { besitzer?: string }) => boolean): Promise<string> {
+  const { dealsInGefahr } = await import('@/lib/crm/deal-gesundheit');
+  const chancen = nur ? s.crm.chancen.filter(nur) : s.crm.chancen;
+  const liste = dealsInGefahr({ chancen, kontakte: s.kontakte, angebote: s.crm.angebote ?? [], heute: s.heute });
+  const titel = new Map(chancen.map(c => [c.id, c.titel]));
+  return block(`Deals in Gefahr — gesamt ${liste.length}, Wert 0–100, alle über deals_in_gefahr; hier höchstens 10`, liste.slice(0, 10).map(d => `- ${d.id} ${titel.get(d.id) ?? ''} · ${d.wert}/100 ${d.ampel} · ${d.gruende.join('; ')} → ${d.schritte[0] ?? ''}`));
+}
+
 async function pipeline(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
   const { crm, heute } = s;
   const p = await ladePipeline();
@@ -407,6 +416,7 @@ async function pipeline(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
     block('Je Stufe', pr.jeStufe.map(x => `- ${x.label}: ${x.anzahl} Deals · ${eur(x.wert)} · gewichtet ${eur(x.gewichtet)}${x.haengt ? ` · ${x.haengt} hängen` : ''}`)),
     block('Je Person', p.prognoseJePerson(offen, heute, crm.wahrscheinlichkeiten).map(x => `- ${x.person}: ${x.anzahl} Deals · gewichtet ${eur(x.gewichtet)} · Commit ${eur(x.commit)} · ${x.haengt} hängen · ${x.ohneSchritt} ohne Schritt`)),
     block('Hängende Deals (Ampel rot)', rot.map(c => dealZeile(s, c, heute, p.gesundheit))),
+    await gefahrBlock(s, i.zustaendig ? c => c.besitzer === text(i.zustaendig, 40) : undefined),
     block('Nächste Schritte', naechste.slice(0, 40).map(c => `- ${c.naechsterSchritt!.datum} · ${c.id} ${c.titel}: ${c.naechsterSchritt!.text} (${c.besitzer})`)),
     block('Alle offenen Deals', offen.map(c => dealZeile(s, c, heute, p.gesundheit))),
   ].join('\n\n');
@@ -661,6 +671,7 @@ async function salesLage(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
     block('Zuletzt im Team', teamFeed(kontakte, crm, new Date(Date.now() - 7 * 864e5).toISOString(), 12).map(e => `- ${nameVon(e.person)}: ${e.text}`)),
     `Auswertung: Win/Loss 180 Tage ${wl.gewonnen}/${wl.verloren}${wl.quote !== null ? ` (${wl.quote} %)` : ''} · Wert gewonnen ${eur(wl.wertGewonnen)} / verloren ${eur(wl.wertVerloren)} · Zyklus Median ${zy.median ?? '—'} Tage · Ø Deal ${zy.dealGroesse !== null ? eur(zy.dealGroesse) : '—'}`,
     block('Verlustgründe (180 Tage)', wl.gruende.map(g => `- ${g.grund}: ${g.anzahl} · ${eur(g.wert)}`)),
+    await gefahrBlock(s),
     block('Verweildauer je Stufe', verweildauerJeStufe(crm.chancen, heute).map(v => `- ${v.label}: Ø ${v.schnitt ?? '—'} Tage (n ${v.n}, längste ${v.laengste})`)),
     block('Aktive Kampagnen', crm.kampagnen.filter(k => k.status === 'aktiv').map(k => { const z = kampagnenZahlen(k, heute); return `- ${k.id} · ${k.name} · offen ${z.offen} · Gespräche ${z.gespraeche} · fällige Schritte ${z.schritteFaellig}`; })),
   ].join('\n\n');

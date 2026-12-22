@@ -190,6 +190,17 @@ export async function ablaufLaeuftFuer(person: string | null | undefined, bereic
   } catch { return false; }
 }
 
+/** 22.12.: die Art des laufenden Ablaufs der Person (für die Werkzeug-Wahl: je Runde die passenden Werkzeuge) — sonst null, nie wirft. */
+export async function ablaufArtLaufend(person: string | null | undefined, bereich: AblaufBereich | null | undefined): Promise<string | null> {
+  if (bereich !== 'business' && bereich !== 'privat') return null;
+  try {
+    const z = await ablaufZugang(person, bereich);
+    if (!z.ok) return null;
+    const a = (await lies(z.haushalt, bereich)).find(x => x.person === z.person && istLaufend(x));
+    return a ? String(a.art) : null;
+  } catch { return null; }
+}
+
 type Schreiben = { ok: true; ablauf: Ablauf } | { ok: false; status: number; fehler: string; aktuell?: Ablauf };
 
 /** Einen Ablauf in der Sperre des Bestands ersetzen — nur, wenn er noch so dasteht wie gelesen (`geaendert`), sonst 409. */

@@ -66,6 +66,9 @@ export const VORSCHLAG_ARTEN = [
   // Ablage (19.12., MANNI_ABDECKUNG.md › P1): Kontakt archivieren/zurückholen, Firma archivieren/zurückholen bzw. in den Papierkorb — dieselben Marken wie
   // `ZeileAktionen` der Kartei (`archiviertAm`, `geloeschtAm`), nie endgültig. Ein Deal hat kein Archiv: dort ist es die Stufe geparkt/verloren (deal_aendern).
   'kontakt_archivieren', 'firma_ablegen',
+  // 22.12. (Kundengewinnung Paket 2.2, „So sortiere ich ein“): EINE Karte nach einem ausgewerteten Gespräch — bündelt Einzelschritte der Arten in
+  // `EINSORTIEREN_TEILE`; jeder Schritt wird wie seine eigene Art geprüft und beim Ja über SEINEN Schreibweg übernommen (kein neuer Weg).
+  'einsortieren',
 ] as const;
 export type VorschlagArt = typeof VORSCHLAG_ARTEN[number];
 /** Arten, die nichts schreiben — Freigabe heißt „übernommen, zum Kopieren“, nichts wird versendet. */
@@ -82,7 +85,11 @@ const ART_TITEL: Record<VorschlagArt, string> = {
   produkt_anlegen: 'Produkt anlegen', produkt_preis: 'Preis eines Produkts ändern',
   firma_felder: 'Firma ergänzen', lead_parken: 'Lead parken', mandat_anlegen: 'Mandat anlegen', kampagnen_ergebnis: 'Kampagnen-Ergebnis festhalten', anfrage_anlegen: 'Anfrage übernehmen',
   kontakt_archivieren: 'Kontakt archivieren', firma_ablegen: 'Firma ablegen',
+  einsortieren: 'So sortiere ich ein',
 };
+/** 22.12.: Welche Arten die Sammelkarte „So sortiere ich ein“ bündeln darf — nur interne Wirkungen, nie Text nach außen, nie Ablage, nie ein Bündel im Bündel. */
+export const EINSORTIEREN_TEILE: ReadonlySet<VorschlagArt> = new Set(['kontakt_felder', 'qualifizierung', 'segment', 'followup', 'aufgabe']);
+export const EINSORTIEREN_MAX = 8;
 /** Arten, die etwas aus den Listen nehmen — die Karte trägt die Rechteklasse `loeschen`: nur per Klick aus der eigenen Sitzung, nie per Wort oder Kanal. */
 export const ABLAGE_ARTEN: ReadonlySet<VorschlagArt> = new Set(['kontakt_archivieren', 'firma_ablegen']);
 export const ABLAGE_NUR_SITZUNG = 'Archivieren und Papierkorb nur per Klick aus der eigenen Sitzung — über einen Kanal wird nichts abgelegt.';
@@ -744,6 +751,29 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
         eingabe: { art, kanal, text: t, ...(vorhanden ? { kontaktId: vorhanden.id } : { neu }) },
       };
     }
+    // ── Sammelkarte (22.12., Paket 2.2) ──
+    case 'einsortieren': {
+      const roh = Array.isArray(i.schritte) ? i.schritte : [];
+      if (!roh.length) return fehlschlag('eingabe', `Fehlgeschlagen: schritte fehlt (je Schritt art aus ${[...EINSORTIEREN_TEILE].join(', ')} mit ihren Feldern).`);
+      if (roh.length > EINSORTIEREN_MAX) return fehlschlag('grenze', `Fehlgeschlagen: höchstens ${EINSORTIEREN_MAX} Schritte in einer Karte — nichts vorbereitet.`);
+      const plaene: Plan[] = []; const ausgelassen: string[] = [];
+      for (const x of roh) {
+        const sub = (x && typeof x === 'object' && !Array.isArray(x) ? x : {}) as Eingabe;
+        const subArt = String(sub.art ?? '') as VorschlagArt;
+        if (!EINSORTIEREN_TEILE.has(subArt)) { ausgelassen.push(`${text(sub.art, 30) || '?'}: nicht bündelbar`); continue; }
+        const p = await planen(subArt, sub, s, opt);
+        if (istWerkzeugErgebnis(p)) { ausgelassen.push(`${ART_TITEL[subArt]}: ${kurz(String(p.meldung ?? 'abgelehnt'), 160)}`); continue; }
+        plaene.push(p);
+      }
+      if (!plaene.length) return fehlschlag('eingabe', `Nicht vorgeschlagen: kein Schritt ließ sich vorbereiten — ${ausgelassen.join(' · ')}`);
+      const bezugId = plaene.find(p => p.bezugId.startsWith('kontakt:'))?.bezugId ?? plaene[0].bezugId;
+      const k = bezugId.startsWith('kontakt:') ? s.kontakt(bezugId.slice(8)) : undefined;
+      return {
+        titel: `${ART_TITEL.einsortieren}${k ? `: ${anzeigename(k)}` : ''}`, bezugId,
+        nachher: [...plaene.map((p, n) => `${n + 1}. ${p.titel}${p.vorher ? ` (${p.vorher} → ${p.nachher})` : ` — ${p.nachher}`}`), ausgelassen.length ? `Nicht dabei: ${ausgelassen.join(' · ')}` : ''].filter(Boolean).join('\n'),
+        eingabe: { art, schritte: plaene.map(p => p.eingabe), ...(plaene.find(p => p.eingabe.firmaId)?.eingabe.firmaId ? { firmaId: plaene.find(p => p.eingabe.firmaId)!.eingabe.firmaId } : {}) },
+      };
+    }
     // ── Ablage (19.12., P1) ──
     case 'kontakt_archivieren': {
       const k = kontaktAus(s, i.kontakt); if (istFehler(k) || !k) return k ?? fehlschlag('eingabe', 'Fehlgeschlagen: kontakt fehlt.');
@@ -1031,6 +1061,20 @@ async function ausfuehren(e: Eingabe, person: string, vid: string): Promise<Erge
       if (r.status === 409 && Array.isArray(r.json.konflikte)) return KONFLIKT;
       if (r.status < 400 && Array.isArray(r.json.fehler) && r.json.fehler.length) return { ok: false, status: 409, fehler: (r.json.fehler as unknown[]).map(String).join(' · ') };
       return aus(r, e.ziel === 'zurueck' ? 'Firma ist zurück in der Firmenliste.' : e.ziel === 'papierkorb' ? 'Firma im Papierkorb — dort wiederherstellbar, bis die Frist abläuft.' : 'Firma archiviert — unter „Archiv“ jederzeit zurückholbar.');
+    }
+    // 22.12. (Paket 2.2): jeder Schritt über SEINEN Weg, mit eigener Kennung (`<vid>-<n>` → feste Kennungen je Schritt, wiederholbar). Ein abgelehnter
+    // Schritt hält die anderen nicht auf und wird genannt; nur wenn KEINER gelingt, bleibt die Karte offen (dann hat auch nichts gewirkt).
+    case 'einsortieren': {
+      const teile = Array.isArray(e.schritte) ? (e.schritte as Eingabe[]) : [];
+      const gut: string[] = []; const schlecht: string[] = []; let erster: Ergebnis | null = null;
+      for (let n = 0; n < teile.length; n++) {
+        const t = teile[n];
+        if (!EINSORTIEREN_TEILE.has(String(t?.art ?? '') as VorschlagArt)) { schlecht.push(`Schritt ${n + 1}: nicht bündelbar`); continue; }
+        const r = await ausfuehren(t, person, `${vid}-${n}`);
+        if (r.ok) gut.push(r.text); else { erster ??= r; schlecht.push(`${ART_TITEL[String(t.art) as VorschlagArt]}: ${r.fehler}`); }
+      }
+      if (!gut.length) return erster && !erster.ok ? erster : { ok: false, status: 400, fehler: 'Kein Schritt übernommen.' };
+      return ok(`Eingeordnet (${gut.length} von ${teile.length}): ${gut.join(' · ')}${schlecht.length ? ` — NICHT übernommen, bitte von Hand: ${schlecht.join(' · ')}` : ''}`);
     }
     default:
       return { ok: false, status: 400, fehler: 'Unbekannte Art — nichts übernommen.' };

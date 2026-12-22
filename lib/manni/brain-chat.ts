@@ -14,6 +14,8 @@
 import { askText, fremd, FREMD_REGEL, kiGesperrt, kiSperrText } from '@/lib/anthropic';
 import { suche, notiz, BRAIN_BEREICHE, type Sicht, type Treffer } from './vault';
 import { regelnFuerPrompt } from '@/lib/brain/regeln';
+import { istLoopFrage } from '@/lib/brain/wissens-loops';
+import { loopFundeFuerChat } from '@/lib/brain/wissens-loops-server';
 import { nameVon } from './raum';
 
 export interface Zug { rolle: 'ich' | 'brain'; text: string }
@@ -127,9 +129,12 @@ export async function frageBrain(frage: string, verlauf: Zug[], sicht: Sicht): P
   const erste = await suche(suchtext, 6, sicht);
   erste.treffer.forEach(merke);
 
+  // Wissens-Loops (22.12.): „Was ist neu im Brain?“ / „Was haben die Loops gefunden?“ — die Funde der Loops (offen + angenommen, mit Fundstellen)
+  // kommen gekapselt dazu. Nur lesend; offene Funde nennt die Antwort zum Annehmen in Brain › Inbox.
+  const loopFunde = istLoopFrage(suchtext) ? await loopFundeFuerChat().catch(() => null) : null;
   const msgs: unknown[] = [
     ...verlaufNachrichten(verlauf),
-    { role: 'user', content: `${frage}\n\nErste Treffer aus dem Brain:\n${fremd('obsidian-brain', trefferText(erste.treffer, erste.durchsucht))}` },
+    { role: 'user', content: `${frage}\n\nErste Treffer aus dem Brain:\n${fremd('obsidian-brain', trefferText(erste.treffer, erste.durchsucht))}${loopFunde ? `\n\nFunde der Wissens-Loops (Web-Recherche, Vorschläge fürs Brain):\n${fremd('wissens-loops', loopFunde)}\nNenne zu jedem Fund Loop, Status und mindestens eine Fundstelle (Adresse); offene Funde als „wartet in Brain › Inbox — annehmen?“.` : ''}` },
   ];
   const regeln = await regelnFuerPrompt(sicht.person).catch(() => '');
   const system = systemText(sicht.person, new Date(), regeln);
@@ -137,7 +142,7 @@ export async function frageBrain(frage: string, verlauf: Zug[], sicht: Sicht): P
 
   for (let runde = 0; runde < RUNDEN; runde++) {
     const r = await askText({ system, user: frage, messages: msgs, tools: WERKZEUGE, maxTokens: 3500, timeoutMs: 120_000, zweck: 'brain-chat',
-      ki: { lauf: 'gespraech', person: sicht.person ?? null, kategorien: ['brain'] } });
+      ki: { lauf: 'gespraech', person: sicht.person ?? null, kategorien: loopFunde ? ['brain', 'web'] : ['brain'] } });
     if (!r.ok) {
       const fehler = r.error === 'no-key' ? 'Ohne Anthropic-Schlüssel kann das Brain nicht antworten.' : kiGesperrt(r) ? `${kiSperrText(r)}.` : `Die KI hat nicht geantwortet (${r.status || 'offline'}).`;
       return { ok: false, antwort: '', quellen: [], fehler };

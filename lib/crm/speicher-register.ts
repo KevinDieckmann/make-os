@@ -1198,6 +1198,13 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'keine Personendaten',
     loeschfrist: 'solange der Haushalt eigene Antworten pflegt (Einstellung, wird beim Entfernen der Instanz gelöscht)',
   }),
+  // Kundengewinnung 2.6 · D (22.12., lib/crm/einwand-statistik-server.ts): wie oft welche Einwand-Art bzw. Antwort-Art vorkam — nur Kategorien und
+  // Zahlen je Monat plus pseudonyme Marken (HMAC der Gesprächs-Kennung) gegen Doppelzählung; nie Wortlaut, Namen, Adressen oder Kontakt-Kennungen.
+  mit(K('einwand-statistik--*', 'Einwand-Bibliothek des Haushalts: Häufigkeit je Einwand-Art (Preis, Budget, Anbieter …) und je Antwort-Art (Interesse, später, Abmeldung …) je Monat, gezählt aus eingeordneten Antworten und Gesprächs-Auswertungen — nur Kategorien und Zahlen, keine Wortlaute Dritter; Marken gegen Doppelzählung nur als HMAC-Fingerabdruck der Gesprächs-Kennung.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO (Auswertung der eigenen Vertriebsarbeit) — Zahlen je Kategorie, keine Inhalte',
+    art15: 'keine Personendaten (Marken sind nicht auf eine Person rückführbar ohne den Pepper und die Gesprächs-Kennung)',
+    loeschfrist: 'Monate älter als 24 Monate fallen beim nächsten Schreiben weg (Zahlen und Marken)',
+  }),
   K('event-vorlagen--*', 'Vorlagen eigener Abende je Haushalt: Abweichungen von den Vorgaben (Name, Beschreibung, Uhrzeit, Plätze, Soll-Mischung, Ablauf, Checkliste, Budget-Posten ohne Beträge) und eigene Kopien — keine Personendaten.'),
   K('traktion-verlauf', 'Markttraktion-Kennzahlen je Tag (nur Zahlen).'),
   // Brevo (13.11., Paket A, lib/brevo/): MAKE OS holt aus Brevo NUR Summen je Tag — keine Kontakte, keine Namen, keine Inhalte.
@@ -1269,6 +1276,11 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   K('stimme-verbrauch', 'Mannis Stimme aus der Wolke (21.12.): nur Monat und Zahl der vorgelesenen Zeichen für die Monatsgrenze — nie Text (lib/sprache/stimme-wolke-server.ts).'),
   K('welt-briefing', 'Morgen-Briefing über der Welt (18.12., B1): Feed-Adressen der Instanz und die Überschriften des letzten Abrufs öffentlicher Nachrichten (Titel, Link, Zeit, Quelle, Ort) — jeder Abruf ersetzt sie, nur 36 h; kein Personenbezug.'),
   K('brain-bruecke--*', 'Einstellung der App → Brain-Brücke je Haushalt.'),
+  mit(K('brain-loops--*', 'Wissens-Loops des Brains je Haushalt (22.12., lib/brain/wissens-loops-server.ts): Schalter an/aus und Takt je Loop, Tagesbudget, optional eine Region, Laufstand (Zeitraum, Status, Kennungen der abgelegten Inbox-Vorschläge, Fehlerzähler) und wer die Einstellung zuletzt geändert hat (Speichername) — keine Inhalte, keine Personen Dritter.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO (Betrieb der eigenen Wissensbank; nur Speichername der ändernden Person als Nachweis)',
+    art15: 'Brain › Loops zeigt dem Haushalt den ganzen Stand (GET /api/brain/loops)',
+    loeschfrist: 'solange die Instanz betrieben wird; der Laufstand wird bei jedem Lauf je Loop überschrieben, „geändert von“ bei jeder Änderung',
+  }),
   K('brain-app-spiegel', 'Riegel des _App-Spiegels (Tag + Stände).'),
   K('business-einstellungen', 'Einstellungen des Business-Index.'),
   K('business-verlauf', 'Verlauf des Business-Index (Zahlen).'),
@@ -1363,6 +1375,8 @@ const IN_BUSINESS: readonly string[] = [
   'kampagne-funde--*', 'kampagnen-post--*', 'kampagnen-motor-lauf', 'prozesse-motor-lauf', 'lead-mql-stand',
   // Follow-up-Regeln (19.12.): Nachfass-Mails an Kontakte der Markttraktion.
   'followup-regeln--*',
+  // Einwand-Bibliothek (22.12., Kundengewinnung 2.6 · D): nur Kategorien und Zahlen je Monat.
+  'einwand-statistik--*',
   // Buchhaltung (02.11.): Regeln der Business-Gesellschaften — die übrigen liegen getrennt in buchungs-regeln-privat--* (lib/finanzen/buchhaltung/server.ts)
   'buchungs-regeln--*',
   // Kartei-Pflicht und Markttraktion (die Kartei selbst steht unter GEMISCHT — Entscheidungsfrage 2 im Plan)
@@ -1434,7 +1448,7 @@ const JE_PERSON: readonly string[] = [
 const INSTANZ: readonly string[] = [
   'konten', 'begruessungen', 'anmeldungen', 'telegram', 'oauth-states', 'google-oauth-zustand', 'google-zusatz-zustand', 'whoop-oauth-zustand', 'zoe-whatsapp-zustand',
   'ki-verbrauch', 'ki-einstellungen', 'ki-protokoll--*', 'ki-auftraege-offen', 'ki-stand', 'stimme-verbrauch', 'demo-instanz', 'backlog', 'bauplan-bilder',
-  'protokoll-siegel', 'protokoll-pruefung', 'bauzeit', 'agents-config', 'brain-konsolidierung', 'brain-bruecke--*', 'brain-app-spiegel',
+  'protokoll-siegel', 'protokoll-pruefung', 'bauzeit', 'agents-config', 'brain-konsolidierung', 'brain-bruecke--*', 'brain-loops--*', 'brain-app-spiegel',
   'crm-loeschfristen', 'dashboard', 'filter', 'fokus-regler', 'labels', 'spaces', 'arbeitsplatz', 'kalender-einstellungen', 'kalender-sicherung',
   'onboarding', 'tagesstart', 'willkommen', 'anwesenheit', 'nutzung', 'client-fehler', 'absichten--*', 'anfragen-ergebnis',
   'wochenplan-uebernahme', 'zulieferer-uebernahme', 'hoi-meldung', 'hoi-durchsicht', 'hoi-aussen', 'hoi-csp',

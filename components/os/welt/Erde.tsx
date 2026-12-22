@@ -1,8 +1,8 @@
 'use client';
 
 // ─── MAKE OS — Die Erde (React-Hülle um den Motor, 18.12.2026 · Vision Control F3a) ───────────────────────────────
-// Die echte Erde als wiederverwendbare Fläche: Tagseite und Nachtlichter (NASA, gemeinfrei — public/welt/QUELLE.md), berechnete
-// Wolken, Lufthülle; darüber Orte, Bögen und ein leises Grundnetz. Die Fläche füllt ihren Rahmen (Breite/Höhe gibt der Aufrufer);
+// Die echte Erde als wiederverwendbare Fläche: Tagseite, Nachtlichter, Gelände (Normalkarte + Wassermaske) und Wolkendecke (NASA,
+// gemeinfrei — public/welt/QUELLE.md, aufbereitet mit scripts/welt-texturen.mjs), Lufthülle; darüber Orte, Bögen und ein leises Grundnetz. Die Fläche füllt ihren Rahmen (Breite/Höhe gibt der Aufrufer);
 // `blick` sagt, welcher Ort in der Mitte der Kugel liegt und wo/wie groß die Kugel in dieser Fläche steht (CSS-Pixel) — jede
 // Änderung fährt weich. `beiOrt` liefert je Bild die Bildschirmorte der `orte` (für Lichtfäden und Beschriftungen von außen).
 //   · Ohne WebGL: eine ruhige Scheibe an derselben Stelle (Rückfall) — nichts bricht, es fehlt nur das Bild.
@@ -13,15 +13,18 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { WELT } from '@/lib/make-one/design';
 import { useRuhig } from '../kugel/Kugel';
-import { starteErde, type ErdeBogen, type ErdeMotor, type ErdeOrt, type OrtAmSchirm } from './erde-motor';
+import { DPR_MAX, dprDeckel } from '../kugel/dichte';
+import { starteErde, type ErdeBogen, type ErdeMotor, type ErdeOrt, type OrtAmSchirm, type WeltBildArt } from './erde-motor';
 import { blickVoll, type Blick, type Qualitaet, type Stufe, type Vec3 } from '@/lib/welt/geo';
 import { weltNetzKoordinaten } from '@/lib/welt/orte';
 
 /** Wo die Bilder liegen (public/welt) — eigene Dateien, keine fremde Adresse. */
 export const WELT_BILDER = '/welt';
-export const weltBild = (art: 'tag' | 'nacht', stufe: Stufe) => `${WELT_BILDER}/${art}-${stufe}.jpg`;
-/** Deckel der Pixeldichte: 2,4 reicht, um einen 4K-Schirm Punkt für Punkt zu füllen. */
-export const WELT_DPR_MAX = 2.4;
+/** Die Wolkendecke gibt es nur in einer Stufe (die feinere Struktur rechnet der Shader dazu). */
+export const WELT_WOLKEN_STUFE: Stufe = '2k';
+export const weltBild = (art: WeltBildArt, stufe: Stufe) => `${WELT_BILDER}/${art}-${art === 'wolken' ? WELT_WOLKEN_STUFE : stufe}.jpg`;
+/** Deckel der Pixeldichte am Rechner (derselbe wie für Kugel und Brain-System, kugel/dichte.ts): 2,4 füllt einen 4K-Schirm Punkt für Punkt; am Handy 2. */
+export const WELT_DPR_MAX = DPR_MAX;
 const KEIN_NETZ: ReturnType<typeof weltNetzKoordinaten> = [];
 
 export interface ErdeProps {
@@ -76,7 +79,7 @@ export function Erde({ blick, orte, boegen, netz, beiOrt, qualitaet = 'auto', cl
     let m: ErdeMotor | null = null;
     try {
       m = starteErde(c, ebene.current, {
-        fps, ruhig, dprMax: WELT_DPR_MAX, qualitaet, bild: weltBild,
+        fps, ruhig, dprMax: dprDeckel(), qualitaet, bild: weltBild,
         farben: farbenAus(s.ton),
         netz: s.netz ? weltNetzKoordinaten() : KEIN_NETZ, sonne: s.sonne as Vec3 | undefined,
         beiOrt: (o: Record<string, OrtAmSchirm>) => beiOrtRef.current?.(o),

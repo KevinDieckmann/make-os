@@ -40,7 +40,8 @@ export async function postfachFuerManni(person: string, suche: string, anzahl = 
   if (!s.postfaecher.length) return { text: 'Für diese Person ist noch kein Postfach verbunden (Inbox › Postfach verbinden).', treffer: 0 };
   const q = suche.trim().toLowerCase();
   const liste = s.gespraeche
-    .filter(g => g.fach !== 'geblockt' && (q ? `${g.betreff} ${g.ausschnitt} ${g.gegenueber.email} ${g.gegenueber.name ?? ''} ${g.zuordnung?.name ?? ''}`.toLowerCase().includes(q) : g.inArbeit && g.fach !== 'info'))
+    // 22.12. (A1): Art. 18 nie an das Modell (Anzeige nur in der Inbox selbst).
+    .filter(g => g.fach !== 'geblockt' && g.zuordnung?.sperre !== 'eingeschraenkt' && (q ? `${g.betreff} ${g.ausschnitt} ${g.gegenueber.email} ${g.gegenueber.name ?? ''} ${g.zuordnung?.name ?? ''}`.toLowerCase().includes(q) : g.inArbeit && g.fach !== 'info'))
     .sort((a, b) => b.am.localeCompare(a.am)).slice(0, Math.max(1, Math.min(40, anzahl)));
   if (!liste.length) return { text: q ? `Kein Gespräch zu „${suche}“.` : 'Nichts offen in der Inbox.', treffer: 0 };
   const namen = Object.fromEntries(s.bereiche.map(b => [b.id, b.name]));

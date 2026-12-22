@@ -30,6 +30,7 @@ import { VisionModusSchalter } from './VisionModusSchalter';
 import { buehneOeffnen, handyGespraech, FREIGABEN_BLATT_EREIGNIS, type FreigabenBlattWunsch } from './buehne-oeffnen';
 import { HandyKopf, HandyMenue, HandyMikro, HandySchritt, HandyVorschlaege, MikroHinweis, useHandyGespraech, useHandyTastatur } from './HandyTeile';
 import { FreigabenBlatt } from './FreigabenBlatt';
+import { WasKannIchSagen } from './WasKannIchSagen';
 import { mikroLage, vorlageMitSatz, vorlageUnberuehrt, type FeldVorlage } from './handy';
 import type { FigurZustand } from '@/lib/manni/figur-zeichnung';
 import { assistentName } from '@/lib/make-one/assistent';
@@ -744,6 +745,12 @@ function ManniDockInhalt() {
     const v = { anfang: e.anfang ?? '', ende: e.ende ?? '', ...(e.hinweis ? { hinweis: e.hinweis } : {}) };
     setVorlage(v); setEingabe(`${v.anfang}${v.ende}`); setFehler(false);
   };
+  /** „Was kann ich sagen?“ (22.12.): Satz ins Feld setzen — nie senden; am Rechner den Fokus ans Feldende (am Handy keine Tastatur von selbst). */
+  const satzInsFeld = (satz: string) => {
+    setVorlage(null); setEingabe(satz); setFehler(false); setBefehlWahl(0);
+    if (handy) return;
+    requestAnimationFrame(() => { const el = feld.current; if (el) { el.focus(); el.setSelectionRange(satz.length, satz.length); } });
+  };
   const mikroStart = () => { stimme.schweig(); setMikroAusErklaert(false); ohr.einmal(); };
 
   return (
@@ -881,6 +888,8 @@ function ManniDockInhalt() {
         {handy && (
           <div className="manni-handy-zeile" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <AnhangKnoepfe a={anhang} gesperrt={denkt} />
+            {/* 22.12.: „Was kann ich sagen?“ — Befehle für Vertrieb und Marketing (nur Business), am Handy als Blatt. */}
+            {!denkt && <WasKannIchSagen modus={space} handy onWahl={satzInsFeld} />}
             {denkt
               ? <button type="button" onClick={anhalten} style={{ ...knopf, flex: 1, minHeight: 52, fontSize: 16, fontWeight: 600 }}>■ Stopp</button>
               : (
@@ -909,6 +918,8 @@ function ManniDockInhalt() {
           {ohr.moeglich && <SymbolKnopf onClick={() => ohr.weckwortSetzen(!ohr.wach)} gedrueckt={ohr.wach} ariaLabel={`Weckwort „${ASSISTENT_NAME}“ ${ohr.wach ? 'ausschalten' : 'einschalten'}`} titel={`Weckwort auf diesem Gerät: ${ASSISTENT_NAME} hört dauernd zu und reagiert nur, wenn ein Satz mit „${ASSISTENT_NAME}“ beginnt — alles andere wird verworfen, nichts gespeichert`}><Ear size={18} aria-hidden /></SymbolKnopf>}
           {stimme.kannSprechen && <SymbolKnopf onClick={stimmeUmschalten} gedrueckt={vorlesen} ariaLabel={vorlesen ? 'Antworten nicht mehr vorlesen' : 'Antworten vorlesen'} titel="Antworten vorlesen">{vorlesen ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}</SymbolKnopf>}
           <AnhangKnoepfe a={anhang} gesperrt={denkt} />
+          {/* 22.12.: „Was kann ich sagen?“ — Befehle für Vertrieb und Marketing (nur Business); ein Klick setzt den Satz ins Feld, gesendet wird nicht. */}
+          <WasKannIchSagen modus={space} onWahl={satzInsFeld} />
           {denkt
             ? <button type="button" onClick={anhalten} title={`${ASSISTENT_NAME} anhalten (Esc)`} aria-keyshortcuts="Escape" style={{ ...knopf, flex: 1, fontWeight: 600 }}>■ Stopp</button>
             : <button type="submit" disabled={sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length)} style={{ ...knopf, flex: 1, background: AKZENT_MODUS, color: FARBE.grund, border: 'none', fontWeight: 600, opacity: sammelt || anhang.laedt > 0 || (!eingabe.trim() && !anhang.liste.length) ? 0.5 : 1 }}>Senden</button>}

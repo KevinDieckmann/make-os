@@ -20,7 +20,7 @@ export const AUSFUEHRBAR = [
   // Systemläufe: kein Fach-Agent, sondern der Takt selbst. Sie stehen hier,
   // damit der Arbeiter sie wie alles andere aus der Warteschlange holt.
   'tagesstart', 'tageslauf', 'verbesserung', 'morgen', 'abend', 'selbstbild', 'gesundheit', 'markttraktion', 'hoi', 'konsolidierung', 'loeschfristen', 'zoe-aufgaben', 'durchsicht', 'absichten',
-  'ki-medien', 'funde',
+  'ki-medien', 'funde', 'wissens-loop',
   // Agenten-Bereich (09.10., Paket 1): EIN Lauf-Name für Mitarbeiter-, Skill- und Plan-Läufe (lib/agenten/typen.ts `LAUF_AGENT`).
   'faden',
 ] as const;
@@ -59,6 +59,7 @@ export const AGENT_ZWECK: Record<Ausfuehrbar, string> = {
   markttraktion: 'Der Markttraktion-Takt — schickt den Personen des Teams werktags morgens, was in der Markttraktion bei ihnen liegt, und freitags das Wochen-Scoreboard aufs Handy (auftrag = morgen | woche, optional person:<Kennung aus dem Team> — schickt sofort; leer = was fällig ist)',
   hoi: 'Der Head of IT — Lagebild aus Server, App, Sicherheit und Außenblick; ohne KI (auftrag = bericht | pruefen)',
   konsolidierung: 'Die nächtliche Brain-Konsolidierung — verdichtet Fakten, Log und Protokolle des Tages zu Vorschlägen in der Brain-Inbox (auftrag = jetzt erzwingt)',
+  'wissens-loop': 'Die Wissens-Loops des Brains — EIN Loop je Lauf (Recherche mit Fundstellen, Köpfe, Leitsätze, Vault-Pflege) als Vorschlag in die Brain-Inbox, nie direkt in Notizen (auftrag = Kennung des Loops, leer = der nächste fällige)',
   funde: 'Homepage-Funde (Kampagne „Homepage“): Betriebe ohne bzw. mit schlechter Website aus OpenStreetMap finden, bewerten, Vorschau + Mail-Entwurf — nur Vorschläge in den Stapel, nichts versendet',
   'zoe-aufgaben': 'Manni bereitet die Aufgaben vor, die an sie gegeben wurden — nur Vorschläge in den Stapel, übernommen wird erst nach Freigabe (mit Person: nur deren Aufträge)',
   absichten: 'Abgebrochene Vorgänge über mehrere Bestände fertigstellen (Absichtsprotokoll: Art. 17, Import, Dubletten, Kennungs-Umzug, Angebot) — ohne KI, nur Zahlen (auftrag = jetzt nimmt auch junge)',
@@ -76,7 +77,7 @@ export const AGENT_ZWECK: Record<Ausfuehrbar, string> = {
  * eigenen Kopie. Eine zweite Liste hätte genau einen Zweck: irgendwann von
  * dieser abzuweichen.
  */
-export const SYSTEM_LAEUFE = ['tagesstart', 'tageslauf', 'verbesserung', 'morgen', 'abend', 'selbstbild', 'gesundheit', 'markttraktion', 'hoi', 'konsolidierung', 'loeschfristen', 'zoe-aufgaben', 'durchsicht', 'absichten', 'ki-medien', 'faden', 'funde'] as const;
+export const SYSTEM_LAEUFE = ['tagesstart', 'tageslauf', 'verbesserung', 'morgen', 'abend', 'selbstbild', 'gesundheit', 'markttraktion', 'hoi', 'konsolidierung', 'loeschfristen', 'zoe-aufgaben', 'durchsicht', 'absichten', 'ki-medien', 'faden', 'funde', 'wissens-loop'] as const;
 const SYSTEM = new Set<string>(SYSTEM_LAEUFE);
 
 const kuerze = (t: unknown, n = 1600) => String(t ?? '').slice(0, n);
@@ -438,6 +439,12 @@ async function agentLaufen(id: Ausfuehrbar, auftrag: string, origin: string, per
         const { konsolidieren } = await import('@/lib/brain/konsolidierung');
         const k = await konsolidieren(new Date().toISOString(), auftrag === 'jetzt');
         return k.ok ? gut(`BRAIN-KONSOLIDIERUNG${k.ohneKi ? ' (Regelwerk)' : ''}: ${k.text}${k.app ? ` · ${k.app}` : ''}`) : fehl(`Konsolidierung: ${k.text}`);
+      }
+      case 'wissens-loop': {
+        // Brain (22.12.): höchstens ein Loop, nur Vorschläge in _inbox — gesperrt/nichts fällig ist kein Fehlschlag (keine Takt-Pause).
+        const { loopImTakt } = await import('@/lib/brain/wissens-loops-server');
+        const w = await loopImTakt(new Date(), auftrag?.trim() || undefined);
+        return w.status === 'fehler' ? fehl(`WISSENS-LOOP: ${w.text}`) : gut(`WISSENS-LOOP: ${w.text}`);
       }
       case 'loeschfristen': {
         // Datenschutz (28.09., U2 #52): Personen nie automatisch löschen — nur die Aufgabe; technische Bestände bereinigen.

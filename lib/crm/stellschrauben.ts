@@ -11,7 +11,11 @@
 // Rein, ohne Importe (pipeline.ts, besuche.ts, events.ts und netzwerken.ts laden es — kein Kreis).
 
 /** Die Form in `Wertelisten.stellschrauben` — jedes Feld fehlt, solange es der Vorgabe gleicht. */
-export interface CrmStellschrauben { nachfassWerktage?: number; qualiWiedervorlageTage?: number; verschobenGelb?: number }
+export interface CrmStellschrauben {
+  nachfassWerktage?: number; qualiWiedervorlageTage?: number; verschobenGelb?: number;
+  /** 22.12. (Paket 2.2, Nachfassen nach Fit — lib/crm/fit.ts `nachfassPlan`): die Strecke je Fit nach einem ausgewerteten Gespräch. */
+  fitAAnrufWerktage?: number; fitBMailWerktage?: number; fitBAnrufTage?: number; fitCMailTage?: number;
+}
 export type CrmStellschraubeId = keyof CrmStellschrauben;
 
 /** Was eine Stellschraube der Wertelisten ausmacht (Prüfung, Anzeige, Prozess-Steckbrief). */
@@ -24,6 +28,15 @@ export const CRM_STELLSCHRAUBEN: readonly CrmStellschraubeDef[] = [
     erklaerung: 'So lange hat ein geprüfter Lead Ruhe — danach kommt er wieder in die Qualifizierungsrunde.' },
   { id: 'verschobenGelb', name: 'Deal-Ampel gelb ab Verschiebungen', einheit: '× verschoben', vorgabe: 2, min: 1, max: 10,
     erklaerung: 'Wer „Entscheidung bis“ so oft nach hinten schiebt, hat keine Zusage mehr — die Ampel des Deals wird mindestens gelb.' },
+  // 22.12. (Paket 2.2): Nachfassen nach Fit — Manni schlägt nach einem ausgewerteten Gespräch diese Strecke vor (nur als Karte; gesendet nur über die Follow-up-Regel).
+  { id: 'fitAAnrufWerktage', name: 'Fit A: Anruf nach', einheit: 'Werktage', vorgabe: 2, min: 1, max: 10,
+    erklaerung: 'Nach einem Gespräch mit Fit A (Bedarf, Entscheider, Start bald) schlägt Manni einen Anruf nach so vielen Werktagen vor. Beispiel: Gespräch am Montag, Wert 2 → Anruf am Mittwoch.' },
+  { id: 'fitBMailWerktage', name: 'Fit B: Mail nach', einheit: 'Werktage', vorgabe: 3, min: 1, max: 10,
+    erklaerung: 'Nach einem Gespräch mit Fit B schlägt Manni eine Nachfass-Mail nach so vielen Werktagen vor (als Follow-up-Regel: sie geht nur, wenn bis dahin keine Antwort kam). Beispiel: Gespräch am Montag, Wert 3 → Mail am Donnerstag.' },
+  { id: 'fitBAnrufTage', name: 'Fit B: Anruf nach der Mail', einheit: 'Tage', vorgabe: 7, min: 1, max: 30,
+    erklaerung: 'So viele Tage nach der Nachfass-Mail (Fit B) steht der Anruf an — als Karte zum Klick, nie automatisch. Beispiel: Mail am Donnerstag, Wert 7 → Anruf am Donnerstag darauf.' },
+  { id: 'fitCMailTage', name: 'Fit C: Pflege-Mail nach', einheit: 'Tage', vorgabe: 30, min: 7, max: 60,
+    erklaerung: 'Ein Gespräch mit Fit C kommt ins Segment „Fit C · Pflege“; nach so vielen Tagen schlägt Manni eine kurze Pflege-Mail vor. Beispiel: Gespräch am 1., Wert 30 → Mail am 31.' },
 ];
 
 const def = (id: CrmStellschraubeId): CrmStellschraubeDef => CRM_STELLSCHRAUBEN.find(d => d.id === id)!;
@@ -45,6 +58,11 @@ export const nachfassWerktage = (w?: { stellschrauben?: CrmStellschrauben } | nu
 export const qualiWiedervorlageTage = (w?: { stellschrauben?: CrmStellschrauben } | null): number => wert(w, 'qualiWiedervorlageTage');
 /** Ab so vielen Verschiebungen von „Entscheidung bis“ wird die Deal-Ampel gelb. */
 export const verschobenGelbAb = (w?: { stellschrauben?: CrmStellschrauben } | null): number => wert(w, 'verschobenGelb');
+
+/** 22.12.: die Strecke je Fit (lib/crm/fit.ts `nachfassPlan`) — alle vier Werte über dieselbe Lesefunktion. */
+export const fitStrecke = (w?: { stellschrauben?: CrmStellschrauben } | null) => ({
+  fitAAnrufWerktage: wert(w, 'fitAAnrufWerktage'), fitBMailWerktage: wert(w, 'fitBMailWerktage'), fitBAnrufTage: wert(w, 'fitBAnrufTage'), fitCMailTage: wert(w, 'fitCMailTage'),
+});
 
 /**
  * Teil-Update prüfen (für `wertelistenPruefen`): `null` bzw. leer = zurück auf die Vorgabe, gleich der Vorgabe = nicht gespeichert, sonst ganze Zahl in den

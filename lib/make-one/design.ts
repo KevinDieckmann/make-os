@@ -300,6 +300,21 @@ export const KUGEL_BEREICH_FARBE = {
   wissen: FARBE.inkDim,
 } as const;
 
+/**
+ * Sternfarben nach Temperatur (Spektralklassen O … M, Schwarzkörper-Näherung nach M. Charity „What color are the stars?“) — Naturfarben des
+ * Himmels im Brain-System (components/os/kugel/system-layout.ts), keine Farben der Oberfläche. `anteil` = wie oft die Klasse unter den
+ * sichtbaren Sternen vorkommt (grob, Summe 1).
+ */
+export const STERN_FARBEN = [
+  { klasse: 'O', farbe: '#9BB0FF', anteil: 0.02 },
+  { klasse: 'B', farbe: '#AABFFF', anteil: 0.10 },
+  { klasse: 'A', farbe: '#CAD7FF', anteil: 0.22 },
+  { klasse: 'F', farbe: '#F8F7FF', anteil: 0.18 },
+  { klasse: 'G', farbe: '#FFF4EA', anteil: 0.15 },
+  { klasse: 'K', farbe: '#FFD2A1', anteil: 0.25 },
+  { klasse: 'M', farbe: '#FFCC6F', anteil: 0.08 },
+] as const;
+
 // ─── Welt (18.12., Vision Control F3a — components/os/welt) ─────────────────────────────────────────────────────
 /**
  * Was ÜBER der Erde liegt (Orte, Bögen, Grundnetz) — abgeleitet aus den vorhandenen Farben, keine neuen: `ruhig` ist unser Akzent,

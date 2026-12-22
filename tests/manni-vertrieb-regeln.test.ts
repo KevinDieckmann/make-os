@@ -18,8 +18,25 @@ describe('Systemauftrag Vertrieb', () => {
     expect(s).toMatch(/hat\('termin_vorbereiten'\) \? 'Einen Termin mit Dritten legst du nie direkt an/);
     expect(s).toMatch(/nenne die Zahl der übrigen/);
   });
+  it('Regeln/Abläufe sofort als Karte, „vorbereiten“ startet nie, der laufende Kontakt ist gemeint (22.12., Prüfgespräche)', () => {
+    expect(s).toMatch(/dann SOFORT die Karte \(followup_regel_vorbereiten bzw\. mehrkanal_ablauf_vorbereiten\)/);
+    expect(s).toMatch(/„Bereite … vor“ heißt nie „starte“/);
+    expect(s).toMatch(/Der laufende Kontakt einer Runde ist gemeint/);
+  });
   it('keine Namen, Firmen oder Preise im Regelwerk', () => {
     const regel = s.slice(s.indexOf('function vertriebsRegeln'), s.indexOf('const VORLAGE_WERKZEUGE'));
     expect(regel).not.toMatch(/€|\b\d{3,}\b|GmbH|UG\b/);
+  });
+});
+
+import { manniWerkzeugWahl as wahl22 } from '@/lib/manni/werkzeug-wahl';
+describe('Werkzeuge je laufender Runde (22.12.)', () => {
+  const alle = { has: () => true } as unknown as Set<string>;
+  it('Angebots-Runde bringt die Follow-up-Regel, Termine nachbereiten die Auswertung', () => {
+    expect(wahl22({ text: 'weiter', verfuegbar: alle, ablauf: true, ablaufArt: 'angebote-runde', modus: 'business' }).namen).toContain('followup_regel_vorbereiten');
+    expect(wahl22({ text: 'weiter', verfuegbar: alle, ablauf: true, ablaufArt: 'termine-nachbereiten', modus: 'business' }).namen).toContain('gespraech_auswerten');
+  });
+  it('ohne laufenden Ablauf zieht die Art nichts', () => {
+    expect(wahl22({ text: 'weiter', verfuegbar: alle, ablauf: false, ablaufArt: 'linkedin-runde', modus: 'business' }).namen).not.toContain('netzwerk_status');
   });
 });

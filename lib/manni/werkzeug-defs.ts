@@ -24,6 +24,8 @@ import { ARBEIT_WERKZEUG_DEFS } from './arbeit-werkzeug';
 import { MAIL_WERKZEUG_DEFS } from './mail-entwurf';
 import { MAIL_NEU_WERKZEUG_DEFS } from './mail-neu';
 import { FOLLOWUP_REGEL_WERKZEUG_DEFS } from './followup-regel-werkzeuge';
+import { AUTOMATIK_WERKZEUG_DEFS } from './automatik-werkzeuge';
+import { KUNDENGEWINNUNG_DEFS } from './kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUG_DEFS } from './mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUG_DEFS } from './brain-auftraege';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
@@ -575,6 +577,9 @@ export function ansichtZeigenDef(): WerkzeugDef {
       art: { type: 'string', enum: [...BUEHNEN_ARTEN], description: 'Art des Datensatzes — nur zusammen mit kennung' },
       kennung: { type: 'string', minLength: 1, maxLength: KENNUNG_MAX, description: 'Kennung des Datensatzes, wie sie das Lese-Werkzeug des Bereichs geliefert hat' },
       warum: { type: 'string', maxLength: 200, description: 'Ein kurzer Satz, was dort zu sehen ist' },
+      // 22.12. (A2 Zusammenhänge): mit art + kennung den Datensatz MIT seinen Bezügen öffnen — 2–4 Ansichten nebeneinander, die der Server wählt.
+      zusammenhang: { type: 'boolean', description: 'Nur mit art + kennung (Kontakt, Firma, Deal, Angebot, Mandat, Lieferung): öffnet den Datensatz links und bis zu drei verknüpfte rechts daneben (Deal, Angebot, letzte Mail, nächster Termin …). Für „zeig mir alles zu …“, „mit Angebot und letzter Mail“.' },
+      mit: { type: 'array', maxItems: 3, items: { type: 'string', enum: ['kontakt', 'firma', 'deal', 'angebot', 'mandat', 'fall', 'gespraech', 'termin'] }, description: 'Nur mit zusammenhang: ausdrücklich gewünschte Bezüge in Reihenfolge (gespraech = letzte Mail/Nachricht)' },
     }, []),
   };
 }
@@ -595,6 +600,8 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     // 18.12.: Mail-Antwort als Entwurf und Termine (anlegen · verschieben · absagen) — jeweils nur als Karte im Stapel.
     ...(MAIL_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(MAIL_NEU_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: neue Mail an einen Kontakt (Karte)
+    ...(AUTOMATIK_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 22.12.: Automatik-Lage, Deals in Gefahr, Prognose
+    ...(KUNDENGEWINNUNG_DEFS as unknown as WerkzeugDef[]), // 22.12. (Kundengewinnung 2.6)
     ...(FOLLOWUP_REGEL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: Follow-up-Regel (Karte, Lage, Abbrechen)
     ...(MEHRKANAL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (Karte)
     ...(BRAIN_AUFTRAG_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Auftrag für Claude, Lernsatz (Karte)

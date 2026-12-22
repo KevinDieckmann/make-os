@@ -247,6 +247,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'brain/inbox': r('GET,POST', 'haushalt', 'Brain-Eingang des Haushalts.'),
   'brain/index': r('GET,POST', 'haushalt', 'Brain-Index des Haushalts.'),
   'brain/konsolidierung': r('GET,POST', 'haushalt', 'Nächtliche Konsolidierung des Brain.'),
+  'brain/loops': rm({ GET: 'haushalt', POST: 'inhaber' }, 'Wissens-Loops des Brains (22.12.): GET Stand je Loop, nach `?space=` und Instanz-Art serverseitig gefiltert; POST Einstellung mit Fassung/409 bzw. `jetzt` — nur Inhaber (`nurInhaber` + Person), Ergebnis nur Vorschläge in `_inbox`.'),
   'brain/punkte': r('GET', 'haushalt', 'Brain-Kugel; Privates nur mit Privatzugang (planZugangFuer).'),
   'brain/regeln': r('GET,POST', 'haushalt', 'Regelregister des Brain.'),
   'telegram/eingang': r('GET,POST', 'dienst', 'Bote (Telegram) — nur der Dienstweg.'),

@@ -30,6 +30,12 @@ export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string
     { art: 'tag-starten', satz: 'Tag starten', namen: ['tag starten', 'den tag starten', 'meinen tag starten', 'tagesstart'] },
     { art: 'inbox-durchgang', satz: 'Inbox durchgehen', namen: ['inbox durchgang', 'inboxdurchgang', 'inbox durchgehen', 'posteingang durchgehen', 'inbox zero', 'inbox'] },
     { art: 'netzwerk-runde', satz: 'Netzwerk-Runde starten', namen: ['netzwerk runde', 'netzwerkrunde', 'netzwerk pflegen', 'kontaktpflege'] },
+    // 22.12. (Vertrieb geschärft): fünf weitere Runden; bloße Sammelworte („Angebote“, „Wiedervorlagen“, „LinkedIn“) sind eher Fragen → nur mit Startverb.
+    { art: 'termine-nachbereiten', satz: 'Termine nachbereiten', namen: ['termine nachbereiten', 'termin nachbereitung', 'termine nachbereitung', 'nachbereitung'] },
+    { art: 'angebote-runde', satz: 'Angebote durchgehen', namen: ['angebote', 'offene angebote', 'angebote runde', 'angebotsrunde', 'angebote durchgehen', 'angebote nachfassen'], nurMitVerb: ['angebote', 'offene angebote'] },
+    { art: 'empfehlung-runde', satz: 'Empfehlungen anfragen', namen: ['empfehlungen anfragen', 'empfehlungs runde', 'empfehlungsrunde', 'um empfehlungen bitten'] },
+    { art: 'wiedervorlage-runde', satz: 'Wiedervorlagen durchgehen', namen: ['wiedervorlagen', 'wiedervorlage runde', 'wiedervorlagerunde', 'wiedervorlagen durchgehen'], nurMitVerb: ['wiedervorlagen'] },
+    { art: 'linkedin-runde', satz: 'LinkedIn-Runde starten', namen: ['linkedin runde', 'linkedinrunde', 'linkedin'], nurMitVerb: ['linkedin'] },
   ],
   privat: [
     { art: 'tag-starten-privat', satz: 'Tag starten', namen: ['tag starten', 'den tag starten', 'meinen tag starten', 'tagesstart'] },

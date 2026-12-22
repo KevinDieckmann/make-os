@@ -604,7 +604,7 @@ Inhaber 19.12.: „dass er mit mir ganz klar spricht wie in einem Gespräch … 
   gehört) — ein gleichnamiges Feld der Person (`fixkosten_markieren.an`) bleibt.
 
 ## Runde 2 · PR Prozesse und Einstellungen der Markttraktion (19.12., MANNI_ABDECKUNG.md; Wächter `tests/manni-abdeckung2-prozesse.test.ts`)
-- **27 Aktionen** in `lib/manni/aktionen/prozesse.ts` (Bereiche `prozesse` · `vertrieb` · `marketing` → nie im Modus Privat; keine Route in `innen.ts`, jede trägt
+- **28 Aktionen** in `lib/manni/aktionen/prozesse.ts` (Bereiche `prozesse` · `vertrieb` · `marketing` → nie im Modus Privat; keine Route in `innen.ts`, jede trägt
   `freigabe: 'sitzung'` bzw. mit Gewicht `'klick'`): Werkstatt `prozess_veroeffentlichen` · `prozess_status` (nur probelauf/pausiert — aktiv/scharf schaltet nur die
   Person), `stellschraube_setzen`, Scoring `scoring_schwelle` (über `/api/prozesse/stellschrauben/weiter`; der Stand kommt aus dem Lese-Teil, falsch → 409) ·
   `scoring_fassung`, Stammdaten `werteliste_setzen` (GANZE eigene Liste, die Karte zeigt sie) · `kontakt_takt` · `vertriebsziel_setzen` · `markttraktion_stellschraube` ·

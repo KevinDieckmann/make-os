@@ -21,6 +21,7 @@ import { bloecke, inline, sichererLink, type Block, type Teil } from '@/lib/make
 import { Seite, Karte, Ueberschrift, Leer, Knopf, Segmente, Punkt, Chip, Wahl, feld, LEUCHT, Spalten, Spalte, useBreit } from './ui';
 import { Regeln } from './wissen/Regeln';
 import { Inbox } from './wissen/Inbox';
+import { Loops } from './wissen/Loops';
 import { BrainKugel } from './kugel/BrainKugel';
 import { WISSEN_GRENZEN } from '@/lib/manni/wissen-grenzen';
 
@@ -40,8 +41,8 @@ interface Voll {
 
 interface Quelle { id: string; titel: string; bereich: string; scope?: string }
 interface ChatZug { rolle: 'ich' | 'brain'; text: string; quellen?: Quelle[]; fehler?: boolean }
-type Modus = 'fragen' | 'stoebern' | 'regeln' | 'inbox';
-const MODI: { id: Modus; label: string }[] = [{ id: 'fragen', label: 'Fragen' }, { id: 'stoebern', label: 'Stöbern' }, { id: 'regeln', label: 'Regeln' }, { id: 'inbox', label: 'Inbox' }];
+type Modus = 'fragen' | 'stoebern' | 'regeln' | 'inbox' | 'loops';
+const MODI: { id: Modus; label: string }[] = [{ id: 'fragen', label: 'Fragen' }, { id: 'stoebern', label: 'Stöbern' }, { id: 'regeln', label: 'Regeln' }, { id: 'inbox', label: 'Inbox' }, { id: 'loops', label: 'Loops' }];
 const CHAT_MERKER = 'make-os:brain-chat';
 const VORSCHLAEGE = ['Was ist der aktuelle Ist-Stand?', 'Welche offenen Fragen stehen im Brain?', 'Was steht in den letzten Protokollen?', 'Wer ist wer im Team?'];
 
@@ -403,7 +404,7 @@ export function WissenView() {
 
   // Der Inhalt des gewählten Reiters — EINE Stelle für breit und schmal (Praxis-Fund 04.10.: am Handy zeigten „Regeln“ und
   // „Inbox“ die Stöbern-Liste, weil der schmale Zweig nur zwei Fälle kannte).
-  const reiterInhalt = modus === 'fragen' ? chatKarte : modus === 'stoebern' ? listeKarte : <><Karte i={0}>{umschalter}</Karte>{modus === 'regeln' ? <Regeln ich={stand?.person ?? ''} /> : <Inbox ich={stand?.person ?? ''} oeffne={oeffne} />}</>;
+  const reiterInhalt = modus === 'fragen' ? chatKarte : modus === 'stoebern' ? listeKarte : <><Karte i={0}>{umschalter}</Karte>{modus === 'regeln' ? <Regeln ich={stand?.person ?? ''} /> : modus === 'loops' ? <Loops oeffneInbox={() => setModus('inbox')} /> : <Inbox ich={stand?.person ?? ''} oeffne={oeffne} />}</>;
   return (
     <Seite
       titel="Brain"

@@ -24,6 +24,7 @@ import type { AktionDef } from './typen';
 import { WEG } from '@/lib/wege';
 import { wertDef, wertGueltig } from '@/lib/prozesse/stellschrauben-werte';
 import { CRM_STELLSCHRAUBEN } from '@/lib/crm/stellschrauben';
+import { vorlageAufloesen } from '@/lib/manni/automatik-vorlage';
 
 const t = (v: unknown, n = 80) => String(v ?? '').slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
@@ -173,6 +174,19 @@ export const AKTIONEN_PROZESSE: readonly AktionDef[] = [
     anfrage: (f, _kennung, stand) => ({ aktion: 'status', id: f.prozess, stand, status: f.status }),
     vorschau: f => (f.status === 'pausiert' ? 'Prozess wird pausiert — neue Läufe starten nicht mehr, bis er wieder läuft' : 'Prozess geht in den Probelauf (Schatten: nichts wird gesendet oder angelegt)'),
     zeigen: f => WEG.prozesse({ p: String(f.prozess) }),
+  },
+  {
+    // 22.12.: eine Vorlage V01–V18 der Kundengewinnung übernehmen — derselbe Weg wie „Übernehmen“ in der Werkstatt (`aus-vorlage`, `einmalig` über die
+    // Karten-Kennung). Ergebnis ist ein Entwurf bzw. — mit geprüfter Fassung — ein Probelauf; aktiv/scharf schaltet weiter NUR die Person in der Werkstatt.
+    id: 'prozess_aus_vorlage', freigabe: 'sitzung', liestAus: 'automatik_lage', bereich: 'prozesse', titel: 'Prozess aus Vorlage übernehmen',
+    beschreibung: 'Übernimmt eine Prozess-Vorlage der Kundengewinnung (V01–V18) in die Werkstatt — als Entwurf bzw. Probelauf (Schatten: nichts wird gesendet oder angelegt). Scharf schaltet NUR die Person in der Werkstatt. vorlage = Nummer (V09), Kennung (kg-v09) oder Name; passen mehrere, fragt Manni nach. Liste: automatik_lage. Nur volle Mitglieder.',
+    route: '/api/prozesse/werkstatt', methode: 'POST', wirkung: 'intern',
+    felder: { vorlage: { typ: 'text', max: 120, beschreibung: 'Nummer (V01–V18), Kennung (kg-v…) oder Name der Vorlage' } },
+    pflicht: ['vorlage'],
+    pruefen: f => { const r = vorlageAufloesen(f.vorlage); return r.ok ? null : r.satz; },
+    anfrage: (f, kennung) => { const r = vorlageAufloesen(f.vorlage); return { aktion: 'aus-vorlage', vorlageId: r.ok ? r.vorlage.id : '', anfrageId: kennung }; },
+    vorschau: f => { const r = vorlageAufloesen(f.vorlage); return r.ok ? `Vorlage ${r.vorlage.nr} „${r.vorlage.titel}“ wird als Prozess angelegt — Entwurf bzw. Probelauf, nichts läuft scharf; scharf schaltet nur die Person in der Werkstatt` : 'Vorlage unklar'; },
+    zeigen: () => WEG.prozesse({}),
   },
 
   // ── Stellschrauben der festen Prozesse (POST /api/prozesse/stellschrauben — Steckbrief der System-Prozesse; nur volle Mitglieder) ──────────

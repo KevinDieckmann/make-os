@@ -111,6 +111,9 @@ export async function POST(req: Request) {
   if (laufInArt('prozesse')) void import('@/lib/prozesse/lauf-server').then(m => m.prozesseImTakt()).catch(() => {});
   // Website-Eingänge (02.11., Prüfung A): offene Eingangszeilen nachholen, verfallene Terminanfragen melden — höchstens alle 15 Minuten.
   if (laufInArt('website-eingaenge')) void import('@/lib/oeffentlich/eingang-server').then(m => m.eingaengeImTakt()).catch(() => {});
+  // Manni-Auslöser (22.12.): Termin-Push, Angebot → Follow-up-Regel-Karte, Antwort → Deal-Karte, Website-Lead → Antwort-Karte. Ohne Modell, nur Karten/Meldungen,
+  // fail-closed (Not-Aus, Budget, unlesbar), nur Business (laufInArt, LAEUFE_NUR_BUSINESS), höchstens alle 5 Minuten (lib/manni/ausloeser-server.ts).
+  if (laufInArt('manni-ausloeser')) void import('@/lib/manni/ausloeser-server').then(m => m.manniAusloeserImTakt()).catch(() => {});
   // Instanz-Art (27.11., lib/instanz/laeufe.ts): jeder Lauf oben nur in den Arten, zu denen er gehört.
   if (laufInArt('business-tagesstand')) void businessTagesstand();
   // Agenten (Härtetest 09.10.): verwaiste Läufe („läuft“ ohne Prozess nach einem Neustart, „wartet“ auf einen aufgegebenen Auftrag) enden

@@ -37,6 +37,15 @@ describe('Befehle ohne Modell', () => {
       ['Starte die Mahnungen', 'forderungs-lauf'], ['Mahnungen durchgehen', 'forderungs-lauf'], ['Mahnlauf', 'forderungs-lauf'],
     ] as const) expect(befehlErkennen(satz, 'business'), satz).toEqual({ art });
   });
+  it('die fünf Vertriebs-Runden (22.12.) — Sammelworte nur mit Startverb, nie im Modus Privat', () => {
+    for (const [satz, art] of [
+      ['Termine nachbereiten', 'termine-nachbereiten'], ['Angebote durchgehen', 'angebote-runde'], ['Starte die Angebotsrunde', 'angebote-runde'],
+      ['Empfehlungen anfragen', 'empfehlung-runde'], ['Wiedervorlagen durchgehen', 'wiedervorlage-runde'], ['LinkedIn-Runde starten', 'linkedin-runde'],
+      ['Starte LinkedIn', 'linkedin-runde'], ['Offene Angebote durchgehen', 'angebote-runde'],
+    ] as const) expect(befehlErkennen(satz, 'business'), satz).toEqual({ art });
+    for (const satz of ['Angebote', 'Offene Angebote', 'Wiedervorlagen', 'LinkedIn', 'Welche Angebote sind offen?', 'Keine Angebote durchgehen']) expect(befehlErkennen(satz, 'business'), satz).toBeNull();
+    for (const satz of ['Termine nachbereiten', 'Angebote durchgehen', 'Empfehlungen anfragen', 'Wiedervorlagen durchgehen', 'LinkedIn-Runde starten']) expect(befehlErkennen(satz, 'privat'), satz).toBeNull();
+  });
   it('jede Art der Liste gibt es und sie gehört zu ihrem Bereich', () => {
     for (const bereich of ['business', 'privat'] as const) {
       for (const a of BEFEHL_ARTEN[bereich]) {

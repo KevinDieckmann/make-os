@@ -1,10 +1,10 @@
 // ─── MAKE OS — Welt: der Motor der Erde (eigenes WebGL, 18.12.2026 · Vision Control F3a) ──────────────────────────
 // Zwei Leinwände übereinander: unten die Erde (WebGL 2, Rückfall WebGL 1 — dieselben Shader), darüber eine 2D-Ebene für Netz, Bögen
 // und Orte. Beide rechnen mit DERSELBEN flachen Kamera (geo.ts), deshalb sitzen Orte und Bögen genau auf der Kugel.
-// Bild je Durchlauf: Kamerafahrt einen Schritt (Feder) → Wolkenbild auffrischen (höchstens einmal je Sekunde) → Lichthof → Kugel →
+// Bild je Durchlauf: Kamerafahrt einen Schritt (Feder) → Wolkenbild auffrischen (selten, s. WOLKEN_TAKT) → Lichthof → Kugel →
 // 2D-Ebene → `beiOrt` (Bildschirmorte für Lichtfäden und Beschriftungen von außen) → `nachBild`.
 // Leistung und Ruhe (Vorbild components/os/kugel/motor.ts):
-//   · Puffer nach der Layout-Box (ResizeObserver), Pixeldichte ≤ `dprMax` (Vorgabe 2,4 — reicht für 4K-Schirme).
+//   · Puffer nach der Layout-Box (ResizeObserver), Pixeldichte ≤ `dprMax` (Vorgabe `DPR_MAX` aus kugel/geometrie: 2,4 am Rechner, 2 am Handy).
 //   · Bildrate gedeckelt (`fps`); die Schleife PAUSIERT außerhalb des Bildes (IntersectionObserver) und im verborgenen Tab.
 //   · Ist das Gerät zu langsam (Mittel der Bildabstände deutlich über dem Soll), wird der Puffer stufenweise kleiner gerechnet.
 //   · „Bewegung reduzieren“: keine Schleife, keine Fahrt — ein Standbild, neu gezeichnet nur bei Änderung (Blick, Orte, Bild geladen).
@@ -19,9 +19,11 @@ import {
   STUFE_BREITE, type Blick, type Fahrt, type Koordinate, type Projektion, type Qualitaet, type SchirmPunkt, type Stufe, type Vec3,
 } from '@/lib/welt/geo';
 import { bewegtGerade, DROSSEL_FAKTOR } from '@/lib/make-one/bewegungs-takt';
-import { HOF_FLAECHEN, HOF_UNIFORMS, HOF_WEITE, KUGEL_ECKEN, KUGEL_FLAECHEN, KUGEL_UNIFORMS, RECHTECK_ECKEN, WOLKEN_ECKEN, WOLKEN_FLAECHEN } from './erde-shader';
+import { istHandyGeraet } from '../kugel/dichte';
+import { HOF_FLAECHEN, HOF_UNIFORMS, HOF_WEITE, KUGEL_ECKEN, KUGEL_FLAECHEN, KUGEL_UNIFORMS, RECHTECK_ECKEN, WOLKEN_ECKEN, WOLKEN_FLAECHEN, WOLKEN_UNIFORMS } from './erde-shader';
 
 export type Ton = 'ruhig' | 'achtung';
+export type WeltBildArt = 'tag' | 'nacht' | 'gelaende' | 'wolken';
 export interface ErdeOrt { id: string; lat: number; lon: number; ton?: Ton; puls?: boolean }
 export interface ErdeBogen { von: Koordinate; nach: Koordinate; ton?: Ton }
 export type OrtAmSchirm = { x: number; y: number; vorne: boolean };
@@ -34,8 +36,8 @@ export interface ErdeOptionen {
   /** Deckel der Pixeldichte (4K-Schirme: 2,4). */
   dprMax: number;
   qualitaet: Qualitaet;
-  /** Adresse eines Bildes — nur eigene Dateien (public/welt). */
-  bild: (art: 'tag' | 'nacht', stufe: Stufe) => string;
+  /** Adresse eines Bildes — nur eigene Dateien (public/welt). `gelaende` = Normalkarte + Wassermaske, `wolken` = Wolkendecke (grau). */
+  bild: (art: WeltBildArt, stufe: Stufe) => string;
   /** Farben der 2D-Ebene als #RRGGBB aus den Token (WELT). */
   farben: { ruhig: string; achtung: string; netz: string; kern: string; /** Dunkler Grund unter Punkten und Bögen — hält sie über Schnee, Wüste und Wolken lesbar. */ grund: string };
   /** Das leise Grundnetz (Koordinaten-Paare) — leer = keins. */
@@ -76,9 +78,14 @@ const MESS_FENSTER = 90;
 const SKALA_MIN = 0.5;
 /** Erst unter rund 22 Bildern je Sekunde gilt ein Gerät als zu langsam — ein Browser, der selbst auf 30 drosselt (Stromsparen), zählt nicht. */
 const LANGSAM_MS = 45;
-/** Die Wolken wandern (Umlauf je Sekunde im Bogenmaß) und ändern ihre Form sehr langsam; das Rundbild wird so oft aufgefrischt (ms). */
-const WOLKEN_LAUF = 0.012, WOLKEN_TAKT = 1000;
+/**
+ * Die Wolken wandern (Umlauf je Sekunde im Bogenmaß) und ändern ihre Form sehr langsam; das Rundbild wird nur alle 20 s neu gerechnet
+ * (die Form ändert sich so langsam, dass man den Wechsel nicht sieht — das Wandern übernimmt die Verschiebung beim Lesen).
+ */
+const WOLKEN_LAUF = 0.012, WOLKEN_TAKT = 20000;
 const WOLKEN_BREITE: Record<Stufe, number> = { '2k': 2048, '4k': 4096, '8k': 4096 };
+/** Anisotrope Filterung bis 16 (scharf auch am flachen Rand der Kugel). */
+const ANISOTROPIE_MAX = 16;
 /** 2D-Ebene: Einblenden eines Orts, Aufbau eines Bogens, Umlauf des Lichts auf dem Bogen, Ring-Puls (ms). */
 const ORT_EIN = 500, BOGEN_EIN = 1400, BOGEN_UMLAUF = 3400, PULS_DAUER = 1400;
 const norm3 = (v: Vec3): Vec3 => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -144,8 +151,9 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
   const stift = ebene ? ebene.getContext('2d') : null;
 
   let kugel: Programm | null = null, hof: Programm | null = null, wolkenP: Programm | null = null;
+  let gelaendeAn = 0, wolkenFotoAn = 0;
   let puffer: { ort: WebGLBuffer | null; uv: WebGLBuffer | null; index: WebGLBuffer | null; ecke: WebGLBuffer | null } = { ort: null, uv: null, index: null, ecke: null };
-  let tex: { tag: WebGLTexture | null; nacht: WebGLTexture | null; wolken: WebGLTexture | null } = { tag: null, nacht: null, wolken: null };
+  let tex: { tag: WebGLTexture | null; nacht: WebGLTexture | null; wolken: WebGLTexture | null; gelaende: WebGLTexture | null; wolkenFoto: WebGLTexture | null } = { tag: null, nacht: null, wolken: null, gelaende: null, wolkenFoto: null };
   let wolkenFb: WebGLFramebuffer | null = null, wolkenBreite = 0, wolkenZuletzt = -1e9;
   let dreiecke = 0, maxTextur = 2048, anisotropie: { ext: EXT_texture_filter_anisotropic; max: number } | null = null;
   let stufe: Stufe | null = null, ladeNr = 0, ladend: Stufe | null = null, zerstoert = false;
@@ -186,7 +194,7 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
     if (!g) return false;
     kugel = baueProgramm(g, KUGEL_ECKEN, KUGEL_FLAECHEN, KUGEL_UNIFORMS, ['aOrt', 'aUv']);
     hof = baueProgramm(g, RECHTECK_ECKEN, HOF_FLAECHEN, HOF_UNIFORMS, ['aEcke']);
-    wolkenP = wolkenAn ? baueProgramm(g, WOLKEN_ECKEN, WOLKEN_FLAECHEN, ['uZeit'], ['aEcke']) : null;
+    wolkenP = wolkenAn ? baueProgramm(g, WOLKEN_ECKEN, WOLKEN_FLAECHEN, WOLKEN_UNIFORMS, ['aEcke']) : null;
     if (!kugel || !hof || (wolkenAn && !wolkenP)) return false;
     const n = kugelNetz();
     dreiecke = n.index.length;
@@ -197,15 +205,19 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
     g.bindBuffer(g.ARRAY_BUFFER, puffer.ecke); g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), g.STATIC_DRAW);
     maxTextur = g.getParameter(g.MAX_TEXTURE_SIZE) as number;
     const ext = g.getExtension('EXT_texture_filter_anisotropic');
-    anisotropie = ext ? { ext, max: Math.min(8, g.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number) } : null;
+    anisotropie = ext ? { ext, max: Math.min(ANISOTROPIE_MAX, g.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number) } : null;
     g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, 0);
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
     g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE);
     g.pixelStorei(g.UNPACK_ALIGNMENT, 1);
-    tex = { tag: textur(g, false), nacht: textur(g, false), wolken: textur(g, true) };
+    tex = { tag: textur(g, false), nacht: textur(g, false), wolken: textur(g, true), gelaende: textur(g, false), wolkenFoto: textur(g, false) };
     platzhalter(g, tex.tag, [9, 22, 46]);
     platzhalter(g, tex.nacht, [0, 0, 0]);
     platzhalter(g, tex.wolken, [0, 0, 0]);
+    // Gelände: eben (0,5/0,5) und Land — bis das Bild da ist, rät der Shader das Wasser aus der Farbe (uGelaendeAn = 0).
+    platzhalter(g, tex.gelaende, [128, 128, 0]);
+    platzhalter(g, tex.wolkenFoto, [0, 0, 0]);
+    gelaendeAn = 0; wolkenFotoAn = 0;
     wolkenFb = wolkenAn ? g.createFramebuffer() : null;
     wolkenBreite = 0; wolkenZuletzt = -1e9; stufe = null; ladend = null;
     g.disable(g.DEPTH_TEST);
@@ -217,7 +229,7 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
   if (!aufbauen()) return null;
 
   // ── Bilder: erst klein, dann scharf ──
-  const handy = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) < 900;
+  const handy = istHandyGeraet;
   function wunschStufe(): Stufe {
     const speicher = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     // Der Bedarf folgt dem ZIEL der Fahrt (und der vollen Pixeldichte) — so ist das scharfe Bild schon unterwegs, wenn die Kamera ankommt.
@@ -244,12 +256,16 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
     ladend = s;
     const nr = ++ladeNr, kontextBeiStart = gl;
     try {
-      const [tag, nacht] = await Promise.all([ladeBild(opt.bild('tag', s)), ladeBild(opt.bild('nacht', s))]);
+      // Das Wolkenfoto gibt es nur in einer Stufe — es kommt einmal mit (auch nach Kontextverlust), Fehlen ist kein Abbruch.
+      const [tag, nacht, gelaende, wolkenFoto] = await Promise.all([ladeBild(opt.bild('tag', s)), ladeBild(opt.bild('nacht', s)),
+        ladeBild(opt.bild('gelaende', s)).catch(() => null), wolkenAn && !wolkenFotoAn ? ladeBild(opt.bild('wolken', s)).catch(() => null) : Promise.resolve(null)]);
       const g = gl;
       if (zerstoert || nr !== ladeNr || !g || g !== kontextBeiStart || g.isContextLost()) return;
       hochladen(g, tex.tag, tag, g.RGB);
-      // Von den Nachtlichtern zählt nur die Helligkeit — ein Kanal spart drei Viertel des Speichers.
+      // Nachtlichter (grau) und Wolkenfoto: nur die Helligkeit zählt — ein Kanal spart drei Viertel des Speichers. Warm getönt wird im Shader.
       hochladen(g, tex.nacht, nacht, g.LUMINANCE);
+      if (gelaende) { hochladen(g, tex.gelaende, gelaende, g.RGB); gelaendeAn = 1; }
+      if (wolkenFoto) { hochladen(g, tex.wolkenFoto, wolkenFoto, g.LUMINANCE); wolkenFotoAn = 1; }
       stufe = s;
       wolkenZuletzt = -1e9;
       ladend = null;
@@ -281,6 +297,7 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
   function wolkenRechnen(g: GL, zeit: number) {
     if (!wolkenP || !wolkenFb) return;
     const breite = Math.min(WOLKEN_BREITE[stufe ?? '2k'], maxTextur);
+    g.activeTexture(g.TEXTURE0);
     g.bindTexture(g.TEXTURE_2D, tex.wolken);
     if (breite !== wolkenBreite) {
       g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, breite, breite / 2, 0, g.RGBA, g.UNSIGNED_BYTE, null);
@@ -293,11 +310,14 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
     g.disable(g.BLEND); g.disable(g.CULL_FACE);
     g.useProgram(wolkenP.p);
     g.uniform1f(wolkenP.u.uZeit, zeit);
+    g.uniform1f(wolkenP.u.uFotoAn, wolkenFotoAn);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, tex.wolkenFoto); g.uniform1i(wolkenP.u.uFoto, 0);
     g.bindBuffer(g.ARRAY_BUFFER, puffer.ecke);
     g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
     g.disableVertexAttribArray(1);
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
     g.bindFramebuffer(g.FRAMEBUFFER, null);
+    g.bindTexture(g.TEXTURE_2D, tex.wolken);
     g.generateMipmap(g.TEXTURE_2D);
     g.enable(g.BLEND); g.enable(g.CULL_FACE);
   }
@@ -407,8 +427,7 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
       g.useProgram(hof.p);
       g.uniform2f(hof.u.uMitte, mx, my); g.uniform2f(hof.u.uFlaeche, leinwand.width, leinwand.height);
       g.uniform1f(hof.u.uHalb, R * HOF_WEITE); g.uniform1f(hof.u.uRadius, R); g.uniform1f(hof.u.uAlpha, P.a);
-      const sl = Math.hypot(sonne[0], sonne[1]) || 1;
-      g.uniform2f(hof.u.uSonne, sonne[0] / sl, sonne[1] / sl);
+      g.uniform3f(hof.u.uSonne, sonne[0], sonne[1], sonne[2]);
       g.disable(g.CULL_FACE);
       g.bindBuffer(g.ARRAY_BUFFER, puffer.ecke);
       g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
@@ -423,11 +442,11 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
       g.uniform3f(kugel.u.uSonne, sonne[0], sonne[1], sonne[2]);
       g.uniform1f(kugel.u.uWolkenDreh, -(zeit * WOLKEN_LAUF) / (2 * Math.PI));
       g.uniform1f(kugel.u.uWolkenAn, wolkenAn ? 1 : 0);
-      // Schrittweite fürs Gelände: ein Bildpunkt des Fotos (bzw. des Schirms, wenn der gröber ist).
-      g.uniform1f(kugel.u.uSchritt, Math.max(1 / STUFE_BREITE[stufe ?? '2k'], 1 / Math.max(1, 2 * Math.PI * R)) * 1.5);
+      g.uniform1f(kugel.u.uGelaendeAn, gelaendeAn);
       g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, tex.tag); g.uniform1i(kugel.u.uTag, 0);
       g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, tex.nacht); g.uniform1i(kugel.u.uNacht, 1);
       g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, tex.wolken); g.uniform1i(kugel.u.uWolken, 2);
+      g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, tex.gelaende); g.uniform1i(kugel.u.uGelaende, 3);
       g.activeTexture(g.TEXTURE0);
       g.bindBuffer(g.ARRAY_BUFFER, puffer.ort); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 3, g.FLOAT, false, 0, 0);
       g.bindBuffer(g.ARRAY_BUFFER, puffer.uv); g.enableVertexAttribArray(1); g.vertexAttribPointer(1, 2, g.FLOAT, false, 0, 0);
@@ -540,7 +559,7 @@ export function starteErde(leinwand: HTMLCanvasElement, ebene: HTMLCanvasElement
       if (g && !g.isContextLost()) {
         g.deleteBuffer(puffer.ort); g.deleteBuffer(puffer.uv); g.deleteBuffer(puffer.index); g.deleteBuffer(puffer.ecke);
         for (const p of [kugel, hof, wolkenP]) if (p) g.deleteProgram(p.p);
-        g.deleteTexture(tex.tag); g.deleteTexture(tex.nacht); g.deleteTexture(tex.wolken);
+        for (const t of Object.values(tex)) g.deleteTexture(t);
         if (wolkenFb) g.deleteFramebuffer(wolkenFb);
         // Kontext erst freigeben, wenn die Leinwand wirklich weg ist (React startet im Strict Mode auf DERSELBEN Leinwand neu).
         setTimeout(() => { if (!leinwand.isConnected && !g.isContextLost()) g.getExtension('WEBGL_lose_context')?.loseContext(); }, 0);

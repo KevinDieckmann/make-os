@@ -27,6 +27,7 @@ import {
   GESPRAECH_AUSWERTEN, GESPRAECH_QUELLE, GESPRAECH_GRENZEN, GESPRAECH_NUR_BUSINESS, GESPRAECH_KEINE_PERSON, GESPRAECH_ART18, GESPRAECH_OHNE_KI, GESPRAECH_AUSWERTEN_DEFS,
   abschnitteAus, bezugWaehlen, dealKarte, dealWaehlen, extraktAuftrag, extraktLeer, extraktSaeubern, extrakteZusammenfuehren, followupTag, glockeTitel, mailAuftrag, mailSaeubern, mailStichpunkte,
   notizText, protokollReif, protokollText, schritteAufteilen, transkriptNorm, zuLang, type FilterZahlen, type GespraechExtrakt,
+  letzterTerminBezug, segmentWaehlen, einsortierenSchritte, type SegmentInfo,
 } from './gespraech-auswerten';
 
 type Eingabe = Record<string, unknown>;
@@ -117,7 +118,7 @@ function bezugAufloesen(s: CrmSicht, input: Eingabe, termin: { kontakte: string[
       if (w.art === 'eingeschraenkt' && !deal) return { ok: false, r: fehlschlag('sperre', GESPRAECH_ART18) };
     }
   }
-  if (!kontakt && !deal) return { ok: false, r: fehlschlag('eingabe', 'Rückfrage nötig: Zu welchem Kontakt bzw. Deal gehört das Gespräch? Am Termin hängt kein Bezug — frag die Person (oder sieh mit crm_suche nach) und ruf es dann mit kontakt bzw. deal auf. Nichts ausgewertet.') };
+  if (!kontakt && !deal) return { ok: false, r: fehlschlag('eingabe', 'Rückfrage nötig: Zu welchem Kontakt bzw. Deal gehört das Gespräch? Am Termin hängt kein Bezug — frag die Person (oder sieh mit crm_suche nach) und ruf es dann mit kontakt bzw. deal auf. Ist die Person noch nicht in der Kartei, schlag zuerst kontakt_anlegen bzw. netzwerk_erfassen vor (aktion_vorbereiten, Karte) und werte danach mit kontakt aus. Nichts ausgewertet.') };
   return { ok: true, ...(kontakt ? { kontakt } : {}), ...(deal ? { deal } : {}), annahmen };
 }
 
@@ -132,14 +133,14 @@ async function modelle(): Promise<{ schnell: string; ausgewogen: string }> {
 
 type Ausgewertet = { ok: true; extrakt: GespraechExtrakt; zahlen: FilterZahlen; teile: number } | { ok: false; r: WerkzeugRueckgabe };
 
-async function extrahieren(teile: readonly string[], o: { person: string; heute: string; produkte: { id: string; name: string }[]; modell: string; kalender: boolean }): Promise<Ausgewertet> {
+async function extrahieren(teile: readonly string[], o: { person: string; heute: string; produkte: { id: string; name: string }[]; modell: string; kalender: boolean; segmente?: readonly string[] }): Promise<Ausgewertet> {
   const ids = new Set(o.produkte.map(p => p.id));
   const ergebnisse: ReturnType<typeof extraktSaeubern>[] = [];
   // Nacheinander (kleiner Server, ein Guthaben): bricht ein Abschnitt, ist die ganze Auswertung nichts — nie eine halbe.
   for (const [i, teil] of teile.entries()) {
     const r = await askText({
       zweck: 'gespraech-auswerten', model: o.modell, effort: 'low', maxTokens: 1800,
-      system: extraktAuftrag({ heute: o.heute, produkte: o.produkte, teil: { nr: i + 1, von: teile.length } }),
+      system: extraktAuftrag({ heute: o.heute, produkte: o.produkte, teil: { nr: i + 1, von: teile.length }, ...(o.segmente?.length ? { segmente: o.segmente } : {}) }),
       user: fremd(GESPRAECH_QUELLE, teil),
       ki: { lauf: 'gespraech', person: o.person, kategorien: o.kalender ? ['crm', 'kalender'] : ['crm'] },
     });
@@ -160,6 +161,60 @@ async function karte(was: string, eingabe: Eingabe, person: string, origin: stri
   const { fuehreAus } = await import('./ausfuehren');
   const l = await fuehreAus('crm_vorschlag', eingabe, origin, { person, sicht: 'business', bereich: 'business', quelle: 'gespraech', fremdGelesen: true, zoe: { fremdGelesen: true } });
   return { was, ok: !!l.vorschlagId, ...(l.vorschlagId ? { id: l.vorschlagId } : {}), text: kurz(l.text.split(' Liegt als Vorschlag')[0], 500) };
+}
+
+// ── Einsortieren nach Fit (22.12., Paket 2.2) ──────────────────────────────────────────────────────────────────────────────────────────
+
+/** Der letzte schon begonnene EIGENE Business-Termin von heute bzw. gestern mit Kontakt/Deal (nur lesen; Fehler → kein Bezug, dann Rückfrage). */
+async function letzterEigenerTermin(person: string, heute: string): Promise<ReturnType<typeof letzterTerminBezug>> {
+  try {
+    const [{ termineFuerManni }, { spaceVonKalender }, { tagePlus }, { wandzeit }] = await Promise.all([
+      import('@/lib/kalender/manni-sicht-server'), import('@/lib/kalender/space'), import('@/lib/zeit'), import('@/lib/kalender/zeit'),
+    ]);
+    const r = await termineFuerManni(person, tagePlus(heute, -1), tagePlus(heute, 1));
+    const einst = r.einstellungen;
+    type Roh = { id: string; start: string; ganztags?: boolean; maskiert?: boolean; kalender: string; bezug?: Partial<Record<string, string>> };
+    const eigene = (r.termine as unknown as Roh[]).filter(t => (einst ? spaceVonKalender(einst, t.kalender) : 'privat') === 'business');
+    return letzterTerminBezug(eigene, wandzeit(new Date()));
+  } catch { return null; }
+}
+
+async function einsortieren(o: { s: CrmSicht; x: GespraechExtrakt; kontakt: Kontakt; segmente: SegmentInfo[]; person: string; origin: string; anlass: string; karten: Karte[]; hinweise: string[] }): Promise<void> {
+  const { s, x, kontakt: k } = o;
+  const [{ fitAus, nachfassPlan, nachfassVorlage, tageZwischen }, { fitStrecke }, { werktagePlus }, { tagePlus }, { leads }, { labelsVon }] = await Promise.all([
+    import('@/lib/crm/fit'), import('@/lib/crm/stellschrauben'), import('@/lib/aufgaben/feiertage'), import('@/lib/zeit'), import('@/lib/crm/leads'), import('@/lib/crm/mehrfach'),
+  ]);
+  const firma = k.firmaId ? s.crm.firmen.find(f => f.id === k.firmaId) : undefined;
+  let lead: { id: string; temperatur?: string } | undefined;
+  try {
+    const z = leads(s.kontakte, s.crm, s.heute).find(l => l.id === k.id || (k.firmaId && l.id === k.firmaId) || l.personen.some(p => p.id === k.id));
+    if (z) lead = { id: z.id, temperatur: z.score?.temperatur };
+  } catch { /* ohne Lead keine Qualifizierung */ }
+  const fit = fitAus(x.kernfragen ?? {}, { icpStufe: (firma as { icp?: { stufe?: string } } | undefined)?.icp?.stufe ?? null, temperatur: lead?.temperatur ?? null });
+  const plan = nachfassPlan(fit.stufe, s.heute, fitStrecke(s.crm.wertelisten), { werktagePlus: (t, n) => werktagePlus(t, n), tagePlus });
+  o.hinweise.push(`Fit ${fit.stufe}: ${fit.grund}${fit.belastbar ? '' : ' (vorläufig — kaum eine Kernfrage klar beantwortet)'} · Nachfassen: ${plan.schritte.map(p => `${p.wie} (${p.tag})`).join(', ')}.`);
+
+  // Die Strecke als Follow-up-Regel mit Text aus der Vorlage (braucht eine Mail-Stufe und ein eigenes Postfach) — sonst stehen ihre Schritte in der Sammelkarte.
+  let regelKarte = false;
+  if (plan.schritte.some(p => p.art === 'mail') && !k.werbesperre) {
+    const { vornameVon } = await import('./grundauftrag');
+    const v = nachfassVorlage(fit.stufe, { anrede: k.anrede === 'Du' ? 'Du' : 'Sie', absender: kurz(await vornameVon(o.person).catch(() => ''), 40) });
+    const stufen = plan.schritte.map(p => p.art === 'mail'
+      ? { art: 'mail', tage: Math.max(1, tageZwischen(s.heute, p.tag)), betreff: v.betreff, text: v.text }
+      : { art: 'anruf', tage: Math.max(1, tageZwischen(s.heute, p.tag)), text: `Nachfassen nach Fit ${fit.stufe}` });
+    const { fuehreAus } = await import('./ausfuehren');
+    const l = await fuehreAus('followup_regel_vorbereiten', { kontakt: k.id, stufen }, o.origin, { person: o.person, sicht: 'business', bereich: 'business', quelle: 'gespraech', fremdGelesen: true, zoe: { fremdGelesen: true } });
+    if (l.vorschlagId) { regelKarte = true; o.karten.push({ was: `Follow-up-Regel Fit ${fit.stufe} (Text aus der Vorlage)`, ok: true, id: l.vorschlagId, text: kurz(l.text.split(' Liegt als Vorschlag')[0], 500) }); }
+    else o.hinweise.push('Die Follow-up-Regel ließ sich nicht vorbereiten (z. B. kein eigenes Business-Postfach oder keine Berechtigung) — die Nachfass-Schritte stehen als Follow-ups in der Einordnung.');
+  }
+  const wahl = segmentWaehlen(x.segmentVorschlag, o.segmente);
+  const r = einsortierenSchritte({
+    kontaktId: k.id, ...(k.prio ? { kontaktPrio: String(k.prio) } : {}), kontaktLabels: labelsVon(k), fit, kern: x.kernfragen ?? {}, segmente: o.segmente, segmentWahl: wahl,
+    plan, regelKarte, mitQualifizierung: !!lead, ...(lead ? { leadId: lead.id } : {}),
+  });
+  o.hinweise.push(...r.hinweise);
+  if (plan.pflege) o.hinweise.push('Fit C: in die Pflege — eine laufende Pflege-Kampagne ordnet kampagne_zuordnen zu (Karte); Newsletter nur mit bestätigtem Double-Opt-in.');
+  if (r.schritte.length) o.karten.push(await karte(`So sortiere ich ein (Fit ${fit.stufe})`, { art: 'einsortieren', kontakt: k.id, schritte: r.schritte, begruendung: `${o.anlass} — Fit ${fit.stufe}: ${fit.grund}` }, o.person, o.origin));
 }
 
 // ── Das Werkzeug ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -206,8 +261,15 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
   const a = abschnitteAus(text);
   if (!a.ok) return a.grund === 'lang' ? fehlschlag('grenze', zuLang(a.zeichen)) : fehlschlag('eingabe', 'Fehlgeschlagen: Da steht zu wenig Text zum Auswerten — ein Transkript bzw. ein paar Sätze, was besprochen wurde.');
 
-  const b = bezugAufloesen(s, input, q.termin);
+  // 22.12. (Paket 2.2): diktierter Nachbericht ohne Bezug → der letzte schon begonnene eigene Business-Termin von heute/gestern mit Kontakt bzw. Deal.
+  let termin = q.termin; let terminAnnahme = '';
+  if (q.art === 'text' && !kurz(input.kontakt, 160) && !kurz(input.deal, 160) && !termin) {
+    const t = await letzterEigenerTermin(person, s.heute);
+    if (t) { termin = { kontakte: t.kontaktId ? [t.kontaktId] : [], ...(t.dealId ? { dealId: t.dealId } : {}) }; terminAnnahme = `Bezug aus deinem letzten Termin (${t.start.slice(0, 10)} ${t.start.slice(11, 16)})`; }
+  }
+  const b = bezugAufloesen(s, input, termin);
   if (!b.ok) return b.r;
+  if (terminAnnahme) b.annahmen.unshift(terminAnnahme);
   const datum = typeof input.datum === 'string' && TAG.test(input.datum) && input.datum <= s.heute ? input.datum : q.datum;
 
   if (!hasAnthropicKey()) return fehlschlag('voruebergehend', GESPRAECH_OHNE_KI);
@@ -216,11 +278,27 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
     .filter(l => imBusiness({ gesellschaft: l.gesellschaft ?? 'offen' }) && !(l as { archiviertAm?: string }).archiviertAm && !(l as { geloeschtAm?: string }).geloeschtAm && (l as { status?: string }).status !== 'eingestellt' && l.name)
     .slice(0, 60).map(l => ({ id: l.id, name: kurz(l.name, 80) }));
   const m = await modelle();
-  const e = await extrahieren(a.teile, { person, heute: s.heute, produkte, modell: m.schnell, kalender: q.art === 'protokoll' });
+  const segmentInfos: SegmentInfo[] = (s.crm.segmente ?? []).filter(x => x && !x.archiviertAm && !x.geloeschtAm && x.name)
+    .map(x => ({ id: x.id, name: x.name, kriterien: x.kriterien as SegmentInfo['kriterien'] }));
+  const e = await extrahieren(a.teile, { person, heute: s.heute, produkte, modell: m.schnell, kalender: q.art === 'protokoll' || !!terminAnnahme, segmente: segmentInfos.slice(0, 40).map(x => kurz(x.name, 60)) });
   if (!e.ok) return e.r;
   const x = e.extrakt;
   const filter = [e.zahlen.privat && `${e.zahlen.privat} Punkte zu Gesundheit/Privatem weggelassen`, e.zahlen.wortlaut && `${e.zahlen.wortlaut} wörtliche Stellen weggelassen`, e.zahlen.adresse && `${e.zahlen.adresse} Punkte mit einer Adresse bzw. einem Link aus dem Transkript weggelassen`, e.zahlen.zuViel && `${e.zahlen.zuViel} weitere Punkte nicht übernommen (Bündel bleibt klein)`].filter(Boolean).join(' · ');
   if (extraktLeer(x)) return erfolg(`GESPRÄCH AUSGEWERTET · nichts Geschäftliches gefunden, das sich festhalten ließe — keine Karte vorbereitet, nichts gespeichert.${filter ? ` (${filter})` : ''}`);
+
+  // 22.12.: Einwände des Gesprächs zählen (nur Kategorien + pseudonyme Marke; wirft nie, idempotent je Gespräch).
+  if (x.einwaende.length) {
+    try {
+      const { einwaendeErkennen } = await import('@/lib/crm/einwaende');
+      const { einwaendeZaehlen } = await import('@/lib/crm/einwand-statistik-server');
+      const arten = einwaendeErkennen(x.einwaende.join('. ')).einwaende.map(y => y.art);
+      if (arten.length) {
+        const { createHash } = await import('node:crypto');
+        const kennung = createHash('sha256').update(`${b.kontakt?.id ?? b.deal?.id ?? '-'}|${a.teile.join('\n')}`).digest('hex').slice(0, 32);
+        await einwaendeZaehlen({ quelle: 'gespraech', kennung, einwaende: arten, heute: s.heute });
+      }
+    } catch { /* Zählen ist Beiwerk — die Auswertung geht weiter */ }
+  }
 
   // ── Das Bündel ──
   const anlass = `Aus dem ausgewerteten Gespräch${datum ? ` vom ${datum}` : ''}${b.annahmen.length ? ` — Angenommen: ${b.annahmen.join(', ')}` : ''}`;
@@ -250,6 +328,12 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
       karten.push(await karte(dk.was, dk.eingabe, person, origin));
       if (wahl.art === 'aendern' && !b.deal) b.annahmen.push(`Deal ${wahl.id} (einziger offener am ${deal?.kontaktIds.includes(b.kontakt?.id ?? '') ? 'Kontakt' : 'Firma'})`);
     } else if (dk) hinweise.push(dk.hinweis);
+  }
+
+  // 22.12. (Paket 2.2): Fit A/B/C → EINE Karte „So sortiere ich ein“ (+ Follow-up-Regel mit Vorlagen-Text). Nur mit besprochenen Kernfragen und Kontakt.
+  if (b.kontakt && x.kernfragen && Object.keys(x.kernfragen).length) {
+    try { await einsortieren({ s, x, kontakt: b.kontakt, segmente: segmentInfos, person, origin, anlass, karten, hinweise }); }
+    catch (err) { console.warn('[manni/gespraech-auswerten] einsortieren', err instanceof Error ? err.message.slice(0, 120) : err); hinweise.push('Die Einordnung nach Fit kam nicht zustande — die übrigen Karten liegen bereit.'); }
   }
 
   if (input.mail !== false && b.kontakt) {

@@ -261,6 +261,21 @@ async function faelligOhnePause(jetzt: Date): Promise<Faellig[]> {
     if (h >= 21 && bk.letzterTag !== heute) raus.push({ id: 'konsolidierung', grund: 'Brain: den Tag verdichten', auftrag: { art: 'agent', name: 'konsolidierung', anlass: 'Takt: Brain-Konsolidierung' } });
   } catch (err) { console.error('[MAKE OS] Konsolidierungs-Takt übersprungen:', err); }
 
+  // 0d2) Wissens-Loops (22.12., lib/brain/wissens-loops.ts): höchstens EIN Loop je Takt-Slot, tagsüber. Ob einer fällig ist, rechnet die reine
+  //      Regel (Schalter, Budget, Zeitraum, Pause nach Fehler, Abstand); der Läufer prüft beim Laufen alles noch einmal (fail-closed). Nicht in
+  //      KI_LAEUFE: die Vault-Pflege läuft ohne Modell — die Modell-Loops sperrt die Regel selbst, wenn die Hintergrund-KI aus ist.
+  try {
+    if (h >= 6 && h < 23) {
+      const { haushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
+      const hh = await haushaltDesInhabers();
+      if (hh) {
+        const { naechsterLoopFuer } = await import('@/lib/brain/wissens-loops-server');
+        const l = await naechsterLoopFuer(hh, jetzt);
+        if (l) raus.push({ id: `wissens-loop-${l}`, grund: `Brain: Wissens-Loop ${l}`, auftrag: { art: 'agent', name: 'wissens-loop', auftrag: l, anlass: 'Takt: Wissens-Loop' } });
+      }
+    }
+  } catch (err) { console.error('[MAKE OS] Wissens-Loop-Takt übersprungen:', err); }
+
   // 0e) Löschfristen (28.09., U2 #52): einmal am Tag ab 7 Uhr — Personen über der Frist nur als Aufgabe, technische
   //     Bestände nach Frist bereinigen. Riegel = Tagesmarke `lauf.tag` im Bestand crm-loeschfristen (der Lauf schreibt sie).
   try {

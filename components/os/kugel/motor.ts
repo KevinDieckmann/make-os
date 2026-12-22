@@ -5,7 +5,9 @@
 //   2. Punkte scharf auf die Leinwand, additiv.
 //   3. Glühen additiv darüber.
 // Leistung (UMBAU_ABEND_0410.md 1/3, Auftrag 05.10.):
-//   · Puffergröße nach der Layout-Box (ResizeObserver), dpr ≤ 2.
+//   · Puffergröße nach der Layout-Box (ResizeObserver), Pixeldichte ≤ `dprDeckel()` (dichte.ts: 2,4 am Rechner, 2 am Handy).
+//   · Glühen in CSS-Maß: der Glüh-Puffer folgt der Fläche (nicht den Gerätepixeln) — gleich weich auf jedem Schirm, mit `flaecheBezug`
+//     wächst es (wie die Punkte) auf großen Flächen mit, statt auf 3840 × 2160 zur Linie zu schrumpfen.
 //   · Bildrate gedeckelt (`fps`) mit Sollzeit; die Schleife PAUSIERT außerhalb des Bildes (IntersectionObserver) und im
 //     verborgenen Tab (visibilitychange).
 //   · Glühen schaltet sich auf schwachen Geräten selbst ab (`bloomAuto`: Mittel der Bildabstände deutlich über dem Soll)
@@ -28,6 +30,7 @@ import {
   LUPE_RUHE, zoomeUm, verschiebeLupe, lupeNachziehen, mitLupe, ohneLupe, lupePunkt, ndcAus, drehAusPx, klemmeNeigung, schwungAbklingen, eigenAnlauf,
   type Lupe, type KugelUmriss,
 } from './steuerung';
+import { flaechenFaktor, pixelDichte } from './dichte';
 
 /** Die Wolke: Positionen, optional Farben (rgb 0…1), Werte (Größe, Helligkeit, Saat, Verlauf bzw. Stern). */
 export interface KugelDaten {
@@ -70,6 +73,8 @@ export interface MotorOptionen {
   bloomNurSterne: boolean;
   /** Nach jedem Bild (z. B. Beschriftungen und Bögen neu setzen) — läuft im selben Takt, kein eigener Lauf. */
   nachBild?: () => void;
+  /** Punkte und Glühen wachsen mit der Fläche (Bezugsgröße in CSS-Pixeln, s. dichte.ts) — aus, wenn nicht gesetzt (Manni bleibt, wie er ist). */
+  flaecheBezug?: number;
   /** Bedienung (Zoom, Drehen, Verschieben, Schwung) — nur, wenn die Ansicht sie einschaltet (Brain). Vorgabe aus (Manni). */
   bedienbar?: boolean;
   /** Nach jeder Änderung durch Bedienung (nie je Bild): die Ansicht schaltet damit ihre Knöpfe. */
@@ -119,8 +124,10 @@ export interface Motor {
 
 const FOV = (34 * Math.PI) / 180;
 const MESS_FENSTER = 120;
-/** Kantenlänge des Glüh-Puffers relativ zur Leinwand. */
+/** Kantenlänge des Glüh-Puffers relativ zur Leinwand (bei der Bezugsdichte `GLUEH_DICHTE`, s. `groesse`). */
 const GLUEH_ANTEIL = 0.25;
+/** Der Glüh-Puffer rechnet immer so, als hätte der Schirm diese Pixeldichte — das Glühen ist dann überall gleich weit (CSS-Maß). */
+const GLUEH_DICHTE = 2;
 
 /** Ist WebGL 1 überhaupt da? (ohne eine Leinwand zu verbrauchen, die die Seite braucht) */
 export function webglMoeglich(): boolean {
@@ -173,7 +180,9 @@ export function starteMotor(leinwand: HTMLCanvasElement, startDaten: KugelDaten,
   const ziele: [Ziel, Ziel] = [{ tex: null, fb: null, w: 0, h: 0 }, { tex: null, fb: null, w: 0, h: 0 }];
 
   const messen = process.env.NODE_ENV !== 'production' || leinwand.hasAttribute('data-messen');
-  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  const dpr = () => pixelDichte();
+  /** Wie viel größer Punkte und Glühen auf dieser Fläche (1 ohne `flaecheBezug`). */
+  let flaeche = 1;
 
   function aufbauen(): boolean {
     const g = gl;
@@ -276,13 +285,15 @@ export function starteMotor(leinwand: HTMLCanvasElement, startDaten: KugelDaten,
     const r = leinwand.getBoundingClientRect();
     breiteCss = Math.max(1, r.width); hoeheCss = Math.max(1, r.height);
     const w = Math.max(1, Math.round(breiteCss * dpr())), h = Math.max(1, Math.round(hoeheCss * dpr()));
+    flaeche = opt.flaecheBezug ? flaechenFaktor(breiteCss, hoeheCss, opt.flaecheBezug) : 1;
     if (leinwand.width !== w || leinwand.height !== h) { leinwand.width = w; leinwand.height = h; }
     const aspekt = breiteCss / hoeheCss;
     proj = perspektive(FOV, aspekt, 0.05, 50);
     mitLupe(proj, lupeIst, projLupe);
     grundAbstand = kameraAbstand(FOV, aspekt, opt.fuellung);
     if (gl && gluehen) {
-      const gw = Math.max(8, Math.round(w * GLUEH_ANTEIL)), gh = Math.max(8, Math.round(h * GLUEH_ANTEIL));
+      const k = (GLUEH_ANTEIL * GLUEH_DICHTE) / flaeche;
+      const gw = Math.max(8, Math.round(breiteCss * k)), gh = Math.max(8, Math.round(hoeheCss * k));
       zielBauen(gl, ziele[0], gw, gh); zielBauen(gl, ziele[1], gw, gh);
     }
     if (messen) leinwand.dataset.puffer = `${w}x${h}`;
@@ -313,7 +324,7 @@ export function starteMotor(leinwand: HTMLCanvasElement, startDaten: KugelDaten,
     g.uniform1f(u.uFlare!, opt.flare);
     g.uniform1f(u.uSicht!, e.sicht);
     g.uniform1f(u.uHohl!, e.hohl);
-    g.uniform1f(u.uPunktPx!, opt.punktPx * dpr() * pxFaktor);
+    g.uniform1f(u.uPunktPx!, opt.punktPx * dpr() * flaeche * pxFaktor);
     g.uniform1f(u.uGrund!, opt.grund);
     g.uniform1f(u.uTiefe!, opt.tiefe);
     g.uniform1f(u.uMaske!, maske ? 1 : 0);
@@ -375,7 +386,8 @@ export function starteMotor(leinwand: HTMLCanvasElement, startDaten: KugelDaten,
     if (gluehen && misch && weich && ziele[0].fb && ziele[1].fb) {
       const [a, b] = ziele;
       g.bindFramebuffer(g.FRAMEBUFFER, a.fb); g.viewport(0, 0, a.w, a.h); g.clear(g.COLOR_BUFFER_BIT);
-      punkteZeichnen(g, GLUEH_ANTEIL * 1.6 * lupePunkt(lupeIst.s), opt.bloomNurSterne, ms, e);
+      // Im Glüh-Puffer: dieselbe Größe in CSS-Maß wie vorher (Puffer = Fläche × ¼ × Bezugsdichte ÷ Flächen-Maß).
+      punkteZeichnen(g, (GLUEH_ANTEIL * GLUEH_DICHTE * 1.6 * lupePunkt(lupeIst.s)) / (dpr() * flaeche), opt.bloomNurSterne, ms, e);
       flaecheBinden(g, weich, wOrt.ecke);
       g.disable(g.BLEND);
       g.uniform1i(wOrt.bild, 0); g.activeTexture(g.TEXTURE0);

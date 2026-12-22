@@ -140,10 +140,20 @@ describe('Shader und Motor: Vorlage nachgebaut, Leistung im Griff', () => {
     expect(WEICH_SHADER + MISCH_SHADER).not.toMatch(/#version|#extension/);
     expect(JSON.parse(lies('package.json')).dependencies.three).toBeUndefined();
   });
-  it('Motor: Bildrate gedeckelt, pausiert außer Sicht und im Hintergrund, dpr ≤ 2, Puffer nach Layout-Box, Kontext wird freigegeben', () => {
+  it('Motor: Bildrate gedeckelt, pausiert außer Sicht und im Hintergrund, dpr gedeckelt (2,4 Rechner · 2 Handy), Puffer nach Layout-Box, Kontext wird freigegeben', async () => {
     const m = lies('components/os/kugel/motor.ts');
     expect(m).toContain('IntersectionObserver'); expect(m).toContain("'visibilitychange'"); expect(m).toContain('document.hidden');
-    expect(m).toContain('Math.min(2, window.devicePixelRatio'); expect(m).toContain('ResizeObserver');
+    // 22.12. (4K): EIN Deckel für Kugel, Brain-System und Erde (dichte.ts) — kein eigenes Math.min(2, …) mehr in den Motoren.
+    expect(m).toContain('const dpr = () => pixelDichte();'); expect(m).toContain('ResizeObserver');
+    expect(m).not.toContain('Math.min(2, window.devicePixelRatio'); expect(lies('components/os/kugel/BrainSystem.tsx')).not.toContain('Math.min(2, window.devicePixelRatio');
+    const d = await import('@/components/os/kugel/dichte');
+    expect(d.DPR_MAX).toBe(2.4); expect(d.DPR_MAX_HANDY).toBe(2);
+    expect(lies('components/os/kugel/dichte.ts')).toContain('Math.min(dprDeckel(), (typeof window !== \'undefined\' && window.devicePixelRatio) || 1)');
+    // Punkte und Glühen wachsen auf großen Flächen mit (nur mit flaecheBezug — Manni bleibt, wie er ist), höchstens FLAECHE_MAX.
+    expect(d.flaechenFaktor(1000, 600)).toBe(1); expect(d.flaechenFaktor(3840, 2160)).toBe(d.FLAECHE_MAX);
+    expect(d.flaechenFaktor(1600, 900)).toBeGreaterThan(1); expect(d.flaechenFaktor(1600, 900)).toBeLessThan(d.FLAECHE_MAX);
+    expect(m).toContain('opt.punktPx * dpr() * flaeche * pxFaktor'); expect(m).toContain('opt.flaecheBezug ? flaechenFaktor(');
+    expect(lies('components/os/kugel/BrainSystem.tsx')).toContain('flaecheBezug: FLAECHE_BEZUG');
     expect(m).toContain('mindestAbstand'); expect(m).toContain('loseContext()'); expect(m).toContain('leinwand.isConnected'); expect(m).toContain("'webglcontextlost'");
     expect(m).toMatch(/opt\.ruhig\) \{ zeichne\(performance\.now\(\)\); return; \}/); // Standbild: keine Schleife
     // Glühen: kleiner Puffer (¼), zwei Weichzeichner-Runden, schaltet sich auf schwachen Geräten selbst ab.

@@ -493,6 +493,10 @@ export const EINSTELLUNGEN_BUSINESS = {
     was: 'Ein Gespräch mit Manni wie mit einem Menschen: du redest, er antwortet laut in wenigen Sätzen, danach hört er dir wieder zu. Fällst du ihm ins Wort, hört er auf zu lesen und hört dir zu. Zum Beenden sag „danke, das war’s“, „Ende“ oder „stopp“, drück Esc oder den Knopf — nach zweimal Stille endet es von selbst. Der Ton wird auf unserem Server abgeschrieben und sofort gelöscht.',
     beispiel: 'Du sagst „Was steht heute an?“ — Manni antwortet in zwei Sätzen und hört wieder zu. Legt er eine Karte an, sagt er „Soll ich die Aufgabe anlegen? Sag ja oder nein“; ein „ja“ wirkt nur auf genau diese Karte. Geht etwas nach außen oder um Geld, sagt er „bitte tipp auf Ja“ — das bleibt dein Klick.',
   },
+  'manni.wasKannIchSagen': {
+    was: 'Die Sätze, mit denen du Vertrieb und Marketing über Manni führst — nach Gruppen: Tag beginnen, Leads, Termine, Angebote, Nachfassen, Pipeline, Kampagnen, Netzwerk, Automatik, Auswertung. Ein Klick setzt den Satz ins Eingabefeld; gesendet wird erst, wenn du ihn abschickst. Was etwas verändert, kommt immer als Karte zum Ja.',
+    beispiel: 'Du tippst auf „Mach ein Angebot für die Beispiel GmbH über den Strategie-Workshop“, ersetzt Firma und Produkt durch deine und sendest — Manni legt den Angebots-Entwurf als Karte ab, die du freigibst oder änderst.',
+  },
   'manni.laeuft': {
     was: 'Was gerade für dich läuft: die geführten Abläufe dieses Modus mit ihrem Fortschritt und darunter die Aufträge, die Manni an die Heads gegeben hat.',
     beispiel: '„Follow-up-Runde · 3 von 5“ mit einem Balken: drei Schritte sind erledigt, zwei kommen noch. Der zuletzt bewegte Ablauf steht unten in der Schritt-Leiste.',
@@ -529,5 +533,33 @@ export const EINSTELLUNGEN_BUSINESS = {
   'manni.brainDarstellung': {
     was: 'Drei Bilder derselben Punkte. „System“ zeigt alles als Sonnensystem um die Erde: jeder Bereich (oder jeder Notiz-Ordner) eine Bahn, innen das Schnelle wie Termine und Aufgaben, außen das Gewachsene wie Wissen; was in den letzten drei Tagen Neues bekam (eine Mail, eine Deal-Stufe), sendet Funkringe. „Netz“ zeigt die Verknüpfungen wie die Graph-Ansicht von Obsidian: Gruppen nach Ordner und Bereich, Stichworte auf Wunsch als eigene Knoten, frei ziehen und zoomen. „Kugel“ zeigt alles als Sternenkugel, sortiert nach Bereich.',
     beispiel: 'Im System klickst du auf die Bahn „Markttraktion“ — sie leuchtet auf, die anderen treten zurück, und unten steht, was dort zuletzt dazukam. Im Netz ziehst du einen Knoten an den Rand — die verlinkten Notizen folgen ihm wie an Fäden, und du siehst sofort, was zusammengehört.',
+  },
+  // ── Brain › Loops (22.12., lib/brain/wissens-loops.ts) ─────────────────────────────────────────────────────────────────────────
+  'brain.loops': {
+    was: 'Wissens-Loops recherchieren im Takt zu festen Themen (etwa KI, Märkte, Recht, Förderung) und legen jeden Fund als Vorschlag mit Fundstellen in die Brain-Inbox. Ins Brain kommt nur, was jemand annimmt. Die Vault-Pflege läuft ohne Modell und schlägt Aufräumarbeiten vor.',
+    beispiel: 'Der Loop „Förderprogramme“ findet ein neues Programm, schreibt eine kurze Notiz mit Frist und Link zur offiziellen Seite und legt sie in die Inbox. Ihr lest sie, nehmt sie an — dann steht sie im Ordner für Förderung, und der Brain-Chat kennt sie.',
+    daten: 'An das Modell gehen nur der Auftrag des Themas und ggf. Titel vorhandener Notizen, nie Personendaten. Die Web-Suche schickt Suchbegriffe an einen Suchdienst. Jeder Aufruf steht im KI-Protokoll.',
+  },
+  'brain.loopAn': {
+    was: 'Schaltet diesen Loop für den Takt ein oder aus. Er läuft höchstens einmal je Zeitraum (Tag, Woche oder Monat) und nur, solange Hintergrund-KI, Web-Suche und Tagesbudget es erlauben.',
+    beispiel: 'Du schaltest „Börse & Märkte“ ein: ab morgen früh liegt einmal am Tag eine Lage mit Zahlen und Quellen in der Inbox — nie eine Kauf- oder Verkaufsempfehlung.',
+    an: 'Der Loop läuft im Takt, sobald er dran ist, und legt Vorschläge in die Inbox.',
+    aus: 'Der Loop läuft nur, wenn ein Inhaber „Jetzt laufen“ drückt.',
+  },
+  'brain.loopTakt': {
+    was: 'Wie oft der Loop läuft: täglich, wöchentlich (ab Montag) oder monatlich (ab dem Ersten). Pro Zeitraum entsteht höchstens ein Vorschlag, auch wenn der Takt öfter nachsieht.',
+    beispiel: 'Stellst du „Wissenschaft“ von wöchentlich auf monatlich, kommt nur noch am Monatsanfang eine Übersicht — das spart Budget.',
+  },
+  'brain.loopJetzt': {
+    was: 'Startet diesen Loop sofort, auch wenn er ausgeschaltet ist oder im Zeitraum schon lief. Web-Suche und Tagesbudget gelten trotzdem. Nur Inhaber dürfen das.',
+    beispiel: 'Vor einem Termin zum Thema Förderung drückst du bei „Förderprogramme“ auf „Jetzt laufen“ — nach etwa einer Minute liegt der Vorschlag in der Inbox.',
+  },
+  'brain.loopBudget': {
+    was: 'Die Obergrenze für alle Loops mit Modell an einem Tag: wie viele Läufe und wie viele Zeichen (Auftrag plus Antwort). Ist sie erreicht, warten die Loops bis morgen. Die Vault-Pflege zählt nicht mit.',
+    beispiel: 'Mit sechs Läufen am Tag laufen bei acht eingeschalteten Loops die täglichen zuerst, die übrigen am nächsten Tag.',
+  },
+  'brain.loopStandort': {
+    was: 'Die Region für den Loop „Region & Standort“, etwa eine Stadt oder ein Landkreis. Ohne Angabe läuft dieser Loop nicht.',
+    beispiel: 'Trägst du deine Stadt ein, sammelt der Loop einmal in der Woche Neues aus Wirtschaft, Gründungsszene und Förderung dort.',
   },
 } as const satisfies Record<string, EinstellungsText>;

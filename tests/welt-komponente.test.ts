@@ -57,7 +57,14 @@ describe('Netz: nur die eigenen Bilddateien', () => {
     }
     const quelle = readFileSync(path.join(pub, 'QUELLE.md'), 'utf8');
     expect(quelle).toMatch(/NASA/); expect(quelle).toMatch(/gemeinfrei/);
-    expect(readdirSync(pub).sort()).toEqual(['QUELLE.md', 'nacht-2k.jpg', 'nacht-4k.jpg', 'nacht-8k.jpg', 'tag-2k.jpg', 'tag-4k.jpg', 'tag-8k.jpg']);
+    // 22.12. (4K): dazu Gelände (Normalkarte + Wassermaske, je Stufe) und die Wolkendecke (eine Stufe) — aufbereitet mit scripts/welt-texturen.mjs.
+    for (const s of STUFEN) { const p = path.join(pub, `gelaende-${s}.jpg`); expect(readFileSync(p).subarray(0, 2).toString('hex')).toBe('ffd8'); }
+    expect(statSync(path.join(pub, 'gelaende-8k.jpg')).size).toBeLessThan(8e6);
+    expect(quelle).toMatch(/GEBCO/); expect(quelle).toMatch(/cloud_combined/); expect(quelle).toContain('scripts/welt-texturen.mjs');
+    expect(readdirSync(pub).sort()).toEqual(['QUELLE.md', 'gelaende-2k.jpg', 'gelaende-4k.jpg', 'gelaende-8k.jpg', 'nacht-2k.jpg', 'nacht-4k.jpg', 'nacht-8k.jpg',
+      'tag-2k.jpg', 'tag-4k.jpg', 'tag-8k.jpg', 'wolken-2k.jpg']);
+    // Die Komponente gibt für die Wolken immer die eine Stufe heraus, für das Gelände die gewünschte.
+    for (const s of STUFEN) { expect(weltBild('wolken', s)).toBe('/welt/wolken-2k.jpg'); expect(weltBild('gelaende', s)).toBe(`/welt/gelaende-${s}.jpg`); }
   });
 });
 
@@ -103,6 +110,17 @@ describe('Motor: Leistung und Ruhe', () => {
     expect(motor).toContain("addEventListener('webglcontextlost'"); expect(motor).toContain("addEventListener('webglcontextrestored'");
     expect(motor).toContain('e.preventDefault()');
     for (const frei of ['deleteTexture', 'deleteBuffer', 'deleteProgram', 'deleteFramebuffer', 'ro?.disconnect()', 'io?.disconnect()']) expect(motor).toContain(frei);
+  });
+  it('4K-Bild: lineares Licht + ACES, Fresnel nur über Wasser, Normalkarte/Wassermaske, Lufthülle, Wolken selten neu gerechnet, Anisotropie 16', async () => {
+    const sh = await import('@/components/os/welt/erde-shader');
+    expect(sh.KUGEL_FLAECHEN).toContain('vec3 aces('); expect(sh.KUGEL_FLAECHEN).toContain('linear(roh)');
+    expect(sh.KUGEL_FLAECHEN).toMatch(/f \+= wasser \* \(glanz/); expect(sh.KUGEL_FLAECHEN).toContain('pow(1.0 - vh, 5.0)');
+    expect(sh.KUGEL_FLAECHEN).toContain('texture2D(uGelaende, vUv)'); expect(sh.KUGEL_FLAECHEN).toContain('hg(gS, 0.74)');
+    expect(sh.HOF_FLAECHEN).toContain('luftStreu('); expect(sh.WOLKEN_FLAECHEN).toContain('texture2D(uFoto');
+    for (const u of sh.KUGEL_UNIFORMS) expect(sh.KUGEL_FLAECHEN + sh.KUGEL_ECKEN).toMatch(new RegExp(`uniform [^;]*\\b${u}\\b`));
+    expect(motor).toMatch(/WOLKEN_TAKT = (\d+)/); expect(Number(motor.match(/WOLKEN_TAKT = (\d+)/)![1])).toBeGreaterThanOrEqual(10000);
+    expect(motor).toContain('ANISOTROPIE_MAX = 16');
+    expect(erde).toContain('dprMax: dprDeckel()');
   });
   it('kein Weichzeichner auf der 2D-Ebene (kostet auf 4K-Flächen die Bildrate)', () => {
     expect(motor).not.toMatch(/shadowBlur|\.filter\s*=/);

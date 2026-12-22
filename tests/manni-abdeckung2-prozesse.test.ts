@@ -68,6 +68,8 @@ const GUELTIG: Record<string, Record<string, unknown>> = {
   vertragsvorlage_geprueft: { id: 'vv-test-0001', am: '2026-12-01' },
   vertragsvorlage_archivieren: { id: 'vv-test-0001' },
   vertragsart_anlegen: { label: 'Kooperation' },
+  // 22.12.: Vorlage V01–V18 übernehmen (lib/manni/automatik-vorlage.ts).
+  prozess_aus_vorlage: { vorlage: 'V09' },
 };
 
 describe('Katalog Prozesse & Einstellungen', () => {

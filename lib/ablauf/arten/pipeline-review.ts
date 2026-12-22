@@ -110,12 +110,18 @@ async function anzeige(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt'>)
   if (!s) return a.schritte;
   const d = prDaten(a);
   const { STUFEN } = await import('@/lib/crm/pipeline');
+  // 22.12.: Deal-Gesundheit (lib/crm/deal-gesundheit.ts) — der schwerste Grund und sein Schritt stehen am Auftrag (eigene Worte, ohne Namen).
+  const { dealsInGefahr } = await import('@/lib/crm/deal-gesundheit');
+  const heute = localDay();
+  const gefahr = new Map(dealsInGefahr({ chancen: s.crm.chancen.filter(c => d.eintraege.some(e => e.dealId === c.id)), kontakte: s.kontakte, angebote: s.crm.angebote, heute }).map(g => [g.id, g]));
   return a.schritte.map((x, i) => {
     const e = d.eintraege[i];
     const c = e ? s.crm.chancen.find(y => y.id === e.dealId) : undefined;
     if (!e || !c || x.id === PR.abschluss) return x;
-    const ziel = dealZiel(c, localDay(), STUFEN.find(st => st.id === c.stufe)?.weiterWenn ?? '');
-    return { ...x, titel: c.titel.slice(0, 120), zusatz: [c.stufe, c.firma].filter(Boolean).join(' · ').slice(0, 200), auftrag: `${ziel.charAt(0).toUpperCase()}${ziel.slice(1)}` };
+    const ziel = dealZiel(c, heute, STUFEN.find(st => st.id === c.stufe)?.weiterWenn ?? '');
+    const g = gefahr.get(c.id);
+    const warn = g ? ` · ${g.ampel === 'rot' ? 'in Gefahr' : 'wackelt'} (${g.wert}/100): ${g.gruende[0] ?? ''}${g.schritte[0] ? ` → ${g.schritte[0]}` : ''}` : '';
+    return { ...x, titel: c.titel.slice(0, 120), zusatz: [c.stufe, c.firma].filter(Boolean).join(' · ').slice(0, 200), auftrag: `${ziel.charAt(0).toUpperCase()}${ziel.slice(1)}${warn}`.slice(0, 400) };
   });
 }
 
