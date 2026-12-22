@@ -132,3 +132,9 @@ Ein Ablauf ist eine Liste von Schritten mit Zustand AUF DEM SERVER — die Oberf
 - **„Als Nächstes“:** `naechstes.ts` — neue Art, nach der etwas folgen soll = Zeile in `NACH_ABLAUF`; Kandidaten nur aus `OHNE_ARBEIT_KEIN_START` (Start lehnt ohne Arbeit selbst ab,
   `schritteFuer` schreibt nichts — der Server ruft es zur Probe).
 
+
+## Morgen mit Manni (22.12., MANNI_5X_PLAN A4; Wächter `tests/manni-morgen.test.ts`)
+- Arten `morgen` (Business: welt · tag · sales · freigaben) und `morgen-privat` (welt · tag · routinen · familie · freigaben) aus EINER Fabrik `morgenArt(bereich)`;
+  Regeln rein in `morgen-regeln.ts`. Business ruft nie Routinen-/Familien-Leser, Privat nie Vertrieb/CRM. Die Art schreibt nichts (nur ansehen/überspringen).
+- Welt nur aus dem Bestand des letzten Abrufs (`briefingLesen`), `lage` ohne Überschriften; Börse nur Lage. Steht der Morgen auf „welt“, startet die Schritt-Leiste das Welt-Briefing (`BRIEFING_STARTEN`).
+- Angebot einmal je Tag und Bereich (4–12 Uhr, `morgenAnbieten`, „Heute nicht“ je Gerät) in der Ruhe (`MorgenAngebot`), gestartet nur per Klick oder Satz („Guten Morgen“, `morgenGruss`).

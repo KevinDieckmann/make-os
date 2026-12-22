@@ -844,3 +844,19 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   (`bildDerAntwort`, das zuletzt gelieferte) als Feld `bild`; nicht im Faden gespeichert (wie `extern`). Zeichner `components/os/manni/AntwortBild.tsx` rechnet nichts
   (Anteile/Wörter/Wege aus `trichterZeilen` · `ampelZeilen` · `zielTeile` · `zeitstrahlSaeulen` · `vergleichTeile` · `bildZiel` · `bildSatz`), Klick über `oeffnen` (Handy: Blatt).
   Rot nur für rote Deals; Lücke/Rückgang gelb. Neue Art = Typ + Prüfung + Bauer + Zeichen-Werte + Zweig im Zeichner + Fall im Wächter.
+
+## Telegram gleichwertig zu Vision Control (22.12., MANNI_5X_PLAN.md › A5; Wächter `tests/telegram-a5.test.ts`)
+- **Derselbe Weg:** `app/api/telegram/eingang` ruft `/api/kimmi` mit `buehne: true` und `space: <Modus>` (weiter nur über `kanalKoepfe`) — damit gelten dieselbe
+  Werkzeug-Wahl (Modus), die Befehle ohne Modell („öffne …“, Startbefehle, Zusammenhänge, Abläufe mit Gegenstand) und dieselben Freigabe-Regeln. Der Kontext
+  „telegram“ ist nie leer → das Gespräch gilt als „fremd gelesen“ → alles Wirksame liegt als Karte im Stapel. Nie einen zweiten Gesprächsweg bauen.
+- **Modus** rein `telegramModusAus` (lib/manni/telegram-zug.ts): Vorgabe Business; „privat: …“/„business: …“ gilt für EINE Nachricht; ein ganzer Satz „privat“/„business“
+  (auch „/privat“, „wechsel zu …“) schaltet den Chat um — gemerkt als optionales `Kopplung.modus` im Bestand `telegram` (`modusSetzen`, ohne Feld = Business), ohne Manni-Aufruf.
+  Konto „nur Business“ nie Privat (auch kimmi entscheidet es noch einmal). Anhang → Bereich des Anhangs (`#privat`); Weitergeleitetes schaltet nie um.
+- **Antwort an den Chat** NUR `telegramAntwortSatz`: ohne Ausnahme „3 Karten warten auf dich · eine Ansicht ist vorbereitet — <Link>“ (nur Zahlen; nie `reply`, nie
+  `buehne.titel`), mit der Ausnahme „vollständig über Telegram“ Wortlaut + Link; immer durch `telegramSicher`. Link = `WEG.manniSprung(modus, { karte, oeffne })` aus
+  `telegramSprung` (erste Karte des Zugs, sonst die geöffnete Ansicht; nur `eigenerPfad`/`istKartenKennung`).
+- **Vision Control nimmt den Sprung** über `components/os/manni/TelegramSprung.tsx` (in app/os/manni/page.tsx): räumt die Adresse auf (`replace`, am Handy `WEG.manniChat`),
+  zeigt die Karte über `freigabeZeigen` bzw. öffnet die Ansicht über `buehneOeffnen` — kein zweiter Öffnen-Weg, alle Rechte prüft Seite/Server.
+- **Sprachnotiz nach dem Termin:** Abschrift → derselbe Satz an kimmi (Business) → Werkzeug-Wahl „meeting“ → `gespraech_auswerten` mit `text` (Fit A/B/C, Karten) → Chat:
+  „n Karten warten auf dich“ mit Link. **Offen:** kein Thread je Telegram-Chat (jeder Zug beginnt neu, Verlauf nur im Manni-Thread des Tages); Rückfragen von Manni
+  stehen nur in MAKE OS (ohne Ausnahme „Neue Nachricht“); Antworten per Sprache zurück (Telegram-Sprachnachricht) gibt es nicht.

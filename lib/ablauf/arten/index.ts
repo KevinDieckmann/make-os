@@ -37,6 +37,9 @@ import { ANGEBOTE_RUNDE } from './angebote-runde';
 import { EMPFEHLUNG_RUNDE } from './empfehlung-runde';
 import { WIEDERVORLAGE_RUNDE } from './wiedervorlage-runde';
 import { LINKEDIN_RUNDE } from './linkedin-runde';
+// 22.12. (MANNI_5X_PLAN A4): Morgen mit Manni.
+import { MORGEN_BUSINESS } from './morgen';
+import { MORGEN_PRIVAT } from './morgen-privat';
 
 export const ABLAUF_ARTEN: readonly AblaufArt[] = [
   POWER_HOUR,
@@ -62,6 +65,7 @@ export const ABLAUF_ARTEN: readonly AblaufArt[] = [
   TAG_STARTEN, TAG_STARTEN_PRIVAT, INBOX_DURCHGANG, INBOX_DURCHGANG_PRIVAT, // A5b (18.12.)
   NETZWERK_RUNDE, EVENT_VORBEREITEN, EVENT_NACHBEREITEN, // A3 (18.12.)
   TERMINE_NACHBEREITEN, ANGEBOTE_RUNDE, EMPFEHLUNG_RUNDE, WIEDERVORLAGE_RUNDE, LINKEDIN_RUNDE, // Vertrieb geschärft (22.12.)
+  MORGEN_BUSINESS, MORGEN_PRIVAT, // Morgen mit Manni (22.12., A4)
 ];
 
 /** Die Art zu einer Kennung — oder null. */

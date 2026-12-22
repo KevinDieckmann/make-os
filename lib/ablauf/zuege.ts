@@ -132,6 +132,13 @@ const TAG_STARTEN: readonly ZugKnopf[] = [
   ueberspringen(),
   abschliessen('Tag starten'),
 ];
+/** Morgen mit Manni (22.12., A4): nur ansehen — die Freigaben klickt die Person; Karte für Karte über den Durchgang (Satz an Manni startet ihn). */
+const MORGEN: readonly ZugKnopf[] = [
+  zug('erledigt', 'Angesehen', { aktion: 'erledigt' }),
+  ueberspringen(),
+  manni('durchgehen', 'Karte für Karte', 'Freigaben durchgehen', { nur: ['freigaben'] }),
+  abschliessen('Morgen abschließen'),
+];
 const WOCHE_PLANEN: readonly ZugKnopf[] = [
   zug('angesehen', 'Angesehen', { aktion: 'ergebnis' }, { nur: ['bilanz'] }),
   zug('block', 'Als Termin vorschlagen', { aktion: 'ergebnis' }, { ausser: ['bilanz', 'top3'], wirkung: 'karte' }),
@@ -250,6 +257,8 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
   ],
   'tag-starten': TAG_STARTEN,
   'tag-starten-privat': TAG_STARTEN,
+  morgen: MORGEN,
+  'morgen-privat': MORGEN,
   'inbox-durchgang': INBOX_DURCHGANG,
   'inbox-durchgang-privat': INBOX_DURCHGANG,
   'woche-planen': WOCHE_PLANEN,

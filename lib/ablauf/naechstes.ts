@@ -35,6 +35,9 @@ export const NACH_ABLAUF: Readonly<Record<string, readonly string[]>> = {
   'empfehlung-runde': ['followup-runde'],
   // Tag: erst die Inbox, dann die Freigaben.
   'tag-starten': ['inbox-durchgang', 'freigaben-durchgang'],
+  // 22.12. (A4): nach dem Morgen die Freigaben, dann die Follow-ups bzw. die Inbox.
+  morgen: ['freigaben-durchgang', 'followup-runde', 'inbox-durchgang'],
+  'morgen-privat': ['freigaben-durchgang-privat', 'inbox-durchgang-privat'],
   'inbox-durchgang': ['freigaben-durchgang', 'followup-runde'],
   'woche-planen': ['freigaben-durchgang'],
   // Finanzen: nach dem Stellen die überfälligen Forderungen; nach dem Monat beides.

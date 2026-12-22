@@ -8,6 +8,16 @@
 
 import type { AblaufBereich } from '@/lib/ablauf/typen';
 
+/** Namen des Morgens (22.12., A4) — normalisiert. Erkannt NUR über `morgenGruss` (ganzer Satz), weil „morgen“ sonst als Zeitangabe nie startet. */
+const MORGEN_NAMEN: readonly string[] = ['guten morgen', 'moin', 'morgenrunde', 'morgen runde', 'morgen mit manni'];
+/**
+ * Der ganze Satz ist ein Morgengruß oder der Wunsch nach der Morgenrunde („Guten Morgen“, „Guten Morgen, Manni“, „Moin“, „Starte die Morgenrunde“,
+ * „Morgen mit Manni“) — rein, normalisierte Eingabe. „Was ist morgen?“, „Morgen Power Hour“ oder „Guten Morgen, wie lief gestern?“ zählen nie.
+ */
+export function morgenGruss(n: string): boolean {
+  return /^(?:(?:hey|hallo|ok|okay|so)\s+)?(?:manni\s+)?(?:(?:starte|start|beginne|lass uns|mach)\s+)?(?:(?:die|den|meine|meinen|unsere)\s+)?(?:guten morgen|moin(?: moin)?|morgenrunde|morgen runde|morgen mit manni)(?:\s+manni)?(?:\s+(?:starten|beginnen|bitte))?$/.test(n);
+}
+
 /**
  * Je Art die Namen, unter denen man sie startet (normalisiert: klein, ä→ae …). Nur Arten ohne Pflicht-Eingabe. Kennungen nie ändern.
  * `satz` (19.12., Tempo): der Startbefehl in normaler Schreibweise — so steht er in der „/“-Liste des Docks und als Einstieg; `befehlErkennen` erkennt
@@ -36,8 +46,11 @@ export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string
     { art: 'empfehlung-runde', satz: 'Empfehlungen anfragen', namen: ['empfehlungen anfragen', 'empfehlungs runde', 'empfehlungsrunde', 'um empfehlungen bitten'] },
     { art: 'wiedervorlage-runde', satz: 'Wiedervorlagen durchgehen', namen: ['wiedervorlagen', 'wiedervorlage runde', 'wiedervorlagerunde', 'wiedervorlagen durchgehen'], nurMitVerb: ['wiedervorlagen'] },
     { art: 'linkedin-runde', satz: 'LinkedIn-Runde starten', namen: ['linkedin runde', 'linkedinrunde', 'linkedin'], nurMitVerb: ['linkedin'] },
+    // 22.12. (MANNI_5X_PLAN A4): Morgen mit Manni — Gruß und Morgenrunde erkennt `morgenGruss` (das Wort „morgen“ allein hieße sonst „am nächsten Tag“).
+    { art: 'morgen', satz: 'Guten Morgen', namen: MORGEN_NAMEN },
   ],
   privat: [
+    { art: 'morgen-privat', satz: 'Guten Morgen', namen: MORGEN_NAMEN },
     { art: 'tag-starten-privat', satz: 'Tag starten', namen: ['tag starten', 'den tag starten', 'meinen tag starten', 'tagesstart'] },
     { art: 'tages-check-in', satz: 'Tages-Check-in starten', namen: ['tages check in', 'check in', 'checkin', 'tagescheck'] },
     { art: 'woche-privat', satz: 'Woche planen', namen: ['woche planen', 'die woche planen', 'wochenplanung'] },
@@ -74,6 +87,7 @@ export function befehlErkennen(text: string, modus: AblaufBereich | null | undef
   if (modus !== 'business' && modus !== 'privat') return null;
   if (typeof text !== 'string' || !text.trim() || text.length > BEFEHL_MAX_ZEICHEN || text.includes('?')) return null;
   const n = befehlNorm(text);
+  if (n && morgenGruss(n)) return { art: modus === 'privat' ? 'morgen-privat' : 'morgen' };
   if (!n || /\b(?:nicht|kein|keine|keinen|nie|ohne|wie|was|wann|warum|wieso|lief|war|gestern|morgen)\b/.test(n)) return null;
   const kern = n.replace(VORN, '').replace(HINTEN, '').trim();
   if (!kern) return null;

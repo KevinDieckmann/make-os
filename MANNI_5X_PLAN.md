@@ -18,8 +18,8 @@ Ausnahmen Follow-up-Regel und Mail-Reihe mit vorab freigegebenem Text). Business
 | A1 | Mail ganz | jede Mail aus allen Postfächern öffnen (Bühne), Faden lesen, Zusammenfassung, Antwort-Karte, Anhänge, „Mails von X“ | geplant |
 | A2 | Zusammenhänge 2–4 | „Zeig mir alles zu X“: Kontakt + Deal + letzte Mail + Angebot/Termin nebeneinander, Lichtfaden zwischen Bezügen | gebaut 22.12. (lokal) — lib/manni/zusammenhang(-server).ts, Raster-Gruppe in MissionRaster, Wächter tests/manni-zusammenhang.test.ts |
 | A3 | Visualisierung der Ergebnisse | Antwort-Karten als Bild: Zeitstrahl, Trichter, Ampel-Liste, Vergleich; Manni zeigt statt erzählt | geplant |
-| A4 | Morgen mit Manni | Briefing: Welt/Börse/News + Tag + Sales-Top-3 + Freigaben in einem Ablauf | geplant |
-| A5 | Telegram/Sprache gleichwertig | dieselben Befehle per Sprachnachricht, Antwort mit Link auf die geöffnete Ansicht | geplant |
+| A4 | Morgen mit Manni | Briefing: Welt/Börse/News + Tag + Sales-Top-3 + Freigaben in einem Ablauf | gebaut 22.12. (Arten `morgen`/`morgen-privat`, Wächter tests/manni-morgen.test.ts) |
+| A5 | Telegram/Sprache gleichwertig | dieselben Befehle per Sprachnachricht, Antwort mit Link auf die geöffnete Ansicht | lokal fertig (22.12., `lib/manni/telegram-zug.ts`, Wächter `tests/telegram-a5.test.ts`) |
 | A6 | Eigenes Gedächtnis | Manni lernt aus Daumen/Ablehnungen, Notizen für Claude in `_inbox/`, Wochen-Rückblick | geplant |
 | A7 | Prüf-Schleifen | tsc, Lint, alle Tests, Prüfgespräche mit echtem Modell, Angriffs-Prüfsatz, Bilder Desktop + Handy, Commit | am Ende jeder Welle |
 

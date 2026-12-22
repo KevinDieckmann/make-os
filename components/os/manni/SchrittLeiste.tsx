@@ -27,6 +27,8 @@ import { WEG } from '@/lib/wege';
 import { Erklaert, Knopf, Schalter } from '../ui';
 import { useHandyGespraech } from './HandyTeile';
 import { ablaufAufklappen, klarMelden, useKlarStand } from './klar-buehne';
+import { BRIEFING_STARTEN } from './stadt-blick';
+import { istMorgenArt } from '@/lib/ablauf/morgen-regeln';
 
 export function SchrittLeiste() {
   const { an, modus } = useMission();
@@ -77,6 +79,11 @@ function SchrittLeisteInhalt({ modus }: { modus: 'business' | 'privat' }) {
     });
     if (darf) void stand.current.oeffnen(a, bild, true);
   }, [geladen, aktivId, fokusId]);
+
+  // Morgen mit Manni (22.12., A4): steht der Morgen auf „Welt“, läuft das Welt-Briefing auf der Erde (dasselbe Ereignis wie „Starte das Briefing“) —
+  // einmal je Eintritt in den Schritt, nie von selbst wieder.
+  const weltJetzt = !!aktiv && istMorgenArt(aktiv.art) && fokusId === 'welt';
+  useEffect(() => { if (weltJetzt) window.dispatchEvent(new Event(BRIEFING_STARTEN)); }, [weltJetzt, aktivId]);
 
   // Klarer Bildschirm (19.12. spät): melden, ob eine Leiste steht — sie schwebt dann kompakt über der Eingabe und lässt den Gruß frei.
   const zeigt = !!aktiv || beendet.some(b => b.id !== weg && !!b.ende && Date.now() - Date.parse(b.ende) < bilanzFrist()
