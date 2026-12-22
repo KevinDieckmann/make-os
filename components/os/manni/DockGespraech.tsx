@@ -21,7 +21,7 @@ import { werkzeugWort } from '@/lib/manni/werkzeug-worte';
 import { direktGetan } from './handy';
 import { schritteLage } from './buehne-staffel';
 import { externErlaubt, externNeuerTab, type ExternKnopf } from '@/lib/manni/extern-adresse';
-import type { AntwortBild } from '@/lib/manni/antwort-bild';
+import { antwortBildAus, type AntwortBild } from '@/lib/manni/antwort-bild';
 import { AntwortBildKarte } from './AntwortBild';
 
 // ── Werkzeuge in Worten ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -80,7 +80,7 @@ export interface Zug {
   ohneBeleg?: string[];
   /** Knöpfe „LinkedIn/WhatsApp/Anruf/Mail öffnen“ (19.12., lib/manni/extern-oeffnen.ts) — nur dieser Zug, nur geprüfte Adressen, öffnen nur per Klick. */
   extern?: ExternKnopf[];
-  /** EIN Bild zur Antwort (22.12., A3, lib/manni/antwort-bild.ts) — nur dieser Zug, nicht im Faden gespeichert. */
+  /** EIN Bild zur Antwort (22.12., A3, lib/manni/antwort-bild.ts) — seit 22.12. spät an der Antwort im Faden gespeichert und beim Laden wieder gezeigt. */
   bild?: AntwortBild;
   daumen?: { wert: 'hoch' | 'runter'; grund?: string };
   /** Dateien an der eigenen Nachricht (18.12.): nur Kennung und Name aus der Ablage — nie Inhalt. */
@@ -105,6 +105,8 @@ export function zuegeAusFaden(ns: readonly Nachricht[]): Zug[] {
       ...(n.rolle === 'agent' ? { nachrichtId: n.id } : {}),
       ...(n.kosten?.cent ? { kostenCent: n.kosten.cent } : {}),
       ...(n.ohneBeleg?.length ? { ohneBeleg: n.ohneBeleg } : {}),
+      // 22.12. (A3): das gespeicherte Bild — beim Laden erneut durch die Prüfstelle; was nicht passt, erscheint nicht.
+      ...(n.bild && antwortBildAus(n.bild) ? { bild: antwortBildAus(n.bild)! } : {}),
       ...(n.daumen ? { daumen: { wert: n.daumen.wert, ...(n.daumen.grund ? { grund: n.daumen.grund } : {}) } } : {}),
     };
   });

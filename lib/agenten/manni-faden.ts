@@ -14,10 +14,11 @@ import { neueKennung } from '@/lib/kennung';
 import { localDay } from '@/lib/zeit';
 import { loadJson } from '@/lib/store/local-db';
 import { FREMD_AGENTEN, FREMD_WERKZEUGE } from '@/lib/manni/fremd';
+import { antwortBildAus } from '@/lib/manni/antwort-bild';
 import { verlaufFremd, verlaufVertraulich } from '@/lib/manni/gespraech-schutz';
 import { GRENZEN, type AgentRef, type Anhang, type Bereich } from './typen';
 import { anhaengen, fehler, fuerPrompt, inTeilen, istFadenId, textAbdruck, titelAus, zugLaeuft, ZUG_LAEUFT, type Fehler, type FadenKern, type FadenKopfKern, type NachrichtKern, type PromptNachricht } from './faeden';
-import { ablageAendernFuer, bestandLesen, fadenAendern, fadenAnlegen } from './faeden-server';
+import { ablageAendernFuer, bestandLesen, eigenerFaden, fadenAendern, fadenAnlegen } from './faeden-server';
 
 export const MANNI: AgentRef = { art: 'zoe' };
 const iso = () => new Date().toISOString();
@@ -30,11 +31,16 @@ const personNachricht = (person: string, text: string, zeit: string, anhaenge?: 
  * Eine Antwort von Manni im Thread. `kostenCent` (09.10. „Agenten live“): gemessene Kosten des Zugs in US-Cent (wie `ki-verbrauch`) — die Oberfläche
  * zeigt sie in Euro an der Antwort, wie bei Heads und Mitarbeitern (vorher stand an Mannis Antworten keine Zahl).
  */
-const manniNachricht = (text: string, zeit: string, o: { ki?: boolean; werkzeuge?: NachrichtKern['werkzeuge']; kostenCent?: number; ohneBeleg?: string[] } = {}): NachrichtKern => ({
-  id: neueKennung('nr'), rolle: 'agent', von: 'zoe', text, zeit, ...(o.ki ? { ki: true as const } : {}), ...(o.werkzeuge?.length ? { werkzeuge: o.werkzeuge } : {}),
-  ...(o.kostenCent && o.kostenCent > 0 ? { kosten: { cent: Math.round(o.kostenCent * 100) / 100 } } : {}),
-  ...(o.ohneBeleg?.length ? { ohneBeleg: o.ohneBeleg } : {}),
-});
+// `bild` (22.12., A3): das Ergebnis-Bild des Zugs — NUR was `antwortBildAus` durchlässt (Zahlen, feste Schlüssel), sonst kein Feld.
+const manniNachricht = (text: string, zeit: string, o: { ki?: boolean; werkzeuge?: NachrichtKern['werkzeuge']; kostenCent?: number; ohneBeleg?: string[]; bild?: unknown } = {}): NachrichtKern => {
+  const bild = o.bild === undefined || o.bild === null ? null : antwortBildAus(o.bild);
+  return {
+    id: neueKennung('nr'), rolle: 'agent', von: 'zoe', text, zeit, ...(o.ki ? { ki: true as const } : {}), ...(o.werkzeuge?.length ? { werkzeuge: o.werkzeuge } : {}),
+    ...(o.kostenCent && o.kostenCent > 0 ? { kosten: { cent: Math.round(o.kostenCent * 100) / 100 } } : {}),
+    ...(o.ohneBeleg?.length ? { ohneBeleg: o.ohneBeleg } : {}),
+    ...(bild ? { bild } : {}),
+  };
+};
 
 /** Text auf die Thread-Grenze — darüber 413 im Schreibweg (nie gekürzt); hier nur für Altbestand/Kanal, der schon begrenzt war. */
 const grenze = (t: string) => t.slice(0, GRENZEN.nachrichtZeichen);
@@ -90,9 +96,9 @@ export async function manniFadenFuer(person: string, wunsch: unknown, text: stri
 }
 
 /** Die Antwort von Manni anhängen und die Marken des Zugs („fremd gelesen“, „vertraulich“) am Thread festhalten — nur ODER, nie zurück. */
-export async function manniAntwortAnhaengen(person: string, fadenId: string, text: string, o: { ki: boolean; werkzeuge?: NachrichtKern['werkzeuge']; fremdGelesen: boolean; vertraulich: boolean; kostenCent?: number; ohneBeleg?: string[] }): Promise<FadenKern | null> {
+export async function manniAntwortAnhaengen(person: string, fadenId: string, text: string, o: { ki: boolean; werkzeuge?: NachrichtKern['werkzeuge']; fremdGelesen: boolean; vertraulich: boolean; kostenCent?: number; ohneBeleg?: string[]; bild?: unknown }): Promise<FadenKern | null> {
   const jetzt = iso();
-  // Nie still kürzen (10.10., Paket V1 — vorher `grenze(text)`): eine lange Antwort in Teilen „Teil x von n“; Werkzeuge und Kosten am letzten Teil.
+  // Nie still kürzen (10.10., Paket V1 — vorher `grenze(text)`): eine lange Antwort in Teilen „Teil x von n“; Werkzeuge, Kosten und Bild am letzten Teil.
   const teile = inTeilen(text);
   const ns = teile.map((t, i) => manniNachricht(t, jetzt, i === teile.length - 1 ? o : { ki: o.ki }));
   const r = await fadenAendern(person, fadenId, f => {
@@ -180,12 +186,24 @@ export async function manniVerlaufUebernehmen(person: string): Promise<number> {
 // ── Telegram / WhatsApp ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
+ * Kennung des Kanal-Threads für einen Tag. Telegram trägt seit 22.12. spät (MANNI_5X_PLAN A5) den MODUS in der Kennung — je Person, Tag UND Bereich ein
+ * eigener Thread („Telegram Business“ / „Telegram Privat“), damit ein Verlauf nie in den anderen Modus wandert. Ohne Modus (WhatsApp, Altbestand) wie bisher.
+ */
+export function kanalFadenId(kanal: 'telegram' | 'whatsapp', tag: string, modus?: Bereich): string {
+  if (kanal === 'telegram' && modus) return `fd-tg-${modus === 'business' ? 'b' : 'p'}-${tag}`;
+  return `fd-${kanal === 'telegram' ? 'tg' : 'wa'}-${tag}`;
+}
+
+/**
  * Frage und Antwort aus einem Kanal (Telegram, WhatsApp) in den Manni-Thread des Kanals für diesen Tag — dort liest die Person die
  * Antwort (über den Kanal geht nur ein neutraler Hinweis). Text kam von außen: der Thread gilt als „fremd gelesen“.
+ * `modus` (Telegram, 22.12. spät): Thread und Bereich des Modus; ohne → der bisherige Tages-Thread im Bereich Privat.
  */
-export async function manniKanalZug(person: string, kanal: 'telegram' | 'whatsapp', frage: string, antwort: string, jetzt = new Date()): Promise<string> {
-  const id = `fd-${kanal === 'telegram' ? 'tg' : 'wa'}-${localDay(jetzt)}`;
+export async function manniKanalZug(person: string, kanal: 'telegram' | 'whatsapp', frage: string, antwort: string, jetzt = new Date(), modus?: Bereich): Promise<string> {
+  const id = kanalFadenId(kanal, localDay(jetzt), modus);
   const zeit = jetzt.toISOString();
+  const bereich: Bereich = kanal === 'telegram' && modus ? modus : 'privat';
+  const kanalName = kanal === 'whatsapp' ? 'WhatsApp' : modus ? `Telegram ${modus === 'business' ? 'Business' : 'Privat'}` : 'Telegram';
   // Die Frage kommt schon begrenzt (kimmi: 8.000 Zeichen); die Antwort nie still kürzen (10.10.) — in Teilen.
   const neu = [personNachricht(person, grenze(frage), zeit), ...inTeilen(antwort).map(t => manniNachricht(t, zeit, { ki: true }))];
   const r = await ablageAendernFuer<string>(person, async t => {
@@ -196,10 +214,45 @@ export async function manniKanalZug(person: string, kanal: 'telegram' | 'whatsap
       t.setze({ ...x.faden, fremdGelesen: true });
       return { e: id };
     }
-    const f0: FadenKern = { id, besitzer: person, agent: MANNI, bereich: 'privat', titel: titelAus(`${kanal === 'telegram' ? 'Telegram' : 'WhatsApp'} · ${frage}`), status: 'offen', fremdGelesen: true, vertraulich: false, nachrichten: [], erstellt: zeit, aktualisiert: zeit, kette: ['zoe'] };
+    const f0: FadenKern = { id, besitzer: person, agent: MANNI, bereich, titel: titelAus(`${kanalName} · ${frage}`), status: 'offen', fremdGelesen: true, vertraulich: false, nachrichten: [], erstellt: zeit, aktualisiert: zeit, kette: ['zoe'] };
     const x = anhaengen(f0, neu, zeit);
     if (!x.ok) return x;
     return t.hinzu(x.faden) ?? { e: id };
   });
   return r.ok ? r.e : id;
+}
+
+/** Wie viele Wechsel (Frage + Antwort) des Telegram-Threads Manni als Vorgeschichte bekommt. */
+export const KANAL_VERLAUF = { wechsel: 3, zeichen: 4_000 } as const;
+
+/**
+ * Rein (getestet): die letzten `KANAL_VERLAUF.wechsel` Wechsel eines Kanal-Threads als Vorgeschichte fürs Modell — NUR wenn der Thread dieser Person
+ * gehört, ein Manni-Thread ist und GENAU im Bereich `modus` liegt (sonst leer). Person → `user`, Manni → `assistant`, Hinweise der Software fallen weg.
+ * Endet immer mit `assistant` (die neue Frage hängt kimmi selbst an), beginnt mit `user`. Lange Texte stehen nur gekürzt als VORGESCHICHTE im Prompt
+ * — der Thread selbst bleibt ganz (die Grenze betrifft nur, was zusätzlich ans Modell geht, nicht gespeicherte Daten).
+ */
+export function kanalVerlaufFuerPrompt(f: Pick<FadenKern, 'besitzer' | 'agent' | 'bereich' | 'nachrichten'> | null, o: { person: string; modus: Bereich; wechsel?: number }): PromptNachricht[] {
+  if (!f || f.besitzer !== o.person || f.agent.art !== 'zoe' || f.bereich !== o.modus) return [];
+  const max = o.wechsel ?? KANAL_VERLAUF.wechsel;
+  const roh = f.nachrichten.filter(n => n.rolle === 'person' || (n.rolle === 'agent' && n.von === 'zoe'));
+  const zusammen: PromptNachricht[] = [];
+  for (const n of roh) {
+    const role = n.rolle === 'person' ? 'user' : 'assistant';
+    const text = n.text.length > KANAL_VERLAUF.zeichen ? `${n.text.slice(0, KANAL_VERLAUF.zeichen)} … (gekürzt in der Vorgeschichte, ganz im Thread)` : n.text;
+    const vor = zusammen[zusammen.length - 1];
+    if (vor && vor.role === role) vor.content = `${vor.content}\n\n${text}`;
+    else zusammen.push({ role, content: text });
+  }
+  while (zusammen.length && zusammen[zusammen.length - 1].role !== 'assistant') zusammen.pop();
+  while (zusammen.length && zusammen[0].role !== 'user') zusammen.shift();
+  return zusammen.slice(-2 * max);
+}
+
+/**
+ * Die Vorgeschichte für einen Telegram-Zug: der Tages-Thread DIESES Modus der Person (Kennung aus Person, Tag, Modus — nie aus einer Eingabe).
+ * Ein anderer Modus oder eine andere Person kommen so nie hinein: der Thread liegt in der Ablage der Person, und `kanalVerlaufFuerPrompt` prüft Besitz und Bereich.
+ */
+export async function manniKanalVerlauf(person: string, kanal: 'telegram', modus: Bereich, jetzt = new Date()): Promise<PromptNachricht[]> {
+  const f = await eigenerFaden(person, kanalFadenId(kanal, localDay(jetzt), modus)).catch(() => null);
+  return kanalVerlaufFuerPrompt(f, { person, modus });
 }

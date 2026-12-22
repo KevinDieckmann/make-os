@@ -295,8 +295,9 @@ export async function POST(req: Request) {
   const kontextTelegram = typeof payload.context === 'string' && /^telegram(\n|$)/.test(payload.context); // 19.12. spät: Telegram-Anhänge im Übergang (vor der Kapselung festgehalten)
   if (typeof payload.context === 'string') payload.context = fremd('client', payload.context);
   if (!message) return NextResponse.json({ reply: 'Sag mir, woran ich arbeiten soll.' });
-  // Gedächtnis des Gesprächs: NUR aus dem Thread (18.12.) — ohne `zoeFaden` (Telegram, WhatsApp, Tagesplan) beginnt jeder Zug neu.
-  const vorgeschichteAlt: ReturnType<typeof fuerPrompt> = [];
+  // Gedächtnis des Gesprächs: NUR aus dem Thread (18.12.) — ohne `zoeFaden` (WhatsApp, Tagesplan) beginnt jeder Zug neu. Telegram (22.12. spät, A5): die letzten
+  // Wechsel des Tages-Threads DIESES Modus der Person (unten, nach Person und Modus; `manniKanalVerlauf`) — nie ein anderer Modus, nie eine andere Person.
+  let vorgeschichteAlt: ReturnType<typeof fuerPrompt> = [];
 
   // 18.12. (ausfallsicher): ohne Schlüssel nur dann der Kurzweg, wenn auch kein erlaubter Ersatz-Zugang eingerichtet ist (lib/ki/bereitschaft.ts).
   // 19.12. (Funktions-Check): der Kurzweg greift erst NACH „öffne …“ und den Startbefehlen — die gehen ohne Modell und müssen auch ohne
@@ -443,6 +444,11 @@ export async function POST(req: Request) {
   // (Fehler als JSON mit Status, nichts gesendet): Form 400, zu viele 413, nur mit Thread, und jede Datei muss für diese Person im Bereich des
   // Gesprächs liegen (Business-Chat nie eine Privat-Datei, fremder Haushalt/CRM-Ablage = nicht gefunden). Name und Typ kommen aus dem Eintrag des
   // Servers; in den Prompt gehen nur Kennung und Typ-Gruppe — den Inhalt liest Manni über `datei_lesen` (gekapselt, danach „fremd gelesen“).
+  const telegramKanal = kanalDerAnfrage(req) === 'telegram' || (istDienstweg(req) && kontextTelegram);
+  // Telegram ohne App-Thread (22.12. spät, A5): kurzer Verlauf DESSELBEN Chats — Tages-Thread der Person im Modus dieses Zugs (Server-Entscheid `werkzeugSicht`).
+  if (!mitFaden && telegramKanal && (werkzeugSicht === 'business' || werkzeugSicht === 'privat')) {
+    vorgeschichteAlt = await (await import('@/lib/agenten/manni-faden')).manniKanalVerlauf(person, 'telegram', werkzeugSicht).catch(() => []);
+  }
   const anhangEin = anhaengeAus(payload.anhaenge);
   if (!anhangEin.ok) return NextResponse.json({ ok: false, reply: anhangEin.fehler, error: anhangEin.fehler, fehler: anhangEin.fehler }, { status: anhangEin.status });
   let anhaenge: GepruefterAnhang[] = [];
@@ -450,7 +456,6 @@ export async function POST(req: Request) {
     const ohneThread = 'Dateien gehen nur im Gespräch in der App. Nichts gesendet.';
     // 19.12. spät: Telegram (Foto/Dokument, app/api/telegram/eingang) hat keinen App-Thread — dort genügt der Kanal (Middleware-Marke bzw. im Übergang
     // Dienstweg mit context „telegram“); der Bereich kommt dann aus `bereich` des Kanals. Alles andere wie im Browser.
-    const telegramKanal = kanalDerAnfrage(req) === 'telegram' || (istDienstweg(req) && kontextTelegram);
     if (!mitFaden && !telegramKanal) return NextResponse.json({ ok: false, reply: ohneThread, error: ohneThread, fehler: ohneThread }, { status: 400 });
     const pr = await chatAnhaengePruefen(person, anhangEin.ids, werkzeugSicht ?? gespraechBereich);
     if (!pr.ok) return NextResponse.json({ ok: false, reply: pr.fehler, error: pr.fehler, fehler: pr.fehler }, { status: pr.status });
@@ -517,7 +522,7 @@ export async function POST(req: Request) {
     // Frühere Fragen dieses Gesprächs — Folgefragen („und für Juli?“) zielen auf denselben Bereich (Werkzeug-Wahl, Regelwerk).
     const frueher = zug
       ? zug.faden.nachrichten.filter(x => x.rolle === 'person').slice(-3, -1).map(x => x.text)
-      : [];
+      : vorgeschichteAlt.filter(x => x.role === 'user').slice(-2).map(x => x.content);
     // Nennt die Frage eine Firma/Person der Markttraktion (Namen aus dem Bestand, lib/manni/bereich-server.ts), kommt der Vertrieb mit crm_vorschlag
     // dazu (09.10. spät) — so kann Manni einen Fakt dort vorschlagen, wo er hingehört, statt nur einen Merksatz.
     const crmGenannt = !payload.noTools && crmErlaubt && kiS.bereiche.crm ? await textNenntCrm([message, ...frueher]).catch(() => false) : false;
@@ -586,7 +591,7 @@ export async function POST(req: Request) {
       // durch die Allowlist (`externKnopfAus`); nie aus dem Text des Modells. Die Oberfläche zeigt sie als Knopf, geöffnet wird nur per Klick.
       const externKnoepfe: ExternKnopf[] = [];
       // 22.12. (A3 „Manni zeigt statt erzählt“): Bild-Objekte DIESES Zugs aus `daten.bild` der Werkzeuge — nur durch die Prüfstelle (lib/manni/antwort-bild.ts),
-      // höchstens EINES geht an die Oberfläche (das zuletzt gelieferte). Nie aus dem Text des Modells, nie gespeichert.
+      // höchstens EINES geht an die Oberfläche (das zuletzt gelieferte). Nie aus dem Text des Modells; seit 22.12. spät an der Antwort im Faden (nur nach `antwortBildAus`).
       const bildKandidaten: unknown[] = [];
       // 19.12. (Assists): die E-Mail-Adressen, die WÖRTLICH in der Nachricht der Person dieses Zugs stehen — nur sie darf `termin_vorbereiten` als frei
       // genannte Adresse einladen (Karte, nach außen, nur per Klick). Aus `message` gelesen, nie aus dem Verlauf, einem Anhang oder einem Werkzeug-Ergebnis.
@@ -744,8 +749,9 @@ export async function POST(req: Request) {
         }
         // Es hat schon etwas gewirkt (Werkzeuge) bzw. Manni hatte angefangen: die Antwort hält fest, was passiert ist — nie still.
         const reply = [aus.text, ...researchSaetze, `⚠️ ${satz}${werkzeuge.length ? ` Schon ausgeführt: ${schonGelaufen()}.` : ''}`].filter(Boolean).join('\n\n');
-        if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent });
-        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(bildKandidaten.length ? { bild: (await import('@/lib/manni/antwort-bild')).bildDerAntwort(bildKandidaten) } : {}) } };
+        const bildZug = bildKandidaten.length ? (await import('@/lib/manni/antwort-bild')).bildDerAntwort(bildKandidaten) : null;
+        if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent, ...(bildZug ? { bild: bildZug } : {}) });
+        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(bildZug ? { bild: bildZug } : {}) } };
       }
       // 20.12.: `gestapelt` sagt, dass der Aufruf nur als Karte im Stapel liegt (auch wenn die gleiche Karte schon lag) — Prüfung und Oberfläche müssen es nicht raten.
       const ran = aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok, ...(x.gestapelt ? { gestapelt: true } : {}) }));
@@ -776,13 +782,14 @@ export async function POST(req: Request) {
       // Manni-Thread: Antwort anhängen, Marken des Zugs festhalten (nur ODER — einmal fremd gelesen, bleibt das Gespräch es).
       // Belegpflicht (18.12.): Zahlen der Antwort gegen das, was die Werkzeuge in DIESEM Zug geliefert haben (und die Frage) — nur ein Hinweis.
       const ohneBeleg = aus.text ? belegPruefen(aus.text, [...aus.werkzeugTexte, message, ...(zug ? fruehereBelege(zug.faden.nachrichten) : [])]).ohneBeleg : [];
-      const angehaengt = zug ? await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent, ohneBeleg }) : null;
+      const bildZug = bildKandidaten.length ? (await import('@/lib/manni/antwort-bild')).bildDerAntwort(bildKandidaten) : null;
+      const angehaengt = zug ? await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent, ohneBeleg, ...(bildZug ? { bild: bildZug } : {}) }) : null;
       const nachrichtId = angehaengt?.nachrichten.at(-1)?.id;
       const stapelOffen = await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0);
       // Abläufe (18.12., lib/ablauf): lief in diesem Zug ein Ablauf-Werkzeug, nennt die Antwort den Ablauf (nur die Kennung) — die Oberfläche lädt ihn nach.
       const ablaufId = aus.aufrufe.some(x => x.name.startsWith('ablauf_')) ? await ablaufZuletzt(person, werkzeugSicht) : null;
       // KI-VO Art. 50 (05.10.): Manni-Antworten tragen das Kennzeichen — die Oberfläche markiert sie, wo sie weitergehen können.
-      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ...(gruppe ? { zusammenhang: { mehr: gruppe.mehr } } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(bildKandidaten.length ? { bild: (await import('@/lib/manni/antwort-bild')).bildDerAntwort(bildKandidaten) } : {}) } };
+      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ...(gruppe ? { zusammenhang: { mehr: gruppe.mehr } } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(bildZug ? { bild: bildZug } : {}) } };
     } catch (err) {
       // Interner Fehler (nicht das Modell): verständlich sagen; lief noch nichts, geht die Frage wieder heraus (Härtetest 09.10.).
       console.warn('[kimmi] Zug gescheitert:', err instanceof Error ? err.message.slice(0, 160) : 'unbekannt');

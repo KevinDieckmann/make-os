@@ -813,7 +813,7 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
 ## Mail ganz (22.12., MANNI_5X_PLAN.md › A1; Wächter `tests/manni-mail-ganz.test.ts`)
 - **`mails_suchen`** und **`mail_faden_lesen`** (lib/manni/inbox-werkzeuge.ts; Vertrag `lesen`, Fremd-Quelle `postfach`, kapseln selbst, Gruppe `inbox` → beide Modi):
   gelesen NUR über `gespraecheDerSicht` (= `stromFuer(person, { space })`) bzw. erst `gespraechWaehlen` in der Sicht, DANN `gespraechLesen` — nie die Post einer anderen
-  Person, nie ein Postfach des anderen Bereichs. Filter rein in `mailsFiltern` (Kontakt c-… nur Business · Firma · Zeitraum heute/gestern/woche/monat · eingegangen · offen).
+  Person, nie ein Postfach des anderen Bereichs. Filter rein in `mailsFiltern` (Kontakt c-… nur Business · Firma · Zeitraum heute/gestern/woche/monat · eingegangen · offen). Freier Zeitraum (22.12. spät): Feld `seit` bzw. Erkennung im Suchtext über `zeitraumAusText`/`zeitraumAusSuche` (lib/manni/mail-zeitraum.ts, rein, Berliner Tage aus `localDay()`, unbekannt → Rückfrage; Wächter `tests/manni-mail-zeitraum.test.ts`).
   Kopfzeile nur Kennungen `ig-…`/Zahlen; Betreff, Absender, Text, Anhang-Namen nur im `fremd()`-Block, Text über `tokenSchwaerzen`. Lange Fäden in Teilen (`fadenTeile`,
   Teil 1 = jüngste Nachrichten, nie gekürzt). Anhänge nummeriert über `anhangListe` (älteste zuerst, eingebettete Bilder nie) — dieselbe Nummer nimmt `inbox_aktion`.
 - **Art. 18:** `manniDarfGespraech` — eingeschränkte Gespräche fehlen in beiden Werkzeugen (nur gezählt), ebenso in `lies_postfach` (`postfachImBereich`,
@@ -841,7 +841,7 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   (pipeline ohne deal) · `ampel` (deals_in_gefahr) · `ziel` (prognose) · `zeitstrahl` (termine_lesen ohne Suchwort) · `vergleich` (kennzahlen, Traktions-Index vor 30 Tagen).
   Nur Kennungen, Zahlen und Schlüssel aus festen Listen — nie Titel, Namen, Betreff, Text Dritter; Grenzen in `BILD_GRENZEN`.
 - **EINE Prüfstelle** `antwortBildAus` (Route UND Dock): was nicht genau passt, fällt weg. `/api/kimmi` sammelt `daten.bild` der Werkzeuge des Zugs und schickt höchstens EINES
-  (`bildDerAntwort`, das zuletzt gelieferte) als Feld `bild`; nicht im Faden gespeichert (wie `extern`). Zeichner `components/os/manni/AntwortBild.tsx` rechnet nichts
+  (`bildDerAntwort`, das zuletzt gelieferte) als Feld `bild`; seit 22.12. spät auch an der Antwort im Faden (`Nachricht.bild`, geschrieben in `manniNachricht` NUR nach `antwortBildAus`, beim Laden in `zuegeAusFaden` erneut geprüft; Wächter `tests/manni-faden-bild-telegram.test.ts`). Zeichner `components/os/manni/AntwortBild.tsx` rechnet nichts
   (Anteile/Wörter/Wege aus `trichterZeilen` · `ampelZeilen` · `zielTeile` · `zeitstrahlSaeulen` · `vergleichTeile` · `bildZiel` · `bildSatz`), Klick über `oeffnen` (Handy: Blatt).
   Rot nur für rote Deals; Lücke/Rückgang gelb. Neue Art = Typ + Prüfung + Bauer + Zeichen-Werte + Zweig im Zeichner + Fall im Wächter.
 
@@ -858,7 +858,7 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
 - **Vision Control nimmt den Sprung** über `components/os/manni/TelegramSprung.tsx` (in app/os/manni/page.tsx): räumt die Adresse auf (`replace`, am Handy `WEG.manniChat`),
   zeigt die Karte über `freigabeZeigen` bzw. öffnet die Ansicht über `buehneOeffnen` — kein zweiter Öffnen-Weg, alle Rechte prüft Seite/Server.
 - **Sprachnotiz nach dem Termin:** Abschrift → derselbe Satz an kimmi (Business) → Werkzeug-Wahl „meeting“ → `gespraech_auswerten` mit `text` (Fit A/B/C, Karten) → Chat:
-  „n Karten warten auf dich“ mit Link. **Offen:** kein Thread je Telegram-Chat (jeder Zug beginnt neu, Verlauf nur im Manni-Thread des Tages); Rückfragen von Manni
+  „n Karten warten auf dich“ mit Link. **Verlauf (22.12. spät):** je Person, Tag UND Modus ein Thread (`kanalFadenId` → `fd-tg-b|p-<tag>`, Bereich = Modus); `/api/kimmi` gibt einem Telegram-Zug ohne App-Thread die letzten `KANAL_VERLAUF.wechsel` Wechsel GENAU dieses Threads mit (`manniKanalVerlauf`, Modus = Server-Entscheid, `kanalVerlaufFuerPrompt` prüft Besitz und Bereich) — nie ein anderer Modus, nie eine andere Person; der alte Thread `fd-tg-<tag>` bleibt liegen. **Offen:** Rückfragen von Manni
   stehen nur in MAKE OS (ohne Ausnahme „Neue Nachricht“); Antworten per Sprache zurück (Telegram-Sprachnachricht) gibt es nicht.
 
 ## Eigenes Gedächtnis (22.12., MANNI_5X_PLAN.md › A6; Wächter `tests/manni-gedaechtnis-a6.test.ts`)

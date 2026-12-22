@@ -60,9 +60,11 @@ const FREMD = TELEGRAM_FREMD;
  * Frage und Antwort aus Telegram in den Manni-Thread der Person (ein Thread je Tag, Paket 4a — vorher `zoe-verlauf`) — dort liest sie die
  * Antwort; ZoePanel, Empfang und Agenten-Seite zeigen denselben Thread (lib/agenten/manni-faden.ts).
  */
-async function inDenVerlauf(person: string, frage: string, antwort: string, jetzt: Date): Promise<string> {
+// 22.12. spät (A5): je Modus ein eigener Tages-Thread („Telegram Business“ / „Telegram Privat“) — aus ihm liest /api/kimmi die letzten Wechsel
+// DESSELBEN Modus als Vorgeschichte (`manniKanalVerlauf`); ein Business-Zug sieht nie den Privat-Verlauf und umgekehrt.
+async function inDenVerlauf(person: string, frage: string, antwort: string, jetzt: Date, modus: TgModus): Promise<string> {
   const { manniKanalZug } = await import('@/lib/agenten/manni-faden');
-  return manniKanalZug(person, 'telegram', frage, antwort, jetzt);
+  return manniKanalZug(person, 'telegram', frage, antwort, jetzt, modus);
 }
 
 export async function GET(req: Request) {
@@ -221,7 +223,7 @@ export async function POST(req: Request) {
   // Sprachnachricht: was verstanden wurde, steht vor der Antwort (im Verlauf immer, über Telegram nur mit der Ausnahme).
   const gezeigt = verstanden ? `${medien.verstandenZeile(verstanden)}\n\n${antwort}` : antwort;
   const frage = weitergeleitet ? `${nachricht}\n\n[Weitergeleitet — Text Dritter]` : anhang ? `${nachricht}\n\n[Datei aus Telegram]` : verstanden ? `🎙 ${nachricht}` : nachricht;
-  await inDenVerlauf(person, frage, gezeigt, jetzt).catch(() => undefined);
+  await inDenVerlauf(person, frage, gezeigt, jetzt, modus).catch(() => undefined);
   // 22.12. (A5): Link in Vision Control auf genau die Karte bzw. Ansicht dieses Zugs; der Satz trägt nur Zahlen (Wortlaut nur mit der Ausnahme).
   // Durch `telegramSicher` (Sicherheitsnetz der Telegram-Regel: Beträge/Gesundheit/Adressen ohne Ausnahme → nur der Hinweis).
   const sprung = telegramSprung(ergebnis, modus);

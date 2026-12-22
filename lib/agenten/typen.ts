@@ -194,6 +194,11 @@ export interface Nachricht {
   warumAm?: string;
   /** Zahlen der Antwort, die nicht in den abgerufenen Daten standen (18.12., lib/manni/beleg.ts) — nur die Fundstellen, Hinweis zum Prüfen. */
   ohneBeleg?: string[];
+  /**
+   * 22.12. (MANNI_5X_PLAN A3): EIN Ergebnis-Bild zur Antwort von Manni (Trichter, Ampel, Prognose, Zeitstrahl, Vergleich) — nur Zahlen, Tage, feste
+   * Schlüssel und Deal-Kennungen, nie Namen oder Text Dritter. Geschrieben nur nach `antwortBildAus` (lib/manni/antwort-bild.ts), gelesen ebenso.
+   */
+  bild?: import('@/lib/manni/antwort-bild').AntwortBild;
   /** Erfundenes Beispiel der Demo-Instanz (15.10., lib/demo/beispiel.ts) — die Oberfläche zeigt „Beispiel“. */
   beispiel?: true;
 }
