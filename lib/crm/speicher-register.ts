@@ -1266,6 +1266,7 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
   K('hoi-aussen', 'Außenprüfung des Head of IT (Zeiten, Status).'),
   K('hoi-csp', 'CSP-Meldungen des Browsers (Adressen der App, keine Personen).'),
   K('ki-stand', 'Stand der Modell-Anbindung (Guthaben, Fehlerzeit).'),
+  K('stimme-verbrauch', 'Mannis Stimme aus der Wolke (21.12.): nur Monat und Zahl der vorgelesenen Zeichen für die Monatsgrenze — nie Text (lib/sprache/stimme-wolke-server.ts).'),
   K('welt-briefing', 'Morgen-Briefing über der Welt (18.12., B1): Feed-Adressen der Instanz und die Überschriften des letzten Abrufs öffentlicher Nachrichten (Titel, Link, Zeit, Quelle, Ort) — jeder Abruf ersetzt sie, nur 36 h; kein Personenbezug.'),
   K('brain-bruecke--*', 'Einstellung der App → Brain-Brücke je Haushalt.'),
   K('brain-app-spiegel', 'Riegel des _App-Spiegels (Tag + Stände).'),
@@ -1432,7 +1433,7 @@ const JE_PERSON: readonly string[] = [
 ];
 const INSTANZ: readonly string[] = [
   'konten', 'begruessungen', 'anmeldungen', 'telegram', 'oauth-states', 'google-oauth-zustand', 'google-zusatz-zustand', 'whoop-oauth-zustand', 'zoe-whatsapp-zustand',
-  'ki-verbrauch', 'ki-einstellungen', 'ki-protokoll--*', 'ki-auftraege-offen', 'ki-stand', 'demo-instanz', 'backlog', 'bauplan-bilder',
+  'ki-verbrauch', 'ki-einstellungen', 'ki-protokoll--*', 'ki-auftraege-offen', 'ki-stand', 'stimme-verbrauch', 'demo-instanz', 'backlog', 'bauplan-bilder',
   'protokoll-siegel', 'protokoll-pruefung', 'bauzeit', 'agents-config', 'brain-konsolidierung', 'brain-bruecke--*', 'brain-app-spiegel',
   'crm-loeschfristen', 'dashboard', 'filter', 'fokus-regler', 'labels', 'spaces', 'arbeitsplatz', 'kalender-einstellungen', 'kalender-sicherung',
   'onboarding', 'tagesstart', 'willkommen', 'anwesenheit', 'nutzung', 'client-fehler', 'absichten--*', 'anfragen-ergebnis',

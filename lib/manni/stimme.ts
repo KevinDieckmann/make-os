@@ -3,7 +3,8 @@
 //   · Hören: der Ton geht NUR an unseren eigenen Server (whisper.cpp, lib/sprache/abschrift.ts) und wird dort nach Sekunden gelöscht —
 //     nie an die Spracherkennung des Browsers (Chrome schickt sie an Google).
 //   · Weckwort: was nicht mit dem Namen beginnt, wird verworfen — der Server gibt dann KEINEN Text zurück und speichert nichts.
-//   · Sprechen: nur Stimmen, die auf dem Gerät selbst laufen (`localService`), nie eine Netz-Stimme.
+//   · Sprechen auf dem Gerät: nur Stimmen, die dort selbst laufen (`localService`), nie eine Netz-Stimme des Browsers. Seit 21.12. (Inhaber: „Conrad“)
+//     im Bereich Business zusätzlich die Stimme aus der Wolke über UNSEREN Server (lib/sprache/stimme-wolke.ts, Empfänger im Register) — Rückfall immer aufs Gerät.
 
 /** Wie lange eine Äußerung höchstens dauert (Sekunden), bevor sie abgeschickt wird. */
 export const OHR_MAX_SEK = 20;

@@ -57,12 +57,31 @@ export function verarbeitungKiAnbieter(jetzt: string, anbieter: readonly Anbiete
   };
 }
 
+/** Neue Verarbeitung (21.12.): Mannis Stimme aus der Wolke — nachgetragen, sobald sie eingerichtet ist. */
+export const VV_STIMME = 'vv-manni-stimme';
+
+export function verarbeitungStimme(jetzt: string): Verarbeitung {
+  return {
+    id: VV_STIMME, name: 'Mannis Stimme (Sprachausgabe über einen Dienst)',
+    zweck: 'Manni liest seine Antworten im Bereich Business mit einer gleichbleibenden, gut verständlichen Stimme vor — auf jedem Gerät gleich',
+    personen: 'Personen des Haushalts (Konten); Kontakte und Firmen, soweit Manni sie in einer Antwort nennt',
+    daten: 'nur der vorzulesende Satz (Text); kein Ton, keine Kennung der Person, kein Verlauf. Im Bereich Privat geht nichts an den Dienst (dort liest das Gerät vor)',
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b/f DSGVO (eigene Arbeitsmittel, berechtigtes Interesse an barrierearmer Bedienung per Sprache)',
+    empfaenger: 'Microsoft Azure Speech (Region Deutschland) als Auftragsverarbeiter',
+    empfaengerIds: ['hetzner', 'azure-speech'],
+    drittland: 'keines (Region Deutschland/EU); Microsoft als US-Konzern — Data Privacy Framework und Standardvertragsklauseln laut Datenschutz-Nachtrag',
+    loeschfrist: 'Beim Anbieter nach dessen Regeln für die Sprachausgabe (Text wird nicht dauerhaft gespeichert, laut Anbieter — prüfen/AVV); in MAKE OS nur Monat und Zeichenzahl',
+    toms: 'EINE Stelle im Server: nur Business (Middleware + Route), Schlüssel nur auf dem Server, Monatsgrenze in Zeichen, Drossel je Person, bei jedem Fehler Rückfall auf die Stimme des Geräts',
+    verantwortlich: UG_NAME, stand: tagVon(jetzt),
+  };
+}
+
 /**
  * Die KI-Einträge ergänzen bzw. heben (idempotent; gibt DIESELBE Liste zurück, wenn nichts zu tun ist — Aufrufer vergleichen die Referenz):
  * vv-ki, wenn er fehlt; unveränderte alte Fassungen von vv-ki (Empfänger/Drittland mit „Data Privacy Framework“) gehoben; vv-ki-anbieter,
  * sobald ein neuer Zugang eingerichtet ist (`anbieter`). Vorhandene, von Hand geänderte Einträge bleiben.
  */
-export function verarbeitungKiNachtragen(vorhanden: readonly Verarbeitung[], jetzt: string, anbieter: readonly AnbieterId[] = []): Verarbeitung[] {
+export function verarbeitungKiNachtragen(vorhanden: readonly Verarbeitung[], jetzt: string, anbieter: readonly AnbieterId[] = [], stimme = false): Verarbeitung[] {
   let l: Verarbeitung[] = vorhanden as Verarbeitung[];
   if (!l.some(v => v.id === VV_KI)) l = [...l, verarbeitungKi(jetzt)];
   let gehoben = false;
@@ -75,5 +94,6 @@ export function verarbeitungKiNachtragen(vorhanden: readonly Verarbeitung[], jet
   if (gehoben) l = neu;
   const neue = anbieter.filter(a => a !== 'anthropic');
   if (neue.length && !l.some(v => v.id === VV_KI_ANBIETER)) l = [...l, verarbeitungKiAnbieter(jetzt, neue)];
+  if (stimme && !l.some(v => v.id === VV_STIMME)) l = [...l, verarbeitungStimme(jetzt)];
   return l;
 }

@@ -152,7 +152,7 @@ export function ManniMitte({ neu = false }: { /** „Neues Gespräch“ (Kopfzei
   // Was gerade entsteht (Streaming): Text bisher und das laufende Werkzeug — bis der Thread vom Server die Antwort zeigt.
   const [entsteht, setEntsteht] = useState<Entstehend>(ENTSTEHEND_LEER);
   const [vorlesen, setVorlesen] = useState(false);
-  const stimme = useStimme(() => { /* nur Vorlesen — Diktat sitzt im Feld */ });
+  const stimme = useStimme(() => { /* nur Vorlesen — Diktat sitzt im Feld */ }, { bereich: space });
   const gespeichert = thread && thread.faden.id === fadenId ? thread.faden.nachrichten : [];
   const zuege: Nachricht[] = [...gespeichert, ...(ausstehend && gespeichert.length <= ausstehend.basis ? ausstehend.n : [])];
 

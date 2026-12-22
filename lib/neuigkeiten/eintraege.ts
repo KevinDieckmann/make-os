@@ -33,6 +33,22 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-21',
+    datum: '2026-12-21',
+    titel: 'Manni hat eine neue Stimme',
+    kurz: 'Im Business liest Manni jetzt mit einer natürlichen Server-Stimme vor, die auf jedem Gerät gleich klingt. Im Privaten liest weiter euer Gerät vor.',
+    kurzBusiness: 'Manni liest jetzt mit einer natürlichen Server-Stimme vor, die auf jedem Gerät gleich klingt.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Manni spricht im Bereich Business mit einer ruhigen, natürlichen Stimme — am Rechner und am Handy gleich. In der Stimmenliste steht sie ganz oben, ihr könnt jederzeit zu einer Stimme des Geräts wechseln.', bereich: 'business' },
+        { text: 'Antwortet der Sprachdienst einmal nicht oder ist das Monatskontingent erreicht, spricht Manni ohne Pause mit der Stimme des Geräts weiter.', bereich: 'business' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Im Privaten bleibt alles auf eurem Gerät: Was Manni dort vorliest, geht an keinen Dienst.', bereich: 'privat' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-18',
     datum: '2026-12-18',
     titel: 'Manni: euer digitaler CEO in Vision Control',

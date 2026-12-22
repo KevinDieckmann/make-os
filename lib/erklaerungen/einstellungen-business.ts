@@ -462,6 +462,11 @@ export const EINSTELLUNGEN_BUSINESS = {
     beispiel: 'Eine Karte „Zahlungserinnerung an die Beispiel GmbH“ mit dem Hinweis „geht nach außen“: Erst dein Klick auf „Freigeben“ verschickt sie.',
   },
   // ── Vision Control · die neue Hülle (18.12., Paket F3b) ──────────────────────────────────────────────────────────
+  // 21.12.: Mannis Stimme aus der Wolke (Business).
+  'manni.stimme': {
+    was: 'Im Bereich Business liest Manni mit einer Server-Stimme vor, die auf jedem Gerät gleich klingt. Dafür geht nur der vorzulesende Satz an den Sprachdienst; im Bereich Privat liest immer das Gerät selbst. Antwortet der Dienst nicht oder ist die Monatsgrenze erreicht, spricht Manni sofort mit der Stimme des Geräts weiter.',
+    beispiel: 'Du fragst im Business „Wie stehen wir diese Woche?“: Manni antwortet mit der Server-Stimme. Wählst du in der Liste eine Stimme des Geräts, bleibt es bei dieser, bis du wieder die Server-Stimme nimmst.',
+  },
   'manni.modus': {
     was: 'Vision Control gibt es zweimal: Business für die Firma, Privat für Gesundheit, Routinen, Familie und Haushalt. Jeder Modus hat seine eigenen Gespräche, Zahlen und Freigaben — nichts mischt sich. Gewechselt wird nur, wenn du hier klickst; Manni wechselt nie von selbst.',
     beispiel: 'Du sprichst im Business über die Pipeline und klickst dann auf „Privat“: Die Farbe wird wärmer, Manni begrüßt dich neu, und die Liste zeigt nur deine privaten Gespräche.',

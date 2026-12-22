@@ -27,6 +27,7 @@ import { verantwortlicherLaden } from '@/lib/datenschutz/einrichtung-server';
 import { datenschutzUmfeld } from '@/lib/datenschutz/umfeld';
 import { verantwortlicherText } from '@/lib/datenschutz/einrichtung';
 import { verarbeitungKiNachtragen } from '@/lib/datenschutz/vvt-ki';
+import { wolkenStimme } from '@/lib/sprache/stimme-wolke-server';
 import { kiAnbieterEingerichtet } from '@/lib/ki/konfig';
 import { googleKonfiguriert } from '@/lib/google/verbindung';
 import { icloudInGebrauch } from '@/lib/kalender/icloud-person';
@@ -79,7 +80,8 @@ export async function GET(req: Request) {
   // Seit 09.10. (Paket 6a) auch: alte Fassung (Data Privacy Framework → Standardvertragsklauseln) heben, „KI über weitere Anbieter“, sobald
   // ein neuer Zugang eingerichtet ist — gleiche Referenz = nichts zu tun.
   const kiAnbieter = kiAnbieterEingerichtet();
-  if (verarbeitungKiNachtragen(crm.verarbeitungen, new Date().toISOString(), kiAnbieter) !== crm.verarbeitungen) crm = await aendereCrm(c => { const neu = verarbeitungKiNachtragen(c.verarbeitungen, new Date().toISOString(), kiAnbieter); return neu === c.verarbeitungen ? c : { ...c, verarbeitungen: neu }; });
+  const stimmeDa = !!wolkenStimme();
+  if (verarbeitungKiNachtragen(crm.verarbeitungen, new Date().toISOString(), kiAnbieter, stimmeDa) !== crm.verarbeitungen) crm = await aendereCrm(c => { const neu = verarbeitungKiNachtragen(c.verarbeitungen, new Date().toISOString(), kiAnbieter, stimmeDa); return neu === c.verarbeitungen ? c : { ...c, verarbeitungen: neu }; });
   const verantwortlicher = await verantwortlicherLaden();
   const konten = (await ladeKonten()).konten;
   const vorschlag = pflichtangaben(kontakte, crm);

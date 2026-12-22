@@ -103,7 +103,7 @@ export function ManniStart() {
 
   const atem = useAtem();
   const laut = useLautstaerke();
-  const stimme = useStimme(satz => { void frag(satz); });
+  const stimme = useStimme(satz => { void frag(satz); }, { bereich: space });
 
   const zustand = zustandVon({ hoert: stimme.hoert, spricht: stimme.spricht, denkt });
   // Seit 05.10. ist Manni eine Lichtkugel in unserer CI: Hof, Zustandszeile und Bedienung nehmen ihre Töne (Smaragd ·

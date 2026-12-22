@@ -206,7 +206,7 @@ function ManniDockInhalt() {
   const amEnde = useRef(true);
   const feld = useRef<HTMLTextAreaElement>(null);
   const fragRef = useRef<(t: string) => void>(() => {});
-  const stimme = useStimme(satz => fragRef.current(satz));
+  const stimme = useStimme(satz => fragRef.current(satz), { bereich: space });
   // Handy (19.12.): das Vollbild-Gespräch — alle Handy-Zweige hängen an diesem einen Wert.
   const handy = useHandyGespraech();
   const eingabeRef = useRef(eingabe); eingabeRef.current = eingabe;

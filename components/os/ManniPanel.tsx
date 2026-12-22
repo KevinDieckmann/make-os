@@ -41,7 +41,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FARBE as C, SCHRIFT, TYP, FLAECHE_STIL } from '@/lib/make-one/design';
 import { Rich } from './Rich';
-import { Chip, Knopf, Segmente, Wahl, feld, LEUCHT } from './ui';
+import { Chip, Erklaert, Knopf, Segmente, Wahl, feld, LEUCHT } from './ui';
 import { KERN_EINHEITEN, type Gesellschaftskennung } from '@/lib/einheiten';
 import { KuerzelKugel, headFarbe } from './agenten/Avatar';
 import { useChatKontext } from './chat/useChatKontext';
@@ -221,7 +221,7 @@ export function ManniPanel() {
   // Ziehen (Größe/Position) läuft über einen Ref — kein Re-Render pro Pixel.
   const zug = useRef<{ art: 'groesse' | 'ort'; x: number; y: number; w: number; h: number; right: number; bottom: number } | null>(null);
 
-  const stimme = useStimme(t => { if (!thinking) send(t); });
+  const stimme = useStimme(t => { if (!thinking) send(t); }, { bereich: aktiverSpace });
 
   // ── Ansprechpartner (10.10., Chat je Bereich): der passende Head der Seite oder Manni ──
   // Der Kontext wird erst geladen, wenn der Chat einmal offen war. Der Server liefert nur Heads, die die Person sehen darf (lib/agenten/sicht.ts);
@@ -907,6 +907,7 @@ export function ManniPanel() {
           {/* Stimme wählen — „Anna" ist die alte macOS-Stimme, die neueren
               klingen deutlich natürlicher. Die Wahl bleibt gespeichert. */}
           {stimme.kannSprechen && stimme.stimmen.length > 1 && (
+            <Erklaert erklaerung="manni.stimme" name="Stimme">
             <select
               value={stimme.stimmName}
               onChange={e => { stimme.waehleStimme(e.target.value); stimme.lies('Ich bin Manni. So klinge ich.'); }}
@@ -914,6 +915,7 @@ export function ManniPanel() {
               style={{ background: hauch(.05), border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', cursor: 'pointer', maxWidth: 104 }}>
               {stimme.stimmen.map(v => <option key={v.name} value={v.name} style={{ background: C.flaeche, color: C.ink }}>{v.kurz}</option>)}
             </select>
+            </Erklaert>
           )}
           {stimme.spricht && (
             <button onClick={() => stimme.schweig()} title="Vorlesen abbrechen" style={chip(LEUCHT.achtung)}>

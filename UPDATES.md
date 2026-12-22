@@ -4,6 +4,22 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## Nachtrag 21.12.2026 — Mannis Stimme „Conrad“ (Zweig `manni`, Was ist neu `u-2026-12-21`; NOCH NICHT online)
+
+Was es ist: Manni liest im Bereich Business mit der Microsoft-Stimme `de-DE-ConradNeural` vor (Azure Speech, Region Germany West Central). Nur der vorzulesende
+Satz geht an Microsoft, kein Ton, keine Person. Im Bereich Privat liest immer das Gerät. Ohne Schlüssel ist alles wie vorher (Gerätestimme).
+
+**Einmal einrichten (macht Kevin, mit eigenem Microsoft-Konto):**
+1. portal.azure.com → „Ressource erstellen“ → **Speech** (Speech Services). Region **Germany West Central**, Tarif **Free F0** (0,5 Mio. Zeichen im Monat frei).
+2. In der Ressource unter „Schlüssel und Endpunkt“ **Schlüssel 1** kopieren (nicht in den Chat geben).
+3. Lokal testen: Zeile in `.env.local` ergänzen — `MAKE_OS_STIMME_AZURE_KEY=<Schlüssel>` (die Vorschau danach neu starten).
+4. Server (erst mit dem nächsten Upload): der Befehl fragt den Schlüssel verdeckt ab, der Wert erscheint nirgends —
+   `ssh -t make@2.28.108.162 'read -rs -p "Schlüssel: " K && echo && cd /srv/make-os/app && (grep -q "^MAKE_OS_STIMME_AZURE_KEY=" .env || echo "MAKE_OS_STIMME_AZURE_KEY=$K" >> .env) && grep -c "^MAKE_OS_STIMME_AZURE_KEY=" .env'`
+5. Datenschutz: Einstellungen › Datenschutz › Empfänger → „Microsoft Azure Speech“ zurückholen, Datenschutz-Nachtrag (DPA) von Microsoft ablegen, AVV bestätigen.
+
+Optional in der Umgebung: `MAKE_OS_STIMME_AZURE_REGION` (Vorgabe germanywestcentral), `MAKE_OS_STIMME_NAME` (Vorgabe de-DE-ConradNeural),
+`MAKE_OS_STIMME_MONATSGRENZE` (Vorgabe 450000 Zeichen; darüber spricht das Gerät). Rückweg: Zeile aus der `.env` nehmen, `docker compose up -d`.
+
 ## Upload 21.12.2026 — Manni & Vision Control (vorbereitet in der Nacht 20./21.12., Zweig `manni`; Was ist neu `u-2026-12-18`)
 Inhalt: alles aus den Abschnitten 18.–20.12. unten (Manni statt ZOE, Vision Control mit klarem Bildschirm und Gesprächsmodus, Abläufe/Power Hour,
 Follow-up-Regel und Kampagnen-Reihe mit Vorab-Freigabe, Kalt-Mail auf eigenes Risiko mit Tagesgrenze, Lead-Import mit Lead-Fit, Stadt-Blick, Brain-Ansicht,

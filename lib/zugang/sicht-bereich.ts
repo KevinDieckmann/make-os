@@ -61,6 +61,8 @@ export const ROUTEN_BEREICH: Readonly<Record<string, Sicht>> = {
   // (schreibt in Business-Aufgaben) und das Zuhören.
   'manni/cockpit': 'business',
   'manni/hoeren': 'business',
+  // Mannis Stimme aus der Wolke (21.12.): nur Business — was Manni in Privat vorliest, geht nie an den Sprachdienst.
+  'sprache/vorlesen': 'business',
   'aufgaben/crm': 'business',
   'prospecting': 'business',
   'controlling': 'business',
