@@ -75,6 +75,10 @@ export const FUNDE_FRAGE = W('such(e)? (mir |uns )?(neue )?(firmen|betriebe|unte
 export const ANTWORTEN_FRAGE = W('antworten der woche', 'wer hat (uns |mir )?geantwortet', 'wer hat (sich )?zur(ü|ue)ckgemeldet', 'antworten (auf|von|aus) (die |der |den |unsere[nmr]? )?(kampagne|mail|follow)', 'eingegangene antworten', 'neue antworten', 'r(ü|ue)ckmeldungen (der|dieser|diese) woche', 'wer hat auf unsere (mails?|nachrichten|angebote) geantwortet', 'welche antworten kamen', 'antworten (kamen|sind) (diese|in dieser) woche');
 export const EINWAND_HAEUFIG_FRAGE = W('h(ä|ae)ufigst(e|en)? einw', 'einw(ä|a)nde .{0,30}h(ä|ae)ufig', 'einwand-?bibliothek', 'welche einw(ä|a)nde (h(ö|oe)ren|bekommen|kriegen)');
 export const LEAD_FIT_FRAGE = W('wie gut passt', 'passt .{1,60} zu uns', 'welche[nr]? fit', `lead-?fit${E}`, 'fit (a|b|c)\\b');
+// 22.12. (Manni bedient die Kundengewinnung): „Das Follow-up … ist erledigt“ / „Hak das Follow-up … ab“ — und die Karten der Kundengewinnung
+// (Lead als SQL/abgeben/übernehmen/raus, Fund von Hand/verwerfen, Abendlauf, Positionierung/ICP/Ton, Follow-up absagen).
+export const FOLLOWUP_ERLEDIGT_FRAGE = W('follow-?up.{0,60}(ist |sind )?erledigt', 'hak(e|t)? (das |den |die )?follow-?up', 'follow-?up.{0,60}abhaken');
+export const KG_KARTE_FRAGE = W('lead.{0,60}(als )?sql', 'lead.{0,60}(\\bab\\b|abgeben)', '(übernimm|uebernimm|übernehme).{0,40}lead', 'lead.{0,60}raus', 'lead.{0,60}kein fit', `fund${E}.{0,40}von hand`, 'von hand.{0,40}fund', 'verwirf.{0,40}fund', 'fund.{0,40}verwerf', 'abendlauf', 'firmensuche.{0,40}(jetzt|einmal) laufen', 'positionierung', `icp${E}`, 'säulen', 'saeulen', 'follow-?up.{0,60}\\bab\\b(?!hak)', 'sag.{0,60}follow-?up.{0,20}ab', 'follow-?up.{0,60}fällt weg');
 export const PROGNOSE_FRAGE = W('schaffen wir', 'packen wir', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel', 'umsatzprognose', 'voraussichtlich rein', 'quartal .{0,40}rein');
 
 export const MANNI_BEREICHE: readonly ManniBereich[] = [
@@ -95,6 +99,15 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
     // 19.12. (Gespräch → Kontakt): gespraech_auswerten vorn — Transkript/Protokoll → Bündel Karten an Kontakt/Deal (nur Business, in Privat nicht im Angebot).
     werkzeuge: ['gespraech_auswerten', 'termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
+  // 22.12. (Abdeckung): Buchungsanfragen von der Buchungsseite — lesen (buchungsanfragen_lage), annehmen/ablehnen/übernehmen als Karte (Aktionen, Sitzung).
+  { id: 'buchungsanfragen', muster: W('buchungsanfrage', 'terminanfrage', 'buchungsseite', 'gebucht', 'angefragte[nr]? termin', 'anfrage (annehmen|ablehnen|best(ä|ae)tigen)', 'anfragen (annehmen|ablehnen|best(ä|ae)tigen)', 'termin(e)? best(ä|ae)tigen', 'inbound'),
+    werkzeuge: ['buchungsanfragen_lage', 'termine_lesen', 'kontakt_akte'] },
+  // 22.12. (Abdeckung): Visitenkarte als Foto im Chat → lesen (visitenkarte_lesen), Kontakt/Event-Person als Karte (aktion_vorbereiten).
+  { id: 'visitenkarte', muster: W('visitenkarte', 'visiten-?karte', 'business ?card'),
+    werkzeuge: ['visitenkarte_lesen', 'crm_suche', 'besuche_lage', 'kontakt_akte'] },
+  // 22.12. (Abdeckung): Wiederholung, „wartet auf“, Bezug zur Markttraktion an einer Aufgabe (aufgabe_aendern/create_task mit den neuen Feldern).
+  { id: 'aufgaben-extras', muster: W('wiederhol', 'jede[nr]? (woche|monat|tag|montag|dienstag|mittwoch|donnerstag|freitag)', 'w(ö|oe)chentlich', 'monatlich', 'serie beenden', 'wartet auf', 'abh(ä|ae)ngig', 'h(ä|ae)ng .{1,40} an (den|die|das) (kontakt|deal|mandat|firma)', 'bezug zu[mr]? '),
+    werkzeuge: ['aufgabe_aendern', 'aufgaben_lage', 'create_task', 'crm_suche', 'mandate_lage'] },
   { id: 'vertrieb', muster: ODER(EINWAND, GEFAHR_FRAGE, PROGNOSE_FRAGE, LEAD_FIT_FRAGE, FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'anzurufen', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
       // 19.12. (Handy, Netzwerken unterwegs): „Ich habe gerade <Name> von <Firma> getroffen …“ nennt weder „Kontakt“ noch „Firma“ — ohne diese Wörter
       // bekam Manni die Kartei gar nicht (Wiedererkennung, Notiz, Einordnung, Follow-up als Karten). „Entscheidung getroffen“ u. Ä. zählt nicht.
@@ -225,8 +238,10 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['kanaele_stand', 'kanal_nachricht_vorbereiten', 'crm_suche'] },
   // 22.12. Kundengewinnung: Funde, Antworten der Woche, häufige Einwände, Lead-Fit — eigener kleiner Bereich, damit sie neben dem vollen
   // Vertriebs-Bereich sicher Platz haben (der Head of Sales bleibt bei 15 eigenen Werkzeugen). Nur im Modus Business (lib/manni/modus.ts).
-  { id: 'kundengewinnung', muster: ODER(FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, LEAD_FIT_FRAGE),
-    werkzeuge: ['funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig', 'lead_fit', 'crm_suche'] },
+  { id: 'kundengewinnung', muster: ODER(FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, LEAD_FIT_FRAGE, FOLLOWUP_ERLEDIGT_FRAGE, KG_KARTE_FRAGE),
+    werkzeuge: ['funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig', 'lead_fit', 'crm_suche',
+      // 22.12. (Manni bedient die Kundengewinnung): eigenes Follow-up abhaken, Karten (Fund von Hand, Abendlauf, Lead, Positionierung) über crm_vorschlag.
+      'followup_erledigen', 'crm_vorschlag'] },
   // 19.12. (lib/manni/extern-oeffnen.ts): „öffne LinkedIn/WhatsApp von …“, „öffne sein Profil“, „ruf … an“ — EIN Knopf, die Person öffnet selbst. Nur im Modus
   // Business (lib/manni/modus.ts); ohne Namen nimmt das Werkzeug den Kontakt des aktuellen Ablauf-Schritts.
   { id: 'extern', muster: W('linked-?in', 'whats-?app', `wa\\.me${E}`, `(ö|oe)ffne\\s.{0,60}?profil`, `ruf(e|st|t)?\\s.{1,60}?\\san${E}`, 'anrufen', 'telefonnummer', `nummer (von|für|fuer)${E}`, 'personensuche',
@@ -346,6 +361,9 @@ const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   { muster: EINWAND_HAEUFIG_FRAGE, werkzeug: 'einwaende_haeufig' },
   // 22.12.: „Wie gut passt X zu uns?“ / „Welchen Fit hat …“ → Lead-Fit vorn.
   { muster: LEAD_FIT_FRAGE, werkzeug: 'lead_fit' },
+  // 22.12. (Manni bedient die Kundengewinnung): eigenes Follow-up erledigt → direkt abhaken; Lead/Fund/Positionierung/Absage → die Karte (crm_vorschlag).
+  { muster: FOLLOWUP_ERLEDIGT_FRAGE, werkzeug: 'followup_erledigen' },
+  { muster: KG_KARTE_FRAGE, werkzeug: 'crm_vorschlag' },
   { muster: W('angebot'), werkzeug: 'angebote_lage' },
   // 18.12. („Mach ein Angebot für … über …“): der Weg zum Entwurf als Karte steht dann sicher mit im Zug (Produkte löst crm_vorschlag selbst auf).
   { muster: W('angebot'), werkzeug: 'crm_vorschlag' },
@@ -438,6 +456,8 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
   if (e.anhang) nimm('datei_lesen');
   // 19.12. (Abdeckung Runde 2 · D): mit Anhang im Modus Business auch die Vorschau für Beleg/Import/Unterlage und die zwei Karten-Werkzeuge dazu.
   if (e.anhang && e.modus !== 'privat') for (const n of ['datei_eingang', 'datei_importieren', 'datei_ablegen', 'gespraech_auswerten']) nimm(n);
+  // 22.12. (Abdeckung): Foto + „Visitenkarte“ im Modus Business → die Lesestelle der Visitenkarte gleich dazu.
+  if (e.anhang && e.modus !== 'privat' && /visiten-?karte|business ?card/i.test(e.text)) nimm('visitenkarte_lesen');
   if (e.ablauf) for (const n of ['ablauf_weiter', 'ablauf_lage', 'ablauf_starten']) nimm(n);
   if (e.ablauf && e.ablaufArt) for (const n of ABLAUF_ART_WERKZEUGE[e.ablaufArt] ?? []) nimm(n);
   // 22.12.: „Bereite die Power Hour vor“ → erst nachsehen (sales_lage), nicht starten.

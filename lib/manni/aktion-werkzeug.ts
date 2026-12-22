@@ -49,6 +49,10 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   '/api/crm/formulare': () => import('@/app/api/crm/formulare/route'),
   '/api/netzwerken': () => import('@/app/api/netzwerken/route'),
   '/api/crm/netzwerk': () => import('@/app/api/crm/netzwerk/route'),
+  // 22.12. (Abdeckung): Buchungsanfragen annehmen/ablehnen/übernehmen (Route nur per Sitzung — `freigeben`/`anfrage-uebernehmen` 403 über den Dienstweg)
+  // und Mandat beenden samt Liquiditätsplan (lib/manni/aktionen/buchung.ts, mandate.ts).
+  '/api/kalender/buchung': () => import('@/app/api/kalender/buchung/route'),
+  '/api/crm/liquiplan': () => import('@/app/api/crm/liquiplan/route'),
   // 19.12. (Abdeckung P3 Finanzen, lib/manni/aktionen/finanzen.ts): Buchung zuordnen, Buchungs-Regel lernen, Konten und Kontostände,
   // Finanzplanung Business, Steuer-Fristen, Beleg übernehmen — alle nur per Sitzung (keine Zeile in lib/manni/innen.ts).
   '/api/state/buchungen': () => import('@/app/api/state/buchungen/route'),

@@ -33,7 +33,7 @@ import { endeText } from '@/lib/crm/mandat-laufzeit';
 import { mandatPhase, portfolio } from '@/lib/crm/produkte';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { suchPasst } from '@/lib/text/such-norm';
-import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Knopf, Chip, Punkt, Zahl, Raster, Segmente, Hinweis, useBreit, useBreite, LEUCHT, ZeileAktionen, feld, Arbeitsflaeche, FilterKnopf, FilterGruppe, ListenAbschnitt } from '../ui';
+import { Seite, Karte, Ueberschrift, Liste, Zeile, Leer, Knopf, Chip, Punkt, Zahl, Raster, Segmente, Hinweis, useBreit, useBreite, LEUCHT, ZeileAktionen, feld, Arbeitsflaeche, FilterKnopf, FilterGruppe, ListenAbschnitt, Klappbar } from '../ui';
 import { useCrmAblage, PapierkorbKarte } from './ablage';
 import { anzeigename } from '@/lib/make-one/crm';
 import { HEALTH_GEWICHTE, HEALTH_LABEL, healthText, liquiPostenText, kundenJePerson, gesellschaftFilterFuer, passtGesellschaft, beendenVorgabe, beendenHinweise, type GesellschaftFilter, type LiquiLageArt } from '@/lib/crm/kunden';
@@ -109,6 +109,7 @@ export function MandateUebersicht({ api, zuKontakt, hinweise: seitenHinweise, un
   useZuZiel(useZiel('k'), !!api.crm);
   const ablage = useCrmAblage(api, 'mandate');
   const [korbOffen, setKorbOffen] = useState(false);
+  const [ueberblickOffen, setUeberblickOffen] = useState(false);
   const [neuWahl, setNeuWahl] = useState(false);
   // Arbeitsfläche (31.10.): Suche und „Mandate aus Excel einfügen“ (über „⋯“).
   const [suche, setSuche] = useState('');
@@ -258,10 +259,13 @@ export function MandateUebersicht({ api, zuKontakt, hinweise: seitenHinweise, un
       {alle && <button type="button" className="af-chip-weg fassbar" onClick={() => setAlle(false)} title="Filter aufheben">mit Beendeten <span aria-hidden>✕</span></button>}
     </>
   );
+  // Klarheit 22.12. (Inhaber: „das Wichtigste, nicht Masse“): die Zahlen stehen schon im Antwort-Kopf — der Überblick ist zugeklappt (`Klappbar`),
+  // der Head of Sales und der Weg zu den Deals bleiben darunter sichtbar.
   const ueberblick = (voll: boolean) => (
     <div style={{ display: 'grid', gap: 14 }}>
+      <Klappbar id="mandate-ueberblick" titel="Überblick" offen={ueberblickOffen} umschalten={() => setUeberblickOffen(o => !o)} erklaerung="mandate.ueberblick"
+        zaehler={offenePunkte || undefined}>
       <Karte i={0}>
-        <Ueberschrift>Überblick</Ueberschrift>
         <Raster min={150}>
           <Zahl wert={kurzEuro(crm.mrr)} label="wiederkehrend je Monat (netto)" farbe={LEUCHT.geld} />
           <Zahl wert={String(mandate.filter(m => m.status === 'aktiv').length)} label="aktive Mandate" />
@@ -296,6 +300,7 @@ export function MandateUebersicht({ api, zuKontakt, hinweise: seitenHinweise, un
           </div>
         )}
       </Karte>
+      </Klappbar>
       {voll && <HeadPanel head="sales" standardModus="kundenreview" zuKontakt={zuKontakt} i={2} />}
       {voll && unten}
     </div>

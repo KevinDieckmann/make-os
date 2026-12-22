@@ -659,6 +659,17 @@ function ManniDockInhalt() {
   useEffect(() => {
     klarMelden({ tippt: imFeld || !!eingabe.trim(), hoert: ohr.hoert && !ohr.wach, antwortet: denkt || stimme.spricht || ohr.schreibt, offeneKarte, gespraechFrisch: beruehrt.current && zuege.length > 0 });
   }, [imFeld, eingabe, ohr.hoert, ohr.wach, ohr.schreibt, denkt, stimme.spricht, offeneKarte, zuege.length]);
+  // Klarheit 22.12.: im klaren Bildschirm ist die Eingabe zugeklappt EINE Zeile (`data-zu`, CSS in globals.css) — Symbole und Mehrzeilenfeld erst bei
+  // Fokus. Das Zuklappen wartet kurz, damit ein Klick auf ein Symbol (Safari fokussiert Knöpfe nicht) nicht ins Leere geht. Läuft etwas, bleibt sie offen.
+  const [feldOffen, setFeldOffen] = useState(false);
+  const zuklappen = useRef<number | null>(null);
+  useEffect(() => {
+    if (zuklappen.current) window.clearTimeout(zuklappen.current);
+    if (imFeld) { setFeldOffen(true); return; }
+    zuklappen.current = window.setTimeout(() => setFeldOffen(false), 300);
+    return () => { if (zuklappen.current) window.clearTimeout(zuklappen.current); };
+  }, [imFeld]);
+  const eingabeZu = !handy && !feldOffen && !denkt && !ohr.hoert && !gespraechAn && !bezug && anhang.liste.length === 0 && anhang.laedt === 0 && !eingabe.includes('\n');
   // Ein neuer Wechsel zählt als Regung: die Blase bleibt danach noch eine Weile stehen.
   useEffect(() => { if (zuege.length) klarMelden({}, true); }, [zuege.length]);
   const stimmeUmschalten = () => {
@@ -869,7 +880,7 @@ function ManniDockInhalt() {
       {/* Handy: der aktuelle Schritt eines Ablaufs (Power Hour …) als kompakte Karte über dem Feld — mit den Ergebnis-Knöpfen, der Rest eingeklappt. */}
       {handy && <HandySchritt modus={space} />}
 
-      <form className="manni-eingabe" onFocus={() => setImFeld(true)} onBlur={() => setImFeld(false)} onSubmit={e => { e.preventDefault(); if (handy && !sendbar) return; void frag(eingabe); }} {...anhang.ziehen} style={{ padding: 12, borderTop: `1px solid ${FARBE.linieWeich}`, display: 'flex', flexDirection: 'column', gap: 8, position: 'relative' }}>
+      <form className="manni-eingabe" data-zu={eingabeZu ? 'an' : undefined} onFocus={() => setImFeld(true)} onBlur={() => setImFeld(false)} onSubmit={e => { e.preventDefault(); if (handy && !sendbar) return; void frag(eingabe); }} {...anhang.ziehen} style={{ padding: 12, borderTop: `1px solid ${FARBE.linieWeich}`, display: 'flex', flexDirection: 'column', gap: 8, position: 'relative' }}>
         {/* Handy: höchstens vier Vorschläge — nur solange das Feld leer ist und nichts läuft. */}
         {handy && !denkt && !eingabe.trim() && lage !== 'hoert' && lage !== 'spricht' && lage !== 'schreibt' && !offline && (
           <HandyVorschlaege liste={handyEinstiegeFuer(space)} wartet={freigabenZahl} onWahl={handyWahl} />

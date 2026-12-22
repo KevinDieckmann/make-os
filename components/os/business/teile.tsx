@@ -17,7 +17,8 @@ import type { KennzahlStand, Ampel, Detail } from '@/lib/kennzahlen/kern';
 export const AMPEL_FARBE: Record<Ampel, string> = { gruen: LEUCHT.gut, gelb: LEUCHT.achtung, rot: LEUCHT.kritisch, grau: C.inkLeise };
 export const AMPEL_TEXT: Record<Ampel, string> = { gruen: 'gut', gelb: 'beobachten', rot: 'handeln', grau: 'fehlt' };
 export const SAEULE_FARBE: Record<string, string> = { fh: LEUCHT.geld, ud: LEUCHT.schlaf, mt: LEUCHT.business };
-export const scoreFarbe = (n: number | null) => (n == null ? C.inkLeise : n >= 80 ? LEUCHT.gut : n >= 60 ? LEUCHT.puls : n >= 40 ? LEUCHT.achtung : LEUCHT.kritisch);
+// Klarheit 22.12. (Inhaber: „Rot nur bei Dringlichkeit“): ein niedriger Score ist gelb, nie rot — Rot bleibt Überfälligem und verstrichenen Fristen.
+export const scoreFarbe = (n: number | null) => (n == null ? C.inkLeise : n >= 80 ? LEUCHT.gut : n >= 60 ? LEUCHT.puls : LEUCHT.achtung);
 
 export { schwelle, schwellenText } from '@/lib/business/text';
 import { schwelle, schwellenText } from '@/lib/business/text';

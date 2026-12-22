@@ -95,6 +95,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'automatik_lage', 'deals_in_gefahr', 'prognose',
   // 22.12. Kundengewinnung 2.6 (lib/manni/kundengewinnung-werkzeuge.ts): Funde-Stand, Firmen-Suche (Karte), Antworten der Woche (gekapselt), Einwand-Bibliothek.
   'funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig', 'lead_fit',
+  // 22.12. (Manni bedient die Kundengewinnung): eigenes Follow-up erledigen.
+  'followup_erledigen',
   // 19.12. spät Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts): Karte (frei nur per Klick aus der Sitzung).
   'mehrkanal_ablauf_vorbereiten',
   // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen.
@@ -106,7 +108,9 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 19.12. Gespräch → Kontakt: Transkript auswerten → Bündel Karten (Vertrag vorschlag, kapselt selbst).
   'gespraech_auswerten',
   // 19.12. Kontakt extern öffnen: EIN Knopf (LinkedIn/WhatsApp/Anruf/Mail), Adresse nur aus der Kartei durch die Allowlist.
-  'extern_oeffnen']);
+  'extern_oeffnen',
+  // 22.12. (Abdeckung): offene Buchungsanfragen lesen (gekapselt) · Visitenkarte aus dem Chat-Foto lesen (gekapselt, KI-Tor crm).
+  'buchungsanfragen_lage', 'visitenkarte_lesen']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

@@ -92,6 +92,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // der Import (Mandate mit Honorar, Produkte mit Preis, viele auf einmal) nur per Klick aus der eigenen Sitzung, die Ablage in eine Akte intern.
   meilenstein_austausch: z('intern'),
   datei_eingang: z('lesen', { fremd: 'datei-eingang', gekapselt: true }),
+  buchungsanfragen_lage: z('lesen', { bereich: 'business', fremd: 'kalender', gekapselt: true }), // 22.12. Abdeckung
+  visitenkarte_lesen: z('lesen', { bereich: 'business', fremd: 'visitenkarte', gekapselt: true }), // 22.12. Abdeckung
   datei_importieren: z('geld'),
   datei_ablegen: z('intern'),
   // 19.12. (Gespräch → Kontakt, lib/manni/gespraech-auswerten-server.ts): liest ein Transkript (Text Dritter, Quelle `meeting` = vertraulich) und legt NUR
@@ -133,6 +135,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   antworten_woche: z('lesen', { fremd: KG_FREMD, gekapselt: true }),
   einwaende_haeufig: z('lesen'),
   lead_fit: z('lesen'),
+  // 22.12. (Manni bedient die Kundengewinnung): eigenes Follow-up erledigen = interne Buchführung (nach fremdem Text Karte über die Hülle).
+  followup_erledigen: z('intern'),
   // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts) — legt NUR eine Karte (Stapel-Art „mehrkanal“, Rechteklasse `aussen` an der
   // Karte: frei nur per Klick aus der eigenen Sitzung); der Klick legt die Kampagne über die Routen des Motors an. Gruppe „markttraktion“ → Business.
   mehrkanal_ablauf_vorbereiten: z('vorschlag'),

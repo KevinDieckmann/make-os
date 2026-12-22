@@ -104,6 +104,17 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['lead_fit'], wirkung: 'lesen', modus: B },
   { id: 'funde-sichten', gruppe: 'leads', satz: 'Zeig mir die neuen Funde der Firmensuche', varianten: ['Welche Firmen hat die Suche gefunden?'],
     werkzeuge: ['funde_stand'], wirkung: 'lesen', modus: B },
+  // 22.12. (Manni bedient die Kundengewinnung wie die Oberfläche): Lead außerhalb der Runde, Homepage-Funde — alles als Karte (crm_vorschlag).
+  { id: 'lead-sql', gruppe: 'leads', satz: 'Markier den Lead Beispiel GmbH als SQL', varianten: ['Mach aus dem Lead Muster einen Deal'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'lead-abgeben', gruppe: 'leads', satz: 'Gib den Lead Beispiel GmbH an meine Kollegin ab', varianten: ['Übernimm den Lead Muster, er hat noch niemanden'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'lead-raus', gruppe: 'leads', satz: 'Nimm den Lead Beispiel GmbH raus, kein Bedarf', varianten: ['Der Lead Muster ist kein Fit'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'fund-hand', gruppe: 'leads', satz: 'Trag die Bäckerei Beispiel als Fund von Hand ein', varianten: ['Verwirf den Fund Beispiel-Imbiss'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  { id: 'funde-lauf', gruppe: 'leads', satz: 'Starte den Abendlauf der Firmensuche jetzt', varianten: ['Lass die Firmensuche jetzt einmal laufen'],
+    werkzeuge: ['crm_vorschlag', 'funde_suche_vorbereiten'], wirkung: 'karte', modus: B },
 
   // ── Termine ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
   { id: 'termin-brief', gruppe: 'termine', satz: 'Bereite mich auf den Termin mit Herrn Muster vor',
@@ -184,6 +195,11 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
   { id: 'followup-verschieben', gruppe: 'nachfassen', satz: 'Verschieb das Follow-up mit der Beispiel GmbH auf nächste Woche',
     varianten: ['Das Follow-up bei Herrn Muster auf Freitag legen'],
     werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
+  // 22.12.: eigenes Follow-up erledigen = interne Buchführung (wirkt direkt; nach fremdem Text Karte — der Katalog kennt keine eigene Wirkung „direkt“), absagen = Karte.
+  { id: 'followup-erledigt', gruppe: 'nachfassen', satz: 'Das Follow-up mit Herrn Muster ist erledigt', varianten: ['Hak das Follow-up bei der Beispiel GmbH ab'],
+    werkzeuge: ['followup_erledigen'], wirkung: 'karte', modus: B },
+  { id: 'followup-absagen', gruppe: 'nachfassen', satz: 'Sag das Follow-up mit der Beispiel GmbH ab', varianten: ['Das Follow-up bei Herrn Muster fällt weg'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
 
   // ── Pipeline & Prognose ───────────────────────────────────────────────────────────────────────────────────────────────────
   { id: 'pipeline-review', gruppe: 'pipeline', satz: 'Pipeline-Review starten', varianten: ['Lass uns die Pipeline durchgehen', 'Deals durchgehen'],
@@ -222,6 +238,9 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['gespraeche_muster'], wirkung: 'lesen', modus: B },
   { id: 'social-stand', gruppe: 'marketing', satz: 'Wie läuft unser Instagram?', varianten: ['Wie entwickelt sich Social Media?'],
     werkzeuge: ['marketing_lage', 'kanaele_stand'], wirkung: 'lesen', modus: B },
+  // 22.12.: Positionierung, ICP, Ton, Säulen — als Karte (crm_vorschlag art marketing_einstellung).
+  { id: 'positionierung', gruppe: 'marketing', satz: 'Setz unsere Positionierung auf Umsetzung statt Beratung', varianten: ['Ändere unseren ICP auf Scale-ups mit 50 bis 200 Leuten', 'Unser Ton im Marketing soll per Du sein'],
+    werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
 
   // ── Netzwerk & Empfehlung ─────────────────────────────────────────────────────────────────────────────────────────────────
   { id: 'empfehlungen', gruppe: 'netzwerk', satz: 'Empfehlungen anfragen', varianten: ['Starte die Empfehlungsrunde', 'Lass uns um Empfehlungen bitten'],
@@ -324,6 +343,17 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['besuche_lage', 'marketing_lage'], wirkung: 'lesen', modus: B },
   { id: 'automatik-lage', gruppe: 'automatik', satz: 'Was läuft gerade automatisch?', varianten: ['Welche Automatiken sind aktiv?', 'Was macht Manni gerade von selbst?'],
     werkzeuge: ['automatik_lage', 'followup_regeln_lage'], wirkung: 'lesen', modus: B },
+  // 22.12. (Abdeckung): Buchungsanfragen, Mandat beenden, Aufgaben-Extras, Visitenkarte.
+  { id: 'buchungsanfragen-lage', gruppe: 'termine', satz: 'Welche Buchungsanfragen sind offen?', varianten: ['Gibt es neue Terminanfragen?', 'Zeig mir die offenen Anfragen von der Buchungsseite'],
+    werkzeuge: ['buchungsanfragen_lage'], wirkung: 'lesen', modus: B },
+  { id: 'buchungsanfrage-entscheiden', gruppe: 'termine', satz: 'Nimm die Buchungsanfrage von Herrn Muster an', varianten: ['Lehne die Terminanfrage der Beispiel GmbH ab', 'Bestätige die Buchungsanfrage von morgen'],
+    werkzeuge: ['buchungsanfragen_lage', 'aktion_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'mandat-beenden', gruppe: 'angebote', satz: 'Beende das Mandat der Beispiel GmbH zum Monatsende', varianten: ['Das Mandat mit Herrn Muster endet, pass den Liquiplan an'],
+    werkzeuge: ['mandate_lage', 'aktion_vorbereiten'], wirkung: 'karte', modus: B },
+  { id: 'aufgabe-wiederholen', gruppe: 'tag', satz: 'Lass die Aufgabe Wochenbericht jeden Montag wiederholen', varianten: ['Die Aufgabe Angebot schreiben wartet auf die Aufgabe Preise klären', 'Häng die Aufgabe Rückruf an den Kontakt Herr Muster'],
+    werkzeuge: ['aufgabe_aendern'], wirkung: 'karte', modus: B },
+  { id: 'visitenkarte-lesen', gruppe: 'netzwerk', satz: 'Lies die Visitenkarte im Anhang', varianten: ['Leg aus der Visitenkarte einen Kontakt an'],
+    werkzeuge: ['visitenkarte_lesen'], wirkung: 'karte', modus: B },
 ];
 
 /** Die Befehle, die schon gehen (ohne `geplant`) — Oberfläche, Wächter, Export. */

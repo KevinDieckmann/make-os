@@ -26,7 +26,7 @@ export { FlowLinie, flowFaedenAus, type FlowLinieProps } from './flow';
 export { ZeileAktionen, RueckgaengigLeiste, useRueckgaengig, Rueckfrage, useRueckfrage, RUECKGAENGIG_MS, RICHTUNG_AB, ZEILE_MEHR_BREITE, type ZeileAktionenProps, type Rueckgaengig, type RueckfrageDaten, type RueckfrageWahl, type Bestaetigung } from './zeile-aktionen';
 export { MenueListe, ZeilenMenueFenster, zeilenMenueEintraege, type ZeilenMehr, type ZeilenAuswahl, type MenueEintrag } from './zeilen-menue';
 export { useBedienung, bedienungAendern, BedienungAnwenden, ruckeln, kannVibrieren } from './bedienung';
-export { Ring, Balken, Punkt, Haken, Spalten, Spalte, aufZwei, useHochzaehlen, LEUCHT, zoneFarbe, prioFarbe } from '../schlank';
+export { Ring, Balken, Punkt, Haken, Spalten, Spalte, aufZwei, useHochzaehlen, LEUCHT, zoneFarbe, scoreZoneFarbe, prioFarbe } from '../schlank';
 // Überblick „Für dich“ je Bereich (04.10. abends, DESIGN_STANDARD.md › Überblick): Ist 3 Monate · heute · Prognose aus echten Daten.
 export { FlussKarte, useFluss, flussPunkte, flussInInstanz, type FlussKarteProps } from './fluss';
 // Daten-Assistenten (09.10., ONBOARDING_PLAN.md › B9 a–c): aus Excel/BWA-CSV einfügen — Zuordnung, Vorschau vom Server, Übernehmen, Rückgängig.

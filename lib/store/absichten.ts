@@ -44,8 +44,8 @@ export const HALTEN_TAGE = 30;
  *  `anfrage` (02.11., Prüfung A): eine Anfrage — Firma, Kartei, CRM (Follow-up, Kampagne, Lead), Ereignis (lib/crm/anfrage-anlegen.ts).
  *  `vertrag-unterschrieben` (02.11.): Beleg, Status, Mandat, Register, Follow-up (lib/vertraege/server.ts).
  *  `brevo-gewonnen` (13.11., Brevo Paket C): Deal in Brevo gewonnen → „Projekt starten“: Firma, Kontakt, Mandat, Kartei, Liquiplan, Fall, Projekt, Karte (lib/brevo/gewonnen-server.ts). */
-export type AbsichtArt = 'art17' | 'zusammenfuehren' | 'import' | 'kennungen-umzug' | 'kennungen-rueckweg' | 'crm-folgen' | 'angebot-stellen' | 'buchung' | 'wochenplan-uebernahme' | 'firma-umhaengen' | 'erinnerungen-uebernahme' | 'kontoauszug' | 'angebot-anfrage' | 'mandat-automatik' | 'anfrage' | 'vertrag-unterschrieben' | 'brevo-gewonnen';
-export const ABSICHT_ARTEN: readonly AbsichtArt[] = ['art17', 'zusammenfuehren', 'import', 'kennungen-umzug', 'kennungen-rueckweg', 'crm-folgen', 'angebot-stellen', 'buchung', 'wochenplan-uebernahme', 'firma-umhaengen', 'erinnerungen-uebernahme', 'kontoauszug', 'angebot-anfrage', 'mandat-automatik', 'anfrage', 'vertrag-unterschrieben', 'brevo-gewonnen'];
+export type AbsichtArt = 'art17' | 'zusammenfuehren' | 'import' | 'kennungen-umzug' | 'kennungen-rueckweg' | 'crm-folgen' | 'angebot-stellen' | 'buchung' | 'wochenplan-uebernahme' | 'firma-umhaengen' | 'erinnerungen-uebernahme' | 'kontoauszug' | 'angebot-anfrage' | 'mandat-automatik' | 'anfrage' | 'vertrag-unterschrieben' | 'brevo-gewonnen' | 'mandat-beenden';
+export const ABSICHT_ARTEN: readonly AbsichtArt[] = ['art17', 'zusammenfuehren', 'import', 'kennungen-umzug', 'kennungen-rueckweg', 'crm-folgen', 'angebot-stellen', 'buchung', 'wochenplan-uebernahme', 'firma-umhaengen', 'erinnerungen-uebernahme', 'kontoauszug', 'angebot-anfrage', 'mandat-automatik', 'anfrage', 'vertrag-unterschrieben', 'brevo-gewonnen', 'mandat-beenden'];
 /**
  * offen          läuft oder wartet auf Wiederaufnahme
  * fertig         alle Schritte abgehakt

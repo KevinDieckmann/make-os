@@ -84,8 +84,11 @@ export function ablaufAufSeite(a: Pick<Ablauf, 'id' | 'art' | 'titel' | 'zustand
 /** Ein Satz für den Hinweis: „Manni führt die Power Hour · Schritt 3 von 13 · Karte 3 (Pflege)“. */
 export function ablaufSatz(h: AblaufAufSeite): string {
   const warten = h.zustand === 'wartet_ja' ? ' · wartet auf dein Ja' : '';
-  return `${h.titel} · Schritt ${h.nummer} von ${h.gesamt} · ${h.schritt}${h.zusatz ? ` (${h.zusatz})` : ''}${warten}`;
+  return `${h.titel} · Schritt ${h.nummer} von ${h.gesamt} · ${h.schritt}${h.zusatz ? ` (${datumeKurz(h.zusatz)})` : ''}${warten}`;
 }
+
+/** ISO-Tage in einem Anzeigesatz deutsch kurz („fällig 2026-12-20“ → „fällig 20.12.“) — nur Anzeige, der Ablauf speichert weiter ISO. */
+export const datumeKurz = (text: string) => text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_m, _j, m, t) => `${t}.${m}.`);
 
 // ── Power Hour ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export interface PhKarteKurz { id: string; name: string; kategorie?: string }

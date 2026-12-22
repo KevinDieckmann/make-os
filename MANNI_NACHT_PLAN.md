@@ -34,3 +34,15 @@ Je Schleife: bauen → tsc → Tests → Vorschau → Bild ansehen → Commit. G
 - Keine Datenmigrationen, nur additive Änderungen (Live-Daten-Regel).
 - Rote Tests werden nie „weggeschaltet“ — Ursache beheben oder im Bericht nennen.
 - Morgen-Bericht: was gebaut, was gefunden, was offen, Bilder.
+
+## Nachtrag 22.12. spät (Kevin): Planen per Stimme — Planung, Finanzen, Meilensteine, Fokus
+Kevin: „neben der Kundengewinnung auch die Planung, Finanzen aber auch Meilensteinplanungen, Fokus, Produktivität … sauber per Stimme planen, sauber visualisieren … Alle Fragen zu: passt es mit den Finanzen, was kommen da für To-dos raus, was geht darüber hinaus.“
+- **P1 Prüfen (Agent, nur lesen):** welche Planungs-/Finanz-/Meilenstein-/Fokus-Sätze Manni per Stimme heute schon kann, wo die Bühne nur Text zeigt, welche Fragen fehlen
+  („Passt das mit den Finanzen?“, „Welche To-dos ergeben sich daraus?“, „Was geht über unsere Kapazität hinaus?“, „Plan die Woche/das Quartal“, „Wie weit sind die Meilensteine?“, „Fokus für heute“).
+- **P2 Bauen (nach den laufenden Werkzeug-Agenten, damit die Register-Dateien nicht kollidieren):**
+  - Antworten als Bild: Ziel → Meilensteine → Aufgaben als Weg (Lichtfaden), Finanzen als Liquiditäts-Linie mit „reicht bis“, Kapazität als Balken „passt / zu viel“.
+  - Eine Frage „Passt der Plan?“ rechnet Plan gegen Liquidität und Kapazität zusammen und nennt die To-dos daraus (als Karten, nur Klick).
+  - Fokus: „Was ist heute dran?“ → Top 3 + Fokus-Block als Karte.
+  - Prüfgespräche dazu (echtes Modell), Bilder Desktop + Handy.
+- **P1 Ergebnis (gemessen mit 25 Sätzen):** Planung/Kapazität/Finanzen gehen als Text, aber ohne Bild; falsch geroutet: „Wie produktiv war ich?“ (→ Produkte), „Schaffen wir das zeitlich?“ (→ Umsatzprognose), „Was ist diese Woche zu viel?“, „Können wir uns eine Stelle leisten?“, „Was wenn wir 3.000 € mehr ausgeben?“ — fehlt ganz. Keine Stelle rechnet Plan gegen Geld UND Zeit.
+- **P2 Reihenfolge:** (1) Werkzeug-Wahl reparieren → (2) Lese-Werkzeug `plan_pruefen` (Zeit · Geld · To-dos, Ampeln, Vorschläge nur als Karten) → (3) Bildarten `liquiditaet`, `last`, `plan`, `weg` → (5) Befehlskatalog Planung/Finanzen/Fokus → (7) Bühne öffnet passend → (8) Produktivität (Plan-Treue, Fokus Soll/Ist) → (6) Was-wäre-wenn → (4) Karte „Plan anlegen“ (Ziel+Meilensteine+Aufgaben, mit Absicht).

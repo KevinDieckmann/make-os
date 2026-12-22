@@ -28,6 +28,7 @@ import { BEIDE, TEAM } from '@/lib/crm/team-liste';
 import { GESELLSCHAFTEN } from '@/lib/einheiten';
 import { innen, type InnenAntwort } from './innen';
 import { brauchtFreigabe, fehlschlag, istWerkzeugErgebnis, type WerkzeugErgebnis, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
+import { KG_TITEL, KG_SITZUNG_ARTEN, KG_NUR_SITZUNG, KG_KARTEN_NUR_BUSINESS, istKgKartenArt, kgPlanen, kgAusfuehren } from './kundengewinnung-karten';
 
 /** Kennungen des CRM-Teams der Instanz (lib/crm/team-liste.ts) — nie feste Namen im Code (09.10., „neutral-rest-2“). */
 const teamIds = (): string[] => TEAM.map(t => t.id);
@@ -69,6 +70,9 @@ export const VORSCHLAG_ARTEN = [
   // 22.12. (Kundengewinnung Paket 2.2, „So sortiere ich ein“): EINE Karte nach einem ausgewerteten Gespräch — bündelt Einzelschritte der Arten in
   // `EINSORTIEREN_TEILE`; jeder Schritt wird wie seine eigene Art geprüft und beim Ja über SEINEN Schreibweg übernommen (kein neuer Weg).
   'einsortieren',
+  // 22.12. (Manni bedient die Kundengewinnung wie die Oberfläche, lib/manni/kundengewinnung-karten.ts): Lead außerhalb der Runde, Follow-up absagen,
+  // Marketing-Einstellung, Homepage-Funde — nur Business, Funde nur per Klick aus der eigenen Sitzung.
+  'lead_sql', 'lead_abgeben', 'lead_uebernehmen', 'lead_raus', 'followup_absagen', 'marketing_einstellung', 'fund_hand', 'fund_verwerfen', 'funde_lauf',
 ] as const;
 export type VorschlagArt = typeof VORSCHLAG_ARTEN[number];
 /** Arten, die nichts schreiben — Freigabe heißt „übernommen, zum Kopieren“, nichts wird versendet. */
@@ -86,6 +90,7 @@ const ART_TITEL: Record<VorschlagArt, string> = {
   firma_felder: 'Firma ergänzen', lead_parken: 'Lead parken', mandat_anlegen: 'Mandat anlegen', kampagnen_ergebnis: 'Kampagnen-Ergebnis festhalten', anfrage_anlegen: 'Anfrage übernehmen',
   kontakt_archivieren: 'Kontakt archivieren', firma_ablegen: 'Firma ablegen',
   einsortieren: 'So sortiere ich ein',
+  ...KG_TITEL,
 };
 /** 22.12.: Welche Arten die Sammelkarte „So sortiere ich ein“ bündeln darf — nur interne Wirkungen, nie Text nach außen, nie Ablage, nie ein Bündel im Bündel. */
 export const EINSORTIEREN_TEILE: ReadonlySet<VorschlagArt> = new Set(['kontakt_felder', 'qualifizierung', 'segment', 'followup', 'aufgabe']);
@@ -808,6 +813,10 @@ async function planen(art: VorschlagArt, i: Eingabe, s: CrmSicht, opt: { fremd?:
         eingabe: { art, firmaId: fi.id, ziel, _stand: stand(roh) },
       };
     }
+    // ── Kundengewinnung wie die Oberfläche (22.12., lib/manni/kundengewinnung-karten.ts) ──
+    case 'lead_sql': case 'lead_abgeben': case 'lead_uebernehmen': case 'lead_raus': case 'followup_absagen':
+    case 'marketing_einstellung': case 'fund_hand': case 'fund_verwerfen': case 'funde_lauf':
+      return kgPlanen(art, i, s);
   }
 }
 
@@ -827,6 +836,8 @@ export async function crmVorschlag(input: Eingabe, _origin: string, person?: str
     const privatSicht = kontext?.sicht === 'privat';
     // 19.12.: Produkte und Preise sind Katalog des Business — im Modus Privat wird dafür gar nichts abgelegt (kein Name, kein Preis im Privat-Gespräch).
     if (privatSicht && (art === 'produkt_anlegen' || art === 'produkt_preis')) return fehlschlag('rechte', (await import('./produkt-vorschlag')).PRODUKT_NUR_BUSINESS);
+    // 22.12.: Lead, Follow-up absagen, Marketing-Einstellung, Funde — Kundengewinnung ist Business; im Modus Privat wird dafür gar nichts abgelegt.
+    if (privatSicht && istKgKartenArt(art)) return fehlschlag('rechte', KG_KARTEN_NUR_BUSINESS);
     // 18.12.: stand im Gespräch Text Dritter, bereitet Manni ein Angebot nur zu Listenpreisen vor (lib/manni/angebot-satz.ts).
     const p = await planen(art, input, s, { fremd: kontext?.zoe?.fremdGelesen === true || kontext?.vorschlagFremd === true });
     if (istWerkzeugErgebnis(p)) return privatSicht && !p.ok ? fehlschlag(p.klasse ?? 'eingabe', PRIVAT_NICHT_VORGESCHLAGEN) : p;
@@ -1076,6 +1087,10 @@ async function ausfuehren(e: Eingabe, person: string, vid: string): Promise<Erge
       if (!gut.length) return erster && !erster.ok ? erster : { ok: false, status: 400, fehler: 'Kein Schritt übernommen.' };
       return ok(`Eingeordnet (${gut.length} von ${teile.length}): ${gut.join(' · ')}${schlecht.length ? ` — NICHT übernommen, bitte von Hand: ${schlecht.join(' · ')}` : ''}`);
     }
+    // 22.12.: Kundengewinnung wie die Oberfläche — über die vorhandenen Schreibwege (lib/manni/kundengewinnung-karten.ts).
+    case 'lead_sql': case 'lead_abgeben': case 'lead_uebernehmen': case 'lead_raus': case 'followup_absagen':
+    case 'marketing_einstellung': case 'fund_hand': case 'fund_verwerfen': case 'funde_lauf':
+      return kgAusfuehren(e, person, vid);
     default:
       return { ok: false, status: 400, fehler: 'Unbekannte Art — nichts übernommen.' };
   }
@@ -1122,6 +1137,8 @@ export const CRM_STAPEL_ART: StapelArtFreigabe = {
     const v = a.v;
     // 19.12. (P1): Archiv/Papierkorb nur per Klick aus der eigenen Sitzung (Rechteklasse `loeschen` an der Karte) — der Vorschlag bleibt offen.
     if (ABLAGE_ARTEN.has(String(v.eingabe.art) as VorschlagArt) && opt?.sitzung !== true) { await loslassen(v.id); return { ok: false, status: 403, fehler: ABLAGE_NUR_SITZUNG }; }
+    // 22.12.: Homepage-Funde nimmt die Route nur als Klick einer Person an — ohne Sitzung (Kanal, Dienstweg) bleibt die Karte offen.
+    if (KG_SITZUNG_ARTEN.has(String(v.eingabe.art)) && opt?.sitzung !== true) { await loslassen(v.id); return { ok: false, status: 403, fehler: KG_NUR_SITZUNG }; }
     // „Ändern & freigeben“ gibt es für CRM-Vorschläge nicht — übernommen wird genau, was vorbereitet und geprüft wurde. Einzige Ausnahme (22.10. spät):
     // „Häkchen je Feld“ — dann nur die gewählten der vorbereiteten Felder (nie ein neuer Wert, lib/manni/crm-felder-wahl.ts).
     let eingabe = v.eingabe;

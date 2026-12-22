@@ -8,11 +8,14 @@
 //   2  Erster Beitrag   Titel, Kanal, Datum, Säule, Stimme — als Entwurf im Redaktionsplan
 //   3  Erste Zielgruppe Ein Segment aus den Vorlagen (Live-Zahl aus der Kartei)
 // Jeder Schritt lässt sich überspringen; danach übernimmt die normale Übersicht.
+// Klarheit 22.12. (Inhaber: „das Wichtigste — mit Klarheit, nicht mit Masse; überall klare Prozesse“): der Assistent ist zugeklappt EINE Zeile
+// „Marketing aufsetzen · Schritt n von 3 · <Schritt> ›“ — die Felder erst nach dem Klick. Darüber die Lage aus dem, was schon geladen ist
+// (diese Woche geplant · zur Freigabe · Anfragen · Segmente), nur Kacheln mit einer Zahl über null (`marketingStartLage`, rein).
 
 import { localDay } from '@/lib/zeit';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
-import { Karte, Ueberschrift, Knopf, Chip, Liste, Zeile, feld, LEUCHT } from '../../ui';
+import { Karte, Ueberschrift, Knopf, Chip, Liste, Zeile, Hinweis, Lage, feld, LEUCHT, type LageEintrag } from '../../ui';
 import type { Beitrag, MarketingEinstellung } from '@/lib/crm/typen';
 import { kontextAus, segmentAuswerten } from '@/lib/crm/segmente';
 import { EINSTELLUNG_GRENZEN as G, BEITRAG_KANAELE, stimmenWahl, SEGMENT_VORLAGEN, vorlageAlsSegment, kriterienText, einstellungAus, leereEinstellung, genitiv } from '@/lib/crm/marketing';
@@ -22,6 +25,22 @@ import { Feldzeile } from '../teile';
 import { Wahl } from '../Wahl';
 
 type Schritt = 1 | 2 | 3;
+
+/** Die Lage über dem Start (rein): nur aus dem geladenen Bestand, Papierkorb und Archiv zählen nicht, Kacheln mit 0 entfallen. */
+export function marketingStartLage(stand: { beitraege?: readonly Beitrag[]; segmente?: readonly { geloeschtAm?: string; archiviertAm?: string }[] }, heute: string, bisTag: string, seit: string): LageEintrag[] {
+  const beitraege = (stand.beitraege ?? []).filter(b => !b.geloeschtAm && !b.archiviertAm);
+  const woche = beitraege.filter(b => b.datum && b.datum >= heute && b.datum <= bisTag && (b.status === 'geplant' || b.status === 'entwurf')).length;
+  const freigabe = beitraege.filter(b => b.freigabe?.status === 'offen').length;
+  const anfragen = beitraege.reduce((n, b) => n + b.wirkung.filter(w => w.art === 'anfrage' && w.am.slice(0, 10) >= seit).length, 0);
+  const segmente = (stand.segmente ?? []).filter(x => !x.geloeschtAm && !x.archiviertAm).length;
+  const liste: LageEintrag[] = [
+    { id: 'woche', wert: String(woche), label: 'diese Woche geplant', unter: 'Beiträge im Redaktionsplan' },
+    { id: 'freigabe', wert: String(freigabe), label: 'zur Freigabe', unter: 'warten auf das Okay der Stimme', bedeutung: 'achtung' },
+    { id: 'anfragen', wert: String(anfragen), label: 'Anfragen', unter: 'aus Beiträgen, 30 Tage', bedeutung: 'gut' },
+    { id: 'segmente', wert: String(segmente), label: 'Segmente', unter: 'gespeicherte Zielgruppen' },
+  ];
+  return liste.filter(e => Number(e.wert) > 0);
+}
 const SCHRITTE: { id: Schritt; label: string }[] = [{ id: 1, label: 'Positionierung' }, { id: 2, label: 'Erster Beitrag' }, { id: 3, label: 'Erste Zielgruppe' }];
 const SAEULEN_START = ['', '', ''];
 
@@ -32,6 +51,8 @@ export function Start({ api, onFertig, onUeberspringen }: { api: CrmApi; onFerti
   const heute = crm?.heute ?? localDay();
   const gespeichert = useMemo(() => einstellungAus(crm?.stand ?? {}), [crm]);
   const [schritt, setSchritt] = useState<Schritt>(1);
+  // Klarheit 22.12.: zugeklappt eine Zeile — die Felder erst nach dem Klick.
+  const [auf, setAuf] = useState(false);
   const [meldung, setMeldung] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   // Schritt 1
@@ -84,9 +105,30 @@ export function Start({ api, onFertig, onUeberspringen }: { api: CrmApi; onFerti
     <textarea value={e[f]} rows={zeilen} maxLength={G[f]} placeholder={platzhalter} aria-label={platzhalter} onChange={x => setE({ ...e, [f]: x.target.value })} style={{ ...feld, resize: 'vertical', fontSize: TYP.bedien, padding: '9px 12px', lineHeight: 1.5 }} />
   );
 
+  const lage = marketingStartLage(crm.stand, heute, plusTage(heute, 6), plusTage(heute, -30));
+  const aktuell = SCHRITTE.find(x => x.id === schritt) ?? SCHRITTE[0];
+  if (!auf) {
+    return (
+      <>
+        {lage.length > 0 && <Lage eintraege={lage} label="Marketing — Lage" />}
+        <Hinweis art="info" aktion={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Knopf onClick={() => setAuf(true)}>{aktuell.label} ›</Knopf>
+          <button type="button" className="fassbar" onClick={onUeberspringen} style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien, minHeight: 44 }}>Ohne Start zur Übersicht</button>
+        </div>}>
+          <span style={{ fontWeight: 600, color: C.ink }}>Marketing aufsetzen</span> · Schritt {schritt} von {SCHRITTE.length} · {aktuell.label}
+        </Hinweis>
+      </>
+    );
+  }
+
   return (
+    <>
+    {lage.length > 0 && <Lage eintraege={lage} label="Marketing — Lage" />}
     <Karte i={0} ton={LEUCHT.puls}>
-      <Ueberschrift farbe={LEUCHT.puls} rechts={<button onClick={onUeberspringen} style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien }}>Ohne Start zur Übersicht</button>}>Marketing aufsetzen — drei Schritte</Ueberschrift>
+      <Ueberschrift farbe={LEUCHT.puls} erklaerung="marketing.aufsetzen" rechts={<span style={{ display: 'inline-flex', gap: 12, alignItems: 'center' }}>
+        <button type="button" onClick={() => setAuf(false)} style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien }}>Zuklappen</button>
+        <button onClick={onUeberspringen} style={{ background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontSize: TYP.bedien }}>Ohne Start zur Übersicht</button>
+      </span>}>Marketing aufsetzen — drei Schritte</Ueberschrift>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
         {SCHRITTE.map(s => <Chip key={s.id} farbe={s.id === schritt ? LEUCHT.puls : s.id < schritt ? LEUCHT.gut : C.inkLeise}>{s.id < schritt ? '✓ ' : `${s.id} · `}{s.label}</Chip>)}
       </div>
@@ -154,5 +196,6 @@ export function Start({ api, onFertig, onUeberspringen }: { api: CrmApi; onFerti
         </div>
       )}
     </Karte>
+    </>
   );
 }

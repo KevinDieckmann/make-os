@@ -265,4 +265,9 @@ export const EINSTELLUNGEN_PRIVAT = {
     was: 'Das kleine Quadrat zeigt, wohin eine Aufgabe in der Eisenhower-Matrix gehört: oben links wichtig und dringend, oben rechts wichtig, unten links dringend, unten rechts später. Wichtig heißt hohe oder kritische Priorität, dringend heißt fällig in höchstens zwei Tagen oder schon überfällig. Kritische Aufgaben pulsieren.',
     beispiel: 'Eine Aufgabe mit hoher Priorität, die übermorgen fällig ist, steht oben links und kommt in der Liste zuerst. Dieselbe Aufgabe ohne Termin steht oben rechts: wichtig, aber noch nicht dringend — Zeit, sie fest einzuplanen.',
   },
+  // ── Klarheit 22.12.: eingeklappte Score-Säulen auf Heute ────────────────────────────────────────────────────────────────────
+  'heute.score-saeulen': {
+    was: 'Die Säulen, aus denen der Score des Bereichs entsteht — je Säule eine Zahl von 0 bis 100. Oben steht nur das Ergebnis mit Trend und dem größten Hebel; die Säulen klappst du bei Bedarf auf. Gelb heißt „unter 60, hier lohnt sich Arbeit“, Rot gibt es hier nicht — Rot bleibt Überfälligem vorbehalten.',
+    beispiel: 'Der Score steht bei 58, der größte Hebel ist „Vertrieb“. Du klappst die Säulen auf und siehst: Vertrieb 41, Finanzen 72, Team 65. Ein fälliges Follow-up abzuarbeiten hebt die schwächste Säule zuerst.',
+  },
 } as const satisfies Record<string, EinstellungsText>;

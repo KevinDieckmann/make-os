@@ -99,6 +99,15 @@ export const SEITEN_SUCHE: SeitenTreffer[] = [
   s('marketing', 'Markttraktion · Marketing', WEG.marketing(), 'business'),
   s('social', 'Markttraktion · Social', WEG.marketing('social'), 'business'),
   s('kampagnen', 'Markttraktion · Kampagnen', '/os/markttraktion?s=marketing&a=kampagnen', 'business'),
+  // 22.12. (Manni bedient die Kundengewinnung): die Unterreiter des Marketings und die Website einzeln — damit Manni sie auf der Bühne öffnen kann.
+  s('mt-anfragen', 'Markttraktion · Marketing · Anfragen', WEG.marketing('anfragen'), 'business'),
+  s('mt-funde', 'Markttraktion · Marketing · Homepage-Funde (Abendlauf, Fund von Hand)', WEG.marketing('funde'), 'business'),
+  s('mt-segmente', 'Markttraktion · Marketing · Segmente', WEG.marketing('segmente'), 'business'),
+  s('mt-redaktion', 'Markttraktion · Marketing · Redaktionsplan', WEG.marketing('redaktion'), 'business'),
+  s('mt-newsletter', 'Markttraktion · Marketing · Newsletter', WEG.marketing('newsletter'), 'business'),
+  s('mt-positionierung', 'Markttraktion · Marketing · Positionierung (ICP, Ton, Säulen)', WEG.marketing('positionierung'), 'business'),
+  s('mt-website', 'Markttraktion · Website — Eingänge, Innovations-Check, Inhalte', WEG.website(), 'business'),
+  s('mt-check', 'Markttraktion · Website · Innovations-Check', WEG.website('checks'), 'business'),
   s('events', 'Markttraktion · Events (besuchte Veranstaltungen)', WEG.besuch(), 'business'),
   s('makeone', `Markttraktion · ${MARKE_EVENTS} (eigene Abende)`, WEG.event(), 'business'),
   // Formulare (25.10.): „Angebot anfordern“, externe Links, Eingänge, Einstellungen.

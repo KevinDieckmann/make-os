@@ -29,7 +29,10 @@ import { KUNDENGEWINNUNG_DEFS } from './kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUG_DEFS } from './mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUG_DEFS } from './brain-auftraege';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
+import { EXTRAS_SCHEMA } from './aufgaben-extras';
 import { TERMIN_VERKNUEPFEN_DEFS } from './termin-verknuepfen';
+import { BUCHUNGSANFRAGEN_DEFS } from './buchungsanfragen';
+import { VISITENKARTE_DEFS } from './visitenkarte-werkzeug';
 import { PLANUNG_WERKZEUG_DEFS } from './planung-werkzeuge';
 import { DATEI_EINGANG_DEFS } from './datei-eingang';
 import { GESPRAECH_AUSWERTEN_DEFS } from './gespraech-auswerten';
@@ -96,6 +99,10 @@ function eigeneDefs(o: DefOptionen): WerkzeugDef[] {
         faellig: { type: 'string', description: 'Fällig am, YYYY-MM-DD (optional)' },
         space: { type: 'string', enum: ['privat', 'business'], description: 'Privat oder Business — Standard: der aktive Space' },
         einheit: { type: 'string', maxLength: 40, description: `Zu welcher Einheit die Aufgabe gehört — im Business eine der eigenen Gesellschaften (${BUSINESS_EINHEITEN_NAMEN.map(x => `„${x}“`).join(', ')}), auch eine eigene Einheit des Haushalts (z. B. „Kunden“). ${PRIVAT_EINHEITEN_NAMEN.length ? `${PRIVAT_EINHEITEN_NAMEN.map(x => `„${x}“`).join(', ')} gehört zu PRIVAT: dann space „privat“ und einheit „${PRIVAT_EINHEITEN_NAMEN[0]}“.` : ''} Nur setzen, wenn es aus dem Gespräch klar ist; sonst bei Privat weglassen.` },
+        // 22.12. (Abdeckung): Wiederholung, „wartet auf“, Bezug zur Markttraktion (lib/manni/aufgaben-extras.ts).
+        wiederholung: { type: 'object', description: EXTRAS_SCHEMA.wiederholung.description },
+        wartet_auf: EXTRAS_SCHEMA.wartet_auf,
+        bezug: EXTRAS_SCHEMA.bezug,
       }, ['title']),
     },
     {
@@ -607,6 +614,8 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(BRAIN_AUFTRAG_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Auftrag für Claude, Lernsatz (Karte)
     ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(TERMIN_VERKNUEPFEN_DEFS as unknown as WerkzeugDef[]), // Gegenprüfung 18.12. (Punkt 4)
+    ...(BUCHUNGSANFRAGEN_DEFS as unknown as WerkzeugDef[]), // 22.12. Abdeckung
+    ...(VISITENKARTE_DEFS as unknown as WerkzeugDef[]), // 22.12. Abdeckung
     ...(PLANUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(DATEI_EINGANG_DEFS as unknown as WerkzeugDef[]), // 19.12. (Abdeckung Runde 2 · D)
     ...(GESPRAECH_AUSWERTEN_DEFS as unknown as WerkzeugDef[]), // 19.12. (Gespräch → Kontakt)

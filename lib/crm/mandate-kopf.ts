@@ -24,9 +24,10 @@ export function mandateKopf(mandate: readonly KopfMandat[], gewonnenOhneMandat: 
   ].filter(Boolean) as Handgriff[];
   return antwortKopf(
     { id: 'man.aktiv', wort: 'Aktive Mandate', wert: zahlText(aktiv.length), unter: monat > 0 ? `${euroKopf(monat)} Honorar im Monat` : aktiv.length ? 'kein Monatshonorar eingetragen' : 'noch kein aktives Mandat' },
+    // Klarheit 22.12. (Inhaber: „das Wichtigste, nicht Masse“): eine Kachel mit 0 steht nicht da — nur, was es gibt.
     [
-      { id: 'man.endet', wort: `Laufen in ${MANDAT_ENDET_TAGE} Tagen aus`, wert: zahlText(endet.length), ...(endet.length ? { ton: 'achtung' as const } : {}) },
-      { id: 'man.review', wort: 'Review fällig', wert: zahlText(review.length), ...(review.length ? { ton: 'achtung' as const } : {}) },
+      ...(endet.length ? [{ id: 'man.endet', wort: `Laufen in ${MANDAT_ENDET_TAGE} Tagen aus`, wert: zahlText(endet.length), ton: 'achtung' as const }] : []),
+      ...(review.length ? [{ id: 'man.review', wort: 'Review fällig', wert: zahlText(review.length), ton: 'achtung' as const }] : []),
     ],
     griffe,
   );

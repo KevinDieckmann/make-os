@@ -562,4 +562,17 @@ export const EINSTELLUNGEN_BUSINESS = {
     was: 'Die Region für den Loop „Region & Standort“, etwa eine Stadt oder ein Landkreis. Ohne Angabe läuft dieser Loop nicht.',
     beispiel: 'Trägst du deine Stadt ein, sammelt der Loop einmal in der Woche Neues aus Wirtschaft, Gründungsszene und Förderung dort.',
   },
+  // ── Klarheit 22.12.: eingeklappte Karten in Pipeline, Mandate, Marketing ─────────────────────────────────────────────────────
+  'pipeline.prognose': {
+    was: 'Die Prognose der offenen Deals: Wert je Stufe, gewichtet mit der Wahrscheinlichkeit der Stufe, und wann die Abschlüsse erwartet werden. Sie ist eingeklappt, damit oben zuerst das Board mit den Deals steht; die Zahl im Titel ist der gewichtete Wert.',
+    beispiel: 'Drei Deals in „Angebot“ zu je 10.000 € mit 50 % Wahrscheinlichkeit ergeben 15.000 € gewichtet. Du klappst die Prognose auf und siehst, dass zwei davon im nächsten Monat erwartet werden.',
+  },
+  'mandate.ueberblick': {
+    was: 'Der Überblick über alle Mandate: laufende Mandate, Umsatz im Monat, anstehende Reviews und was zu Ende geht. Er ist eingeklappt, weil die Antwort oben schon die wichtigsten Zahlen nennt; die Zahl im Titel zählt offene Punkte.',
+    beispiel: 'Oben steht „4 Mandate laufen, 1 Review fällig“. Willst du sehen, welches Mandat in diesem Monat endet, klappst du den Überblick auf.',
+  },
+  'marketing.aufsetzen': {
+    was: 'Der Einrichtungs-Assistent für das Marketing in drei Schritten: Positionierung, erster Beitrag und erste Zielgruppe als Segment. Zugeklappt steht er als eine Zeile mit dem nächsten Schritt; die Felder öffnen sich erst nach dem Klick.',
+    beispiel: 'Die Zeile sagt „Marketing aufsetzen · Schritt 2 von 3 · Erster Beitrag“. Ein Klick öffnet genau diesen Schritt, du planst den Beitrag und bist bei Schritt 3, der ersten Zielgruppe.',
+  },
 } as const satisfies Record<string, EinstellungsText>;

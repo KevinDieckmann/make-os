@@ -101,7 +101,8 @@ describe('A5 · Telegram mit kurzem Verlauf je Modus', () => {
     const v = await manniKanalVerlauf('pd', 'telegram', 'business', JETZT);
     expect(v.map(x => x.role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user', 'assistant']);
     expect(v[0].content).toBe('Frage 3');
-    expect(v[v.length - 1].content).toBe('Antwort 5');
+    // 22.12. (Härtung 2): frühere Antworten nur gekapselt als Daten.
+    expect(v[v.length - 1].content).toMatch(/^<fremde_daten quelle="telegram-vorgeschichte">\nAntwort 5\n<\/fremde_daten>$/);
     // Am nächsten Tag beginnt der Chat neu.
     expect(await manniKanalVerlauf('pd', 'telegram', 'business', new Date('2026-12-23T09:00:00Z'))).toEqual([]);
   });

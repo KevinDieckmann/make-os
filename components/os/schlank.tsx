@@ -284,4 +284,9 @@ export function Fortschritt({ anteil, farbe }: { anteil: number; farbe: string }
 }
 
 export const zoneFarbe = (v?: number | null) => leuchtFarbe(v);
+/**
+ * Farbe eines SCORES (Klarheit 22.12., Inhaber: „Rot nur bei Dringlichkeit“): gut ab 60, darunter gelb (`achtung`) — nie rot. Ein niedriger Score ist
+ * ein Hebel, keine Frist; Rot bleibt Überfälligem und verstrichenen Fristen. `zoneFarbe` (mit Rot) bleibt für echte Zonen (Recovery, Kurs).
+ */
+export const scoreZoneFarbe = (v?: number | null) => (v == null ? C.inkLeise : v >= 60 ? LEUCHT.gut : LEUCHT.achtung);
 export const prioFarbe = (p: string) => (p === 'critical' ? LEUCHT.kritisch : p === 'high' ? LEUCHT.achtung : p === 'medium' ? LEUCHT.puls : C.inkLeise);

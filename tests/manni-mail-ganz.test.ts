@@ -143,7 +143,10 @@ describe('mails_suchen: Sicht X bekommt nichts aus Y', () => {
     expect(text(await suchen({ kontakt: 'c-0000aaaa' }, '', 'anna', sicht('privat')))).toMatch(/Business/);
   });
   it('Art. 18 fehlt ganz — nur gezählt, nie genannt', async () => {
-    const r = text(await suchen({ zeitraum: 'heute' }, '', 'anna', sicht('business')));
+    // 23.12.: die Beispielmails liegen am 22.12. — „heute“ hängt am Kalender, also Uhr festhalten (sonst wird der Test mit jedem Tag rot).
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-22T12:00:00Z'));
+    let r: string;
+    try { r = text(await suchen({ zeitraum: 'heute' }, '', 'anna', sicht('business'))); } finally { vi.useRealTimers(); }
     expect(r).not.toContain(gespraechHandle('a-art18'));
     expect(r).not.toContain('Gesperrt');
     expect(r).toMatch(/1 wegen eingeschränkter Verarbeitung/);

@@ -86,7 +86,7 @@ export function IndexAnsicht({ d, name, chip, farben, scope, schwelleSenden, onG
           <div style={{ flex: '1 1 320px', minWidth: 0, display: 'grid', gap: 14 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <Erklaert erklaerung="index.gesamt" name={`${name}-Index`}><Chip farbe={farbe}>{chip}</Chip></Erklaert>
-              {trend != null && trend !== 0 && <Chip farbe={trend > 0 ? LEUCHT.gut : LEUCHT.kritisch}>{trend > 0 ? '▲' : '▼'} {Math.abs(trend)} in 30 Tagen</Chip>}
+              {trend != null && trend !== 0 && <Chip farbe={trend > 0 ? LEUCHT.gut : C.inkLeise}>{trend > 0 ? '▲' : '▼'} {Math.abs(trend)} in 30 Tagen</Chip>}
               {chips}
               {/* Ein Status für alle Orte (14.10., B1): lib/kennzahlen/kern.ts indexStatus — derselbe Satz wie auf Heute. */}
               {pi && <Erklaert erklaerung="index.abdeckung" name="Abdeckung"><span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{indexStatus(pi).satz}</span></Erklaert>}

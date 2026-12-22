@@ -55,6 +55,8 @@ const FREI = [
     'automatik_lage', 'deals_in_gefahr', 'prognose',
     // 22.12. Kundengewinnung 2.6 (lib/manni/kundengewinnung-werkzeuge.ts): Stand der Firmen-Suche, Antworten der Woche, Einwand-Bibliothek — nur lesen.
     'funde_stand', 'antworten_woche', 'einwaende_haeufig', 'lead_fit',
+    // 22.12. (Manni bedient die Kundengewinnung): eigenes Follow-up erledigen — interne Buchführung über /api/crm/followup.
+    'followup_erledigen',
     // 19.12. spät Mehrkanal-Ablauf: legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
     'mehrkanal_ablauf_vorbereiten',
     // 19.12. spät Brain: Auftrag für Claude und Lernsatz — legen NUR eine Karte, erst das Ja hängt an eine erlaubte Vault-Notiz an.
@@ -71,6 +73,8 @@ const FREI = [
     'gespraech_auswerten',
     // 19.12. Kontakt extern öffnen: legt nur einen Knopf (LinkedIn/WhatsApp/Anruf/Mail) — öffnen tut die Person, gesendet wird nichts.
     'extern_oeffnen',
+    // 22.12. (Abdeckung): offene Buchungsanfragen lesen · Visitenkarte aus dem Chat-Foto lesen — beide legen nichts an.
+    'buchungsanfragen_lage', 'visitenkarte_lesen',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [
@@ -177,6 +181,8 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       'pflichtangaben_uebernehmen:intern', 'einwand_antworten:intern', 'playbook_aendern:intern', 'playbook_kopieren:intern', 'playbook_standard:intern', 'playbook_loeschen:loeschen',
       'eventvorlage_aendern:intern', 'eventvorlage_kopieren:intern', 'eventvorlage_standard:intern', 'eventvorlage_loeschen:loeschen', 'vertragsvorlage_anlegen:intern',
       'vertragsvorlage_aendern:intern', 'vertragsvorlage_geprueft:intern', 'vertragsvorlage_archivieren:intern', 'vertragsart_anlegen:intern',
+      // 22.12. (Abdeckung): Buchungsanfragen (Sitzung, nie Dienstweg — annehmen/ablehnen gehen nach außen) · Mandat beenden (Geld: Liquiplan).
+      'buchungsanfrage_annehmen:aussen', 'buchungsanfrage_ablehnen:aussen', 'buchungsanfrage_uebernehmen:intern', 'mandat_beenden:geld',
     ].sort());
   });
   it('nach außen und Geld nie über den Dienstweg', () => {

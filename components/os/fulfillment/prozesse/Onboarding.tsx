@@ -128,6 +128,17 @@ export function OnboardingHinweis(_p: { api: CrmApi }) {
   return <KandidatenKarte kandidaten={neu} pakete={daten.prozesse.filter(p => p.art === 'paket')} i={1} />;
 }
 
+/**
+ * Klarheit 22.12. (Inhaber: „das Wichtigste, nicht Masse“): in Produkte & Mandate steht „Neue Kunden — Fall starten“ als Aktion im Antwort-Kopf —
+ * die Karte mit den Kandidaten (`OnboardingHinweis`) erst nach dem Klick. Ohne neue Kandidaten keine Aktion.
+ */
+export function NeueKundenAktion({ offen, umschalten }: { offen: boolean; umschalten: () => void }) {
+  const { daten } = useUebersichtKurz();
+  const n = daten?.kandidaten.filter(k => !k.bestand).length ?? 0;
+  if (!n) return null;
+  return <Knopf leise={offen} onClick={umschalten}>{offen ? 'Neue Kunden ausblenden' : `Neue Kunden — Fall starten (${n})`}</Knopf>;
+}
+
 export function Onboarding() {
   const router = useRouter();
   const { daten, fehler } = useUebersicht();

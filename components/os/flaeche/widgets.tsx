@@ -43,7 +43,7 @@ import type { LeadZeile } from '@/lib/crm/leads';
 import type { Event as CrmEvent } from '@/lib/crm/typen';
 import type { EventZahlen } from '@/lib/crm/events';
 import { MARKE_EVENTS, markeVon, istNetzwerkenEvent, titelMitReihe } from '@/lib/crm/marke';
-import { Karte, Ueberschrift, Liste, Zeile, Leer, Haken, Punkt, Ring, Fortschritt, Chip, Hinweis, Erklaert, feld, zoneFarbe, prioFarbe } from '../ui';
+import { Karte, Ueberschrift, Liste, Zeile, Leer, Haken, Punkt, Ring, Fortschritt, Chip, Hinweis, Erklaert, feld, zoneFarbe, scoreZoneFarbe, prioFarbe } from '../ui';
 import { heuteFaellig, istGemeinsam, spaceVonRoutine, erledigtTage, type ZaehlerLog } from '@/lib/planung/routinen';
 import { routineRhythmusKurz, routineStatistik } from '@/lib/planung/rhythmus';
 import { RoutineSteuer, routineHakenSenden, streakText } from '../routinen/haken';
@@ -521,7 +521,7 @@ function IndexWidget({ e, titel, i, seite }: WidgetProps) {
   const doppelt = seite === 'uebersicht-business' && saeule === 'business';
   const d = useDaten(q.url, q.lies);
   if (doppelt || d === null) return null;
-  const farbe = d?.index == null ? C.inkLeise : zoneFarbe(d.index);
+  const farbe = d?.index == null ? C.inkLeise : scoreZoneFarbe(d.index);
   const status = d ? indexStatus(d) : null;
   return (
     <Karte i={i} akzent={d?.index != null ? farbe : undefined}>
@@ -542,8 +542,8 @@ function IndexWidget({ e, titel, i, seite }: WidgetProps) {
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</span>
                 {offen
                   ? <Link href={q.ziel} style={{ ...link, fontSize: TYP.bedien }} title="Noch zu wenig gemessen — im Index steht je Kennzahl, was fehlt">messen ›</Link>
-                  : <span style={{ fontVariantNumeric: 'tabular-nums', color: zoneFarbe(s.score!) }}>{Math.round(s.score!)}</span>}
-                {!offen && <div style={{ gridColumn: '1 / -1' }}><Fortschritt anteil={s.score! / 100} farbe={zoneFarbe(s.score!)} /></div>}
+                  : <span style={{ fontVariantNumeric: 'tabular-nums', color: scoreZoneFarbe(s.score!) }}>{Math.round(s.score!)}</span>}
+                {!offen && <div style={{ gridColumn: '1 / -1' }}><Fortschritt anteil={s.score! / 100} farbe={scoreZoneFarbe(s.score!)} /></div>}
               </div>
             );
           })}
@@ -904,15 +904,17 @@ function EinrichtungWidget({ titel, i, seite }: WidgetProps) {
   const f = einrichtungStand(d.ich, d.z);
   if (!f.gesamt || f.fertig >= f.gesamt) return null;
   const naechster = fortschrittVon(meine, d.z, { alle: true, kernZuerst: !!d.ich.neustart }).naechster;
+  // Klarheit 22.12. (Inhaber: „das Wichtigste, nicht Masse“): solange nichts zurückgefallen ist, ist die Einrichtung EINE schmale Zeile — „x von y“ und
+  // der nächste Schritt; die ganze Liste steht in der Einrichtung. Was zurückgefallen ist, bleibt oben die Karte.
   return (
-    <Karte i={i} akzent={LEUCHT.schlaf}>
-      <Ueberschrift farbe={LEUCHT.schlaf} rechts={<Link href="/os/onboarding" style={link}>alle Schritte ›</Link>}>{titel ?? `Einrichtung · ${f.fertig} von ${f.gesamt}`}</Ueberschrift>
-      <Fortschritt anteil={f.fertig / f.gesamt} farbe={LEUCHT.schlaf} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 10, fontSize: TYP.bedien, color: C.inkDim }}>
-        {naechster && <span style={{ flex: '1 1 220px', minWidth: 0 }}>Als Nächstes: <Link href="/os/onboarding" style={{ color: C.ink, fontWeight: 600, textDecoration: 'none' }}>{naechster.nr} · {texteFuer(naechster, d.ich).titel} ›</Link></span>}
-        <span style={{ color: C.inkLeise }}>noch {restzeitText(f.offeneMinuten)}</span>
-      </div>
-    </Karte>
+    <div className="einrichtung-zeile" style={{ gridColumn: '1 / -1' }}>
+      <Hinweis art="info" aktion={<Link href={naechster ? (naechster.wo?.href ?? '/os/onboarding') : '/os/onboarding'} style={{ color: C.ink, fontWeight: 600, textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{naechster ? `Als Nächstes: ${texteFuer(naechster, d.ich).titel} ›` : 'Einrichtung öffnen ›'}</Link>}>
+        <span style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
+          <Link href="/os/onboarding" style={{ color: C.ink, fontWeight: 600, textDecoration: 'none' }}>{titel ?? `Einrichtung · ${f.fertig} von ${f.gesamt}`}</Link>
+          <span style={{ color: C.inkLeise, fontSize: TYP.bedien }}>noch {restzeitText(f.offeneMinuten)}</span>
+        </span>
+      </Hinweis>
+    </div>
   );
 }
 

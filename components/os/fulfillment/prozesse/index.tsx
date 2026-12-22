@@ -8,7 +8,7 @@
 
 export { Prozesse } from './Prozesse';
 export { Bausteine } from './Bausteine';
-export { Onboarding, OnboardingHinweis } from './Onboarding';
+export { Onboarding, OnboardingHinweis, NeueKundenAktion } from './Onboarding';
 export { Kreislauf } from './Kreislauf';
 export { Cockpit, Erfolgsmasse } from './Visualisierung';
 export { ProduktFulfillmentZeile } from './ProduktZeile';

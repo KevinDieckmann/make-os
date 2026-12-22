@@ -70,7 +70,7 @@ export interface ModusInhalt {
 
 /** Bereiche der Werkzeug-Wahl, die in beiden Modi gelten (Inhalte filtert die Sicht des Werkzeugs). */
 // A5b (18.12.): `heute` (Top 3, Briefing) gibt es in beiden Modi — die Werkzeuge lesen nur den Bereich der Sicht.
-const WERKZEUG_BEIDE = ['kalender', 'aufgaben', 'planung', 'wissen', 'inbox', 'agenten', 'vorgaenge', 'bauplan', 'ablauf', 'heute', 'lernen'] as const; // 'lernen' 19.12. spät: Lernsatz als Karte
+const WERKZEUG_BEIDE = ['kalender', 'aufgaben', 'planung', 'wissen', 'inbox', 'agenten', 'vorgaenge', 'bauplan', 'ablauf', 'heute', 'lernen', 'aufgaben-extras'] as const; // 'lernen' 19.12. spät: Lernsatz als Karte
 
 export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
   business: {
@@ -91,7 +91,9 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
       'kanaele',
       'kundengewinnung',
       // 19.12.: LinkedIn/WhatsApp/Anruf/Mail eines Kontakts als Knopf (lib/manni/extern-oeffnen.ts) — nur Business.
-      'extern']),
+      'extern',
+      // 22.12. (Abdeckung): Buchungsanfragen, Visitenkarte aus dem Chat-Foto — nur Business.
+      'buchungsanfragen', 'visitenkarte']),
   },
   privat: {
     instrumente: ['privat-score', 'routinen', 'erholung', 'haushalt', 'familie'] satisfies PrivatInstrumentId[],

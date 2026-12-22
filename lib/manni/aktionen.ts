@@ -30,6 +30,9 @@ import { AKTIONEN_LIEFERUNG } from './aktionen/lieferung';
 import { AKTIONEN_PROZESSE } from './aktionen/prozesse';
 import { AKTIONEN_KANAELE } from './aktionen/kanaele';
 import { AKTIONEN_DATEIEN } from './aktionen/dateien';
+// 22.12. (Abdeckung): Buchungsanfragen der Buchungsseiten, Mandat beenden.
+import { AKTIONEN_BUCHUNG } from './aktionen/buchung';
+import { AKTIONEN_MANDATE } from './aktionen/mandate';
 
 import { WEG } from '@/lib/wege';
 import { bereichVonGesellschaft } from '@/lib/einheiten';
@@ -336,7 +339,7 @@ export function knotenListe(v: unknown): string[] {
   return [...new Set(String(v ?? '').split(',').map(x => x.trim()).filter(Boolean))];
 }
 
-export const AKTIONEN: readonly AktionDef[] = [...AKTIONEN_BESTAND, ...AKTIONEN_VERTRIEB, ...AKTIONEN_MARKETING, ...AKTIONEN_FINANZEN, ...AKTIONEN_PLANUNG, ...AKTIONEN_UNTERNEHMEN, ...AKTIONEN_PRIVAT, ...AKTIONEN_LIEFERUNG, ...AKTIONEN_PROZESSE, ...AKTIONEN_KANAELE, ...AKTIONEN_DATEIEN];
+export const AKTIONEN: readonly AktionDef[] = [...AKTIONEN_BESTAND, ...AKTIONEN_VERTRIEB, ...AKTIONEN_MARKETING, ...AKTIONEN_FINANZEN, ...AKTIONEN_PLANUNG, ...AKTIONEN_UNTERNEHMEN, ...AKTIONEN_PRIVAT, ...AKTIONEN_LIEFERUNG, ...AKTIONEN_PROZESSE, ...AKTIONEN_KANAELE, ...AKTIONEN_DATEIEN, ...AKTIONEN_BUCHUNG, ...AKTIONEN_MANDATE];
 export const AKTION = new Map(AKTIONEN.map(a => [a.id, a]));
 /**
  * Aktionen, die nie über den Dienstweg (und damit nie über einen Kanal) laufen — nur mit einem Ja aus der eigenen Sitzung: alles, was nach außen geht,

@@ -33,6 +33,8 @@ import { MEHRKANAL_REGISTER } from '@/lib/manni/mehrkanal-server';
 import { BRAIN_AUFTRAG_REGISTER } from '@/lib/manni/brain-auftraege';
 import { TERMIN_REGISTER } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_REGISTER } from '@/lib/manni/termin-verknuepfen';
+import { BUCHUNGSANFRAGEN_REGISTER } from '@/lib/manni/buchungsanfragen';
+import { VISITENKARTE_REGISTER } from '@/lib/manni/visitenkarte-werkzeug';
 import { PLANUNG_REGISTER } from '@/lib/manni/planung-werkzeuge';
 import { DATEI_EINGANG_REGISTER } from '@/lib/manni/datei-eingang';
 import { GESPRAECH_AUSWERTEN_REGISTER } from '@/lib/manni/gespraech-auswerten-server';
@@ -461,6 +463,8 @@ export const REGISTER: Record<string, Eintrag> = {
   ...MEHRKANAL_REGISTER, // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe — legt nur die Karte (lib/manni/mehrkanal-server.ts)
   ...TERMIN_REGISTER,
   ...TERMIN_VERKNUEPFEN_REGISTER, // Gegenprüfung 18.12. (Punkt 4): Termin ↔ Kontakt, immer Karte
+  ...BUCHUNGSANFRAGEN_REGISTER, // 22.12. Abdeckung: liest nur
+  ...VISITENKARTE_REGISTER, // 22.12. Abdeckung: liest nur, legt nichts an
   ...PLANUNG_REGISTER,
   ...DATEI_EINGANG_REGISTER, // 19.12. (Abdeckung Runde 2 · D)
   ...GESPRAECH_AUSWERTEN_REGISTER, // 19.12. (Gespräch → Kontakt)

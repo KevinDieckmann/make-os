@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import type { SteuerBereich } from '@/lib/fokus/steuerung';
-import { Karte, Ueberschrift, Leer, Hinweis, zoneFarbe } from '../ui';
+import { Karte, Ueberschrift, Leer, Hinweis, scoreZoneFarbe } from '../ui';
 import { ScoreBlock, useScores } from '../scores/BereichScores';
 
 export function Wirkung({ bereich, i = 0 }: { bereich: SteuerBereich; i?: number }) {
@@ -19,11 +19,11 @@ export function Wirkung({ bereich, i = 0 }: { bereich: SteuerBereich; i?: number
   if (d === undefined) return <Karte i={i}><Leer>lädt …</Leer></Karte>;
   if (!d || !s) return <Karte i={i}><Hinweis art="info">Für dein Konto gibt es in diesem Bereich keinen Score.</Hinweis></Karte>;
   return (
-    <Karte i={i} ton={s.index != null ? zoneFarbe(s.index) : undefined}>
-      <Ueberschrift farbe={zoneFarbe(s.index)} erklaerung="fokus.wirkung" rechts={<Link href={WEG.score(bereich)} style={{ color: C.inkLeise, textDecoration: 'none' }}>Alles öffnen ›</Link>}>
+    <Karte i={i} ton={s.index != null ? scoreZoneFarbe(s.index) : undefined}>
+      <Ueberschrift farbe={scoreZoneFarbe(s.index)} erklaerung="fokus.wirkung" rechts={<Link href={WEG.score(bereich)} style={{ color: C.inkLeise, textDecoration: 'none' }}>Alles öffnen ›</Link>}>
         Wirkung {bereich === 'privat' ? 'Privat' : 'Business'}
       </Ueberschrift>
-      <ScoreBlock s={s} />
+      <ScoreBlock s={s} klappId="wirkung-score-saeulen" />
       <p style={{ fontSize: TYP.bedien, color: C.inkLeise, margin: '14px 0 0', lineHeight: 1.5 }}>
         Worauf Fokus und Zeit einzahlen: der {s.name}. Säulen ohne genug Messung sind eine Lücke, kein schlechter Wert.
       </p>

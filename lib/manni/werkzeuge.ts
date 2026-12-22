@@ -34,6 +34,8 @@ import { MEHRKANAL_WERKZEUGE } from '@/lib/manni/mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUGE } from '@/lib/manni/brain-auftraege';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_WERKZEUGE } from '@/lib/manni/termin-verknuepfen';
+import { BUCHUNGSANFRAGEN_WERKZEUGE } from '@/lib/manni/buchungsanfragen';
+import { VISITENKARTE_WERKZEUGE } from '@/lib/manni/visitenkarte-werkzeug';
 import { PLANUNG_WERKZEUGE } from '@/lib/manni/planung-werkzeuge';
 import { DATEI_EINGANG_WERKZEUGE } from '@/lib/manni/datei-eingang';
 import { GESPRAECH_AUSWERTEN_WERKZEUGE } from '@/lib/manni/gespraech-auswerten-server';
@@ -605,6 +607,17 @@ async function erstelleAufgabe(input: Record<string, unknown>, origin: string, p
   if (input.meilenstein !== undefined && input.meilenstein !== '' && !body.meilensteinId) return fehlschlag('nicht_gefunden', `Fehlgeschlagen: kein Meilenstein passt zu „${String(input.meilenstein).slice(0, 80)}“.`);
   // Unteraufgabe auf jeder Ebene (01.10.): `unter` = Titel/Pfad/Kennung der übergeordneten Aufgabe — gesucht nur in dem, was die
   // Person sehen darf („nur ich“). Den Ort erbt sie von dort; Tiefe/Kreis prüft der Schreibweg (bis AUFGABEN_EBENEN_MAX).
+  // 22.12. (Abdeckung): Wiederholung, „wartet auf“, CRM-Bezug — geprüft wie bei aufgabe_aendern; der Bezug geht mit der Anlage (die Route säubert ihn),
+  // Wiederholung und „wartet auf“ danach über denselben Schreibweg wie aufgabe_aendern (Kreise → 409).
+  const { extrasLesen, hatExtras } = await import('@/lib/manni/aufgaben-extras');
+  const ex = extrasLesen(input);
+  if (!ex.ok) return fehlschlag('eingabe', `Aufgabe nicht angelegt: ${ex.fehler}`);
+  if (ex.extras.wiederholung === null) return fehlschlag('eingabe', 'Aufgabe nicht angelegt: wiederholung false gibt es nur beim Ändern (Serie beenden).');
+  if (ex.extras.bezug) {
+    const { bezugPruefen } = await import('@/lib/manni/aufgaben-werkzeuge');
+    const nein = await bezugPruefen(ex.extras.bezug, { space: input.space === 'privat' ? 'privat' : undefined } as Pick<import('@/types/tasks').Task, 'spaceId' | 'space'>);
+    if (nein) return fehlschlag('eingabe', `Aufgabe nicht angelegt: ${nein}`);
+  }
   let parentId: string | undefined;
   if (typeof input.unter === 'string' && input.unter.trim()) {
     const e = elternAusText((await ladeAufgabenSicht(person ?? null)).tasks, input.unter.slice(0, 300));
@@ -615,14 +628,22 @@ async function erstelleAufgabe(input: Record<string, unknown>, origin: string, p
     const r = await fetch(`${origin}/api/tasks/create`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY ?? '', ...(person ? { 'x-make-person': person } : {}) },
-      body: JSON.stringify({ ...body, ...(parentId ? { parentId } : {}) }),
+      body: JSON.stringify({ ...body, ...(parentId ? { parentId } : {}), ...(ex.extras.bezug ? { bezug: ex.extras.bezug } : {}) }),
       signal: AbortSignal.timeout(30_000),
     });
     const d = await r.json();
     if (!d.ok) return fehlschlag('intern', `Aufgabe nicht angelegt: ${String(d.error ?? '').slice(0, 160)}`);
     if (d.duplikat) return `Gab es schon: „${title}“ steht bereits offen im Board — keine zweite angelegt.`;
+    let extra = '';
+    if (hatExtras(input) && (ex.extras.wiederholung || ex.extras.wartetAuf) && typeof d.id === 'string' && person) {
+      const [{ aufgabeManniAendern }, { extrasAnwenden }] = await Promise.all([import('@/lib/manni/aufgaben-werkzeuge'), import('@/lib/manni/aufgaben-extras')]);
+      const sichtbar = new Set((await ladeAufgabenSicht(person)).tasks.map(t => t.id));
+      const nur = { ...(ex.extras.wiederholung ? { wiederholung: ex.extras.wiederholung } : {}), ...(ex.extras.wartetAuf ? { wartetAuf: ex.extras.wartetAuf } : {}) };
+      const e = await aufgabeManniAendern(d.id, t => { const x = extrasAnwenden(t, nur, sichtbar, localDay()); return 'fehler' in x ? { fehler: x.fehler, status: 400 } : { task: { ...x.task, updatedAt: new Date().toISOString() } }; }, { person, zoe: true });
+      extra = e.ok ? ' Wiederholung bzw. „wartet auf“ gesetzt.' : ` Angelegt, aber Wiederholung/„wartet auf“ nicht gesetzt: ${e.fehler.slice(0, 160)}`;
+    }
     // Rundgang 09.10. („Agenten live“): deutsch angeführt, Priorität und Datum in Worten — der Satz steht als Ergebnis unter Freigaben.
-    return `Angelegt: „${title}“${parentId ? ' als Unteraufgabe' : ''}${body.priority !== 'medium' ? ` (${PRIO_NAME[String(body.priority)] ?? body.priority})` : ''}${body.dueDate ? `, fällig ${tagDe(body.dueDate)}` : ''}${body.einheit ? ` · ${body.einheit}` : ''}${body.meilensteinId ? ' · am Meilenstein' : ''}. Steht im Board.`;
+    return `Angelegt: „${title}“${parentId ? ' als Unteraufgabe' : ''}${body.priority !== 'medium' ? ` (${PRIO_NAME[String(body.priority)] ?? body.priority})` : ''}${body.dueDate ? `, fällig ${tagDe(body.dueDate)}` : ''}${body.einheit ? ` · ${body.einheit}` : ''}${body.meilensteinId ? ' · am Meilenstein' : ''}${ex.extras.bezug ? ' · mit Bezug zur Markttraktion' : ''}. Steht im Board.${extra}`;
   } catch (err) {
     return fehlschlag('intern', `Aufgabe nicht angelegt: ${err instanceof Error ? err.message.slice(0, 140) : 'Fehler'}`);
   }
@@ -1238,6 +1259,8 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   postfaecher_lage: { gruppe: MAIL_NEU_WERKZEUGE.postfaecher_lage.gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE.postfaecher_lage.lauf) },
   ...TERMIN_WERKZEUGE,
   ...TERMIN_VERKNUEPFEN_WERKZEUGE, // Gegenprüfung 18.12. (Punkt 4)
+  ...BUCHUNGSANFRAGEN_WERKZEUGE, // 22.12. Abdeckung: offene Buchungsanfragen lesen
+  ...VISITENKARTE_WERKZEUGE, // 22.12. Abdeckung: Visitenkarte aus dem Chat-Foto
   ...PLANUNG_WERKZEUGE,
   ...DATEI_EINGANG_WERKZEUGE, // 19.12. (Abdeckung Runde 2 · D): Datei aus dem Chat-Anhang — Vorschau, Import, Ablage
   ...GESPRAECH_AUSWERTEN_WERKZEUGE, // 19.12. (Gespräch → Kontakt): Transkript auswerten → Bündel Karten über crm_vorschlag

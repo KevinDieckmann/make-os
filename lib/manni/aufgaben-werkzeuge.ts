@@ -19,7 +19,8 @@
 // die Vorher-Werte (`_vorher`, `_nachher`, `_neue`) und Charge (`_charge`, bei Sammelfreigabe `_sammel`) für
 // „Charge rückgängig“ (lib/manni/aufgaben-charge.ts). Schlüssel mit „_“ kommen nie vom Browser.
 
-import type { Task, TasksState, AufgabeKommentar, ManniAuftrag, EigenesFeld } from '@/types/tasks';
+import type { Task, TasksState, AufgabeKommentar, ManniAuftrag, EigenesFeld, AufgabeBezug } from '@/types/tasks';
+import { EXTRAS_SCHEMA, extrasVorschau } from './aufgaben-extras';
 import { ladeAufgabenSicht, aufgabenAendern, type AufgabenOps } from '@/lib/aufgaben/speicher';
 import { AUFGABEN_GRENZEN } from '@/lib/aufgaben/saeubern';
 import { fingerabdruck } from '@/lib/store/fingerabdruck';
@@ -336,6 +337,13 @@ async function aufgabeAendern(i: Record<string, unknown>, _o: string, person?: s
   const felderEin = i.felder && typeof i.felder === 'object' && !Array.isArray(i.felder) ? Object.entries(i.felder as Record<string, unknown>) : [];
   if (felderEin.length > FELDER_MAX) return fehlschlag('grenze', `Nicht ausgeführt: höchstens ${FELDER_MAX} Felder je Aufruf.`);
   const { feldWerteTypisieren } = await import('@/lib/aufgaben/saeubern');
+  // 22.12. (Abdeckung): Wiederholung, „wartet auf“, CRM-Bezug — dieselben Säuberer wie die Oberfläche, Bezug nur auf lebende, nicht eingeschränkte Einträge.
+  const { extrasLesen, extrasAnwenden } = await import('@/lib/manni/aufgaben-extras');
+  const ex = extrasLesen(i, f.task.id);
+  if (!ex.ok) return fehlschlag('eingabe', `Nicht ausgeführt: ${ex.fehler}`);
+  if (ex.extras.bezug) { const nein = await bezugPruefen(ex.extras.bezug, f.task); if (nein) return fehlschlag('eingabe', `Nicht ausgeführt: ${nein}`); }
+  const sichtbar = new Set(stand.tasks.map(t => t.id));
+  const heute = localDay();
   const r = await aufgabeManniAendern(f.task.id, (t, state) => {
     if (!hatGrund) {
       let neu: Task = t;
@@ -343,9 +351,11 @@ async function aufgabeAendern(i: Record<string, unknown>, _o: string, person?: s
       if (beschreibung !== undefined && beschreibung !== (t.description ?? '').trim()) { neu = { ...neu, description: beschreibung || undefined }; s2.push(beschreibung ? 'Beschreibung neu' : 'Beschreibung entfernt'); }
       const x = felderAnwenden(neu, state, felderEin, feldWerteTypisieren);
       if ('fehler' in x) return { fehler: x.fehler, status: 400 };
-      if (!s2.length && !x.saetze.length) return { fehler: 'nichts zu ändern — die Aufgabe steht schon so.', status: 400 };
-      saetze = [...s2, ...x.saetze];
-      return { task: { ...x.task, updatedAt: new Date().toISOString() } };
+      const e = extrasAnwenden(x.task, ex.extras, sichtbar, heute);
+      if ('fehler' in e) return { fehler: e.fehler, status: 400 };
+      if (!s2.length && !x.saetze.length && !e.saetze.length) return { fehler: 'nichts zu ändern — die Aufgabe steht schon so.', status: 400 };
+      saetze = [...s2, ...x.saetze, ...e.saetze];
+      return { task: { ...e.task, updatedAt: new Date().toISOString() } };
     }
     const a = aenderungRechnen(t, {
       ...(typeof i.erledigt === 'boolean' ? { erledigt: i.erledigt } : {}),
@@ -362,12 +372,32 @@ async function aufgabeAendern(i: Record<string, unknown>, _o: string, person?: s
     if (beschreibung !== undefined && beschreibung !== (t.description ?? '').trim()) { neu = { ...neu, description: beschreibung || undefined }; s2.push(beschreibung ? 'Beschreibung neu' : 'Beschreibung entfernt'); }
     const x = felderAnwenden(neu, state, felderEin, feldWerteTypisieren);
     if ('fehler' in x) return { fehler: x.fehler, status: 400 };
-    saetze = [...a.saetze, ...s2, ...x.saetze];
-    return { task: x.task };
+    const e = extrasAnwenden(x.task, ex.extras, sichtbar, heute);
+    if ('fehler' in e) return { fehler: e.fehler, status: 400 };
+    saetze = [...a.saetze, ...s2, ...x.saetze, ...e.saetze];
+    return { task: e.task };
   }, { person: person!, zoe: true });
   if (!r.ok) return fehlschlag(klasseAusStatus(r.status), `Nicht gespeichert: ${r.fehler}`);
   const unter = i.erledigt === true || i.status === 'erledigt' ? offeneUnteraufgaben(stand.tasks, f.task.id) : 0;
   return `„${kurz(r.wert.title)}“ geändert: ${saetze.join(' · ')}.${unter ? ` Achtung: ${unter} Unteraufgabe(n) sind noch offen — nicht mitgeschlossen.` : ''}`;
+}
+
+/**
+ * Bezug zur Markttraktion prüfen (22.12.): nur an einer Business-Aufgabe, nur auf lebende Einträge; eine Person mit Art.-18-Einschränkung nie
+ * (`kontakteFuerVerarbeitung` lässt sie weg). Antwort ohne Namen.
+ */
+export async function bezugPruefen(b: AufgabeBezug, t: Pick<Task, 'spaceId' | 'space'>): Promise<string | null> {
+  const { bereichVonSpace } = await import('@/lib/aufgaben/struktur');
+  if (bereichVonSpace(t.spaceId ?? (t.space === 'privat' ? 'privat' : undefined)) === 'privat') return 'eine Privat-Aufgabe bekommt keinen Bezug zur Markttraktion.';
+  const [{ kontakteFuerVerarbeitung }, { ladeCrm }] = await Promise.all([import('@/lib/crm/verarbeitung'), import('@/lib/crm/speicher')]);
+  if (b.kontaktId && !(await kontakteFuerVerarbeitung()).some(k => k.id === b.kontaktId)) return 'den Kontakt gibt es nicht oder er ist eingeschränkt (Art. 18) — kein Bezug gesetzt.';
+  if (b.firmaId || b.mandatId || b.dealId) {
+    const crm = await ladeCrm();
+    if (b.firmaId && !crm.firmen.some(x => x.id === b.firmaId)) return 'die Firma gibt es nicht (Kennung aus crm_suche).';
+    if (b.mandatId && !crm.mandate.some(x => x.id === b.mandatId)) return 'das Mandat gibt es nicht (Kennung aus mandate_lage).';
+    if (b.dealId && !crm.chancen.some(x => x.id === b.dealId)) return 'den Deal gibt es nicht (Kennung aus pipeline).';
+  }
+  return null;
 }
 
 export const BESCHREIBUNG_MAX = 4000;
@@ -433,6 +463,7 @@ function aenderungVorschau(i: Record<string, unknown>): string {
   if (typeof i.titel === 'string') teile.push(`Titel „${i.titel.slice(0, 80)}“`);
   if (typeof i.beschreibung === 'string') teile.push(i.beschreibung.trim() ? `Beschreibung neu (${i.beschreibung.trim().length} Zeichen)` : 'Beschreibung entfernen');
   if (i.felder && typeof i.felder === 'object' && !Array.isArray(i.felder)) for (const [n, w] of Object.entries(i.felder as Record<string, unknown>).slice(0, FELDER_MAX)) teile.push(w === '' || w === null ? `Feld „${n.slice(0, 40)}“ leeren` : `Feld „${n.slice(0, 40)}“ → ${String(w).slice(0, 60)}`);
+  teile.push(...extrasVorschau(i));
   return `„${String(i.aufgabe ?? '').slice(0, 100)}“: ${teile.join(' · ') || '—'}`;
 }
 
@@ -453,7 +484,7 @@ export const AUFGABEN_WERKZEUG_DEFS = [
   },
   {
     name: 'aufgabe_aendern',
-    description: 'Ändert EINE bestehende Aufgabe: erledigen oder wieder öffnen, Status, Fälligkeit verschieben oder entfernen, Priorität, zuständig, Titel — und als Karte zum Ja: die Beschreibung (beschreibung; ersetzt sie ganz, leerer Text entfernt sie) und die eigenen Felder des Projekts (felder: Name oder Kennung → Wert; welche es gibt, nennt die Antwort, wenn eins nicht passt). Nur die genannten Felder. Archivieren oder in den Papierkorb: aufgabe_ablegen. Eigene Aufgaben direkt; Aufgaben einer anderen Person (oder sie jemand anderem zuweisen) nur mit fremd: true — dann geht es als Freigabe in den Stapel. Kennung vorher mit aufgaben_lage holen, wenn der Titel nicht eindeutig ist.',
+    description: 'Ändert EINE bestehende Aufgabe: erledigen oder wieder öffnen, Status, Fälligkeit verschieben oder entfernen, Priorität, zuständig, Titel, Wiederholung (wiederholung; false beendet die Serie), „wartet auf“ (wartet_auf) und Bezug zur Markttraktion (bezug) — und als Karte zum Ja: die Beschreibung (beschreibung; ersetzt sie ganz, leerer Text entfernt sie) und die eigenen Felder des Projekts (felder: Name oder Kennung → Wert; welche es gibt, nennt die Antwort, wenn eins nicht passt). Nur die genannten Felder. Archivieren oder in den Papierkorb: aufgabe_ablegen. Eigene Aufgaben direkt; Aufgaben einer anderen Person (oder sie jemand anderem zuweisen) nur mit fremd: true — dann geht es als Freigabe in den Stapel. Kennung vorher mit aufgaben_lage holen, wenn der Titel nicht eindeutig ist.',
     input_schema: {
       type: 'object',
       properties: {
@@ -466,6 +497,7 @@ export const AUFGABEN_WERKZEUG_DEFS = [
         titel: { type: 'string', maxLength: 300 },
         beschreibung: { type: 'string', maxLength: BESCHREIBUNG_MAX, description: 'Neue Beschreibung (ersetzt die bisherige; "" entfernt sie) — geht als Karte in den Stapel' },
         felder: { type: 'object', additionalProperties: true, description: 'Eigene Felder des Projekts: Feldname oder Kennung → Wert (Text, Zahl, Datum JJJJ-MM-TT, Betrag in Euro als Text; "" leert) — geht als Karte in den Stapel' },
+        ...EXTRAS_SCHEMA,
         fremd: { type: 'boolean', description: 'true, wenn die Aufgabe einer anderen Person gehört oder ihr zugewiesen wird — dann nur als Freigabe' },
         space: { type: 'string', enum: ['privat', 'business'], description: 'Nur in diesem Bereich suchen (optional; in einer Sicht setzt der Server ihn)' },
       },

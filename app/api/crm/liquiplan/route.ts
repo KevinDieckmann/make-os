@@ -3,7 +3,7 @@
 // automatisch geschrieben: Einige Eingänge (einzelne Kunden) stehen schon von Hand
 // im Plan, und doppelt gezählt ist schlimmer als gar nicht. Deshalb:
 // GET  → je Mandat der Posten, den es erzeugen würde, und ob er schon da ist
-// POST { mandatId, aktion: 'anlegen' | 'verknuepfen' | 'beenden', postenId? } — „beenden“ gleicht die Posten an das Ende des beendeten Mandats an.
+// POST { mandatId, aktion: 'anlegen' | 'verknuepfen' | 'beenden' | 'mandat-beenden', postenId?, ende?, nurBusiness? } — „beenden“ gleicht die Posten an das Ende des beendeten Mandats an.
 // 18.10. (Nachprüfung N4/N14): EIN Zahlplan mit der Monatsrechnung (lib/crm/mandat-laufzeit.ts) — angebrochene Monate als einmalige Posten
 // `lp-mandat-<id>~JJJJ-MM`, die vollen Monate ein Monatsposten; Lage und Angleichen rein in lib/crm/kunden.ts (`mandatLiquiLage`, `postenAngleichen`).
 // 19.10. (P3): Zusatzmodule bringen eigene Posten `lp-mandat-<id>~z-<Modul>…` (lib/crm/mandat-zusatz.ts) — „Plan angleichen“ (`anlegen`) kennt sie;
@@ -13,11 +13,13 @@
 import { jsonBegrenzt, jsonZuGross, JSON_GROSS } from '@/lib/zugang/json-grenze';
 import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { NextResponse } from 'next/server';
-import { loadJson, updateJson } from '@/lib/store/local-db';
+import { loadJson } from '@/lib/store/local-db';
 import { localDay } from '@/lib/zeit';
 import type { Planposten } from '@/lib/make-one/liquiditaet';
 import { ladeCrm, aendereCrm } from '@/lib/crm/speicher';
-import { planpostenAus, mandatPosten, mandatLiquiLage, postenAngleichen, postenVomMandat } from '@/lib/crm/kunden';
+import { planpostenAus, mandatLiquiLage, postenVomMandat } from '@/lib/crm/kunden';
+import { liquiplanAnsEnde, mandatBeenden } from '@/lib/crm/mandat-beenden-server';
+import { werAus } from '@/lib/store/aenderungsprotokoll';
 import { anrechnungBestand, mandatLiquiplanEintragen } from '@/lib/crm/mandat-automatik-server';
 import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
 import { privatAusblenden } from '@/lib/zugang/konto-sicht';
@@ -64,7 +66,7 @@ export async function POST(req: Request) {
   if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await imHaushaltDesInhabers(req);
   if (!z) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
-  let b: { mandatId?: string; aktion?: string; postenId?: string };
+  let b: { mandatId?: string; aktion?: string; postenId?: string; ende?: unknown; nurBusiness?: unknown };
   try { b = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein JSON.' }, { status: 400 }); }
   const crm = await ladeCrm();
   const m = crm.mandate.find(x => x.id === b.mandatId);
@@ -87,20 +89,23 @@ export async function POST(req: Request) {
   }
   if (b.aktion === 'beenden') {
     // Beendetes Mandat (17.10., L1 A2; 18.10. N4): die Posten enden mit dem Mandat — der letzte Monat anteilig wie die Rechnung. Am Monatsposten
-    // ändern sich nur Beginn und Ende (Betrag, Titel, Sicherheit bleiben, wie sie im Plan stehen).
+    // ändern sich nur Beginn und Ende (Betrag, Titel, Sicherheit bleiben, wie sie im Plan stehen). 22.12.: EINE Stelle (lib/crm/mandat-beenden-server.ts).
     if (m.status !== 'beendet') return NextResponse.json({ ok: false, fehler: 'Das Mandat ist nicht beendet.' }, { status: 400 });
-    const heute = localDay();
-    const anrechnung = await anrechnungBestand(crm);
-    const soll = mandatPosten(m, heute, { beendet: true, katalog: crm.leistungen, anrechnung });
-    let gefunden = false;
-    await updateJson<{ posten: Planposten[] }>('liquiplan', cur => {
-      const l = cur?.posten ?? [];
-      gefunden = l.some(x => postenVomMandat(x.id, m));
-      return gefunden ? { posten: postenAngleichen(l, m, soll, heute, { nurZeit: true }) } : cur ?? { posten: [] };
-    });
-    if (!gefunden) return NextResponse.json({ ok: false, fehler: 'Posten nicht im Liquiditätsplan.' }, { status: 404 });
-    const lage = mandatLiquiLage(m, (await loadJson<{ posten: Planposten[] }>('liquiplan'))?.posten ?? [], heute, crm.leistungen, anrechnung);
-    return NextResponse.json({ ok: true, ...(lage.letzteZahlung ? { letzteZahlung: lage.letzteZahlung, bis: lage.letzteZahlung } : {}) });
+    const r = await liquiplanAnsEnde(m, crm, localDay());
+    if (!r.gefunden) return NextResponse.json({ ok: false, fehler: 'Posten nicht im Liquiditätsplan.' }, { status: 404 });
+    return NextResponse.json({ ok: true, ...(r.letzteZahlung ? { letzteZahlung: r.letzteZahlung, bis: r.letzteZahlung } : {}) });
   }
-  return NextResponse.json({ ok: false, fehler: 'aktion: anlegen, verknuepfen oder beenden.' }, { status: 400 });
+  if (b.aktion === 'mandat-beenden') {
+    // 22.12. (Manni-Abdeckung): Ende setzen UND Posten angleichen in EINEM Vorgang (Absichtsprotokoll, Art `mandat-beenden`). `nurBusiness` (Manni im
+    // Business) lehnt ein Mandat einer Privat-Einheit ab — zusätzlich zur Rolle „nur Business“ oben.
+    const ende = typeof b.ende === 'string' ? b.ende.trim() : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ende)) return NextResponse.json({ ok: false, fehler: 'ende als Datum JJJJ-MM-TT.' }, { status: 400 });
+    const r = await mandatBeenden({
+      mandatId: m.id, ende, heute: localDay(), person: z.person, wer: werAus(req),
+      nurBusiness: b.nurBusiness === true, istBusiness: x => bereichVonGesellschaft(x.gesellschaft) === 'business',
+    });
+    if (!r.ok) return NextResponse.json({ ok: false, fehler: r.fehler }, { status: r.status });
+    return NextResponse.json({ ok: true, mandatId: r.mandatId, ende: r.ende, posten: r.posten, hinweise: r.hinweise, ...(r.letzteZahlung ? { letzteZahlung: r.letzteZahlung } : {}), ...(r.schon ? { schon: true } : {}) });
+  }
+  return NextResponse.json({ ok: false, fehler: 'aktion: anlegen, verknuepfen, beenden oder mandat-beenden.' }, { status: 400 });
 }

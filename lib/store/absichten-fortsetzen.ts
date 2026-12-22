@@ -47,6 +47,8 @@ const FORTSETZER: Record<AbsichtArt, () => Promise<Fortsetzer>> = {
   'vertrag-unterschrieben': async () => (await import('@/lib/vertraege/server')).vertragUnterschriebenFortsetzen,
   // 13.11. (Brevo Paket C): „Projekt starten“ aus einem in Brevo gewonnenen Deal (lib/brevo/gewonnen-server.ts).
   'brevo-gewonnen': async () => (await import('@/lib/brevo/gewonnen-server')).brevoGewonnenFortsetzen,
+  // 22.12. (Manni-Abdeckung): Mandat beenden — Ende am Mandat, dann die Posten im Liquiditätsplan angleichen (lib/crm/mandat-beenden-server.ts).
+  'mandat-beenden': async () => (await import('@/lib/crm/mandat-beenden-server')).mandatBeendenFortsetzen,
 };
 
 export interface FortsetzenErgebnis { gefunden: number; fertig: number; weiterOffen: number; gescheitert: number; fehler: string[] }

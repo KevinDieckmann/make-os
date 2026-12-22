@@ -259,7 +259,7 @@ export const WEG = {
   kampagne: (id?: string) => markttraktion('marketing', 'kampagnen', id),
   /** Markttraktion › Website (31.10.): Wege, Eingänge, Checks, Angebote & Preise, Bausteine, Bilder, Formulare & Termine, Inhalte, Recht. */
   website: (a?: WebsiteAnsicht) => websiteLink(a),
-  marketing: (a?: 'anfragen' | 'check' | 'segmente' | 'kampagnen' | 'redaktion' | 'social' | 'newsletter' | 'positionierung', k?: string) => markttraktion('marketing', a, k),
+  marketing: (a?: 'anfragen' | 'check' | 'funde' | 'segmente' | 'kampagnen' | 'redaktion' | 'social' | 'newsletter' | 'positionierung', k?: string) => markttraktion('marketing', a, k),
   // 5.19 (08.10.): `r` hängt am vorhandenen Abfrageteil — vorher entstand ohne Kennung „?s=event?r=…“.
   event: (id?: string, r?: 'gaeste' | 'ablauf' | 'checkliste' | 'budget' | 'abend' | 'nachfassen') => { const b = markttraktion('event', undefined, id); return r ? `${b}${b.includes('?') ? '&' : '?'}r=${r}` : b; },
   /** Vorlagen bearbeiten (Restpunkte 24.10.): Playbooks unter Marketing › Kampagnen bzw. Event-Vorlagen unter Make.One — öffnet die Bearbeitung (`vorlagen=1`). */

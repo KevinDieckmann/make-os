@@ -198,6 +198,38 @@ async function leadFit(input: Record<string, unknown>, _o: string, person?: stri
   ].join('\n'));
 }
 
+// ── Follow-up erledigen (22.12., Manni bedient die Kundengewinnung) ─────────────────────────────────────────────────────────────────────
+// Ein EIGENES Follow-up (zuständig = die Person) als erledigt festhalten = interne Buchführung → direkt, über den Schreibweg der Oberfläche
+// (POST /api/crm/followup `erledigen` — Aktivität am Kontakt, Deal-Regel „nächster Schritt“, Kadenz). Fremde Follow-ups, ein nächster Schritt/
+// Wiedervorlage (`v:…`) und Art.-18-Kontakte → abgelehnt. Nach fremdem Text macht die Hülle (Vertrag `intern`) eine Karte daraus. Absagen = crm_vorschlag.
+export const FOLLOWUP_ERLEDIGEN = 'followup_erledigen';
+const ERGEBNISSE = ['gespraech', 'termin', 'rueckruf', 'mailbox', 'nicht_erreicht', 'kein_bedarf'] as const;
+
+async function followupErledigen(i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+  const t = await tor(person, kontext); if (t) return t;
+  const id = kurz(i.followup, 120);
+  if (!id) return fehlschlag('eingabe', 'Fehlgeschlagen: followup (Kennung aus sales_lage bzw. der Akte) fehlt.');
+  if (id.startsWith('v:')) return fehlschlag('eingabe', 'Ein nächster Schritt bzw. eine Wiedervorlage wird über die Akte erledigt — hier nur echte Follow-ups.');
+  const { crmSicht } = await import('./crm-sicht');
+  const s = await crmSicht(person);
+  if (!s) return fehlschlag('rechte', NUR_HAUSHALT);
+  const f = s.crm.followups.find(x => x.id === id);
+  if (!f) return fehlschlag('nicht_gefunden', 'Fehlgeschlagen: Follow-up nicht gefunden.');
+  if (f.kontaktId && s.eingeschraenkt.has(f.kontaktId)) return fehlschlag('sperre', 'Nicht erledigt: Die Verarbeitung dieser Person ist eingeschränkt (Art. 18 DSGVO).');
+  if (f.zustaendig !== person) return fehlschlag('rechte', 'Nur eigene Follow-ups erledige ich direkt — dieses gehört einer anderen Person. Sag es ihr oder nimm es über „Lead abgeben/übernehmen“ zu dir.');
+  if (f.status !== 'offen') return erfolg('Das Follow-up ist schon nicht mehr offen — nichts doppelt.');
+  const ergebnis = i.ergebnis === undefined ? undefined : String(i.ergebnis);
+  if (ergebnis !== undefined && !(ERGEBNISSE as readonly string[]).includes(ergebnis)) return fehlschlag('eingabe', `Fehlgeschlagen: ergebnis ist eine von ${ERGEBNISSE.join(', ')}.`);
+  const notiz = String(i.notiz ?? '').trim();
+  if (notiz.length > 1000) return fehlschlag('grenze', 'Fehlgeschlagen: Die Notiz ist länger als 1.000 Zeichen — nichts gespeichert.');
+  const n = i.naechster_schritt ? { text: kurz(i.naechster_schritt, 300), faellig: String(i.faellig ?? '') } : undefined;
+  if (n && !/^\d{4}-\d{2}-\d{2}$/.test(n.faellig)) return fehlschlag('eingabe', 'Fehlgeschlagen: zum nächsten Schritt gehört faellig (YYYY-MM-DD).');
+  const { innen } = await import('./innen');
+  const r = await innen('/api/crm/followup', 'POST', { aktion: 'erledigen', id, ...(ergebnis ? { ergebnis } : {}), ...(notiz ? { notiz } : {}), ...(n ? { naechster: n } : {}) }, person!);
+  if (r.status >= 400 || r.json.ok === false) return fehlschlag(klasseAusStatus(r.status), `Nicht erledigt: ${String(r.json.fehler ?? r.json.error ?? `abgelehnt (${r.status})`)}`);
+  return erfolg(`Erledigt: Follow-up ${id}${ergebnis ? ` (${ergebnis})` : ''}${n ? ` · nächster Schritt ${n.faellig}` : ''}.`);
+}
+
 /** Bestand/Inbox nicht lesbar → ein Satz statt eines abgebrochenen Gesprächs. */
 type Lauf = (input: Record<string, unknown>, origin: string, person?: string, kontext?: WerkzeugKontext) => Promise<WerkzeugRueckgabe>;
 const sicher = (f: Lauf): Lauf => async (i, o, p, k) => {
@@ -211,6 +243,7 @@ export const KUNDENGEWINNUNG_WERKZEUGE: Record<string, { gruppe: string; lauf: L
   [ANTWORTEN_WOCHE]: { gruppe: GRUPPE, lauf: sicher(antwortenWoche) },
   [EINWAENDE_HAEUFIG]: { gruppe: GRUPPE, lauf: sicher(einwaendeHaeufig) },
   [LEAD_FIT]: { gruppe: GRUPPE, lauf: sicher(leadFit) },
+  [FOLLOWUP_ERLEDIGEN]: { gruppe: GRUPPE, lauf: sicher(followupErledigen) },
 };
 
 export const KUNDENGEWINNUNG_REGISTER: Record<string, { gruppe: string; risiko: Risiko; vorschau: (i: Record<string, unknown>) => Promise<Vorschau> }> = {
@@ -223,6 +256,7 @@ export const KUNDENGEWINNUNG_REGISTER: Record<string, { gruppe: string; risiko: 
   [ANTWORTEN_WOCHE]: { gruppe: GRUPPE, risiko: 'frei', vorschau: async () => ({ titel: 'Antworten der Woche lesen', nachher: '' }) },
   [EINWAENDE_HAEUFIG]: { gruppe: GRUPPE, risiko: 'frei', vorschau: async () => ({ titel: 'Häufigste Einwände lesen', nachher: '' }) },
   [LEAD_FIT]: { gruppe: GRUPPE, risiko: 'frei', vorschau: async () => ({ titel: 'Fit eines Leads lesen', nachher: '' }) },
+  [FOLLOWUP_ERLEDIGEN]: { gruppe: GRUPPE, risiko: 'frei', vorschau: async i => ({ titel: `Follow-up erledigen: ${kurz(i.followup, 60)}`, nachher: `erledigt${i.ergebnis ? ` (${kurz(i.ergebnis, 20)})` : ''}${i.naechster_schritt ? ` · nächster Schritt ${kurz(i.faellig, 10)}` : ''}` }) },
 };
 
 export const KUNDENGEWINNUNG_DEFS = [
@@ -259,5 +293,15 @@ export const KUNDENGEWINNUNG_DEFS = [
     name: LEAD_FIT,
     description: 'Wie gut passt ein Lead zu uns? Fit A/B/C aus den Kernfragen der Qualifizierung (Bedarf, Entscheider/Zugang, Budget, Zeitpunkt, Passung) plus ICP-Stufe der Firma und Temperatur — mit Begründung und den offenen Fragen fürs nächste Gespräch. Liest nur, schreibt nichts.',
     input_schema: { type: 'object', properties: { lead: { type: 'string', maxLength: 120, description: 'Kennung des Leads (f-… Firma oder c-… Person) oder Name' } }, required: ['lead'] },
+  },
+  {
+    name: FOLLOWUP_ERLEDIGEN,
+    description: '„Das Follow-up … ist erledigt“: hält ein EIGENES Follow-up (du bist zuständig) als erledigt fest — wie der Haken in der Oberfläche (Aktivität am Kontakt, Kadenz rückt weiter). Optional ergebnis, notiz und ein nächster Schritt (naechster_schritt + faellig; an einem offenen Deal Pflicht, sonst lehnt die Deal-Regel ab). Fremde Follow-ups, nächste Schritte/Wiedervorlagen (v:…) und eingeschränkte Personen nicht. Absagen nur als Karte über crm_vorschlag art followup_absagen. Nur Business.',
+    input_schema: { type: 'object', properties: {
+      followup: { type: 'string', maxLength: 120, description: 'Kennung des Follow-ups (aus sales_lage bzw. der Akte)' },
+      ergebnis: { type: 'string', enum: ['gespraech', 'termin', 'rueckruf', 'mailbox', 'nicht_erreicht', 'kein_bedarf'] },
+      notiz: { type: 'string', maxLength: 1000 },
+      naechster_schritt: { type: 'string', maxLength: 300 }, faellig: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+    }, required: ['followup'] },
   },
 ] as const;

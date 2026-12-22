@@ -31,6 +31,8 @@ const ROUTEN = {
   // 18.12. (A3): Event-Abläufe — Checklisten-Punkt abhaken, Gast nachfassen (dieselben Regeln wie die Knöpfe der Event-Seite).
   '/api/crm/events': () => import('@/app/api/crm/events/route'),
   '/api/crm/anfrage': () => import('@/app/api/crm/anfrage/route'),
+  // 22.12. (crm_vorschlag Art marketing_einstellung, lib/manni/kundengewinnung-karten.ts): Positionierung, ICP, Ton, Säulen — nach dem Klick auf die Karte.
+  '/api/crm/marketing': () => import('@/app/api/crm/marketing/route'),
   '/api/tasks/create': () => import('@/app/api/tasks/create/route'),
   '/api/heads/[head]': () => import('@/app/api/heads/[head]/route'),
   // 29.09. (#K2): Kalender-Vorschläge des Kalender-Agenten — anlegen nur über den Termin-Schreibweg (lib/manni/kalender-vorschlag.ts).

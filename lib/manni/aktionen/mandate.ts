@@ -1,0 +1,27 @@
+// ─── Aktions-Katalog · Mandate (22.12., Abdeckung) ───────────────────────────────────────────────────────────────────────────────────
+// Teil-Liste des Katalogs (lib/manni/aktionen.ts). „Mandat beenden“ der Mandatsakte (components/os/crm/Kunden.tsx): Ende-Datum setzen UND den
+// Liquiditätsplan an das Ende angleichen — EIN Vorgang über `POST /api/crm/liquiplan { aktion: 'mandat-beenden' }` (Absichtsprotokoll, Art
+// `mandat-beenden`, lib/crm/mandat-beenden-server.ts; dieselben Regeln wie die Akte: `beendenHinweise`). Betrifft geplante Einnahmen → Wirkung `geld`:
+// ausgeführt nur auf den Klick aus der eigenen Sitzung. `nurBusiness`: ein Mandat einer Privat-Einheit lehnt der Server ab. Rein, client-sicher.
+import type { AktionDef } from './typen';
+import { WEG } from '@/lib/wege';
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const tagDe = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`;
+
+export const AKTIONEN_MANDATE: readonly AktionDef[] = [
+  {
+    id: 'mandat_beenden', bereich: 'vertrieb', titel: 'Mandat beenden',
+    beschreibung: 'Beendet ein laufendes Mandat zum Ende-Datum und gleicht die Posten im Liquiditätsplan daran an (letzter Monat anteilig). Mindestlaufzeit und Kündigungsfrist nennt der Server als Hinweis; ein Ende vor dem Beginn lehnt er ab. Nur Business-Mandate.',
+    route: '/api/crm/liquiplan', methode: 'POST', wirkung: 'geld', liestAus: 'mandate_lage',
+    felder: {
+      id: { typ: 'text', max: 80, beschreibung: 'Kennung des Mandats aus mandate_lage' },
+      ende: { typ: 'datum', beschreibung: 'Letzter Tag des Mandats JJJJ-MM-TT' },
+    },
+    pflicht: ['id', 'ende'],
+    pruefen: f => (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/.test(String(f.id ?? '')) ? 'id als Kennung des Mandats aus mandate_lage — nie ein Name.' : !ISO.test(String(f.ende ?? '')) ? 'ende als Datum JJJJ-MM-TT.' : null),
+    anfrage: f => ({ aktion: 'mandat-beenden', mandatId: String(f.id), ende: String(f.ende), nurBusiness: true }),
+    vorschau: f => `Mandat ${String(f.id)} zum ${ISO.test(String(f.ende ?? '')) ? tagDe(String(f.ende)) : String(f.ende)} beenden und die geplanten Einnahmen im Liquiditätsplan an das Ende angleichen`,
+    zeigen: f => WEG.mandat(String(f.id)),
+  },
+];

@@ -16,7 +16,7 @@ import { Karte, Ueberschrift, Liste, Zeile, Knopf, Punkt } from '../ui';
 // (Mandate · Produkte · Fulfillment · Automationen & Head) — die frühere Segment-Zeile Mandate · Produkte · Fulfillment im Seitenkopf ist weg.
 // Sales › 3 · Kunden zeigt nur noch die Kurzfassung und verlinkt hierher.
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Seite, Hinweis, LEUCHT } from '../ui';
 import { AntwortKopf } from '../ui';
@@ -33,7 +33,7 @@ import { MandateUebersicht } from '../crm/Kunden';
 import { Produkte } from './Produkte';
 import { MandateTabelle } from './MandateTabelle';
 import { IndexStreifen, STREIFEN } from '../business/IndexStreifen';
-import { OnboardingHinweis } from '../fulfillment/prozesse';
+import { OnboardingHinweis, NeueKundenAktion } from '../fulfillment/prozesse';
 
 const UNTER = {
   mandate: 'Für wen wir gerade arbeiten — Laufzeit, Gesundheit, Umsatz.',
@@ -49,6 +49,7 @@ export function ProdukteMandate() {
   const api = useCrm();
   const zuKontakt = (id: string) => router.push(markttraktion('kontakte', 'akte', id));
   // Die Prozesse der Produkte (`Leistung.prozessId`, 22.10.) gehören zu „Automationen & Head“ dieses Bereichs — nur Verweise, keine Kopie.
+  const [neueKunden, setNeueKunden] = useState(false);
   const produktProzesse = useMemo(() => [...new Set((api.crm?.stand.leistungen ?? []).map(l => l.prozessId).filter((x): x is string => !!x))], [api.crm]);
   if (reiter === 'automationen') {
     return (
@@ -64,9 +65,10 @@ export function ProdukteMandate() {
       <MandateUebersicht api={api} zuKontakt={zuKontakt}
         hinweise={<>
           {api.fehler && <Hinweis art="kritisch">{api.fehler}</Hinweis>}
-          <MandateKopf api={api} />
+          {/* Klarheit 22.12.: „Neue Kunden — Fall starten“ ist die Aktion im Antwort-Kopf; die Kandidaten-Karte erst nach dem Klick. */}
+          <MandateKopf api={api} neueKunden={neueKunden} umschalten={() => setNeueKunden(x => !x)} />
           {/* Fulfillment (10.10.): „Kundenonboarding starten“ für unterschriebene Mandate ohne Fall (Paket C1; bis dahin leer). */}
-          <OnboardingHinweis api={api} />
+          {neueKunden && <OnboardingHinweis api={api} />}
           <GewonneneOhneMandat api={api} />
         </>}
         unten={<>
@@ -89,11 +91,12 @@ export function ProdukteMandate() {
 
 /** Gewonnene Deals, aus denen noch kein Mandat entstanden ist (26.09.) — ein Klick legt es an. */
 /** Antwort zuerst (19.12.): aktive Mandate, was ausläuft, welches Review fällig ist — rechnet in lib/crm/mandate-kopf.ts. */
-function MandateKopf({ api }: { api: ReturnType<typeof useCrm> }) {
+function MandateKopf({ api, neueKunden, umschalten }: { api: ReturnType<typeof useCrm>; neueKunden: boolean; umschalten: () => void }) {
   const crm = api.crm;
   if (!crm) return null;
   const ohne = crm.stand.chancen.filter(c => c.stufe === 'gewonnen' && !crm.stand.mandate.some(m => m.chanceId === c.id)).length;
-  return <AntwortKopf daten={mandateKopf(crm.stand.mandate, ohne, localDay())} erklaerung={antwortKopfErklaerung} label="Mandate — Antwort zuerst" />;
+  return <AntwortKopf daten={mandateKopf(crm.stand.mandate, ohne, localDay())} erklaerung={antwortKopfErklaerung} label="Mandate — Antwort zuerst"
+    aktion={<NeueKundenAktion offen={neueKunden} umschalten={umschalten} />} />;
 }
 
 function GewonneneOhneMandat({ api }: { api: ReturnType<typeof useCrm> }) {

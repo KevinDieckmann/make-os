@@ -2262,6 +2262,14 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
   html[data-vision-ansicht='klar'] .mission-dock > .manni-eingabe > .manni-eingabe-knoepfe { flex: 0 0 auto; flex-wrap: nowrap !important; }
   html[data-vision-ansicht='klar'] .mission-dock > .manni-eingabe > :not(textarea):not(.manni-eingabe-knoepfe):not([role='listbox']) { flex: 1 0 100%; order: -1; }
   html[data-vision-ansicht='klar'][data-vision-lage='offen'] .mission-dock > .manni-eingabe { left: 16px; right: auto; width: min(460px, calc(100vw - 32px)); }
+  /* Klarheit 22.12. (Inhaber: „das Wichtigste, nicht Masse“): zugeklappt (`data-zu` am Formular, ManniDock — kein Fokus, nichts läuft, kein Anhang)
+     ist die Eingabe EINE Zeile (Pille ~56 px); Mehrzeilenfeld und Symbole erst bei Fokus. Die Seite darunter hält unten Platz in Dock-Höhe frei. */
+  html[data-vision-ansicht='klar']:not([data-klar-tafel='gespraech']) .mission-dock > .manni-eingabe[data-zu='an'] { align-items: center; padding: 7px 8px 7px 16px !important; }
+  html[data-vision-ansicht='klar']:not([data-klar-tafel='gespraech']) .mission-dock > .manni-eingabe[data-zu='an'] > textarea { height: 40px !important; max-height: 40px; overflow: hidden !important; white-space: nowrap; text-overflow: ellipsis; padding: 9px 4px !important; }
+  html[data-vision-ansicht='klar']:not([data-klar-tafel='gespraech']) .mission-dock > .manni-eingabe[data-zu='an'] > .manni-eingabe-knoepfe { display: none !important; }
+  html[data-vision-ansicht='klar'] { --klar-dock: 100px; }
+  html[data-vision-ansicht='klar'][data-klar-ablauf] { --klar-dock: 184px; }
+  html[data-vision-ansicht='klar'] .os-shell > main { padding-bottom: var(--klar-dock); box-sizing: border-box; }
 
   /* Die Blase: die letzten 1–2 Wechsel neben Manni (in Ruhe rechts von ihm, bei der Arbeit links unten über der Eingabe). */
   html[data-vision-ansicht='klar'] .mission-dock > .manni-log {
@@ -2327,7 +2335,7 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
   html[data-vision-ansicht='klar'][data-klar-ablauf][data-vision-lage='offen'] .vision-schritte { left: 16px; right: auto; width: min(460px, calc(100vw - 32px)); }
   .klar-ablauf-knopf { display: none; }
   html[data-vision-ansicht='klar'] .klar-ablauf-knopf { display: inline-flex; }
-  html[data-vision-ansicht='klar'][data-vision-lage='offen'] .os-shell > main { padding-bottom: 96px; box-sizing: border-box; }
+  html[data-vision-ansicht='klar'][data-vision-lage='offen'] .os-shell > main { padding-bottom: var(--klar-dock, 96px); box-sizing: border-box; }
 
   /* Gesprächsmodus: Untertitel unter Manni — was du gesagt hast, was er gerade sagt (je höchstens zwei Zeilen). */
   html[data-vision-ansicht='klar'][data-klar-stimme='an'] .klar-untertitel {
@@ -2350,6 +2358,16 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
 @media (prefers-reduced-motion: reduce) {
   html[data-vision-ansicht='klar'] .mission-dock, html[data-vision-ansicht='klar'] .mission-dock > .manni-log, html[data-vision-ansicht='klar'] .mission-rechts,
   html[data-vision-ansicht='klar'] .vision-schritte, .klar-untertitel, .klar-untertitel-zeile, .klar-symbol { transition: none !important; animation: none !important; }
+}
+
+/* Klarheit 22.12. · Handy ohne leeren Streifen (Inhaber: „das Wichtigste, nicht Masse“): die Ablage über der Handy-Leiste (64 px, nur für die Kugel)
+   entfällt — die Kugel schwebt direkt über der Leiste, die Plakette daneben; `<main>` hält unten Platz in Kugel-Höhe frei, damit das Seitenende nie
+   verdeckt ist. Der Rechner behält seinen Streifen (N20 in tests/nachpruefung-l1b.test.ts). Wächter: tests/klarheit-2212.test.ts. */
+@media (max-width: 720px) {
+  html:root { --os-ablage: 0px; --os-ablage-linie: transparent; }
+  .zoe-fab { bottom: calc(var(--os-leiste-handy) + 10px); }
+  .os-mitarbeit { bottom: calc(var(--os-leiste-handy) + 10px); height: var(--os-kugel); }
+  .os-shell > main { padding-bottom: calc(var(--os-kugel) + 20px); }
 }
 
 /* Brain als Sonnensystem (22.12.): Schleier nur am Rand, Live-Punkt atmet. */

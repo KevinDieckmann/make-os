@@ -312,13 +312,14 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
 
   return (
     <>
+      {/* Klarheit 22.12. (Inhaber: „das Wichtigste, nicht Masse — überall klare Prozesse“): Board zuerst — Antwort, Filter mit „+ Deal“, dann sofort
+          die Stufen. Die Prognose steht zugeklappt darunter (`Klappbar` wie in der Liste), der Head of Sales unter dem Board. */}
       {antwort}
-      <HeadPanel head="sales" standardModus="deal_review" zuKontakt={zuKontakt} i={1} nachEntscheid={() => void api.laden()} />
       {anlegenFeld}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <WerFilter wahl={wahl} onWahl={setWahl} ich={ich} zahlen={zahlen} />
+        {neuKnopf}
       </div>
-      {prognoseKarte(true)}
 
       {/* Board (30.10. nachts): ein Klick auf eine Karte öffnet die Deal-Akte wie die Liste; Ziehen wechselt die Stufe. Die Karte darunter
           erscheint nur noch, wenn das Ziehen etwas braucht (nächster Schritt, Verloren/Geparkt-Nachfrage). */}
@@ -391,6 +392,9 @@ export function Pipeline({ api, ansicht = 'board', zuKontakt, zuLeads, zuAkte, z
           </Karte>
         );
       })}
+
+      <Klappbar id="deals-prognose" titel={`Prognose · ${kurzEuro(p.gewichtet)} gewichtet`} offen={prognoseOffen} umschalten={() => setPrognoseOffen(o => !o)} erklaerung="pipeline.prognose">{prognoseKarte(false)}</Klappbar>
+      <HeadPanel head="sales" standardModus="deal_review" zuKontakt={zuKontakt} i={1} nachEntscheid={() => void api.laden()} />
 
       {vorschlaege.length > 0 && (
         <Karte i={1}>
