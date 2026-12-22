@@ -15,11 +15,16 @@
 // Spracherkennung des Servers, Fotos/Dokumente als Anhang (Aufgaben-Ablage, wie
 // im Browser), Weitergeleitetes als Text Dritter im Kontext. Team-Konten werden
 // VOR jedem Laden abgewiesen.
+//
+// Seit 22.12. (MANNI_5X_PLAN.md › A5, lib/manni/telegram-zug.ts): Telegram ist Vision Control gleichwertig — /api/kimmi mit `buehne: true` und dem Modus als
+// `space` (Standard Business, „privat: …“ für eine Nachricht, „privat“/„business“ als ganzer Satz schaltet den Chat um). Damit gelten dieselbe Werkzeug-Wahl,
+// dieselben Befehle und dieselben Freigabe-Regeln; weil der Kontext „telegram“ nie leer ist, liegt alles Wirksame als Karte im Stapel. Zurück an den Chat geht
+// ohne Ausnahme NUR ein neutraler Satz („3 Karten warten auf dich — Link“) mit einem Link, der in Vision Control genau die Karte bzw. Ansicht öffnet.
 
 import { jsonBegrenzt, jsonZuGross } from '@/lib/zugang/json-grenze';
 import { nurDienstweg } from '@/lib/zugang/tor';
 import { NextResponse } from 'next/server';
-import { ladeStand, aendereStand, loeseCode, personFuerChat, sendeAnChat } from '@/lib/telegram';
+import { ladeStand, aendereStand, loeseCode, personFuerChat, sendeAnChat, modusFuerChat, modusSetzen, telegramSicher } from '@/lib/telegram';
 import { nameVon } from '@/lib/manni/raum';
 import { nachrichtFuer } from '@/lib/gesundheit/lauf';
 import { faelligeSlots, type TaktStand } from '@/lib/gesundheit/takt';
@@ -29,7 +34,8 @@ import { kanalKoepfe } from '@/lib/zugang/kanal';
 import { localDay } from '@/lib/zeit';
 import { innenAdresse, aussenAdresse } from '@/lib/innen';
 import { telegramVollFuer } from '@/lib/datenschutz/ki-einstellungen';
-import { TELEGRAM_FREMD, appLink, hinweisNeueNachricht } from '@/lib/datenschutz/telegram-text';
+import { TELEGRAM_FREMD, appLink } from '@/lib/datenschutz/telegram-text';
+import { telegramModusAus, telegramSprung, telegramAntwortSatz, TG_MODUS_SATZ, type TgModus, type TgKimmiAntwort } from '@/lib/manni/telegram-zug';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -129,6 +135,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, person, was: 'team-konto' });
   }
 
+  // Konto „nur Business“? Fail-closed: ohne lesbare Konto-Sicht gilt Business (kimmi entscheidet ohnehin selbst noch einmal).
+  const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
+  const nurBusiness = (await kontoSicht(person).catch(() => null))?.nurBusiness !== false;
+
   // ── Was ist angekommen? (19.12. spät) ──
   const medien = await import('@/lib/telegram-medien');
   const medium = medien.mediumAus(m);
@@ -147,8 +157,6 @@ export async function POST(req: Request) {
     if (weiter) { weitergeleitet = t.text; nachricht = medien.TG_SAETZE.nurWeitergeleitet; }
     else nachricht = t.text;
   } else if (medium) {
-    const { kontoSicht } = await import('@/lib/zugang/konto-sicht-server');
-    const nurBusiness = (await kontoSicht(person).catch(() => null))?.nurBusiness !== false;
     const b = medien.tgBereich(unterschrift, nurBusiness);
     const a = await medien.tgDateiAblegen(person, medium, b.bereich);
     if (!a.ok) { await sendeAnChat(chatId, a.satz); return NextResponse.json({ ok: true, person, was: 'datei abgelehnt' }); }
@@ -164,6 +172,21 @@ export async function POST(req: Request) {
     await sendeAnChat(chatId, medien.TG_SAETZE.weitergeleitetZuLang);
     return NextResponse.json({ ok: true, person, was: 'weitergeleitet zu lang' });
   }
+  // ── Modus (22.12., A5): Anhang → sein Bereich; Weitergeleitetes → der gemerkte Modus (fremder Text schaltet nie um); sonst Satz der Person. ──
+  const gemerkt = modusFuerChat(vorher, chatId);
+  let modus: TgModus;
+  if (anhang) modus = anhang.bereich;
+  else if (weitergeleitet) modus = telegramModusAus('', { gemerkt, nurBusiness }).modus;
+  else {
+    const mz = telegramModusAus(nachricht, { gemerkt, nurBusiness });
+    if (mz.wechsel) {
+      if (!mz.abgelehnt) await aendereStand(s => modusSetzen(s, chatId, mz.wechsel!));
+      await sendeAnChat(chatId, mz.abgelehnt ? TG_MODUS_SATZ.nurBusiness : TG_MODUS_SATZ[mz.wechsel]);
+      return NextResponse.json({ ok: true, person, was: mz.abgelehnt ? 'modus abgelehnt' : `modus ${mz.wechsel}` });
+    }
+    modus = mz.modus;
+    nachricht = mz.text;
+  }
   if (!nachricht) {
     await sendeAnChat(chatId, 'Das konnte ich nicht lesen.');
     return NextResponse.json({ ok: true, person, was: 'kein text' });
@@ -175,16 +198,19 @@ export async function POST(req: Request) {
   // zweiter Gesprächspfad, kein zweites Werkzeug-Register.
   const origin = innenAdresse(req);
   let antwort = '';
+  let ergebnis: TgKimmiAntwort = {};
   try {
     const r = await fetch(`${origin}/api/kimmi`, {
       method: 'POST',
       // 18.12. (Bank-Audit): eingeschränkter Kanal-Schlüssel statt Dienstschlüssel — öffnet nur POST /api/kimmi (lib/zugang/kanal.ts);
       // ohne MAKE_OS_KANAL_KEY übergangsweise wie bisher (HOI gelb).
       headers: kanalKoepfe(person, 'telegram'),
-      body: JSON.stringify({ message: nachricht, context: kontext, ...(anhang ? { anhaenge: [{ art: 'datei', id: anhang.id }], bereich: anhang.bereich } : {}) }),
+      // 22.12. (A5): wie Vision Control — Bühne an, Modus als Bereich. Der Server entscheidet den Modus noch einmal (`gespraechModus`: „nur Business“ immer Business).
+      body: JSON.stringify({ message: nachricht, context: kontext, buehne: true, space: modus, ...(anhang ? { anhaenge: [{ art: 'datei', id: anhang.id }], bereich: anhang.bereich } : {}) }),
       signal: AbortSignal.timeout(170_000),
     });
     const d = await r.json();
+    ergebnis = { vorschlagIds: d.vorschlagIds, buehne: d.buehne, buehnen: d.buehnen, ablauf: d.ablauf };
     antwort = String(d.reply ?? '').trim() || 'Ich habe nichts zu sagen — frag mich anders.';
   } catch {
     antwort = 'Ich bin gerade nicht erreichbar. Versuch es gleich nochmal.';
@@ -196,6 +222,10 @@ export async function POST(req: Request) {
   const gezeigt = verstanden ? `${medien.verstandenZeile(verstanden)}\n\n${antwort}` : antwort;
   const frage = weitergeleitet ? `${nachricht}\n\n[Weitergeleitet — Text Dritter]` : anhang ? `${nachricht}\n\n[Datei aus Telegram]` : verstanden ? `🎙 ${nachricht}` : nachricht;
   await inDenVerlauf(person, frage, gezeigt, jetzt).catch(() => undefined);
-  const s = await sendeAnChat(chatId, voll ? gezeigt : hinweisNeueNachricht(appLink(aussenAdresse(), '/os')));
+  // 22.12. (A5): Link in Vision Control auf genau die Karte bzw. Ansicht dieses Zugs; der Satz trägt nur Zahlen (Wortlaut nur mit der Ausnahme).
+  // Durch `telegramSicher` (Sicherheitsnetz der Telegram-Regel: Beträge/Gesundheit/Adressen ohne Ausnahme → nur der Hinweis).
+  const sprung = telegramSprung(ergebnis, modus);
+  const satz = telegramAntwortSatz({ sprung, link: appLink(aussenAdresse(), sprung.pfad), voll, wortlaut: gezeigt, modus });
+  const s = await sendeAnChat(chatId, await telegramSicher(person, satz));
   return NextResponse.json({ ok: s.ok, person, was: s.ok ? (voll ? 'beantwortet' : 'hinweis') : `senden: ${s.fehler}` });
 }

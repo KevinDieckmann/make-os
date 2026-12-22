@@ -196,6 +196,7 @@ describe('Weitergeleitet', () => {
 
   it('gewöhnlicher Text bleibt wie bisher (Kontext „telegram“)', async () => {
     await senden({ text: 'Merk dir: der Jour fixe ist dienstags' });
-    expect(netz.kimmi[0].body).toEqual({ message: 'Merk dir: der Jour fixe ist dienstags', context: 'telegram' });
+    // 22.12. (A5): wie Vision Control — Bühne an, Modus Business als Vorgabe.
+    expect(netz.kimmi[0].body).toEqual({ message: 'Merk dir: der Jour fixe ist dienstags', context: 'telegram', buehne: true, space: 'business' });
   });
 });

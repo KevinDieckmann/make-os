@@ -296,6 +296,11 @@ export const WEG = {
   /** Vision Control (13.12.; seit 18.12. in zwei Modi — Vorgabe Business). `manniChat` (18.12.): das Gespräch im Vollbild am Handy (Kurzbefehl der installierten App). */
   manni: (space: 'privat' | 'business' = 'business') => q('/os/manni', { space }),
   manniChat: (space: 'privat' | 'business' = 'business') => q('/os/manni', { space, chat: '1' }),
+  /**
+   * Sprung in Vision Control (22.12., A5 Telegram): `oeffne` = eine eigene Adresse (`/os…`), die Vision Control auf die Bühne holt; `karte` = Kennung einer
+   * Freigabe-Karte, auf die gezeigt wird. Nur Kennungen und eigene Pfade — nie Titel oder Namen (die Seite prüft alle Rechte selbst).
+   */
+  manniSprung: (space: 'privat' | 'business' = 'business', o: { oeffne?: string; karte?: string } = {}) => q('/os/manni', { space, oeffne: o.oeffne, karte: o.karte }),
   /** Brain in Vision Control (18.12., Kevin: „ein Button Brain neben Privat · Business“): KEIN dritter Modus — die Ansicht Brain im gewählten Modus. */
   manniBrain: (space: 'privat' | 'business' = 'business') => q('/os/manni', { space, ansicht: 'brain' }),
   /** Brain (05.10.): die Seite bzw. eine Notiz im Lesefenster (`?n=` — Kennung relativ zum Vault, wie /api/manni/wissen sie liefert). */

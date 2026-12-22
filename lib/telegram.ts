@@ -16,7 +16,11 @@
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import type { Person } from '@/lib/manni/raum';
 
-export interface Kopplung { chatId: number; person: Person; seit: string; name?: string }
+export interface Kopplung {
+  chatId: number; person: Person; seit: string; name?: string;
+  /** Gemerkter Gesprächsmodus des Chats (22.12., A5) — ohne Feld Business. Setzt nur ein Umschalt-Satz der Person („privat“/„business“). */
+  modus?: 'privat' | 'business';
+}
 export interface TelegramStand {
   kopplungen: Kopplung[];
   codes: Record<string, { person: Person; bis: string }>;
@@ -73,6 +77,17 @@ export function loeseCode(stand: TelegramStand, code: string, chatId: number, je
 
 export function personFuerChat(stand: TelegramStand, chatId: number): Person | undefined {
   return stand.kopplungen.find(k => k.chatId === chatId)?.person;
+}
+
+/** Gemerkter Modus eines Chats (ohne: null → Business). */
+export function modusFuerChat(stand: TelegramStand, chatId: number): 'privat' | 'business' | null {
+  const m = stand.kopplungen.find(k => k.chatId === chatId)?.modus;
+  return m === 'privat' || m === 'business' ? m : null;
+}
+
+/** Modus eines Chats merken (rein) — nur am vorhandenen Eintrag, nie eine neue Kopplung. */
+export function modusSetzen(stand: TelegramStand, chatId: number, modus: 'privat' | 'business'): TelegramStand {
+  return { ...stand, kopplungen: stand.kopplungen.map(k => (k.chatId === chatId ? { ...k, modus } : k)) };
 }
 
 export function chatsFuerPerson(stand: TelegramStand, person: Person): number[] {
