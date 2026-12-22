@@ -114,7 +114,7 @@ function FensterInhalt({ f }: { f: Fenster }) {
 // Lage, die eingebetteten Seiten bleiben im DOM stehen und laden nicht neu). „▾“ klappt einen Bezug auf seine Kopfzeile ein. Keine Bewegung außer
 // der vorhandenen Staffel; der Faden blendet nur ein (opacity), bei „weniger Bewegung“ sofort.
 
-interface FadenLinie { d: string; x2: number; y2: number; x1: number; y1: number }
+interface FadenStrecke { d: string; x2: number; y2: number; x1: number; y1: number }
 
 function ZusammenhangRaster(p: {
   liste: Fenster[]; fokus: string; setFokus: (h: string) => void; zu: ReadonlySet<string>; umschalten: (h: string) => void;
@@ -123,7 +123,7 @@ function ZusammenhangRaster(p: {
   const { liste, fokus, zu } = p;
   const lage = gruppenLage(liste.map(f => f.href), fokus, zu);
   const flaeche = useRef<HTMLElement | null>(null);
-  const [faeden, setFaeden] = useState<FadenLinie[]>([]);
+  const [faeden, setFaeden] = useState<FadenStrecke[]>([]);
   const schluessel = `${liste.map(f => f.href).join('|')}#${fokus}#${Array.from(zu).join('|')}`;
   useEffect(() => {
     const el = flaeche.current;
@@ -132,7 +132,7 @@ function ZusammenhangRaster(p: {
       const r = el.getBoundingClientRect();
       const quelle = el.querySelector<HTMLElement>(`[data-zusammenhang-platz="fokus"]`)?.getBoundingClientRect();
       if (!quelle) { setFaeden([]); return; }
-      const linien: FadenLinie[] = [];
+      const linien: FadenStrecke[] = [];
       el.querySelectorAll<HTMLElement>('[data-zusammenhang-platz="bezug"] [data-zusammenhang-kopf]').forEach(k => {
         const b = k.getBoundingClientRect();
         const x1 = quelle.right - r.left, x2 = b.left - r.left, y2 = b.top + b.height / 2 - r.top;

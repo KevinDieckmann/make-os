@@ -130,6 +130,7 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
 /** Register-Muster `…--*`, die NICHT je Person sind — mit Grund (Wächter: jedes Muster ist eingeordnet). */
 export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'absichten--*': 'Absichtsprotokoll je Haushalt (technisch, kurzlebig)',
+  'einwand-statistik--*': 'Zählung der Einwand-Arten je Haushalt und Monat (nur Zahlen, keine Person, keine Texte)',
   'privat-index--*': 'Privat-Index je Haushalt (Rücklage, Schwellen, Verlauf — nur Zahlen des Haushalts, kein Bestand eines Kontos)',
   'planung-neustart--*': 'Lauf-Protokoll „Neu anfangen“ je Haushalt (archivierte Ziele/Meilensteine des Haushalts, kein Bestand eines Kontos)',
   'brevo-gewonnen--*': 'Karten gewonnener Brevo-Deals je Haushalt (Firma, Ansprechpartner Dritter) — Art. 15/17 der Kontakte über person-weitere, kein Bestand eines Kontos',

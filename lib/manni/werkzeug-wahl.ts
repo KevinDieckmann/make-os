@@ -63,7 +63,7 @@ const EINWAND = ODER(
  * „Welche Deals sind in Gefahr?“ → `deals_in_gefahr`; „Schaffen wir den Monat?“, Monats-/Quartalsziel, Prognose → `prognose`.
  */
 export const AUTOMATIK_FRAGE = ODER(
-  W('automati', 'läuft (alles )?(von selbst|automatisch)', 'vorlagen?\\s.{0,30}?(übernehm|uebernehm|einschalt|anlegen)', `v(0?[1-9]|1[0-8])${E}`),
+  W('automati', 'läuft (alles )?(von selbst|automatisch)', 'macht .{0,30}von selbst', 'vorlagen?\\s.{0,30}?(übernehm|uebernehm|einschalt|anlegen)', `v(0?[1-9]|1[0-8])${E}`),
   W('(übernimm|uebernimm|schalte?)\\s.{0,40}?vorlage', 'schalte?\\s.{1,40}?\\sein(?![\\p{L}])'),
 );
 export const GEFAHR_FRAGE = W('in gefahr', 'gefährdet', 'gefaehrdet', 'deal-?gesundheit', 'wackel');
@@ -75,7 +75,7 @@ export const FUNDE_FRAGE = W('such(e)? (mir |uns )?(neue )?(firmen|betriebe|unte
 export const ANTWORTEN_FRAGE = W('antworten der woche', 'wer hat (uns |mir )?geantwortet', 'wer hat (sich )?zur(ü|ue)ckgemeldet', 'antworten (auf|von|aus) (die |der |den |unsere[nmr]? )?(kampagne|mail|follow)', 'eingegangene antworten', 'neue antworten', 'r(ü|ue)ckmeldungen (der|dieser|diese) woche', 'wer hat auf unsere (mails?|nachrichten|angebote) geantwortet', 'welche antworten kamen', 'antworten (kamen|sind) (diese|in dieser) woche');
 export const EINWAND_HAEUFIG_FRAGE = W('h(ä|ae)ufigst(e|en)? einw', 'einw(ä|a)nde .{0,30}h(ä|ae)ufig', 'einwand-?bibliothek', 'welche einw(ä|a)nde (h(ö|oe)ren|bekommen|kriegen)');
 export const LEAD_FIT_FRAGE = W('wie gut passt', 'passt .{1,60} zu uns', 'welche[nr]? fit', `lead-?fit${E}`, 'fit (a|b|c)\\b');
-export const PROGNOSE_FRAGE = W('schaffen wir', 'packen wir', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel');
+export const PROGNOSE_FRAGE = W('schaffen wir', 'packen wir', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel', 'umsatzprognose', 'voraussichtlich rein', 'quartal .{0,40}rein');
 
 export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // Vision Control (13.12.): das Lagebild der Firma — je Bereich das wichtigste Lese-Werkzeug, damit Manni alles in EINER Runde parallel holt.
@@ -120,10 +120,10 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12. (A3): Netzwerk-Pflege dazu (netzwerk_lage, netzwerk_erinnerung, event_notiz); Wörter netzwerk, lange nicht, kontaktpflege, melden bei.
   { id: 'event', muster: W(`events?${E}`, 'veranstaltung', 'gäste', 'gaeste', 'einladung', 'netzwerk', 'make\\.one', 'lange nicht', 'kontaktpflege', 'beziehungen pflegen', 'mal wieder (anrufen|melden)', 'nachbereit',
       // 19.12. (Runde 2 „Schärfen“): die Gästeliste in der Einzahl („Nimm den Gast von der Liste“, „Trag die Teilnahme ein“).
-      `gast${E}`, 'gästeliste', 'gaesteliste', 'teilnahme', 'teilgenommen', 'vormerk'),
+      `gast${E}`, 'website besucht', 'auf unsere[rn]? (website|webseite|homepage)', 'gästeliste', 'gaesteliste', 'teilnahme', 'teilgenommen', 'vormerk'),
     // 19.12. (Abdeckung P2): marketing_stand (nur=gaeste) liefert die Kennungen der Teilnahmen für event_gast_status/event_gast_weg.
     werkzeuge: ['events_lage', 'netzwerk_lage', 'besuche_lage', 'event_notiz', 'netzwerk_erinnerung', 'marketing_stand', 'crm_vorschlag', 'kennzahlen'] },
-  { id: 'crm-pflege', muster: W('dublette', 'datenqualit', 'stammdaten', 'import', 'verbindungsprüf', 'ablage', `pdf${E}`, 'anhang', 'angehängt', 'angehaengt', 'hochgeladen', 'tabelle', `csv${E}`, 'in die akte'),
+  { id: 'crm-pflege', muster: W('dublette', 'datenqualit', 'kartei .{0,20}sauber', 'sauber .{0,20}kartei', 'fehlen daten', 'daten fehlen', 'stammdaten', 'import', 'verbindungsprüf', 'ablage', `pdf${E}`, 'anhang', 'angehängt', 'angehaengt', 'hochgeladen', 'tabelle', `csv${E}`, 'in die akte'),
     // 19.12. (Runde 2 · D): Datei aus dem Chat-Anhang — Vorschau (datei_eingang), Tabelle übernehmen, Unterlage in eine Akte.
     werkzeuge: ['datenqualitaet', 'stammdaten_lage', 'crm_datei_lesen', 'crm_vorschlag', 'datei_eingang', 'datei_importieren', 'datei_ablegen'] },
   // 20.12. (Liquiplanung mit Manni): eigener Bereich VOR finanzen — sonst stehen Lese- und Schreibwerkzeug der Planung bei vielen Treffern hinten.
@@ -223,6 +223,10 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'kanaele', muster: W('website', 'webseite', 'homepage', `faq${E}`, 'text-?baustein', `social${E}`, 'instagram', 'tiktok', 'youtube', `folgen?${E}`, 'serienformat', 'not-?aus', 'follower',
       'whats-?app', 'brevo-?vorlage', 'mail-?vorlage', 'vorlagen-?mail', 'rückmeldung', 'rueckmeldung', 'ohne kontakt', 'eing(ang|änge)'),
     werkzeuge: ['kanaele_stand', 'kanal_nachricht_vorbereiten', 'crm_suche'] },
+  // 22.12. Kundengewinnung: Funde, Antworten der Woche, häufige Einwände, Lead-Fit — eigener kleiner Bereich, damit sie neben dem vollen
+  // Vertriebs-Bereich sicher Platz haben (der Head of Sales bleibt bei 15 eigenen Werkzeugen). Nur im Modus Business (lib/manni/modus.ts).
+  { id: 'kundengewinnung', muster: ODER(FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, LEAD_FIT_FRAGE),
+    werkzeuge: ['funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig', 'lead_fit', 'crm_suche'] },
   // 19.12. (lib/manni/extern-oeffnen.ts): „öffne LinkedIn/WhatsApp von …“, „öffne sein Profil“, „ruf … an“ — EIN Knopf, die Person öffnet selbst. Nur im Modus
   // Business (lib/manni/modus.ts); ohne Namen nimmt das Werkzeug den Kontakt des aktuellen Ablauf-Schritts.
   { id: 'extern', muster: W('linked-?in', 'whats-?app', `wa\\.me${E}`, `(ö|oe)ffne\\s.{0,60}?profil`, `ruf(e|st|t)?\\s.{1,60}?\\san${E}`, 'anrufen', 'telefonnummer', `nummer (von|für|fuer)${E}`, 'personensuche',
@@ -255,7 +259,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['bauplan_notieren', 'claude_auftrag', 'claude_notiz'] },
   { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe', 'starte', 'recherch', 'research', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach', 'öffne',
       // 18.12. (A6): Freigaben und laufende Aufträge lesen (freigaben_lage).
-      'freigabe', 'freigeben', 'stapel', 'was wartet', 'wartet auf mich', 'genehmig', 'aufträge', 'auftraege'),
+      'freigabe', 'freigeben', 'stapel', 'was (meint|sagt|sagen) (der|die) heads?', 'hinweise von den heads', 'was wartet', 'wartet auf mich', 'genehmig', 'aufträge', 'auftraege'),
     werkzeuge: ['run_agent', 'starte_auftraege', 'open_agent', 'heads_lage', 'freigaben_lage'] },
   // 18.12.: Vorgangs-Gedächtnis (ein früheres eigenes Gespräch nachlesen) und eigene Regeln in Worten (Karte zum Ja, lib/manni/vorgang-werkzeuge.ts).
   { id: 'vorgaenge', muster: W('frühere[snr]? gespräch', 'fruehere[snr]? gespraech', 'letztes mal', 'neulich', 'wie besprochen', 'schon besprochen', `regeln?${E}`, 'immer wenn', 'jedes ?mal,? wenn', 'sobald ein', 'wenn ein(e|er)? .{2,60} (ist|sind|liegt|bleibt|wird),? (dann )?(bereite|erinner|leg|schlag|mach|schreib)'),

@@ -89,6 +89,7 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
       'mehrkanal',
       // 19.12. (Runde 2, Paket K): Website, Social, Brevo-Vorlagen, WhatsApp (lib/manni/kanaele-werkzeuge.ts) — nur Business.
       'kanaele',
+      'kundengewinnung',
       // 19.12.: LinkedIn/WhatsApp/Anruf/Mail eines Kontakts als Knopf (lib/manni/extern-oeffnen.ts) — nur Business.
       'extern']),
   },
