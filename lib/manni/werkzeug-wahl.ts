@@ -180,8 +180,10 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // fand das Werkzeug sonst nicht (Manni antwortete, er könne nicht ins Brain schreiben).
     werkzeuge: ['suche_wissen', 'notiz_anlegen', 'fakt_merken', 'frag_gedaechtnis', 'notiz_ergaenzen'] },
   // 19.12. spät: Korrektur an Mannis Verhalten → EIN Lernsatz als Karte (lib/manni/brain-auftraege.ts) — „künftig“, „mach das nie wieder so“, „antworte kürzer“.
-  { id: 'lernen', muster: W('künftig', 'kuenftig', 'in zukunft', 'nie wieder', 'nicht mehr so', 'mach das (nie|nicht mehr)', 'antworte (kürzer|kuerzer|knapper)', 'frag (nicht|nie) (erst|vorher)', 'lern(e|satz)', 'merk dir,? (dass )?du'),
-    werkzeuge: ['lernsatz_merken'] },
+  { id: 'lernen', muster: W('künftig', 'kuenftig', 'in zukunft', 'nie wieder', 'nicht mehr so', 'mach das (nie|nicht mehr)', 'antworte (kürzer|kuerzer|knapper)', 'frag (nicht|nie) (erst|vorher)', 'lern(e|satz)', 'merk dir,? (dass )?du',
+      // 22.12. (MANNI_5X_PLAN A6): Wochen-Rückblick und „Was hast du gelernt?“ (manni_woche, nur lesen).
+      'was hast du (diese|in dieser|letzte|die letzte|der letzten|vorige) woche', 'was hast du (alles |denn )?gelernt', 'was hat manni', 'rückblick', 'rueckblick', 'rückmeldungen', 'rueckmeldungen'),
+    werkzeuge: ['lernsatz_merken', 'manni_woche'] },
   { id: 'inbox', muster: W('e-?mails?', `mails?${E}`, 'postfach', 'whats-?app', `chats?${E}`, 'inbox', 'posteingang', 'nachricht', 'geschrieben', 'antwort', 'zurückschreib', 'zurueckschreib',
     'faden', 'mailverlauf', 'kam (heute|gestern) (rein|herein)'),
     // 18.12.: Antwort als Entwurf per Satz (Karte im Stapel); Wörter antwort, zurückschreib dazu.
@@ -249,7 +251,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 19.12. spät: was nur Programmieren löst, als Auftrag für Claude ins Brain (lib/manni/brain-auftraege.ts, Karte) — „kannst du nicht“, „bau ein“, „für Claude“.
   { id: 'bauplan', muster: W('bauplan', 'software', 'feature', 'funktion', 'fehler', `bug${E}`, 'kaputt', `idee${E}`, 'verbesser', 'nervt',
       'claude', 'programmier', 'entwickl', 'einbau', 'bau (mir |uns )?(ein|das|so)', 'kannst du (das )?(noch )?nicht', 'geht (das )?(noch )?nicht', 'auftrag für die entwicklung'),
-    werkzeuge: ['bauplan_notieren', 'claude_auftrag'] },
+    // 22.12. (A6): „Schreib Claude auf, dass …“ → claude_notiz (Vorschlag in _inbox/, „für Claude“).
+    werkzeuge: ['bauplan_notieren', 'claude_auftrag', 'claude_notiz'] },
   { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe', 'starte', 'recherch', 'research', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach', 'öffne',
       // 18.12. (A6): Freigaben und laufende Aufträge lesen (freigaben_lage).
       'freigabe', 'freigeben', 'stapel', 'was wartet', 'wartet auf mich', 'genehmig', 'aufträge', 'auftraege'),

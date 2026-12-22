@@ -860,3 +860,17 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
 - **Sprachnotiz nach dem Termin:** Abschrift → derselbe Satz an kimmi (Business) → Werkzeug-Wahl „meeting“ → `gespraech_auswerten` mit `text` (Fit A/B/C, Karten) → Chat:
   „n Karten warten auf dich“ mit Link. **Offen:** kein Thread je Telegram-Chat (jeder Zug beginnt neu, Verlauf nur im Manni-Thread des Tages); Rückfragen von Manni
   stehen nur in MAKE OS (ohne Ausnahme „Neue Nachricht“); Antworten per Sprache zurück (Telegram-Sprachnachricht) gibt es nicht.
+
+## Eigenes Gedächtnis (22.12., MANNI_5X_PLAN.md › A6; Wächter `tests/manni-gedaechtnis-a6.test.ts`)
+- **„Merk dir, dass …“** = das vorhandene `fakt_merken` (im Gespräch IMMER Karte, `IMMER_VORSCHLAG`; nach dem Ja `zoe-gedaechtnis--<h>--<bereich>`, gelesen nur über
+  `lies({ raum: person, bereich })`, im Prompt gekapselt) — kein zweiter Gedächtnis-Bestand. Abgrenzung: „Merk dir, dass DU …“ = `lernsatz_merken` (Verhalten von Manni).
+- **„Schreib Claude auf, dass …“** = `claude_notiz` (lib/manni/brain-auftraege.ts; Vertrag `intern`, Register frei): EIN Vorschlag in `_inbox/` mit Kopf `fuer: claude`
+  (`NeuerVorschlag.fuer`, feste Liste `VORSCHLAG_FUER` in lib/brain/inbox.ts), Vertraulichkeit gemeinsam, nie persönliche Daten (`privatFund`), nie ausgeführt. Nach fremdem
+  Text macht die Hülle eine Karte daraus. Ausgearbeitet mit Fertig-Kriterium bleibt `claude_auftrag`.
+- **„Was ich gelernt habe“** (lib/manni/lernen-woche.ts rein · lernen-woche-server.ts): je Person UND Bereich aus den EIGENEN entschiedenen Karten (Fach genau dieses
+  Bereichs, `entschiedenVon`), Daumen und „Warum?“ der eigenen Manni-Threads dieses Bereichs — vom Antworttext nur Merkmale (Länge, Vorrede, Liste, Rückfrage). Ohne KI.
+  Nächtlich in `appInsBrain` (`lernenWochenlauf`) NUR als Vorschlag `privat-<person>` in `_inbox/`, einmal je Woche (`einmalig`), nichts an leeren Wochen — nie direkt in
+  Regeln oder `Manni_Lernen`.
+- **„Warum?“** = Aktion `warum` der Thread-Route (nur Besitzerin, nur `warumAm` — der erste Zeitpunkt an der Nachricht, `warumMarkieren`); das Dock meldet beim Aufklappen.
+- **Wochen-Rückblick** `manni_woche` (lesen, frei): letzte 7 Tage im Bereich des Gesprächs (ohne Bereich → Absage) — Läufe, Karten, Daumen, Warum, neue Merksätze; nur Zahlen
+  und feste Sätze. Gesparte Minuten misst MAKE OS noch nicht (steht so da).

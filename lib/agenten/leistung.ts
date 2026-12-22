@@ -82,6 +82,16 @@ export function daumenSetzen(n: Nachricht, d: Daumen | null): NachrichtMitDaumen
   return d ? { ...rest, daumen: { wert: d.wert, am: d.am, ...(d.grund ? { grund: d.grund.slice(0, 40) } : {}) } } : rest;
 }
 
+/**
+ * „Warum?“ geöffnet (22.12., A6) — rein: nur an bewertbaren Nachrichten, nur der ERSTE Zeitpunkt (danach unverändert, `neu: false`).
+ * null = diese Nachricht lässt sich nicht markieren.
+ */
+export function warumMarkieren(n: Nachricht, am: string): { n: Nachricht; neu: boolean } | null {
+  if (!bewertbar(n)) return null;
+  if (typeof n.warumAm === 'string' && n.warumAm) return { n, neu: false };
+  return { n: { ...n, warumAm: am }, neu: true };
+}
+
 /** Den Daumen einer Nachricht tolerant lesen. */
 export function daumenVon(n: Nachricht): Daumen | null {
   const d = (n as NachrichtMitDaumen).daumen;

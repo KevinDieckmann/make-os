@@ -11,7 +11,7 @@
 
 export type BefehlsGruppe =
   | 'tag' | 'leads' | 'termine' | 'angebote' | 'nachfassen' | 'pipeline' | 'marketing' | 'netzwerk' | 'automatik' | 'auswertung' | 'mail'
-  | 'zusammenhang';
+  | 'zusammenhang' | 'gedaechtnis';
 
 /** Reihenfolge = Reihenfolge in der Oberfläche und im Export. */
 export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = [
@@ -29,6 +29,8 @@ export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = 
   { id: 'mail', titel: 'Mails' },
   // 22.12. (MANNI_5X_PLAN A2 „Zusammenhänge“)
   { id: 'zusammenhang', titel: 'Zusammenhänge öffnen' },
+  // 22.12. (MANNI_5X_PLAN A6 „Eigenes Gedächtnis“)
+  { id: 'gedaechtnis', titel: 'Gedächtnis & Lernen' },
 ];
 
 /** Was ein Befehl bewirkt: nur lesen · eine Karte zum Ja (nichts wirkt ohne Klick) · eine geführte Runde. */
@@ -284,6 +286,15 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['ansicht_zeigen', 'crm_suche'], wirkung: 'lesen', modus: B },
   { id: 'zusammenhang-mandat', gruppe: 'zusammenhang', satz: 'Öffne das Mandat Beispiel GmbH mit allen Bezügen', varianten: ['Zeig das Mandat Beispiel GmbH mit Lieferung und Angebot'],
     werkzeuge: ['ansicht_zeigen', 'mandate_lage', 'crm_suche'], wirkung: 'lesen', modus: B },
+  // ── Gedächtnis & Lernen (22.12., A6: lib/manni/lernen-woche(-server).ts, claude_notiz in lib/manni/brain-auftraege.ts) — nichts wirkt ohne Ja ──────
+  { id: 'gedaechtnis-merken', gruppe: 'gedaechtnis', satz: 'Merk dir, dass Angebote erst nach dem Zweitgespräch rausgehen', varianten: ['Merk dir: Die Beispiel GmbH bestellt nur quartalsweise'],
+    werkzeuge: ['fakt_merken'], wirkung: 'karte', modus: B },
+  { id: 'gedaechtnis-claude', gruppe: 'gedaechtnis', satz: 'Schreib Claude auf, dass der Wochenbericht eine Spalte für Absagen braucht', varianten: ['Notiz für Claude: Die Kartenliste soll nach Datum sortierbar sein'],
+    werkzeuge: ['claude_notiz', 'claude_auftrag'], wirkung: 'karte', modus: B },
+  { id: 'gedaechtnis-woche', gruppe: 'gedaechtnis', satz: 'Was hast du diese Woche gemacht?', varianten: ['Was hat Manni diese Woche erledigt?', 'Zeig mir deinen Rückblick'],
+    werkzeuge: ['manni_woche'], wirkung: 'lesen', modus: B },
+  { id: 'gedaechtnis-gelernt', gruppe: 'gedaechtnis', satz: 'Was hast du gelernt?', varianten: ['Was hast du aus meinen Rückmeldungen gelernt?'],
+    werkzeuge: ['manni_woche', 'lernsatz_merken'], wirkung: 'lesen', modus: B },
 ];
 
 /** Die Befehle, die schon gehen (ohne `geplant`) — Oberfläche, Wächter, Export. */

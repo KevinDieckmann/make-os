@@ -201,6 +201,8 @@ export interface ZugAktionen {
   daneben: (f: { href: string; titel: string }) => void;
   /** Daumen an einer Antwort setzen bzw. zurücknehmen (`null`) — nur Metadaten, optional ein Grund aus der festen Liste. */
   bewerten: (z: Zug, wert: 'hoch' | 'runter' | null, grund?: string) => void;
+  /** 22.12. (A6): „Warum?“ wurde geöffnet — nur der Zeitpunkt geht an den Server (Manni lernt daraus, Begründungen mitzuliefern). */
+  warum?: (z: Zug) => void;
   /** Nur am Handy gesetzt (19.12.): der Weg zum Zurücknehmen, wenn in der Antwort etwas direkt erledigt wurde (z. B. eine eigene Aufgabe). */
   rueckgaengig?: () => void;
 }
@@ -266,7 +268,7 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
           <button type="button" style={{ ...klein, color: z.daumen?.wert === 'runter' ? BEDEUTUNG_FARBE.kritisch : klein.color }} aria-label="Antwort war nicht gut" aria-pressed={z.daumen?.wert === 'runter'} title="Nicht gut" onClick={() => { if (z.daumen?.wert === 'runter') { setGruende(false); aktionen.bewerten(z, null); } else { setGruende(true); aktionen.bewerten(z, 'runter'); } }}>▼</button>
         </>}
         </span>
-        {(z.ki || z.ran?.length) && <button type="button" style={{ ...klein, marginLeft: 'auto', whiteSpace: 'nowrap', flexShrink: 0 }} aria-expanded={warum} onClick={() => setWarum(o => !o)}>Warum?{z.kostenCent ? ` · ${kostenText(z.kostenCent)}` : ''}</button>}
+        {(z.ki || z.ran?.length) && <button type="button" style={{ ...klein, marginLeft: 'auto', whiteSpace: 'nowrap', flexShrink: 0 }} aria-expanded={warum} onClick={() => { if (!warum) aktionen.warum?.(z); setWarum(o => !o); }}>Warum?{z.kostenCent ? ` · ${kostenText(z.kostenCent)}` : ''}</button>}
       </div>
       {gruende && z.daumen?.wert === 'runter' && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }} role="group" aria-label="Was hat nicht gepasst?">

@@ -21,6 +21,10 @@ import { brauchtFreigabe, erfolg, fehlschlag } from '@/lib/werkzeuge/vertrag';
 
 export const CLAUDE_WERKZEUG = 'claude_auftrag';
 export const LERNEN_WERKZEUG = 'lernsatz_merken';
+/** 22.12. (MANNI_5X_PLAN A6): kurze Notiz für Claude → Vorschlag in `_inbox/` mit `fuer: claude` · Wochen-Rückblick lesen. */
+export const CLAUDE_NOTIZ_WERKZEUG = 'claude_notiz';
+export const WOCHE_WERKZEUG = 'manni_woche';
+export const CLAUDE_NOTIZ_GRENZEN = { titel: 100, text: 1500 } as const;
 const KEINE_PERSON = 'Nicht ausgeführt: Dieses Werkzeug braucht eine angemeldete Person (kein Systemlauf).';
 
 export const AUFTRAG_GRENZEN = { titel: 120, was: 2000, warum: 1000, wo: 300, fertig: 600 } as const;
@@ -174,6 +178,58 @@ export async function lernsatzVorschlagen(o: { person: string; grund: string; be
   } catch { return null; }
 }
 
+// ── claude_notiz · manni_woche (22.12., MANNI_5X_PLAN A6 „Eigenes Gedächtnis“) ─────────────────────────────────────────────────
+// „Schreib Claude auf, dass …“ → EIN Vorschlag in `_inbox/` (lib/brain/inbox.ts `vorschlagAblegen`, Kopf `fuer: claude`, Vertraulichkeit gemeinsam) —
+// kein Wissen und kein Auftrag, bis ein Mensch ihn in Brain › Vorschläge annimmt; Code wird NIE ausgeführt. Rechteklasse `intern`: nach fremdem Text
+// im Gespräch legt die Hülle ihn erst als Karte ab (Ja → dann der Vorschlag, mit Vermerk). Persönliche Daten (`privatFund`) → Absage.
+// Der strukturierte Weg mit Fertig-Kriterium bleibt `claude_auftrag` (Karte → Claude_Auftraege).
+
+/** Eingabe der Notiz für Claude prüfen (rein) — nie still kürzen. */
+export function claudeNotizPruefen(i: Record<string, unknown>): { ok: true; titel: string; text: string } | { ok: false; fehler: string } {
+  const text = zeile(i.text);
+  let titel = zeile(i.titel).replace(/\s+/g, ' ');
+  if (text.length < 5) return { ok: false, fehler: 'Die Notiz ist leer oder zu kurz.' };
+  if (text.length > CLAUDE_NOTIZ_GRENZEN.text) return { ok: false, fehler: `Die Notiz ist zu lang (${text.length} Zeichen, höchstens ${CLAUDE_NOTIZ_GRENZEN.text}) — bitte kürzer fassen oder claude_auftrag nehmen.` };
+  if (titel.length > CLAUDE_NOTIZ_GRENZEN.titel) return { ok: false, fehler: `Der Titel ist zu lang (höchstens ${CLAUDE_NOTIZ_GRENZEN.titel} Zeichen).` };
+  if (!titel) { const s = text.replace(/\s+/g, ' '); titel = s.length > 60 ? `${s.slice(0, 60).replace(/\s+\S*$/, '')} …` : s; }
+  const funde = privatFund(`${titel}\n${text}`);
+  if (funde.length) return { ok: false, fehler: `Eine Notiz für Claude beschreibt Software, nie persönliche Daten — gefunden: ${funde.join(', ')}. Bitte ohne diese Angaben formulieren.` };
+  return { ok: true, titel: `Für Claude: ${ohneUeberschrift(titel)}`.slice(0, 120), text: ohneUeberschrift(text) };
+}
+
+async function claudeNotiz(input: Record<string, unknown>, _origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+  if (!person) return fehlschlag('rechte', KEINE_PERSON);
+  const p = claudeNotizPruefen(input);
+  if (!p.ok) return fehlschlag('eingabe', `Nicht ausgeführt: ${p.fehler}`);
+  const bereich = bereichVon(kontext);
+  const fremd = kontext?.vorschlagFremd === true || kontext?.zoe?.fremdGelesen === true;
+  const text = [
+    p.text, '',
+    `**Bereich:** ${bereich === 'privat' ? 'Privat' : bereich === 'business' ? 'Business' : 'offen'} · **Von:** ${person} über Manni`,
+    ...(fremd ? ['**Achtung:** entstanden nach fremdem Text im Gespräch — vor dem Umsetzen prüfen.'] : []),
+    '_Notiz für die Zusammenarbeit an der Software. Nichts davon wird automatisch ausgeführt._',
+  ].join('\n');
+  const { vorschlagAblegen } = await import('@/lib/brain/inbox');
+  const r = await vorschlagAblegen({
+    titel: p.titel, text, ziel: 'neu', zielOrdner: '10. Lage/Claude', fuer: 'claude', vertraulichkeit: 'gemeinsam', erstelltVon: 'zoe',
+    begruendung: 'Notiz aus dem Gespräch mit Manni — für die Entwicklung (Claude).', quelle: 'Manni-Gespräch',
+  });
+  if (!r.ok) return fehlschlag('intern', `Nicht abgelegt: ${r.fehler ?? 'unbekannt'}`);
+  return erfolg(r.schonDa
+    ? `Diese Notiz für Claude liegt heute schon in Brain › Vorschläge (${r.id}) — nicht doppelt abgelegt.`
+    : `Notiz für Claude als VORSCHLAG abgelegt (${r.id}) — sie steht in Brain › Vorschläge und gilt erst, wenn ihr sie annehmt. Ausgeführt wird nichts.`);
+}
+
+async function manniWoche(input: Record<string, unknown>, _origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+  if (!person) return fehlschlag('rechte', KEINE_PERSON);
+  const bereich = bereichVon(kontext);
+  if (!bereich) return fehlschlag('eingabe', 'Nicht ausgeführt: Der Rückblick gilt je Bereich — erst Privat oder Business wählen.');
+  const teil = input.teil === 'rueckblick' || input.teil === 'gelernt' ? input.teil : 'beides';
+  const { manniWocheText } = await import('./lernen-woche-server');
+  const t = await manniWocheText(person, bereich, teil);
+  return t ? erfolg(t) : fehlschlag('rechte', 'Nicht ausgeführt: Dieser Bereich ist für dein Konto nicht freigegeben.');
+}
+
 // ── Verdrahtung (Spread in werkzeuge.ts · register.ts · werkzeug-defs.ts) ───────────────────────────────────────────────
 
 type Lauf = (input: Record<string, unknown>, origin: string, person?: string, kontext?: WerkzeugKontext) => Promise<WerkzeugRueckgabe>;
@@ -182,6 +238,9 @@ export const BRAIN_AUFTRAG_WERKZEUGE: Record<string, { gruppe: string; lauf: Lau
   // Gruppe „wissen“ (Bereich beide): der Bereich kommt aus der Sicht bzw. dem Gespräch und steht an Karte und Block.
   [CLAUDE_WERKZEUG]: { gruppe: 'wissen', lauf: claudeAuftrag },
   [LERNEN_WERKZEUG]: { gruppe: 'wissen', lauf: lernsatzMerken },
+  // 22.12. (A6): Notiz für Claude (Vorschlag in _inbox/) · Wochen-Rückblick (nur lesen, nur Zahlen).
+  [CLAUDE_NOTIZ_WERKZEUG]: { gruppe: 'wissen', lauf: claudeNotiz },
+  [WOCHE_WERKZEUG]: { gruppe: 'wissen', lauf: manniWoche },
 };
 
 const kurz = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -190,6 +249,9 @@ export const BRAIN_AUFTRAG_REGISTER: Record<string, { gruppe: string; risiko: Ri
   // Frei, weil es im Gespräch NUR eine Karte in den Stapel legt (wie regel_anlegen) — geschrieben wird erst auf das Ja.
   [CLAUDE_WERKZEUG]: { gruppe: 'wissen', risiko: 'frei', vorschau: async i => ({ titel: 'Auftrag für Claude notieren', nachher: `„${kurz(i.titel, 100)}“ — ${kurz(i.was, 160)}` }) },
   [LERNEN_WERKZEUG]: { gruppe: 'wissen', risiko: 'frei', vorschau: async i => ({ titel: 'Lernsatz merken', nachher: kurz(i.satz, 200) }) },
+  // 22.12. (A6): frei — legt nur einen VORSCHLAG in _inbox/ (wirkt erst nach dem Annehmen im Brain); nach fremdem Text macht die Hülle eine Karte daraus.
+  [CLAUDE_NOTIZ_WERKZEUG]: { gruppe: 'wissen', risiko: 'frei', vorschau: async i => ({ titel: 'Notiz für Claude vorschlagen', nachher: kurz(i.text, 200) }) },
+  [WOCHE_WERKZEUG]: { gruppe: 'wissen', risiko: 'frei', vorschau: async i => ({ titel: 'Wochen-Rückblick lesen', nachher: i.teil === 'gelernt' ? 'Was ich gelernt habe' : 'Was ich gemacht habe' }) },
 };
 
 export const BRAIN_AUFTRAG_WERKZEUG_DEFS = [
@@ -217,6 +279,29 @@ export const BRAIN_AUFTRAG_WERKZEUG_DEFS = [
       type: 'object',
       properties: { satz: { type: 'string', minLength: LERNSATZ_GRENZEN.min, maxLength: LERNSATZ_GRENZEN.max, description: 'Ein Satz, beginnend mit „Künftig:“' } },
       required: ['satz'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: CLAUDE_NOTIZ_WERKZEUG,
+    description: 'Legt eine kurze NOTIZ FÜR CLAUDE (die Entwicklung der Software) als Vorschlag ins Brain (Brain › Vorschläge, gekennzeichnet „für Claude“) — für „Schreib Claude auf, dass …“, „Notiz für Claude: …“. Ein bis drei Sätze in den Worten der Person; nichts wird ausgeführt, die Notiz gilt erst, wenn ein Mensch sie annimmt. Für einen ausgearbeiteten Auftrag mit Fertig-Kriterium nimm claude_auftrag. Nie persönliche Daten (keine Gesundheit, Adressen, Telefonnummern, IBAN).',
+    input_schema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', minLength: 5, maxLength: CLAUDE_NOTIZ_GRENZEN.text, description: 'Die Notiz, so wie die Person sie gesagt hat' },
+        titel: { type: 'string', maxLength: CLAUDE_NOTIZ_GRENZEN.titel, description: 'Kurzer Titel (optional — sonst der Anfang der Notiz)' },
+      },
+      required: ['text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: WOCHE_WERKZEUG,
+    description: 'Liest den WOCHEN-RÜCKBLICK von Manni im aktuellen Bereich (letzte 7 Tage): Hintergrund-Läufe, entschiedene Karten (freigegeben · abgelehnt · fehlgeschlagen), Daumen, „Warum?“-Klicks, neue Merksätze — und was Manni daraus lernt (häufigste Ablehngründe, Hinweise). Nur Zahlen. Für „Was hast du diese Woche gemacht?“ (teil rueckblick), „Was hast du gelernt?“ (teil gelernt). Nur lesen.',
+    input_schema: {
+      type: 'object',
+      properties: { teil: { type: 'string', enum: ['rueckblick', 'gelernt', 'beides'], description: 'Was zeigen (Vorgabe beides)' } },
+      required: [],
       additionalProperties: false,
     },
   },

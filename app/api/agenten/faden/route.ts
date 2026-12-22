@@ -8,6 +8,7 @@
 //   umbenennen · gelesen · loeschen · teilen (nur Business, nur Besitzer) · plan (Plan-Freigabe per Klick) · abbrechen ·
 //   zweite-meinung (zwei Entwürfe, der Prüfer wählt) · gedaechtnis-weg (persönlichen Merksatz löschen)
 //   bewerten (Paket 4b: Daumen an einer Agenten-Antwort bzw. einem Bericht — nur die Besitzerin, nur Metadaten)
+//   warum (22.12., A6: „Warum?“ geöffnet — nur der erste Zeitpunkt an der Nachricht, Metadaten)
 // Paket 4b: Not-Aus (für alle bzw. je Head), ausgeschalteter Head und erreichtes Head-Budget sperren Senden an Heads/Mitarbeiter und die
 // zweite Meinung (409, ruhiger Satz; lib/agenten/einstellung.ts `laufSperre`). Offene Plan-Freigaben stehen zusätzlich im Stapel (Art `plan`).
 // Verlauf NUR aus der Ablage der Person (nie vom Browser; seit E3, 09.10.: Index `agenten-faeden--<person>` für Liste und Köpfe, der ganze
@@ -259,6 +260,21 @@ export async function POST(req: Request) {
       const l = lernen as { bereich: 'privat' | 'business'; frage: string | null } | null;
       if (r.ok && l && grund) await (await import('@/lib/manni/brain-auftraege')).lernsatzVorschlagen({ person, grund, bereich: l.bereich, frage: l.frage, fadenId, nachrichtId });
       return ergebnis(r);
+    }
+    case 'warum': {
+      // 22.12. (MANNI_5X_PLAN A6): „Warum?“ unter einer Antwort geöffnet — nur der erste Zeitpunkt an der Nachricht (Metadaten, nur die Besitzerin).
+      // Daraus rechnet lib/manni/lernen-woche.ts, ob Manni Begründungen gleich mitliefern soll. Kein Text, keine Wirkung.
+      const nachrichtId = typeof body.nachrichtId === 'string' ? body.nachrichtId : '';
+      if (!nachrichtId) return nein(400, 'Warum: Nachricht fehlt.');
+      const { warumMarkieren } = await import('@/lib/agenten/leistung');
+      const r = await fadenAendern(person, fadenId, f => {
+        const i = f.nachrichten.findIndex(n => n.id === nachrichtId);
+        if (i < 0) return { ok: false, status: 404, fehler: 'Diese Nachricht gibt es in dem Thread nicht.' };
+        const m = warumMarkieren(f.nachrichten[i], jetzt);
+        if (!m) return { ok: false, status: 400, fehler: '„Warum?“ gibt es nur an Antworten von Agenten.' };
+        return m.neu ? { ...f, nachrichten: f.nachrichten.map((x, j) => (j === i ? m.n as typeof x : x)) } : f;
+      });
+      return r.ok ? NextResponse.json({ ok: true }) : nein(r.status, r.fehler);
     }
     default:
       return nein(400, `Unbekannte Aktion „${aktion.slice(0, 40)}“.`);

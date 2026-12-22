@@ -32,8 +32,14 @@ export interface Vorschlag {
   entschiedenVon?: string; entschiedenAm?: string; grund?: string;
   /** Bei Regel-Vorschlägen. */
   prioritaet?: Prioritaet; giltFuer?: GiltFuer;
+  /** 22.12. (A6): an wen sich der Vorschlag richtet — `claude` = Notiz für die Zusammenarbeit an der Software (nie Code ausführen). */
+  fuer?: VorschlagFuer;
 }
-export interface NeuerVorschlag { titel: string; text: string; ziel: Ziel; zielNotiz?: string; zielOrdner?: string; begruendung: string; quelle: string; vertraulichkeit?: Vertraulichkeit; prioritaet?: Prioritaet; giltFuer?: GiltFuer; erstelltVon?: string }
+export interface NeuerVorschlag { titel: string; text: string; ziel: Ziel; zielNotiz?: string; zielOrdner?: string; begruendung: string; quelle: string; vertraulichkeit?: Vertraulichkeit; prioritaet?: Prioritaet; giltFuer?: GiltFuer; erstelltVon?: string; fuer?: VorschlagFuer }
+/** Empfänger eines Vorschlags (22.12., A6) — feste Liste; unbekannt = kein Feld. */
+export const VORSCHLAG_FUER = ['claude'] as const;
+export type VorschlagFuer = typeof VORSCHLAG_FUER[number];
+const fuerAus = (v: unknown): VorschlagFuer | undefined => (VORSCHLAG_FUER as readonly unknown[]).includes(v) ? v as VorschlagFuer : undefined;
 
 export const INBOX = () => join(BRAIN, '_inbox', 'zoe');
 const ERLEDIGT = () => join(BRAIN, '_inbox', 'erledigt');
@@ -52,10 +58,10 @@ function vorschlagText(v: Vorschlag): string {
   const kopf = [
     'type: vorschlag', `titel: ${yaml(v.titel)}`, `ziel: ${v.ziel}`, ...(v.zielNotiz ? [`ziel_notiz: ${yaml(v.zielNotiz)}`] : []), ...(v.zielOrdner ? [`ziel_ordner: ${yaml(v.zielOrdner)}`] : []),
     `begruendung: ${yaml(v.begruendung)}`, `quelle: ${yaml(v.quelle)}`, `vertraulichkeit: ${v.vertraulichkeit}`,
-    ...(v.prioritaet !== undefined ? [`prioritaet: ${v.prioritaet}`] : []), ...(v.giltFuer ? [`gilt_fuer: ${v.giltFuer}`] : []),
+    ...(v.prioritaet !== undefined ? [`prioritaet: ${v.prioritaet}`] : []), ...(v.giltFuer ? [`gilt_fuer: ${v.giltFuer}`] : []), ...(v.fuer ? [`fuer: ${v.fuer}`] : []),
     `erstellt_von: ${v.erstelltVon}`, `erstellt_am: ${v.erstelltAm}`, `status: ${v.status}`,
     ...(v.entschiedenVon ? [`entschieden_von: ${v.entschiedenVon}`, `entschieden_am: ${v.entschiedenAm}`] : []), ...(v.grund ? [`grund: ${yaml(v.grund)}`] : []),
-    'tags: [vorschlag, zoe]',
+    v.fuer ? `tags: [vorschlag, zoe, ${v.fuer}]` : 'tags: [vorschlag, zoe]',
   ];
   return `---\n${kopf.join('\n')}\n---\n\n# ${v.titel}\n\n${v.text.trim()}\n`;
 }
@@ -69,7 +75,7 @@ function vorschlagAus(id: string, text: string, haushalt: readonly string[]): Vo
     id, titel: s(f, 'titel') ?? basename(id, '.md'), text: rumpf.replace(/^\s*#\s+.+\n/, '').trim(), ziel: ziel(f.ziel), zielNotiz: s(f, 'ziel_notiz'), zielOrdner: s(f, 'ziel_ordner'),
     begruendung: s(f, 'begruendung') ?? '', quelle: s(f, 'quelle') ?? '', vertraulichkeit: vertr(f.vertraulichkeit),
     prioritaet: f.prioritaet !== undefined && [0, 1, 2, 3].includes(Number(f.prioritaet)) ? (Number(f.prioritaet) as Prioritaet) : undefined,
-    giltFuer: giltGueltig(f.gilt_fuer, haushalt),
+    giltFuer: giltGueltig(f.gilt_fuer, haushalt), ...(fuerAus(s(f, 'fuer')) ? { fuer: fuerAus(s(f, 'fuer')) } : {}),
     erstelltVon: s(f, 'erstellt_von') ?? 'zoe', erstelltAm: s(f, 'erstellt_am') ?? '', status: (['offen', 'angenommen', 'abgelehnt'] as const).find(x => x === s(f, 'status')) ?? 'offen',
     entschiedenVon: s(f, 'entschieden_von'), entschiedenAm: s(f, 'entschieden_am'), grund: s(f, 'grund'),
   };
@@ -94,7 +100,7 @@ export async function vorschlagAblegen(neu: NeuerVorschlag, opt: { tag?: string;
   const id = `${heute}-${kennung(titel)}.md`;
   const v: Vorschlag = { id, titel, text, ziel: ziel(neu.ziel), zielNotiz: neu.zielNotiz?.trim().slice(0, 160) || undefined, zielOrdner: sicherRel(neu.zielOrdner) || undefined,
     begruendung: neu.begruendung.trim().slice(0, 600), quelle: neu.quelle.trim().slice(0, 300), vertraulichkeit: vertr(neu.vertraulichkeit),
-    ...(neu.prioritaet !== undefined ? { prioritaet: neu.prioritaet } : {}), ...(neu.giltFuer ? { giltFuer: neu.giltFuer } : {}),
+    ...(neu.prioritaet !== undefined ? { prioritaet: neu.prioritaet } : {}), ...(neu.giltFuer ? { giltFuer: neu.giltFuer } : {}), ...(fuerAus(neu.fuer) ? { fuer: fuerAus(neu.fuer) } : {}),
     erstelltVon: neu.erstelltVon && /^[a-z0-9-]{1,40}$/.test(neu.erstelltVon) ? neu.erstelltVon : 'zoe', erstelltAm: heute, status: 'offen' };
   try {
     await mkdir(INBOX(), { recursive: true });

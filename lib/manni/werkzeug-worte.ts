@@ -35,6 +35,8 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   regel_anlegen: 'schlägt eine eigene Regel vor',
   claude_auftrag: 'bereitet einen Auftrag für die Entwicklung vor',
   lernsatz_merken: 'schlägt einen Lernsatz vor',
+  claude_notiz: 'legt eine Notiz für Claude vor',
+  manni_woche: 'schaut auf die Woche zurück',
   bauplan_notieren: 'notiert eine Idee im Bauplan',
   // ── Aufgaben, Projekte, Heute ──
   create_task: 'legt eine Aufgabe an',

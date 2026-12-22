@@ -53,6 +53,8 @@ async function appInsBrain(heute: string): Promise<string> {
   const teile: string[] = [];
   try { teile.push((await (await import('./app-bericht')).appTagesbericht(heute)).text); } catch (e) { teile.push(`Tagesbericht: ${e instanceof Error ? e.message.slice(0, 120) : 'Fehler'}`); }
   try { teile.push((await (await import('./app-spiegel')).appSpiegel({ erzwingen: true, heute })).text); } catch (e) { teile.push(`_App-Spiegel: ${e instanceof Error ? e.message.slice(0, 120) : 'Fehler'}`); }
+  // 22.12. (MANNI_5X_PLAN A6): „Was ich gelernt habe“ der vorigen Woche je Person und Bereich — NUR als Vorschlag in _inbox/, einmal je Woche, ohne KI.
+  try { teile.push((await (await import('@/lib/manni/lernen-woche-server')).lernenWochenlauf(heute)).text); } catch (e) { teile.push(`Manni-Lernen: ${e instanceof Error ? e.message.slice(0, 120) : 'Fehler'}`); }
   return teile.join(' · ');
 }
 

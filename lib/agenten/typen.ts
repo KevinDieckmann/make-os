@@ -187,6 +187,11 @@ export interface Nachricht {
    * Wert, Zeit, optional ein Grund aus `ABLEHNGRUENDE` der Heads (nie Freitext). Fließt in die Leistung des Heads (lib/agenten/leistung.ts).
    */
   daumen?: Daumen;
+  /**
+   * 22.12. (MANNI_5X_PLAN A6): wann die Besitzerin unter dieser Antwort zum ersten Mal „Warum?“ geöffnet hat (Aktion `warum` der Thread-Route) —
+   * nur dieser Zeitpunkt, einmal gesetzt, nie überschrieben. Daraus lernt Manni, Begründungen gleich mitzuliefern (lib/manni/lernen-woche.ts).
+   */
+  warumAm?: string;
   /** Zahlen der Antwort, die nicht in den abgerufenen Daten standen (18.12., lib/manni/beleg.ts) — nur die Fundstellen, Hinweis zum Prüfen. */
   ohneBeleg?: string[];
   /** Erfundenes Beispiel der Demo-Instanz (15.10., lib/demo/beispiel.ts) — die Oberfläche zeigt „Beispiel“. */

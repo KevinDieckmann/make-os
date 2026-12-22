@@ -721,6 +721,12 @@ function ManniDockInhalt() {
       void fetch('/api/agenten/faden', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ aktion: 'bewerten', fadenId: faden, space, nachrichtId: z.nachrichtId, wert, ...(grund ? { grund } : {}) }) })
         .then(r => { if (!r.ok) setze(vorher); }).catch(() => setze(vorher));
     },
+    // 22.12. (A6): „Warum?“ geöffnet — nur der Zeitpunkt, einmal je Antwort (der Server setzt ihn nur beim ersten Mal); Fehler bleiben still.
+    warum: z => {
+      const faden = fadenRef.current;
+      if (!z.nachrichtId || !faden) return;
+      void fetch('/api/agenten/faden', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ aktion: 'warum', fadenId: faden, space, nachrichtId: z.nachrichtId }) }).catch(() => undefined);
+    },
   }), [stimme.kannSprechen, router, space, handy]);
   const kartenKontext = useMemo<DockKarten>(() => ({
     space, gesperrt: sammelt || denkt, sammelt,
