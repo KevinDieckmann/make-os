@@ -54,7 +54,7 @@ const FREI = [
     // 22.12. Vertrieb lesen (lib/manni/automatik-werkzeuge.ts): was automatisch läuft, Deals in Gefahr, Prognose — frei, nur lesen.
     'automatik_lage', 'deals_in_gefahr', 'prognose',
     // 22.12. Kundengewinnung 2.6 (lib/manni/kundengewinnung-werkzeuge.ts): Stand der Firmen-Suche, Antworten der Woche, Einwand-Bibliothek — nur lesen.
-    'funde_stand', 'antworten_woche', 'einwaende_haeufig',
+    'funde_stand', 'antworten_woche', 'einwaende_haeufig', 'lead_fit',
     // 19.12. spät Mehrkanal-Ablauf: legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
     'mehrkanal_ablauf_vorbereiten',
     // 19.12. spät Brain: Auftrag für Claude und Lernsatz — legen NUR eine Karte, erst das Ja hängt an eine erlaubte Vault-Notiz an.

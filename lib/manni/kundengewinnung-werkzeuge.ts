@@ -23,6 +23,7 @@ export const FUNDE_STAND = 'funde_stand';
 export const FUNDE_SUCHE = 'funde_suche_vorbereiten';
 export const ANTWORTEN_WOCHE = 'antworten_woche';
 export const EINWAENDE_HAEUFIG = 'einwaende_haeufig';
+export const LEAD_FIT = 'lead_fit';
 const GRUPPE = 'markttraktion';
 export const KG_QUELLE = 'kundengewinnung';
 
@@ -163,6 +164,40 @@ async function einwaendeHaeufig(input: Record<string, unknown>, _o: string, pers
   ].filter(Boolean).join('\n'));
 }
 
+// ── E · Lead-Fit (22.12., Befehl „Wie gut passt X zu uns?“) ──────────────────────────────────────────────────────────────────────────
+
+const norm = (t: string) => t.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** Fit A/B/C eines Leads aus seiner Qualifizierung (rein gerechnet über `fitAus`, kein Modell, nichts geschrieben). */
+async function leadFit(input: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+  const t = await tor(person, kontext); if (t) return t;
+  const suche = kurz(input.lead, 120);
+  if (!suche) return fehlschlag('eingabe', 'Welcher Lead? Kennung (f-… / c-…) oder Name der Firma bzw. Person angeben.');
+  const [{ crmSicht }, { leads }, { fitAus, FIT_KRITERIEN }] = await Promise.all([import('./crm-sicht'), import('@/lib/crm/leads'), import('@/lib/crm/fit')]);
+  const s = await crmSicht(person!);
+  if (!s) return fehlschlag('rechte', NUR_HAUSHALT);
+  const gesperrt = (z: { id: string; personen: { id: string }[] }) => s.eingeschraenkt.has(z.id) || z.personen.some(p => s.eingeschraenkt.has(p.id));
+  const alle = leads(s.kontakte, s.crm, s.heute).filter(z => !gesperrt(z));
+  const n = norm(suche);
+  const treffer = alle.filter(z => z.id === suche || z.personen.some(p => p.id === suche)
+    || norm(z.name) === n || (n.length >= 3 && norm(z.name).includes(n)) || z.personen.some(p => n.length >= 3 && norm(p.name).includes(n)));
+  if (!treffer.length) return erfolg(`LEAD-FIT · kein Lead zu „${suche}“ gefunden (eingeschränkte Kontakte zählen nicht). Mit crm_suche nach der Kennung suchen.`);
+  if (treffer.length > 1) return erfolg(`LEAD-FIT · ${treffer.length} Leads passen — welcher?\n${fremd(KG_QUELLE, treffer.slice(0, 8).map(z => `- ${z.id} · ${kurz(z.name, 60)} (${z.art})`).join('\n'))}`);
+  const z = treffer[0];
+  const firma = z.firmaId ? s.crm.firmen.find(f => f.id === z.firmaId) : z.art === 'firma' ? s.crm.firmen.find(f => f.id === z.id) : undefined;
+  const icp = (firma as { icp?: { stufe?: string } } | undefined)?.icp?.stufe ?? null;
+  const k = z.kriterien;
+  const f = fitAus({ schmerz: k.schmerz, entscheider: k.entscheider, budget: k.budget, zeitpunkt: k.zeitpunkt, ...(z.fit ? { fit: z.fit } : {}) }, { icpStufe: icp, temperatur: z.score?.temperatur ?? null });
+  const offen = FIT_KRITERIEN.filter(x => x.id !== 'fit' ? k[x.id as keyof typeof k] === 'unklar' : !z.fit || z.fit === 'unklar');
+  return erfolg([
+    `LEAD-FIT ${z.id} · Fit ${f.stufe}${f.belastbar ? '' : ' (noch nicht belastbar — keine Kernfrage beantwortet)'} · Status ${z.status} · Score ${z.score?.punkte ?? '—'} ${z.score?.temperatur ?? ''}${icp ? ` · ICP ${icp}` : ''}`,
+    `Begründung: ${f.grund || '—'}`,
+    offen.length ? `Offene Kernfragen fürs nächste Gespräch:\n${offen.map(x => `- ${x.name}: ${x.frage}`).join('\n')}` : 'Alle Kernfragen beantwortet.',
+    'Einsortieren (Segment Fit A/B/C, Nachfass-Strecke) nur als Karte — nach einem Gespräch über gespraech_auswerten, sonst über crm_vorschlag.',
+    fremd(KG_QUELLE, `Lead: ${kurz(z.name, 80)} (${z.art})`),
+  ].join('\n'));
+}
+
 /** Bestand/Inbox nicht lesbar → ein Satz statt eines abgebrochenen Gesprächs. */
 type Lauf = (input: Record<string, unknown>, origin: string, person?: string, kontext?: WerkzeugKontext) => Promise<WerkzeugRueckgabe>;
 const sicher = (f: Lauf): Lauf => async (i, o, p, k) => {
@@ -175,6 +210,7 @@ export const KUNDENGEWINNUNG_WERKZEUGE: Record<string, { gruppe: string; lauf: L
   [FUNDE_SUCHE]: { gruppe: GRUPPE, lauf: sicher(fundeSuche) },
   [ANTWORTEN_WOCHE]: { gruppe: GRUPPE, lauf: sicher(antwortenWoche) },
   [EINWAENDE_HAEUFIG]: { gruppe: GRUPPE, lauf: sicher(einwaendeHaeufig) },
+  [LEAD_FIT]: { gruppe: GRUPPE, lauf: sicher(leadFit) },
 };
 
 export const KUNDENGEWINNUNG_REGISTER: Record<string, { gruppe: string; risiko: Risiko; vorschau: (i: Record<string, unknown>) => Promise<Vorschau> }> = {
@@ -186,6 +222,7 @@ export const KUNDENGEWINNUNG_REGISTER: Record<string, { gruppe: string; risiko: 
   } },
   [ANTWORTEN_WOCHE]: { gruppe: GRUPPE, risiko: 'frei', vorschau: async () => ({ titel: 'Antworten der Woche lesen', nachher: '' }) },
   [EINWAENDE_HAEUFIG]: { gruppe: GRUPPE, risiko: 'frei', vorschau: async () => ({ titel: 'Häufigste Einwände lesen', nachher: '' }) },
+  [LEAD_FIT]: { gruppe: GRUPPE, risiko: 'frei', vorschau: async () => ({ titel: 'Fit eines Leads lesen', nachher: '' }) },
 };
 
 export const KUNDENGEWINNUNG_DEFS = [
@@ -217,5 +254,10 @@ export const KUNDENGEWINNUNG_DEFS = [
     name: EINWAENDE_HAEUFIG,
     description: 'Welche Einwände hören wir am häufigsten? Einwand-Bibliothek: Häufigkeit je Einwand-Art (Preis, Budget, Anbieter, später, intern, Unterlagen …) aus eingeordneten Antworten und Gesprächs-Auswertungen der letzten Monate — nur Kategorien und Zahlen, keine Wortlaute — plus Antwortvorschläge für die drei häufigsten (wie einwand_antwort, eigene Sätze des Haushalts zuerst). Nur lesen, nur Business.',
     input_schema: { type: 'object', properties: { monate: { type: 'integer', minimum: 1, maximum: 24, description: 'Zeitraum in Monaten (Vorgabe 3)' } } },
+  },
+  {
+    name: LEAD_FIT,
+    description: 'Wie gut passt ein Lead zu uns? Fit A/B/C aus den Kernfragen der Qualifizierung (Bedarf, Entscheider/Zugang, Budget, Zeitpunkt, Passung) plus ICP-Stufe der Firma und Temperatur — mit Begründung und den offenen Fragen fürs nächste Gespräch. Liest nur, schreibt nichts.',
+    input_schema: { type: 'object', properties: { lead: { type: 'string', maxLength: 120, description: 'Kennung des Leads (f-… Firma oder c-… Person) oder Name' } }, required: ['lead'] },
   },
 ] as const;

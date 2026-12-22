@@ -90,6 +90,7 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   funde_suche_vorbereiten: 'bereitet eine Firmen-Suche vor',
   antworten_woche: 'ordnet die Antworten der Woche ein',
   einwaende_haeufig: 'zählt die häufigsten Einwände',
+  lead_fit: 'prüft den Fit des Leads',
   mehrkanal_ablauf_vorbereiten: 'bereitet einen Mehrkanal-Ablauf vor',
   beleg_mail_vorbereiten: 'bereitet den Versand mit PDF vor',
   postfaecher_lage: 'liest deine Postfächer',

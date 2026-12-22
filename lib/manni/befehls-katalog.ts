@@ -74,6 +74,9 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['ablauf_starten', 'inbox_lage'], runde: 'inbox-durchgang', wirkung: 'runde', modus: B },
   { id: 'woche-planen', gruppe: 'tag', satz: 'Woche planen', varianten: ['Lass uns die Woche planen', 'Plane meine Woche'],
     werkzeuge: ['ablauf_starten', 'planung_lage'], runde: 'woche-planen', wirkung: 'runde', modus: B },
+  // 22.12. (MANNI_5X_PLAN A4): Morgen mit Manni — Welt, Tag, Sales-Top-3, Freigaben in einem Ablauf.
+  { id: 'morgen', gruppe: 'tag', satz: 'Guten Morgen', varianten: ['Starte die Morgenrunde', 'Morgen mit Manni'],
+    werkzeuge: ['ablauf_starten'], runde: 'morgen', wirkung: 'runde', modus: B },
 
   // ── Leads & Qualifizieren ─────────────────────────────────────────────────────────────────────────────────────────────────
   { id: 'qualifizieren', gruppe: 'leads', satz: 'Qualifizierungsrunde starten', varianten: ['Qualifiziere mit mir die neuen Leads', 'Leads qualifizieren'],
@@ -96,7 +99,7 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     varianten: ['Such neue Handwerksbetriebe in Potsdam', 'Firmensuche Einzelhandel starten'],
     werkzeuge: ['funde_suche_vorbereiten'], wirkung: 'karte', modus: B },
   { id: 'lead-fit', gruppe: 'leads', satz: 'Wie gut passt die Beispiel GmbH zu uns?', varianten: ['Welcher Fit hat der Lead Muster?'],
-    werkzeuge: ['lead_fit'], wirkung: 'lesen', modus: B, geplant: true },
+    werkzeuge: ['lead_fit'], wirkung: 'lesen', modus: B },
   { id: 'funde-sichten', gruppe: 'leads', satz: 'Zeig mir die neuen Funde der Firmensuche', varianten: ['Welche Firmen hat die Suche gefunden?'],
     werkzeuge: ['funde_stand'], wirkung: 'lesen', modus: B },
 

@@ -132,6 +132,7 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   funde_suche_vorbereiten: z('intern'),
   antworten_woche: z('lesen', { fremd: KG_FREMD, gekapselt: true }),
   einwaende_haeufig: z('lesen'),
+  lead_fit: z('lesen'),
   // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts) — legt NUR eine Karte (Stapel-Art „mehrkanal“, Rechteklasse `aussen` an der
   // Karte: frei nur per Klick aus der eigenen Sitzung); der Klick legt die Kampagne über die Routen des Motors an. Gruppe „markttraktion“ → Business.
   mehrkanal_ablauf_vorbereiten: z('vorschlag'),

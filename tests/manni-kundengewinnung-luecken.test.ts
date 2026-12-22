@@ -98,7 +98,7 @@ describe('D · Einwand-Statistik', () => {
 // ══ Tore je Werkzeug ══════════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('Tore: ohne Person, Privat, fremder Haushalt bekommen nichts', () => {
-  it.each(['funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig'])('%s', async (name) => {
+  it.each(['funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig', 'lead_fit'])('%s', async (name) => {
     const lauf = await wz(name);
     expect(fehl(await lauf({}, 'http://t', undefined, { sicht: 'business' }))).toBe(true);
     expect(text(await lauf({}, 'http://t', 'anna', { sicht: 'privat' }))).toMatch(/Modus Privat/);
@@ -150,6 +150,16 @@ describe('C · Antworten der Woche', () => {
 });
 
 // ══ D · Einwand-Bibliothek (Werkzeug) ═════════════════════════════════════════════════════════════════════════════════════
+
+describe('E · Lead-Fit', () => {
+  it('ohne Treffer ehrlich, Art. 18 nie gefunden, schreibt nichts', async () => {
+    const lauf = await wz('lead_fit');
+    expect(fehl(await lauf({}, 'http://t', 'anna', { sicht: 'business' }))).toBe(true);
+    const t = text(await lauf({ lead: 'c-art18' }, 'http://t', 'anna', { sicht: 'business' }));
+    expect(t).toMatch(/kein Lead/);
+    expect(((await stapelRoh<{ vorschlaege: unknown[] }>())?.vorschlaege ?? [])).toHaveLength(0);
+  });
+});
 
 describe('D · Einwände am häufigsten', () => {
   it('nennt Arten mit Zahl und Antwortvorschläge, keine Wortlaute', async () => {

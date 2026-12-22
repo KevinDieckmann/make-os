@@ -94,7 +94,7 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 22.12. Vertrieb lesen (lib/manni/automatik-werkzeuge.ts): was automatisch läuft, Deals in Gefahr, Prognose — frei, nur lesen.
   'automatik_lage', 'deals_in_gefahr', 'prognose',
   // 22.12. Kundengewinnung 2.6 (lib/manni/kundengewinnung-werkzeuge.ts): Funde-Stand, Firmen-Suche (Karte), Antworten der Woche (gekapselt), Einwand-Bibliothek.
-  'funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig',
+  'funde_stand', 'funde_suche_vorbereiten', 'antworten_woche', 'einwaende_haeufig', 'lead_fit',
   // 19.12. spät Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts): Karte (frei nur per Klick aus der Sitzung).
   'mehrkanal_ablauf_vorbereiten',
   // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen.

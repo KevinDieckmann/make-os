@@ -74,6 +74,7 @@ export const GEFAHR_FRAGE = W('in gefahr', 'gefährdet', 'gefaehrdet', 'deal-?ge
 export const FUNDE_FRAGE = W('such(e)? (mir |uns )?(neue )?(firmen|betriebe|unternehmen|kunden)', 'finde? (mir |uns )?(neue )?(firmen|betriebe|unternehmen)', '(firmen|betriebe|unternehmen) wie', 'wie weit ist die suche', 'stand der suche', 'homepage-?funde', `funde${E}`, 'firmensuche', 'firmen-?suche', 'such(e)? (mir |uns )?(neue )?[\\p{L}-]*(betriebe|firmen|unternehmen)', 'welche firmen hat die suche', 'die suche gefunden');
 export const ANTWORTEN_FRAGE = W('antworten der woche', 'wer hat (uns |mir )?geantwortet', 'wer hat (sich )?zur(ü|ue)ckgemeldet', 'antworten (auf|von|aus) (die |der |den |unsere[nmr]? )?(kampagne|mail|follow)', 'eingegangene antworten', 'neue antworten', 'r(ü|ue)ckmeldungen (der|dieser|diese) woche', 'wer hat auf unsere (mails?|nachrichten|angebote) geantwortet', 'welche antworten kamen', 'antworten (kamen|sind) (diese|in dieser) woche');
 export const EINWAND_HAEUFIG_FRAGE = W('h(ä|ae)ufigst(e|en)? einw', 'einw(ä|a)nde .{0,30}h(ä|ae)ufig', 'einwand-?bibliothek', 'welche einw(ä|a)nde (h(ö|oe)ren|bekommen|kriegen)');
+export const LEAD_FIT_FRAGE = W('wie gut passt', 'passt .{1,60} zu uns', 'welche[nr]? fit', `lead-?fit${E}`, 'fit (a|b|c)\\b');
 export const PROGNOSE_FRAGE = W('schaffen wir', 'packen wir', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel');
 
 export const MANNI_BEREICHE: readonly ManniBereich[] = [
@@ -94,7 +95,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
     // 19.12. (Gespräch → Kontakt): gespraech_auswerten vorn — Transkript/Protokoll → Bündel Karten an Kontakt/Deal (nur Business, in Privat nicht im Angebot).
     werkzeuge: ['gespraech_auswerten', 'termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
-  { id: 'vertrieb', muster: ODER(EINWAND, GEFAHR_FRAGE, PROGNOSE_FRAGE, FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'anzurufen', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
+  { id: 'vertrieb', muster: ODER(EINWAND, GEFAHR_FRAGE, PROGNOSE_FRAGE, LEAD_FIT_FRAGE, FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'anzurufen', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
       // 19.12. (Handy, Netzwerken unterwegs): „Ich habe gerade <Name> von <Firma> getroffen …“ nennt weder „Kontakt“ noch „Firma“ — ohne diese Wörter
       // bekam Manni die Kartei gar nicht (Wiedererkennung, Notiz, Einordnung, Follow-up als Karten). „Entscheidung getroffen“ u. Ä. zählt nicht.
       '(?<!(?:entscheidung|entscheidungen|vereinbarung|vereinbarungen|absprache|absprachen|ma(?:ß|ss)nahme|ma(?:ß|ss)nahmen|wahl|auswahl|regelung|vorkehrung|vorkehrungen)\\s)getroffen', 'kennen ?gelernt', 'begegnet', 'unterhalten mit', 'gesprochen mit', 'vorgestellt worden',
@@ -276,6 +277,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       '(mach|starte?|lass uns|machen wir|bereite?)\\s.{0,40}?(monatsabschluss|mahnung|mahnlauf|power ?hour|follow[- ]?ups|pipeline|wochenplanung|check-?in)',
       '(monatsabschluss|mahnungen|follow[- ]?ups|power ?hour)\\s.{0,30}?(machen|starten|durchgehen)',
       'bereite?\\s.{0,40}?events?\\s.{0,30}?vor', 'events?\\s.{0,30}?(vorbereiten|nachbereiten)',
+      // 22.12. (A4): Morgen mit Manni („Guten Morgen“, „Starte die Morgenrunde“, „Morgen mit Manni“).
+      'guten morgen', 'morgen-? ?runde', 'morgen mit manni',
       'inbox[- ]?(durchgang|zero)', 'inbox (mit mir )?durch', 'mails? (mit mir )?durch', 'posteingang (mit mir )?durch', 'tag starten', 'starte?n? (den|meinen|unseren) tag', 'tagesstart', 'top ?-?3 festlegen',
       // 22.12. (Befehls-Katalog): „Starte die Nachbereitung der Termine“, „Lass uns die Termine von heute nachbereiten“ (termine-nachbereiten).
       'nachbereitung\\s.{0,30}?termin', 'termine\\s.{0,30}?nachbereit',
@@ -334,6 +337,8 @@ const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   { muster: ANTWORTEN_FRAGE, werkzeug: 'antworten_woche' },
   { muster: ANTWORTEN_FRAGE, werkzeug: 'crm_vorschlag' },
   { muster: EINWAND_HAEUFIG_FRAGE, werkzeug: 'einwaende_haeufig' },
+  // 22.12.: „Wie gut passt X zu uns?“ / „Welchen Fit hat …“ → Lead-Fit vorn.
+  { muster: LEAD_FIT_FRAGE, werkzeug: 'lead_fit' },
   { muster: W('angebot'), werkzeug: 'angebote_lage' },
   // 18.12. („Mach ein Angebot für … über …“): der Weg zum Entwurf als Karte steht dann sicher mit im Zug (Produkte löst crm_vorschlag selbst auf).
   { muster: W('angebot'), werkzeug: 'crm_vorschlag' },
