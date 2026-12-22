@@ -245,7 +245,9 @@ export function kanalVerlaufFuerPrompt(f: Pick<FadenKern, 'besitzer' | 'agent' |
   }
   while (zusammen.length && zusammen[zusammen.length - 1].role !== 'assistant') zusammen.pop();
   while (zusammen.length && zusammen[0].role !== 'user') zusammen.shift();
-  return zusammen.slice(-2 * max);
+  // 22.12. (Härtung 2, F2): Telegram-Züge gelten als fremd gelesen — frühere Manni-Antworten könnten einen eingeschleusten Satz wiederholen.
+  // Deshalb gehen sie nur gekapselt als Daten zurück (nie als eigene, ungeprüfte Aussage).
+  return zusammen.slice(-2 * max).map(z => z.role === 'assistant' ? { ...z, content: fremd('telegram-vorgeschichte', z.content) } : z);
 }
 
 /**

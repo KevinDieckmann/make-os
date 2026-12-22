@@ -33,6 +33,9 @@ export async function vorlesenAntwort(text: string): Promise<Response> {
   let v: StimmeVerbrauch | null;
   try { v = await loadJson<StimmeVerbrauch>(STIMME_VERBRAUCH); } catch { return rueckfall('zaehler'); }
   if (!imBudget(v, monat, text.length, w.monatsgrenze)) return rueckfall('monatsgrenze', 429);
+  // 22.12. (Härtung 2, F4): VOR dem Aufruf zählen (reservieren) — kann der Zähler nicht schreiben, geht nichts raus (fail-closed).
+  // Scheitert danach der Dienst, bleibt die Reservierung stehen: lieber etwas zu viel gezählt als über die Monatsgrenze.
+  try { await updateJson<StimmeVerbrauch>(STIMME_VERBRAUCH, alt => verbrauchNach(alt, monat, text.length)); } catch { return rueckfall('zaehler'); }
   let ton: ArrayBuffer;
   try {
     const r = await fetch(`https://${w.region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
@@ -55,7 +58,5 @@ export async function vorlesenAntwort(text: string): Promise<Response> {
   } catch {
     return rueckfall('dienst-nicht-erreichbar');
   }
-  // Zählen erst nach dem Erfolg (nur Zahlen). Ein Fehler beim Zählen hält die Antwort nicht auf.
-  await updateJson<StimmeVerbrauch>(STIMME_VERBRAUCH, alt => verbrauchNach(alt, monat, text.length)).catch(() => undefined);
   return new Response(ton, { status: 200, headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 }

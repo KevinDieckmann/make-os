@@ -263,8 +263,9 @@ export async function loopsStand(haushalt: string, sicht: 'privat' | 'business' 
  * je mit Loop, Stand und ihren Fundstellen. Der Aufrufer kapselt das in `fremd()` (Web-Inhalte). Leer → null.
  */
 export async function loopFundeFuerChat(heute = localDay(), tage = 14, sicht?: 'privat' | 'business' | null): Promise<string | null> {
-  // 22.12. (Härtung 1): Funde nur aus Loops der Sicht — der Business-Chat sieht nie Funde von Privat-Loops und umgekehrt (`loopInSicht`).
-  const f = (await fundeLesen(heute, tage)).filter(x => { const l = loopVon(x.loop); return !sicht || (l ? loopInSicht(l, sicht) : false); });
+  // 22.12. (Härtung 1/2): Funde nur aus Loops der Sicht — Business sieht nie Funde von Privat-Loops und umgekehrt (`loopInSicht`); ohne Sicht (null,
+  // Route ohne ?space=) nur Loops für beide Bereiche. `undefined` = interne Aufrufer ohne Sichtfrage.
+  const f = (await fundeLesen(heute, tage)).filter(x => { const l = loopVon(x.loop); if (sicht === undefined) return true; if (!l) return false; return sicht === null ? l.bereich === 'beide' : loopInSicht(l, sicht); });
   if (!f.length) return null;
   const zeile = (x: Fund) => {
     const l = loopVon(x.loop);

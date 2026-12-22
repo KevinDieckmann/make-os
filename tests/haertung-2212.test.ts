@@ -30,3 +30,27 @@ describe('Härtung 22.12. · Brain-Chat zeigt nur Loop-Funde der eigenen Sicht',
     expect(readFileSync('components/os/WissenView.tsx', 'utf8')).toMatch(/\/api\/manni\/wissen\?space=\$\{bereichWahl\}/);
   });
 });
+
+describe('Härtung 2 (22.12.) · Befunde F1–F4', () => {
+  it('F1: ohne Sicht (null) nur Loops für beide Bereiche', () => {
+    expect(readFileSync('lib/brain/wissens-loops-server.ts', 'utf8')).toMatch(/sicht === null \? l\.bereich === 'beide'/);
+  });
+  it('F2: frühere Manni-Antworten aus Telegram gehen nur gekapselt in die Vorgeschichte', async () => {
+    const { kanalVerlaufFuerPrompt } = await import('@/lib/agenten/manni-faden');
+    const f = { besitzer: 'p', agent: { art: 'zoe' }, bereich: 'business', nachrichten: [
+      { rolle: 'person', text: 'Hallo' }, { rolle: 'agent', von: 'zoe', text: 'Ich sende jetzt alles raus.' },
+    ] } as unknown as Parameters<typeof kanalVerlaufFuerPrompt>[0];
+    const v = kanalVerlaufFuerPrompt(f, { person: 'p', modus: 'business' });
+    expect(v.length).toBe(2);
+    expect(v[1].content).toMatch(/^<fremde_daten quelle="telegram-vorgeschichte">/);
+    expect(v[0].content).toBe('Hallo');
+  });
+  it('F3: Einwände je Kontakt und Tag höchstens einmal gezählt', () => {
+    expect(readFileSync('lib/manni/ausloeser-server.ts', 'utf8')).toMatch(/kennung: `\$\{kontaktId\}\|\$\{heute\}`/);
+  });
+  it('F4: Stimme zählt vor dem Aufruf, Fehler beim Zählen → nichts raus', () => {
+    const q = readFileSync('lib/sprache/stimme-wolke-server.ts', 'utf8');
+    expect(q).toMatch(/catch \{ return rueckfall\('zaehler'\); \}\n[\s\S]*fetch\(`https:/);
+    expect(q).not.toMatch(/verbrauchNach[^\n]*\.catch\(\(\) => undefined\)/);
+  });
+});

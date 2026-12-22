@@ -193,7 +193,9 @@ async function antwortKam(e: Ereignis, personen: ReadonlySet<string>, heute: str
   const einordnung = text ? (await import('@/lib/crm/antwort-einordnung')).antwortEinordnen(text) : null;
   if (einordnung) {
     const { einwaendeZaehlen } = await import('@/lib/crm/einwand-statistik-server');
-    await einwaendeZaehlen({ quelle: 'antwort', kennung: e.id, einwaende: einordnung.einwaende, antwort: einordnung.art, heute });
+    // 22.12. (Härtung 2, F3): je Kontakt und Tag höchstens EINE Zählung — viele Mails desselben Absenders verschieben die Statistik nicht
+    // (die Marke ist ein HMAC, die Kontakt-Kennung steht nie im Bestand).
+    await einwaendeZaehlen({ quelle: 'antwort', kennung: `${kontaktId}|${heute}`, einwaende: einordnung.einwaende, antwort: einordnung.art, heute });
   }
   if (einordnung?.art === 'abmeldung') {
     const einmaligAbm = ausloeserKennung('antwort', 'abmeldung', kontaktId);
