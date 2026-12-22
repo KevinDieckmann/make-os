@@ -65,3 +65,40 @@ describe('Werkzeug-Wahl im Gespräch', () => {
     expect(route).toContain('manniWerkzeugWahl({ text: frage, frueher: davor, ...wahlBasis, bezug: null })');
   });
 });
+
+describe('Vertrieb führen (22.12.): vorbereiten ≠ starten, Plätze im Modus Business', () => {
+  const w = (text: string, modus: 'business' | 'privat' | null = 'business', mehr: Record<string, unknown> = {}) => manniWerkzeugWahl({ text, verfuegbar: alle, modus, ...mehr });
+
+  it('„Bereite die Power Hour / Telefonate / Anrufe vor“ → sales_lage vor ablauf_starten', () => {
+    for (const satz of ['Bereite die Power Hour vor', 'Bereite mir die Telefonate für heute vor', 'Bereite die Anrufe vor', 'Power Hour vorbereiten', 'Vorbereitung der Power Hour bitte']) {
+      const { namen } = w(satz);
+      expect(namen, satz).toContain('sales_lage');
+      const i = namen.indexOf('ablauf_starten');
+      if (i >= 0) expect(namen.indexOf('sales_lage'), satz).toBeLessThan(i);
+    }
+    // Starten bleibt starten: ablauf_starten ist dabei und steht nicht am Ende des Ablauf-Bereichs.
+    const s = w('Starte die Power Hour').namen;
+    expect(s).toContain('ablauf_starten');
+    expect(s.indexOf('ablauf_starten')).toBeLessThan(s.indexOf('einwand_antwort'));
+  });
+
+  it('Business + Vertrieb: Aufgaben-Lage und freie Zeit weichen, Qualifizierung/Einwand/Kunde setzen haben Platz — Grenze bleibt', () => {
+    const { namen } = w('Wie sieht es im Vertrieb mit dem Kontakt aus?');
+    for (const n of ['qualifizierung_lage', 'einwand_antwort']) expect(namen, n).toContain(n);
+    // Genannt („ist jetzt Kunde“) kommt setze_kunde sicher mit.
+    expect(w('Der Kontakt ist jetzt Kunde, trag das ein').namen).toContain('setze_kunde');
+    expect(namen).not.toContain('meine_aufgaben');
+    expect(namen).not.toContain('freie_zeit');
+    expect(namen.filter(n => !(MANNI_BUEHNE as readonly string[]).includes(n)).length).toBeLessThanOrEqual(MANNI_GRENZE);
+    // Ein Einwand im Vertrieb: einwand_antwort ist dabei.
+    expect(w('Der Kunde hat gesagt, das ist zu teuer').namen).toContain('einwand_antwort');
+    // Kern ohne Vertrieb bzw. außerhalb des Modus Business: unverändert.
+    expect(w('Was steht heute im Kalender?').namen).toEqual(expect.arrayContaining(['meine_aufgaben', 'freie_zeit']));
+    expect(w('Wie sieht es im Vertrieb mit dem Kontakt aus?', null).namen).toEqual(expect.arrayContaining(['meine_aufgaben', 'freie_zeit']));
+    // Vertrieb nur weit hinten in einem Satz über vieles: der Kern bleibt.
+    expect(w('Gesellschaft Rechnung Kampagne Event Termin Lead').namen).toEqual(expect.arrayContaining(['meine_aufgaben', 'freie_zeit']));
+    // Bleibt nach dem Vertrieb Platz (wenige verfügbar), kommen die gewichenen wieder dazu.
+    const wenig = new Set(['an_head', 'head_fragen', 'meine_aufgaben', 'freie_zeit', 'crm_lage', 'sales_lage']);
+    expect(manniWerkzeugWahl({ text: 'Wie läuft der Vertrieb?', verfuegbar: wenig, modus: 'business' }).namen).toEqual(['an_head', 'head_fragen', 'crm_lage', 'sales_lage', 'meine_aufgaben', 'freie_zeit']);
+  });
+});

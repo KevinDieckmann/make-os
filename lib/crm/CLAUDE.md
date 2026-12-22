@@ -401,3 +401,11 @@ Entscheidungen des Inhabers 19.12. (Klickrunden): „Ganze Reihe, Texte vorab“
   ≤ 90 Min., fail-closed) und der Rückfluss im selben Takt geklappt hat (`rueckflussOk`) — sonst wartet die Mail (`ANTWORT_NICHT_PRUEFBAR`, nächster Versuch +15 Min.,
   Zähler zurück). `versenden` prüft Not-Aus und Schalter (seit vor der Freigabe) NOCH EINMAL beim Senden — sonst zurück in den Entwurf (`AUTOMATIK_AUS`).
 - Neue Leitplanke = Feld im Eingang von `reiheEntscheid`/`kaltGrund` + Test. Nie einen zweiten Weg bauen, der Entwürfe ohne Klick auf „freigegeben“ setzt.
+
+## Follow-up-Regel — Nachtrag 22.12. (Anruf-Stufe, Anker am Angebot)
+- **Stufen-Art `anruf`** (optional Uhrzeit, Notiz ≤ 200): am Stichtag entsteht ein CRM-Follow-up Art `anruf` über `innen('/api/crm/followup')`, Stufe → `erinnert`;
+  eigener Entscheid `anrufEntscheid` (Art. 18, Werbesperre, Antwort, Angebot geschlossen, Recht entzogen → Ende; Not-Aus → warten). Eine Anruf-Stufe erzeugt NIE eine Mail;
+  eine Regel braucht mindestens eine Mail-Stufe (nur Anrufe → 400).
+- **Anker `ab: 'angebot:<id>'`:** Stichtage ab dem letzten `versendet[].am` bzw. `gestelltAm`; das Angebot muss gestellt sein und zum Kontakt/zur Firma gehören.
+  `StichtagLage.angebotOffen` (fail-closed): angenommen/abgelehnt/ersetzt/gelöscht → Regel endet ohne Versand.
+- **Karte gilt über den Tag hinaus:** sie trägt ihren Anker (`_anker`), die Regel übernimmt genau die gezeigten Daten; 409 nur, wenn ein gezeigter Stichtag vorbei ist.

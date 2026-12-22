@@ -11,6 +11,8 @@
 //   3. `followup_regeln_lage` (lesen): die EIGENEN Regeln — Kennungen, Daten, Zustände, eigener Betreff; nie Mailtext, nie eine Adresse.
 //   4. `followup_regel_abbrechen` (intern): eine eigene Regel bis zum Senden abbrechen.
 // Nur Business; ein Konto „nur Business“ (kein volles Mitglied) legt keine automatische Regel an. Wächter: tests/followup-regel-server.test.ts.
+// 22.12.: Stufen-Art `anruf` (am Stichtag nur ein Follow-up „Anrufen“, nie eine Mail, nie automatisch telefoniert) und Anker `ab: 'angebot:<id>'`
+// (Stichtage ab dem Versand eines Angebots). Die Karte gilt, solange kein Stichtag, den sie zeigt, vorbei ist (vorher: nur am Tag des Vorbereitens).
 
 import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { StapelArtFreigabe } from '@/lib/manni/stapel-arten';
@@ -19,8 +21,8 @@ import type { WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
 import { brauchtFreigabe, erfolg, fehlschlag } from '@/lib/werkzeuge/vertrag';
 import { istKontaktKennung } from '@/lib/kennung';
 import { POSTFACH_ID } from '@/lib/postfach/typen';
-import { localDay } from '@/lib/zeit';
-import { FOLLOWUP_REGEL, regelNachher, stichtag, stufenFeld, stufenPruefen, type StufenEingabe } from '@/lib/crm/followup-regel';
+import { localDay, tagVon } from '@/lib/zeit';
+import { FOLLOWUP_REGEL, abAusEingabe, angebotAnker, istAnruf, regelNachher, stichtag, stufenFeld, stufenPruefen, uhrzeitOk, type RegelAnker, type StufenEingabe } from '@/lib/crm/followup-regel';
 
 export const FOLLOWUP_REGEL_WERKZEUG = 'followup_regel_vorbereiten';
 export const FOLLOWUP_REGELN_LAGE = 'followup_regeln_lage';
@@ -43,6 +45,15 @@ async function darf(person: string): Promise<'ok' | 'haushalt' | 'voll'> {
   return (await darfSteuern(person).catch(() => false)) ? 'ok' : 'voll';
 }
 
+/** Den Anker aus einem Angebot lesen (Markttraktion, nur zur Prüfung — kein Inhalt an das Modell außer Nummer und Tag). */
+async function angebotAnkerLesen(angebotId: string, kontaktId: string): Promise<ReturnType<typeof angebotAnker>> {
+  const [{ ladeCrm }, { karteiFuerPruefung }] = await Promise.all([import('@/lib/crm/speicher'), import('@/lib/manni/crm-sicht')]);
+  const [crm, kartei] = await Promise.all([ladeCrm(), karteiFuerPruefung()]);
+  const k = kartei.find(x => x.id === kontaktId);
+  if (!k) return { ok: false, status: 404, fehler: 'Diesen Kontakt gibt es in der Kartei nicht (mehr).' };
+  return angebotAnker((crm.angebote ?? []).find(x => x.id === angebotId), { id: k.id, ...(k.firmaId ? { firmaId: k.firmaId } : {}) }, tagVon);
+}
+
 // ── Vorbereiten: nur die Karte ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 async function vorbereiten(input: Record<string, unknown>, _origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
@@ -60,6 +71,8 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   if (!st.ok) return fehlschlag(st.status === 413 ? 'grenze' : 'eingabe', st.fehler);
   const nurWerktags = input.nur_werktags !== false;
   const postfach = typeof input.postfach === 'string' && input.postfach.trim() ? input.postfach.trim() : undefined;
+  const ab = abAusEingabe(input.ab);
+  if (!ab.ok) return fehlschlag('eingabe', ab.fehler);
 
   const { empfaengerPruefen, absenderWaehlen } = await import('@/lib/manni/mail-neu');
   const e = await empfaengerPruefen(kontakt);
@@ -67,45 +80,72 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   const a = await absenderWaehlen(person, postfach);
   if (!a.ok) return fehlschlag(a.klasse, a.fehler);
 
+  const heute = localDay();
+  // Anker: ab dem Versand eines Angebots dieses Kontakts (bzw. seiner Firma) — sonst ab heute wie bisher.
+  let anker: RegelAnker | null = null;
+  if (ab.angebot) {
+    const g = await angebotAnkerLesen(ab.angebot, e.e.kontakt);
+    if (!g.ok) return fehlschlag(g.status === 404 ? 'nicht_gefunden' : 'konflikt', g.fehler);
+    anker = g.anker;
+  }
+  const basis = anker?.tag ?? heute;
+  const faellig = st.stufen.map(s => stichtag(basis, s.tage, nurWerktags));
+  const vorbei = faellig.findIndex(f => f < heute);
+  if (vorbei >= 0) return fehlschlag('eingabe', `Stufe ${vorbei + 1} läge am ${faellig[vorbei]} — schon vorbei (gerechnet ab dem Versand des Angebots am ${basis}). Mehr Tage wählen oder ohne ab (ab heute). Nichts vorbereitet.`);
+
   const { schalterLesen } = await import('@/lib/crm/followup-regel-server');
   const automatik = await schalterLesen().then(s => s.an, () => false);
-  const heute = localDay();
-  const faellig = st.stufen.map(s => stichtag(heute, s.tage, nurWerktags));
   const fremd = kontext?.zoe?.fremdGelesen === true;
-  const eingabe: Record<string, unknown> = { _kontakt: e.e.kontakt, _an: [e.e.adresse], _postfach: a.a.id, _tage: st.stufen.map(s => s.tage), _nurWerktags: nurWerktags, _automatik: automatik, _heute: heute };
+  const eingabe: Record<string, unknown> = {
+    _kontakt: e.e.kontakt, _an: [e.e.adresse], _postfach: a.a.id, _tage: st.stufen.map(s => s.tage), _nurWerktags: nurWerktags, _automatik: automatik, _heute: heute,
+    _arten: st.stufen.map(s => (istAnruf(s) ? 'anruf' : 'mail')), _uhrzeiten: st.stufen.map(s => s.uhrzeit ?? ''), _anker: basis,
+    ...(anker ? { _ab: anker.id, ...(anker.nummer ? { _abNummer: anker.nummer } : {}) } : {}),
+  };
   st.stufen.forEach((s, i) => { eingabe[stufenFeld('betreff', i + 1)] = s.betreff; eingabe[stufenFeld('text', i + 1)] = s.text; });
   const { lege } = await import('@/lib/manni/stapel');
   const titel = automatik ? 'Follow-up-Regel: wird automatisch gesendet, wenn keine Antwort kommt' : 'Follow-up-Regel: wird am Stichtag als Karte vorgelegt';
   const v = await lege({
     werkzeug: FOLLOWUP_REGEL_WERKZEUG, gruppe: FOLLOWUP_REGEL_GRUPPE, titel: fremd ? `Prüfen · ${titel}` : titel,
-    nachher: regelNachher({ name: e.e.name, adresse: e.e.adresse, absender: a.a.name, absenderAdresse: a.a.adresse, stufen: st.stufen.map((s, i) => ({ ...s, faellig: faellig[i] })), automatik, nurWerktags }),
+    nachher: regelNachher({ name: e.e.name, adresse: e.e.adresse, absender: a.a.name, absenderAdresse: a.a.adresse, stufen: st.stufen.map((s, i) => ({ ...s, faellig: faellig[i] })), automatik, nurWerktags, ...(anker ? { ab: anker } : {}) }),
     eingabe, person, quelle: 'gespraech', bezug: { art: FOLLOWUP_REGEL_ART, id: e.e.kontakt },
     // Außenwirkung: nur der Klick aus der eigenen Sitzung gibt frei (lib/manni/freigabe-schutz.ts).
     rechte: 'aussen', ...(fremd ? { fremdGelesen: true as const } : {}),
   }, { gespraech: 'business' });
   const { adresseMaskiert } = await import('@/lib/zugang/konten');
+  const anrufe = st.stufen.filter(s => istAnruf(s)).length;
+  const anrufSatz = anrufe ? ` Anruf-Stufen (${anrufe}): am Stichtag liegt nur ein Follow-up „Anrufen“ bei der Person — es wird nie automatisch telefoniert und keine Mail gesendet.` : '';
+  const abSatz = anker ? ` Stichtage gerechnet ab dem Versand des Angebots ${anker.nummer ?? anker.id} am ${anker.tag}.` : '';
   const wie = automatik
     ? `Gibt die Person die Karte frei, geht am Stichtag GENAU der freigegebene Text von selbst hinaus (${nurWerktags ? 'werktags 8–18 Uhr' : 'tagsüber'}), wenn bis dahin keine Antwort da ist; eine Antwort stoppt alle folgenden Stufen.`
     : 'Automatische Follow-ups sind in dieser Instanz AUSGESCHALTET (Einstellung des Inhabers): am Stichtag liegt die Mail als Karte zum Klick bereit, wenn bis dahin keine Antwort da ist — sag das der Person so.';
-  return brauchtFreigabe(`VORBEREITET, NICHT ANGELEGT UND NICHT GESENDET — Follow-up-Regel für Kontakt ${e.e.kontakt} (${adresseMaskiert(e.e.adresse)}), ${st.stufen.length} Stufe${st.stufen.length === 1 ? '' : 'n'} (Stichtag ${faellig.join(', ')}), aus dem Postfach ${a.a.id}. Karte ${v.id} wartet im Freigabe-Stapel; freigegeben wird NUR per Klick der Person an der Karte (nicht per Wort, nicht über Telegram/WhatsApp), Betreff und Text kann sie dort ändern. ${wie} Behaupte NICHT, die Regel laufe schon.`, v.id);
+  return brauchtFreigabe(`VORBEREITET, NICHT ANGELEGT UND NICHT GESENDET — Follow-up-Regel für Kontakt ${e.e.kontakt} (${adresseMaskiert(e.e.adresse)}), ${st.stufen.length} Stufe${st.stufen.length === 1 ? '' : 'n'} (Stichtag ${faellig.join(', ')}), aus dem Postfach ${a.a.id}.${abSatz}${anrufSatz} Karte ${v.id} wartet im Freigabe-Stapel; freigegeben wird NUR per Klick der Person an der Karte (nicht per Wort, nicht über Telegram/WhatsApp), Betreff und Text kann sie dort ändern. ${wie} Behaupte NICHT, die Regel laufe schon.`, v.id);
 }
 
 // ── Die Freigabe: nur der Klick aus der eigenen Sitzung legt die Regel an ───────────────────────────────────────────────────────────
 
 /** Die gespeicherte Eingabe einer Karte (aus dem Bestand, nicht vom Modell). Rein. */
-export function regelEingabe(v: { eingabe?: Record<string, unknown> | null }): { kontakt: string; an: string; postfach: string; tage: number[]; nurWerktags: boolean; automatik: boolean; heute: string; stufen: StufenEingabe[] } | null {
+export function regelEingabe(v: { eingabe?: Record<string, unknown> | null }): { kontakt: string; an: string; postfach: string; tage: number[]; nurWerktags: boolean; automatik: boolean; heute: string; anker: string; ab: string | null; stufen: StufenEingabe[] } | null {
   const e = v.eingabe ?? {};
   const an = Array.isArray(e._an) && e._an.length === 1 && typeof e._an[0] === 'string' ? e._an[0] : '';
   if (typeof e._kontakt !== 'string' || !istKontaktKennung(e._kontakt) || !an || typeof e._postfach !== 'string' || !POSTFACH_ID.test(e._postfach)) return null;
   const tage = Array.isArray(e._tage) && e._tage.length >= 1 && e._tage.length <= FOLLOWUP_REGEL.stufenMax && e._tage.every(t => typeof t === 'number') ? e._tage as number[] : null;
   if (!tage || typeof e._heute !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e._heute)) return null;
+  // Altbestand (Karten vor dem 22.12.) ohne `_arten`/`_anker`: alles Mail-Stufen, Anker = Tag des Vorbereitens.
+  const arten = Array.isArray(e._arten) ? e._arten : null;
+  if (arten && (arten.length !== tage.length || !arten.every(x => x === 'mail' || x === 'anruf'))) return null;
+  const uhrzeiten = Array.isArray(e._uhrzeiten) ? e._uhrzeiten : [];
+  const anker = e._anker === undefined ? e._heute : e._anker;
+  if (typeof anker !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(anker)) return null;
+  const ab = typeof e._ab === 'string' && e._ab ? e._ab : null;
   const stufen: StufenEingabe[] = [];
   for (let i = 0; i < tage.length; i++) {
     const betreff = e[stufenFeld('betreff', i + 1)], text = e[stufenFeld('text', i + 1)];
     if (typeof betreff !== 'string' || typeof text !== 'string') return null;
-    stufen.push({ tage: tage[i], betreff, text });
+    const anruf = arten?.[i] === 'anruf';
+    const uhrzeit = anruf ? uhrzeitOk(uhrzeiten[i]) : null;
+    stufen.push({ tage: tage[i], betreff, text, ...(anruf ? { art: 'anruf' as const, ...(uhrzeit ? { uhrzeit } : {}) } : {}) });
   }
-  return { kontakt: e._kontakt, an, postfach: e._postfach, tage, nurWerktags: e._nurWerktags !== false, automatik: e._automatik === true, heute: e._heute, stufen };
+  return { kontakt: e._kontakt, an, postfach: e._postfach, tage, nurWerktags: e._nurWerktags !== false, automatik: e._automatik === true, heute: e._heute, anker, ab, stufen };
 }
 
 type ArtNein = { ok: false; status: 400 | 403 | 404 | 409 | 413; fehler: string };
@@ -132,26 +172,37 @@ export const FOLLOWUP_REGEL_STAPEL_ART: StapelArtFreigabe = {
     try {
       const m = regelEingabe(v);
       if (!m) return await los(artNein(400, 'Die Karte ist unvollständig — nichts angelegt. Bitte ablehnen und neu vorbereiten.'));
-      // Die Stichtage der Karte gelten ab dem Tag des Vorbereitens — eine Karte von gestern zeigte falsche Daten.
-      if (m.heute !== localDay()) return await los(artNein(409, 'Die Karte ist nicht von heute — ihre Stichtage stimmen nicht mehr. Bitte ablehnen und neu vorbereiten. Nichts angelegt.'));
-      // „Ändern & freigeben“: nur Betreff und Text je Stufe — Empfänger, Postfach, Tage bleiben, wie die Karte sie zeigt.
-      let geaendert = false;
+      // Die Stichtage sind die, die die Karte ZEIGT (gerechnet ab ihrem Anker: Tag des Vorbereitens bzw. Versand des Angebots) — die Freigabe legt
+      // genau sie fest. Bis 22.12. galt die Karte nur am Tag des Vorbereitens, weil die Regel die Tage ab dem Klick neu rechnete und sonst andere
+      // Daten bekam als gezeigt; jetzt rechnet sie ab dem Anker der Karte. Grund bleibt nur: ein gezeigter Stichtag ist schon vorbei → neu vorbereiten.
+      const heute = localDay();
+      const vorbei = m.stufen.map(s => stichtag(m.anker, s.tage, m.nurWerktags)).find(f => f < heute);
+      if (vorbei) return await los(artNein(409, `Ein Stichtag der Karte (${vorbei}) ist schon vorbei — bitte ablehnen und neu vorbereiten. Nichts angelegt.`));
+      // „Ändern & freigeben“: nur Betreff und Text je Stufe (bei Anruf-Stufen die Notiz) — Empfänger, Postfach, Tage, Art und Uhrzeit bleiben, wie die Karte sie zeigt.
       const roh = m.stufen.map((s, i) => {
         const b = opt.eingabe?.[stufenFeld('betreff', i + 1)], t = opt.eingabe?.[stufenFeld('text', i + 1)];
-        if ((typeof b === 'string' && b !== s.betreff) || (typeof t === 'string' && t !== s.text)) geaendert = true;
-        return { tage: s.tage, betreff: typeof b === 'string' ? b : s.betreff, text: typeof t === 'string' ? t : s.text };
+        return { tage: s.tage, betreff: typeof b === 'string' ? b : s.betreff, text: typeof t === 'string' ? t : s.text, ...(s.art ? { art: s.art } : {}), ...(s.uhrzeit ? { uhrzeit: s.uhrzeit } : {}) };
       });
       const st = stufenPruefen(roh);
       if (!st.ok) return await los(artNein(st.status, `${st.fehler} Nichts angelegt.`));
+      const geaendert = st.stufen.some((s, i) => s.betreff !== m.stufen[i].betreff || s.text !== m.stufen[i].text);
+      // Regel ab einem Angebot: es muss beim Klick noch offen sein und denselben Versandtag tragen, den die Karte zeigt.
+      let ab: RegelAnker | undefined;
+      if (m.ab) {
+        const g = await angebotAnkerLesen(m.ab, m.kontakt);
+        if (!g.ok) return await los(artNein(g.status, `${g.fehler} Nichts angelegt.`));
+        if (g.anker.tag !== m.anker) return await los(artNein(409, 'Das Angebot wurde seit dem Vorbereiten erneut versendet — die Stichtage der Karte stimmen nicht mehr. Bitte ablehnen und neu vorbereiten. Nichts angelegt.'));
+        ab = g.anker;
+      }
       const { empfaengerPruefen, absenderPruefen } = await import('@/lib/manni/mail-neu');
       const e = await empfaengerPruefen(m.kontakt, { adresse: m.an, fest: true });
       if (!e.ok) return await los(artNein(e.status, `${e.fehler.replace(/\s*Nichts gesendet\.?$/i, '')} Nichts angelegt.`));
       const a = await absenderPruefen(person, m.postfach);
       if (!a.ok) return await los(artNein(a.status === 400 ? 409 : a.status, `${a.fehler} Nichts angelegt — bitte ablehnen und neu vorbereiten.`));
       const { regelAnlegen } = await import('@/lib/crm/followup-regel-server');
-      const r = await regelAnlegen({ person, kontaktId: m.kontakt, an: e.e.adresse, postfach: a.a.id, stufen: st.stufen, nurWerktags: m.nurWerktags, automatikLautKarte: m.automatik, karte: v.id });
+      const r = await regelAnlegen({ person, kontaktId: m.kontakt, an: e.e.adresse, postfach: a.a.id, stufen: st.stufen, nurWerktags: m.nurWerktags, automatikLautKarte: m.automatik, karte: v.id, anker: m.anker, ...(ab ? { ab } : {}) });
       if (!r.ok) return await los(artNein(r.status, r.fehler));
-      const tage = r.regel.stufen.map(s => s.faellig).join(', ');
+      const tage = r.regel.stufen.map(s => (istAnruf(s) ? `${s.faellig} Anruf` : s.faellig)).join(', ');
       const ergebnis = r.regel.automatik
         ? `Follow-up-Regel angelegt: ${r.regel.stufen.length} Stufe${r.regel.stufen.length === 1 ? '' : 'n'} (Stichtag ${tage}) — geht automatisch hinaus, wenn bis dahin keine Antwort da ist. Abbrechen jederzeit.`
         : `Follow-up-Regel angelegt: ${r.regel.stufen.length} Stufe${r.regel.stufen.length === 1 ? '' : 'n'} (Stichtag ${tage}) — die Automatik ist aus, am Stichtag liegt eine Karte zum Klick bereit.`;
@@ -181,7 +232,7 @@ async function lage(input: Record<string, unknown>, _origin: string, person?: st
   const kopf = `Follow-up-Regeln (nur deine eigenen): ${regeln.length}${input.alle === true ? '' : ' laufend'}. Automatische Follow-ups in dieser Instanz: ${schalter ? 'AN' : 'AUS (am Stichtag Karte zum Klick)'}.`;
   if (!regeln.length) return erfolg(kopf);
   // Nur Kennungen, Daten, Zustände und der eigene Betreff — kein Mailtext, keine Adresse, kein Name.
-  const zeilen = regeln.slice(0, 40).map(r => `${r.id} · Kontakt ${r.kontakt} · ${r.zustand}${r.automatik ? ' · automatisch' : ' · als Karte'} · angelegt ${r.angelegt}${r.ende ? ` · beendet ${r.ende.am.slice(0, 10)}` : ''}\n${r.stufen.map(s => `   Stufe ${s.nr}: ${s.faellig} · ${s.zustand}${s.gesendetAm ? ` am ${s.gesendetAm.slice(0, 10)}` : ''} · Betreff „${s.betreff}“`).join('\n')}`);
+  const zeilen = regeln.slice(0, 40).map(r => `${r.id} · Kontakt ${r.kontakt} · ${r.zustand}${r.automatik ? ' · automatisch' : ' · als Karte'} · angelegt ${r.angelegt}${r.ab ? ` · ab Angebot ${r.ab.nummer ?? r.ab.id} (${r.ab.tag})` : ''}${r.ende ? ` · beendet ${r.ende.am.slice(0, 10)}` : ''}\n${r.stufen.map(s => `   Stufe ${s.nr}: ${s.faellig}${s.uhrzeit ? ` ${s.uhrzeit}` : ''} · ${s.art === 'anruf' ? 'Anruf' : 'Mail'} · ${s.zustand}${s.gesendetAm ? ` am ${s.gesendetAm.slice(0, 10)}` : ''}${s.art === 'anruf' ? '' : ` · Betreff „${s.betreff}“`}`).join('\n')}`);
   return erfolg(`${kopf}\n${zeilen.join('\n')}${regeln.length > 40 ? `\n… und ${regeln.length - 40} weitere (mit kontakt eingrenzen).` : ''}`);
 }
 
@@ -212,7 +263,7 @@ export const FOLLOWUP_REGEL_REGISTER: Record<string, { gruppe: string; risiko: R
 export const FOLLOWUP_REGEL_WERKZEUG_DEFS = [
   {
     name: FOLLOWUP_REGEL_WERKZEUG,
-    description: 'Bereitet eine Follow-up-REGEL an EINEN Kontakt der Kartei vor: „schick ihm nach 3 (oder 5) Tagen ein Follow-up, falls er nicht antwortet“. Legt NUR eine Karte in den Freigabe-Stapel — es legt keine Regel an und sendet nichts. Gibt die Person die Karte per Klick frei, geht am Stichtag GENAU der freigegebene Text von selbst aus ihrem Business-Postfach hinaus, wenn bis dahin keine Antwort da ist (ist die Automatik in der Instanz ausgeschaltet, liegt dann stattdessen eine Karte zum Klick bereit — die Antwort des Werkzeugs sagt, was gilt). Schreib je Stufe betreff und text FERTIG, in den Worten und der Anrede der Person, ohne Platzhalter — am Stichtag wird nichts mehr eingesetzt oder umformuliert. Bis zu 3 Stufen (z. B. Tag 3 und Tag 7), jede mit eigenem Text; eine Antwort stoppt alle folgenden. Empfänger ist immer die Kennung eines Kontakts (crm_suche bzw. kontakt_akte) — nie eine Mail-Adresse. Personen mit Werbesperre, eingeschränkter Verarbeitung oder roter Mail-Ampel werden abgelehnt. Für EINE Mail jetzt nimm mail_neu_vorbereiten. Nur Business.',
+    description: 'Bereitet eine Follow-up-REGEL an EINEN Kontakt der Kartei vor: „schick ihm nach 3 (oder 5) Tagen ein Follow-up, falls er nicht antwortet“. Legt NUR eine Karte in den Freigabe-Stapel — es legt keine Regel an und sendet nichts. Gibt die Person die Karte per Klick frei, geht am Stichtag GENAU der freigegebene Text von selbst aus ihrem Business-Postfach hinaus, wenn bis dahin keine Antwort da ist (ist die Automatik in der Instanz ausgeschaltet, liegt dann stattdessen eine Karte zum Klick bereit — die Antwort des Werkzeugs sagt, was gilt). Schreib je Stufe betreff und text FERTIG, in den Worten und der Anrede der Person, ohne Platzhalter — am Stichtag wird nichts mehr eingesetzt oder umformuliert. Bis zu 3 Stufen (z. B. Tag 3 Mail und Tag 7 Anruf), jede Mail-Stufe mit eigenem Text; eine Antwort stoppt alle folgenden. Eine Stufe mit art „anruf“ sendet NIE etwas und telefoniert nie: am Stichtag liegt bei der Person ein Follow-up „Anrufen“ (optional mit uhrzeit und kurzer Notiz in text) — mindestens eine Stufe muss eine Mail sein. Mit ab: „angebot:<Kennung>“ zählen die Tage ab dem Versand dieses Angebots (es muss zum Kontakt gehören und offen sein; wird es angenommen oder abgelehnt, endet die Regel), sonst ab heute. Empfänger ist immer die Kennung eines Kontakts (crm_suche bzw. kontakt_akte) — nie eine Mail-Adresse. Personen mit Werbesperre, eingeschränkter Verarbeitung oder roter Mail-Ampel werden abgelehnt. Für EINE Mail jetzt nimm mail_neu_vorbereiten. Nur Business.',
     input_schema: {
       type: 'object',
       properties: {
@@ -222,15 +273,18 @@ export const FOLLOWUP_REGEL_WERKZEUG_DEFS = [
           items: {
             type: 'object',
             properties: {
-              tage: { type: 'integer', minimum: FOLLOWUP_REGEL.tageMin, maximum: FOLLOWUP_REGEL.tageMax, description: 'Tage ab heute bis zum Stichtag (z. B. 3)' },
-              betreff: { type: 'string', maxLength: FOLLOWUP_REGEL.betreffMax, description: 'Betreff der Mail (eine Zeile)' },
-              text: { type: 'string', maxLength: FOLLOWUP_REGEL.textMax, description: 'Der ganze Mailtext mit Anrede und Gruß, so wie er hinausgehen soll' },
+              art: { type: 'string', enum: ['mail', 'anruf'], description: 'Vorgabe mail. anruf = am Stichtag nur ein Follow-up „Anrufen“ für die Person (keine Mail, kein automatischer Anruf)' },
+              tage: { type: 'integer', minimum: FOLLOWUP_REGEL.tageMin, maximum: FOLLOWUP_REGEL.tageMax, description: 'Tage bis zum Stichtag — ab heute bzw. ab dem Versand des Angebots (ab)' },
+              betreff: { type: 'string', maxLength: FOLLOWUP_REGEL.betreffMax, description: 'Nur Mail: Betreff (eine Zeile)' },
+              text: { type: 'string', maxLength: FOLLOWUP_REGEL.textMax, description: `Mail: der ganze Mailtext mit Anrede und Gruß, so wie er hinausgehen soll. Anruf: optionale kurze Notiz (≤ ${FOLLOWUP_REGEL.anrufNotizMax} Zeichen)` },
+              uhrzeit: { type: 'string', maxLength: 5, description: 'Nur Anruf: Uhrzeit HH:MM des Follow-ups (optional)' },
             },
-            required: ['tage', 'betreff', 'text'],
+            required: ['tage'],
           },
         },
         nur_werktags: { type: 'boolean', description: 'Vorgabe true: nur werktags 8–18 Uhr senden (fällt der Stichtag aufs Wochenende, der nächste Werktag). false nur, wenn die Person es ausdrücklich so will.' },
         postfach: { type: 'string', maxLength: 40, description: 'Kennung des eigenen Absender-Postfachs — nur nötig, wenn mehrere infrage kommen' },
+        ab: { type: 'string', maxLength: 90, description: 'Anker der Stichtage: „heute“ (Vorgabe) oder „angebot:<Kennung>“ — dann ab dem Versand dieses Angebots' },
       },
       required: ['kontakt', 'stufen'],
     },

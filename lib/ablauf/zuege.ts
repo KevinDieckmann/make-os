@@ -150,7 +150,14 @@ const ZIELE_REVIEW: readonly ZugKnopf[] = [
 // ── Der Katalog: je Art EIN Eintrag ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
-  'power-hour': [...KONTAKT_ERGEBNISSE, ueberspringen(), SPERRE, abschliessen('Power Hour abschließen')],
+  'power-hour': [
+    ...KONTAKT_ERGEBNISSE, ueberspringen(), SPERRE,
+    // 22.12. (Sales führen): Angebot und Deal direkt aus der Karte — über Manni (Vorlage zuerst: `crm_vorschlag` angebot_entwurf / deal_anlegen als Karte,
+    // Bezug = Kontakt und Deal des aktuellen Schritts aus `ablaufBezugFuer`). Nie direkt: Preis/Produkte und Deal-Wert gehören in die Karte zum Prüfen.
+    manni('angebot', 'Angebot', 'Mach für den aktuellen Kontakt ein Angebot über: '),
+    manni('deal', 'Deal anlegen', 'Leg für den aktuellen Kontakt einen Deal an: '),
+    abschliessen('Power Hour abschließen'),
+  ],
   'followup-runde': [
     zug('erledigt', 'Erledigt', { aktion: 'erledigen' }),
     zug('gespraech', 'Erledigt · Gespräch', { aktion: 'erledigen', ergebnis: 'gespraech' }, { felder: [...NAECHSTER, NOTIZ] }),

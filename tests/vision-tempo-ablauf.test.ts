@@ -114,10 +114,19 @@ describe('Züge am aktuellen Schritt', () => {
   const karten = [s('k1', 'laeuft', { ziel: { seite: 'kontakt', kennung: 'c-eins' } }), s('k2', 'offen'), s(ABSCHLUSS_SCHRITT, 'offen')];
 
   it('Power Hour: an einer Karte die Ergebnisse der Seite, am Ende nur der Abschluss', () => {
-    expect(worte('power-hour', karten)).toEqual(['Nicht erreicht', 'Mailbox', 'Gespräch', 'Termin', 'Rückruf', 'Kein Bedarf', 'Überspringen', 'Sperre']);
+    expect(worte('power-hour', karten)).toEqual(['Nicht erreicht', 'Mailbox', 'Gespräch', 'Termin', 'Rückruf', 'Kein Bedarf', 'Überspringen', 'Sperre', 'Angebot', 'Deal anlegen']);
     const ende = [s('k1', 'fertig'), s('k2', 'uebersprungen'), s(ABSCHLUSS_SCHRITT, 'laeuft')];
     expect(zuegeFuer(ablauf('power-hour', ende, 2))).toMatchObject({ lage: 'abschluss', schritt: ABSCHLUSS_SCHRITT });
     expect(worte('power-hour', ende, 2)).toEqual(['Power Hour abschließen']);
+  });
+
+  it('Power Hour: Angebot und Deal anlegen nur über Manni (füllt das Eingabefeld vor), nie direkt (22.12.)', () => {
+    for (const id of ['angebot', 'deal']) {
+      const k = ABLAUF_ZUEGE['power-hour'].find(x => x.id === id);
+      expect(k, id).toMatchObject({ weg: 'manni', wo: 'eintrag' });
+      expect((k as { satz: string }).satz, id).toMatch(/aktuellen Kontakt/);
+    }
+    expect((ABLAUF_ZUEGE['power-hour'].find(x => x.id === 'angebot') as { satz: string }).satz).toBe('Mach für den aktuellen Kontakt ein Angebot über: ');
   });
 
   it('Follow-up-Runde, Pipeline-Review, Qualifizierung: die Züge der Art', () => {

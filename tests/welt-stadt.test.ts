@@ -141,7 +141,8 @@ describe('Route und Baustein', () => {
   });
   it('auch ohne Hülle (Handy ohne Vollbild-Gespräch) ist der Stadt-Blick eingebaut — „Hineinsehen“ führt nie ins Leere', () => {
     const code = ohneKommentare(lies('components/os/manni/VisionHuelle.tsx'));
-    expect(code).toMatch(/if \(!breit && !handy\) return <StadtBlick modus=\{modus\} \/>;/);
+    // 22.12.: Ausnahme nur für das Brain als Sonnensystem (dort ist die Erde die Mitte).
+    expect(code).toMatch(/if \(!breit && !handy && !brainSystem\) return <StadtBlick modus=\{modus\} \/>;/);
     // Ein Ort ohne Luftbild wird nicht gewählt (bleibt auf der Karte).
     expect(lies('components/os/manni/StadtBlick.tsx')).toMatch(/stadt\.orte\.some\(o => o\.id === offen\.ort\)/);
   });

@@ -37,7 +37,7 @@ vi.mock('@/lib/kalender/manni-sicht-server', () => ({
   }),
 }));
 
-type Antwort = { ok: boolean; sicht?: string; punkte?: BrainPunkt[]; gekuerzt?: number; deckel?: number; jeArt?: Record<string, number>; fehler?: string };
+type Antwort = { ok: boolean; sicht?: string; punkte?: BrainPunkt[]; gekuerzt?: number; deckel?: number; jeArt?: Record<string, number>; fehler?: string; aktiv?: Record<string, unknown>[] };
 let route: { GET: (r: Request) => Promise<Response> };
 const hole = async (kopf: Record<string, string>) => {
   const r = await route.GET(new Request('http://test/api/brain/punkte', { headers: kopf }));
@@ -173,7 +173,9 @@ describe('Route: nur Kennungen, keine Inhalte', () => {
     for (const wer of ['kevin', 'malin', 'team1']) {
       const { d, text } = await hole({ 'x-make-user': wer });
       // 19.12.: dazu Geisterknoten (`geister` nur Kennung/Name/verlinkende Notizen), ihr Deckel und die Zähler gekürzter Stichworte und ungelesener großer Notizen.
-      expect(Object.keys(d).sort()).toEqual(['deckel', 'geister', 'geisterGekuerzt', 'gekuerzt', 'grossUngelesen', 'jeArt', 'linksGekuerzt', 'notizDeckel', 'ok', 'punkte', 'sicht', 'tagsGekuerzt']);
+      // 22.12.: `aktiv` (Brain als Sonnensystem) — nur Kennung, Art des Ereignisses, Zeit.
+      for (const a of d.aktiv ?? []) expect(Object.keys(a).sort()).toEqual(['am', 'ereignis', 'id']);
+      expect(Object.keys(d).sort()).toEqual(['aktiv', 'deckel', 'geister', 'geisterGekuerzt', 'gekuerzt', 'grossUngelesen', 'jeArt', 'linksGekuerzt', 'notizDeckel', 'ok', 'punkte', 'sicht', 'tagsGekuerzt']);
       for (const p of d.punkte!) {
         // Notizen tragen zusätzlich höchstens Gruppe (Ordner-Bereich) und Stichworte (18.12.) — nie Text.
         const erlaubt = ['art', 'bereich', 'datum', 'id', 'links', 'titel', ...(p.art === 'notiz' ? ['gruppe', 'tags', 'tagsMehr', 'gross'] : [])];

@@ -13,13 +13,13 @@ import type { AblaufBereich } from '@/lib/ablauf/typen';
  * `satz` (19.12., Tempo): der Startbefehl in normaler Schreibweise — so steht er in der „/“-Liste des Docks und als Einstieg; `befehlErkennen` erkennt
  * ihn im selben Modus als genau diese Art (Wächter tests/vision-tempo-ablauf.test.ts). Ohne Namen, Firmen, Beträge.
  */
-export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string; satz: string; namen: readonly string[] }[]>> = {
+export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string; satz: string; namen: readonly string[]; nurMitVerb?: readonly string[] }[]>> = {
   business: [
     { art: 'power-hour', satz: 'Power Hour starten', namen: ['power hour', 'powerhour', 'power stunde', 'anrufstunde', 'telefonstunde'] },
     { art: 'followup-runde', satz: 'Follow-ups durchgehen', namen: ['follow up runde', 'followup runde', 'follow ups', 'followups', 'follow up', 'nachfass runde', 'nachfassrunde'] },
-    { art: 'pipeline-review', satz: 'Pipeline-Review starten', namen: ['pipeline review', 'pipeline durchgang', 'pipeline', 'deal review', 'deals durchgehen'] },
+    { art: 'pipeline-review', satz: 'Pipeline-Review starten', namen: ['pipeline review', 'pipeline durchgang', 'pipeline', 'deal review', 'deals durchgehen'], nurMitVerb: ['pipeline'] },
     { art: 'qualifizierung-runde', satz: 'Qualifizierungsrunde starten', namen: ['qualifizierungsrunde', 'qualifizierung', 'qualifizierungs runde', 'leads qualifizieren'] },
-    { art: 'forderungs-lauf', satz: 'Forderungs-Lauf starten', namen: ['forderungs lauf', 'forderungslauf', 'mahnlauf', 'mahnungen', 'offene posten'] },
+    { art: 'forderungs-lauf', satz: 'Forderungs-Lauf starten', namen: ['forderungs lauf', 'forderungslauf', 'mahnlauf', 'mahnungen', 'offene posten'], nurMitVerb: ['mahnungen'] },
     { art: 'rechnungs-lauf', satz: 'Rechnungs-Lauf starten', namen: ['rechnungs lauf', 'rechnungslauf', 'rechnungen schreiben', 'rechnungen stellen'] },
     { art: 'monatsabschluss', satz: 'Monatsabschluss starten', namen: ['monatsabschluss', 'monats abschluss'] },
     { art: 'woche-planen', satz: 'Woche planen', namen: ['wochenplanung', 'woche planen', 'die woche planen'] },
@@ -50,6 +50,12 @@ export const befehlNorm = (s: string): string => s.toLowerCase()
 // Vorn: das Startwort (oder nichts — „Power Hour“ allein reicht). Hinten: das Startwort als Verb am Ende. Dazwischen nur der Name (mit Artikel).
 const VORN = /^(?:(?:ok(?:ay)?|so|gut|hey manni|manni)\s+)?(?:bitte\s+)?(?:(?:starte|start|beginne|beginn|mach|mache|lass\s+uns|machen\s+wir|starten\s+wir|los\s+mit|jetzt|auf\s+zur|auf\s+zum|ab\s+in\s+die)\s+)?(?:(?:die|den|das|eine|einen|meine|meinen|unsere|unseren|kurz|kurze|kurzen|schnell|schnelle|schnellen)\s+)*/;
 const HINTEN = /(?:\s+(?:starten|beginnen|machen|durchgehen|durchziehen|anfangen|bitte|jetzt|los|mit mir|zusammen))*$/;
+/**
+ * Ein Startverb im Satz (vorn oder hinten) — für Namen in `nurMitVerb` (22.12.): „Pipeline“ oder „Mahnungen“ allein ist eher eine Frage nach der
+ * Lage („zeig mir …“) als ein Startbefehl und startet darum nichts; „Starte die Pipeline“, „Mahnungen durchgehen“ schon.
+ */
+const VERB_VORN = /^(?:(?:ok(?:ay)?|so|gut|hey manni|manni)\s+)?(?:bitte\s+)?(?:starte|start|beginne|beginn|mach|mache|lass\s+uns|machen\s+wir|starten\s+wir|los\s+mit)\s/;
+const VERB_HINTEN = /\s(?:starten|beginnen|machen|durchgehen|durchziehen|anfangen)(?:\s+(?:bitte|jetzt|los|mit mir|zusammen))*$/;
 
 /** Höchstens so lang darf der ganze Satz sein — ein längerer Text ist eine Frage oder ein Auftrag, kein Startbefehl. */
 export const BEFEHL_MAX_ZEICHEN = 60;
@@ -70,8 +76,9 @@ export function befehlErkennen(text: string, modus: AblaufBereich | null | undef
   // „Starte meinen Tag“: das Startwort stand vorn — dann zählt der Name auch mit „starten“ hinten („tag starten“).
   const mitVerb = /\b(?:starte|start|beginne|beginn|lass uns|starten wir)\b/.test(n);
   const kandidaten = [kern, ohneVorn, ...(mitVerb ? [`${kern} starten`] : [])];
+  const verb = VERB_VORN.test(n) || VERB_HINTEN.test(n);
   for (const a of BEFEHL_ARTEN[modus]) {
-    if (kandidaten.some(k => a.namen.includes(k))) return { art: a.art };
+    if (kandidaten.some(k => a.namen.includes(k) && (verb || !a.nurMitVerb?.includes(k)))) return { art: a.art };
   }
   return null;
 }

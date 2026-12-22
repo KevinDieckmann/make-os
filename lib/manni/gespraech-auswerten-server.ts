@@ -25,7 +25,7 @@ import type { WerkzeugKontext } from './werkzeuge';
 import { brauchtFreigabe, erfolg, fehlschlag, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
 import {
   GESPRAECH_AUSWERTEN, GESPRAECH_QUELLE, GESPRAECH_GRENZEN, GESPRAECH_NUR_BUSINESS, GESPRAECH_KEINE_PERSON, GESPRAECH_ART18, GESPRAECH_OHNE_KI, GESPRAECH_AUSWERTEN_DEFS,
-  abschnitteAus, bezugWaehlen, extraktAuftrag, extraktLeer, extraktSaeubern, extrakteZusammenfuehren, followupTag, glockeTitel, mailAuftrag, mailSaeubern, mailStichpunkte,
+  abschnitteAus, bezugWaehlen, dealKarte, dealWaehlen, extraktAuftrag, extraktLeer, extraktSaeubern, extrakteZusammenfuehren, followupTag, glockeTitel, mailAuftrag, mailSaeubern, mailStichpunkte,
   notizText, protokollReif, protokollText, schritteAufteilen, transkriptNorm, zuLang, type FilterZahlen, type GespraechExtrakt,
 } from './gespraech-auswerten';
 
@@ -239,6 +239,18 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
   }
   for (const auf of aufgaben) karten.push(await karte('Aufgabe', { art: 'aufgabe', ...bez, titel: auf.text, ...(auf.datum ? { faellig: auf.datum } : {}), text: `Aus dem Gespräch${datum ? ` vom ${datum}` : ''}.`, begruendung: anlass }, person, origin));
   if (mehr) hinweise.push(`${mehr} weitere eigene Schritte stehen nur in der Notiz.`);
+
+  // 22.12.: Wo steht der Deal? EINE Karte — am eindeutigen offenen Deal (genannt/Termin, sonst am Kontakt, sonst an seiner Firma) ändern, ohne Deal
+  // anlegen; mehrere offene → nur ein Hinweis. Nur Vorschlag über crm_vorschlag (Deal-Regeln, Art. 18, Stand prüft der normale Weg).
+  if (x.stufeVorschlag) {
+    const wahl = dealWaehlen(s.crm.chancen, { ...(b.deal ? { dealId: b.deal.id } : {}), ...(b.kontakt ? { kontaktId: b.kontakt.id } : {}), ...(b.kontakt?.firmaId ? { firmaId: b.kontakt.firmaId } : {}) });
+    const deal = wahl.art === 'aendern' ? s.crm.chancen.find(c => c.id === wahl.id) : undefined;
+    const dk = dealKarte(x, { wahl, deal, kontaktId: b.kontakt?.id, heute: s.heute, anlass });
+    if (dk && dk.ok) {
+      karten.push(await karte(dk.was, dk.eingabe, person, origin));
+      if (wahl.art === 'aendern' && !b.deal) b.annahmen.push(`Deal ${wahl.id} (einziger offener am ${deal?.kontaktIds.includes(b.kontakt?.id ?? '') ? 'Kontakt' : 'Firma'})`);
+    } else if (dk) hinweise.push(dk.hinweis);
+  }
 
   if (input.mail !== false && b.kontakt) {
     if (b.kontakt.werbesperre) hinweise.push('Kein Mail-Entwurf: Der Kontakt hat eine Werbesperre.');

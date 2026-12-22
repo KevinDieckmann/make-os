@@ -17,8 +17,8 @@
 import { ERGEBNISSE, anzeigename, type Ergebnis, type Kontakt } from '@/lib/make-one/crm';
 import { KATEGORIEN, werIstDran, type Karte } from '@/lib/crm/heute';
 import { ampel } from '@/lib/crm/recht';
-import type { PowerHourSitzung } from '@/lib/crm/typen';
-import { STUFEN } from '@/lib/crm/pipeline';
+import type { Angebot, Chance, PowerHourSitzung } from '@/lib/crm/typen';
+import { STUFEN, gesamtwert } from '@/lib/crm/pipeline';
 import { nichtsZuTun } from '../typen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufSchritt, AblaufStart, AblaufZug } from '../typen';
 
@@ -341,9 +341,100 @@ export const GESPRAECHSZIEL: Readonly<Record<string, string>> = {
   neu: 'Erstkontakt: Bedarf klären und einen Termin vereinbaren',
 };
 
+// ── Anlass ohne Text Dritter (22.12., Sales führen) ─────────────────────────────────────────────────────────────────────────────────
+// Bisher gab `lage` keinen Anlass — Manni las dafür `sales_lage`, das Gespräch galt als „fremd gelesen“ und jedes Ergebnis wurde zur Karte. Jetzt
+// rechnet die Art den Anlass selbst: Kategorie-Grund in EIGENEN Worten, letzte Aktivität NUR als Art + Tag, Deal-Stufe + Wert, Zahl offener Angebote,
+// Tage seit dem Angebot, nächster Schritt fällig am. Nie Name, Notiz, Mailtext, Aufhänger, Leitfaden, Text eines nächsten Schritts oder sonst ein
+// freies Feld — nur Kennungen, Zahlen, Tage und feste Wörter dieser Datei bzw. der eigenen Konfiguration (Stufen, Arten).
+
+/** Ganze Tage von `von` bis `bis` (nur die Tagesteile, Mittag UTC — keine Sommerzeit-Sprünge). */
+const tageZwischen = (von: string, bis: string): number => Math.round((Date.parse(`${bis.slice(0, 10)}T12:00:00Z`) - Date.parse(`${von.slice(0, 10)}T12:00:00Z`)) / 864e5);
+const TAG_FORM = /^\d{4}-\d{2}-\d{2}/;
+const tagText = (n: number): string => (n === 1 ? '1 Tag' : `${n} Tagen`);
+/** Aktivitäts-Arten, die als Reaktion der Person gelten (nach einem Angebot: „hat geantwortet“). */
+const REAKTION = new Set(['antwort', 'gespraech', 'termin']);
+/** Feste Wörter je Aktivitäts-Art (Typ der eigenen Datenhaltung, kein Text Dritter). */
+const ART_WORT: Readonly<Record<string, string>> = {
+  mail: 'Mail', linkedin: 'LinkedIn', anruf: 'Anruf', antwort: 'Antwort', termin: 'Termin', notiz: 'Notiz', stufe: 'Stufenwechsel', gespraech: 'Gespräch',
+  event: 'Event', system: 'System', uebergabe: 'Übergabe', whatsapp: 'WhatsApp',
+};
+const ERGEBNIS_WORT: Readonly<Record<string, string>> = {
+  nicht_erreicht: 'nicht erreicht', mailbox: 'Mailbox', gespraech: 'Gespräch', termin: 'Termin', rueckruf: 'Rückruf', kein_bedarf: 'kein Bedarf', sperre: 'Sperre',
+};
+const euro = (n: number): string => `${Math.round(n).toLocaleString('de-DE')} €`;
+
+export interface PhAnlass {
+  /** Der Grund in eigenen Worten (z. B. „Angebot ohne Antwort seit 6 Tagen“). */
+  grund: string;
+  letzteAktivitaet?: { art: string; ergebnis?: string; tag: string; vorTagen: number };
+  deal?: { id: string; stufe: string; wert: number; stufeSeitTagen?: number; naechsterFaellig?: string };
+  offeneAngebote: number;
+  tageSeitAngebot?: number;
+  naechsterFaellig?: string;
+}
+
+/**
+ * Der Anlass einer Karte (rein; nur Zahlen, Tage, Kennungen, feste Wörter). `angebote` und `deal` kommen aus der Sicht (`crmSicht`), der Kontakt
+ * ebenso — Art.-18-Kontakte erreichen diese Funktion nie.
+ */
+export function phAnlass(
+  kontakt: Pick<Kontakt, 'id' | 'aktivitaeten' | 'naechsterSchritt' | 'letzterKontakt'>,
+  kategorie: string,
+  heute: string,
+  mehr: { angebote?: readonly Pick<Angebot, 'kontaktId' | 'dealId' | 'status' | 'gestelltAm' | 'geloeschtAm' | 'archiviertAm'>[]; deal?: Pick<Chance, 'id' | 'stufe' | 'wert' | 'historie' | 'naechsterSchritt'> | null; followup?: boolean } = {},
+): PhAnlass {
+  const akt = (kontakt.aktivitaeten ?? []).filter(a => a && typeof a.am === 'string' && TAG_FORM.test(a.am) && a.art !== 'system')
+    .slice().sort((a, b) => (a.am < b.am ? 1 : a.am > b.am ? -1 : 0));
+  const letzte = akt[0];
+  const letzteAktivitaet = letzte ? { art: ART_WORT[letzte.art] ?? 'Aktivität', ...(letzte.ergebnis && ERGEBNIS_WORT[letzte.ergebnis] ? { ergebnis: ERGEBNIS_WORT[letzte.ergebnis] } : {}), tag: letzte.am.slice(0, 10), vorTagen: Math.max(0, tageZwischen(letzte.am, heute)) } : undefined;
+
+  const offen = (mehr.angebote ?? []).filter(a => a.kontaktId === kontakt.id && a.status === 'gestellt' && !a.geloeschtAm && !a.archiviertAm);
+  const juengstes = offen.map(a => a.gestelltAm).filter((t): t is string => typeof t === 'string' && TAG_FORM.test(t)).sort().pop();
+  const tageSeitAngebot = juengstes ? Math.max(0, tageZwischen(juengstes, heute)) : undefined;
+  const reagiert = juengstes ? akt.some(a => a.am.slice(0, 10) >= juengstes.slice(0, 10) && (REAKTION.has(a.art) || a.ergebnis === 'gespraech' || a.ergebnis === 'termin')) : false;
+
+  const d = mehr.deal ?? null;
+  const stufeSeit = d?.historie?.length ? d.historie.map(h => h.am).filter(t => typeof t === 'string' && TAG_FORM.test(t)).sort().pop() : undefined;
+  const deal = d ? {
+    id: d.id, stufe: d.stufe, wert: Math.round(gesamtwert(d) * 100) / 100,
+    ...(stufeSeit ? { stufeSeitTagen: Math.max(0, tageZwischen(stufeSeit, heute)) } : {}),
+    ...(d.naechsterSchritt?.datum && TAG_FORM.test(d.naechsterSchritt.datum) ? { naechsterFaellig: d.naechsterSchritt.datum.slice(0, 10) } : {}),
+  } : undefined;
+  const nsTag = kontakt.naechsterSchritt?.datum && TAG_FORM.test(kontakt.naechsterSchritt.datum) ? kontakt.naechsterSchritt.datum.slice(0, 10) : undefined;
+  const naechsterFaellig = nsTag ?? deal?.naechsterFaellig;
+
+  const grund = ((): string => {
+    if (tageSeitAngebot !== undefined && !reagiert) return `Angebot ohne Antwort seit ${tagText(tageSeitAngebot)}`;
+    if (naechsterFaellig && naechsterFaellig < heute) return `Zugesagter nächster Schritt seit ${tagText(tageZwischen(naechsterFaellig, heute))} überfällig`;
+    if (naechsterFaellig === heute) return 'Zugesagter nächster Schritt ist heute fällig';
+    if (mehr.followup) return 'Follow-up ist fällig';
+    switch (kategorie) {
+      case 'versprechen': return 'Zusage steht offen';
+      case 'signale': return letzte && letzte.art === 'antwort' ? `Hat sich gemeldet (Antwort vor ${tagText(letzteAktivitaet!.vorTagen)}), noch nicht nachgefasst` : 'Signal ohne Reaktion von uns';
+      case 'chancen': return deal ? `Deal in Stufe ${deal.stufe}${deal.stufeSeitTagen !== undefined ? ` seit ${tagText(deal.stufeSeitTagen)}` : ''} — Bewegung halten` : 'Deal ohne Bewegung';
+      case 'kunden': return 'Kunde — Bestand sichern';
+      case 'pflege': return letzteAktivitaet ? `Letzter Kontakt vor ${tagText(letzteAktivitaet.vorTagen)}` : kontakt.letzterKontakt && TAG_FORM.test(kontakt.letzterKontakt) ? `Letzter Kontakt vor ${tagText(Math.max(0, tageZwischen(kontakt.letzterKontakt, heute)))}` : 'Lange kein Kontakt';
+      case 'neu': return letzteAktivitaet ? 'Neu in der Pipeline — noch kein Gespräch' : 'Neu in der Pipeline — noch keine Aktivität';
+      default: return KAT_LABEL[kategorie] ?? 'steht heute an';
+    }
+  })();
+  return { grund, ...(letzteAktivitaet ? { letzteAktivitaet } : {}), ...(deal ? { deal } : {}), offeneAngebote: offen.length, ...(tageSeitAngebot !== undefined ? { tageSeitAngebot } : {}), ...(naechsterFaellig ? { naechsterFaellig } : {}) };
+}
+
+/** Der Anlass als eine Zeile für Manni (nur Zahlen, Tage, Kennungen, feste Wörter). */
+export function phAnlassText(a: PhAnlass): string {
+  return [
+    `Anlass: ${a.grund}`,
+    a.letzteAktivitaet && `letzte Aktivität ${a.letzteAktivitaet.art}${a.letzteAktivitaet.ergebnis ? ` (${a.letzteAktivitaet.ergebnis})` : ''} am ${a.letzteAktivitaet.tag} (vor ${a.letzteAktivitaet.vorTagen} T.)`,
+    a.deal && `Deal ${a.deal.id} · Stufe ${a.deal.stufe} · Wert ${a.deal.wert > 0 ? euro(a.deal.wert) : 'ohne Wert'}`,
+    `offene Angebote ${a.offeneAngebote}${a.tageSeitAngebot !== undefined ? ` · seit dem Angebot ${a.tageSeitAngebot} T.` : ''}`,
+    a.naechsterFaellig && `nächster Schritt fällig am ${a.naechsterFaellig}`,
+  ].filter(Boolean).join(' · ');
+}
+
 /**
  * Die aktuelle Karte für Manni — NUR selbst gerechnete Angaben (A1, VISION_CONTROL_BAU.md › 4): Kennungen, Kategorie, Punkte, Kanal + Farbe, die Ampel
- * je Kanal (nur Farben), Deal-Stufe, Fälligkeit, „Karte n von m“, Zähler, Restzeit. KEIN Text Dritter (kein Name, keine Notiz, kein Aufhänger, kein
+ * je Kanal (nur Farben), Deal-Stufe, Fälligkeit, „Karte n von m“, Zähler, Restzeit, seit 22.12. der selbst gerechnete Anlass (`phAnlass`). KEIN Text Dritter (kein Name, keine Notiz, kein Aufhänger, kein
  * Leitfaden, keine Telefonnummer) — das Gespräch gilt danach nicht als „fremd gelesen“, Ergebnisse wirken direkt. Namen und Inhalte sieht die Person
  * auf der Bühne; will Manni sie lesen, nimmt er `sales_lage` mit `kontakt` (dann werden Ergebnisse zu Karten — gewollt).
  */
@@ -372,8 +463,14 @@ async function lage(a: Ablauf, k: Pick<AblaufKontext, 'person' | 'haushalt' | 'h
     `Bester Kanal: ${c?.kanal ? `${c.kanal.kanal} (${c.kanal.farbe})` : 'keiner zulässig'}${ampelListe.length ? ` · Ampel: ${ampelListe.map(s => `${s.kanal} ${s.farbe}`).join(' · ')}` : ''}`,
     [karte.followupId && `Follow-up ${karte.followupId}`, karte.aufgabeId && `Aufgabe ${karte.aufgabeId}`, karte.bezug && `Bezug ${karte.bezug}`, c?.chance && `Deal ${c.chance.id} · Stufe ${c.chance.stufe}`,
       kontakt.naechsterSchritt?.datum && `fällig ${kontakt.naechsterSchritt.datum}`, kontakt.letzterKontakt && `letzter Kontakt ${kontakt.letzterKontakt}`, c?.leitfaden && 'mit Leitfaden'].filter(Boolean).join(' · '),
+    // 22.12.: der Anlass, selbst gerechnet — damit Manni für das Gespräch NICHT sales_lage lesen muss (das machte jedes Ergebnis zur Karte).
+    phAnlassText(phAnlass(kontakt, karte.kategorie, k.heute, {
+      angebote: f.sicht.crm.angebote ?? [],
+      deal: c?.chance ?? (karte.bezug ? f.sicht.crm.chancen.find(x => x.id === karte.bezug) ?? null : null),
+      followup: !!karte.followupId,
+    })),
     stand,
-    'Name, Gründe, Leitfaden, Telefon und Mail sieht die Person auf der Bühne. Liest du sie selbst (sales_lage mit kontakt), wird danach jedes Ergebnis nur als Karte vorgeschlagen.',
+    'Der Anlass oben reicht für das Gespräch — sales_lage nur, wenn die Person ausdrücklich Inhalte (Notizen, Mailverlauf, Leitfaden) braucht. Name, Gründe im Wortlaut, Leitfaden, Telefon und Mail sieht die Person auf der Bühne. Liest du sie selbst (sales_lage mit kontakt), wird danach jedes Ergebnis nur als Karte vorgeschlagen.',
     // 19.12.: Hilfe bei Einwänden — nur der Hinweis auf das Werkzeug, nichts aus dem Gespräch steht in `daten`.
     PH_EINWAND_HINWEIS,
   ].filter(Boolean).join('\n');

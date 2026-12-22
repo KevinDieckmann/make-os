@@ -162,3 +162,91 @@ describe('Aufträge an das Modell und Glocke', () => {
     for (const datei of ['lib/manni/gespraech-auswerten.ts', 'lib/manni/gespraech-auswerten-server.ts']) expect(readFileSync(datei, 'utf8')).not.toMatch(/kevin|malin|kemaris|make innovation|@makeinnovation/i);
   });
 });
+
+// ─── 22.12.: Transkript → Deal (Stufe, nächster Schritt, Einwände, Absagegrund) — nur Vorschlag ──────────────────────────────────────
+describe('Deal aus dem Gespräch (22.12.)', async () => {
+  const { dealKarte, dealWaehlen, DEAL_STUFEN, GRUND_NICHT_GENANNT } = await import('@/lib/manni/gespraech-auswerten');
+  const saeubern = (roh: Record<string, unknown>) => extraktSaeubern(roh, { heute: HEUTE, produktIds: new Set(), transkript: TRANSKRIPT });
+  const ANLASS = 'Aus dem ausgewerteten Gespräch';
+
+  it('extraktSaeubern: Stufe nur aus der Pipeline; nächster Schritt mit Datum ab heute; Grund nur bei verloren/geparkt und durch die Schutz-Filter', () => {
+    expect(DEAL_STUFEN.has('diagnose')).toBe(true);
+    const a = saeubern({ zusammenfassung: 'Gut gelaufen.', stufeVorschlag: 'diagnose', naechsterSchritt: { text: 'Termin zur Analyse vorschlagen', datum: '2031-03-14' }, verlustgrund: 'egal' }).extrakt;
+    expect(a).toMatchObject({ stufeVorschlag: 'diagnose', naechsterSchritt: { text: 'Termin zur Analyse vorschlagen', datum: '2031-03-14' } });
+    expect(a.verlustgrund).toBeUndefined();
+    expect(saeubern({ stufeVorschlag: 'Kaufbereit' }).extrakt.stufeVorschlag).toBeUndefined();
+    expect(saeubern({ stufeVorschlag: 'bedarf', naechsterSchritt: { text: 'Anrufen', datum: '2031-03-01' } }).extrakt.naechsterSchritt).toEqual({ text: 'Anrufen' });
+    expect(saeubern({ stufeVorschlag: 'verloren', verlustgrund: 'Budget fehlt dieses Jahr' }).extrakt.verlustgrund).toBe('Budget fehlt dieses Jahr');
+    // Privates bzw. Wortlaut als Grund fällt weg (gezählt).
+    const p = saeubern({ stufeVorschlag: 'verloren', verlustgrund: 'Er ist schwer krank und fällt lange aus' });
+    expect(p.extrakt.verlustgrund).toBeUndefined();
+    expect(p.zahlen.privat).toBe(1);
+    const w = saeubern({ stufeVorschlag: 'geparkt', verlustgrund: 'würden gern bis Ende des Monats starten, wenn das Budget freigegeben ist' });
+    expect(w.extrakt.verlustgrund).toBeUndefined();
+    // Eine Adresse im nächsten Schritt → der Schritt fällt ganz weg.
+    expect(saeubern({ stufeVorschlag: 'bedarf', naechsterSchritt: { text: 'Unterlagen an x@example.invalid' } }).extrakt.naechsterSchritt).toBeUndefined();
+    // Nur eine Stufe reicht, damit die Auswertung nicht „leer“ ist.
+    expect(extraktLeer(saeubern({ stufeVorschlag: 'verloren' }).extrakt)).toBe(false);
+  });
+  it('extrakteZusammenfuehren: der spätere Abschnitt gilt für Stufe, Schritt und Grund', () => {
+    const z = extrakteZusammenfuehren([
+      saeubern({ stufeVorschlag: 'verloren', verlustgrund: 'Kein Bedarf gesehen' }),
+      saeubern({ stufeVorschlag: 'bedarf', naechsterSchritt: { text: 'Bedarf schriftlich zusammenfassen' } }),
+    ]).extrakt;
+    expect(z).toMatchObject({ stufeVorschlag: 'bedarf', naechsterSchritt: { text: 'Bedarf schriftlich zusammenfassen' } });
+    expect(z.verlustgrund).toBeUndefined();
+  });
+  it('dealWaehlen: genannt gilt; sonst genau EIN offener Deal am Kontakt, sonst an der Firma; mehrere → mehrdeutig; keiner (oder nur geschlossene) → anlegen', () => {
+    const c = (id: string, stufe: string, kontaktIds: string[], firmaId?: string) => ({ id, stufe: stufe as never, kontaktIds, ...(firmaId ? { firmaId } : {}) });
+    const liste = [c('ch-1', 'bedarf', ['c-a'], 'f-1'), c('ch-2', 'gewonnen', ['c-b'], 'f-2'), c('ch-3', 'angebot', ['c-x'], 'f-3'), c('ch-4', 'diagnose', ['c-y'], 'f-3')];
+    expect(dealWaehlen(liste, { dealId: 'ch-9', kontaktId: 'c-a' })).toEqual({ art: 'aendern', id: 'ch-9' });
+    expect(dealWaehlen(liste, { kontaktId: 'c-a', firmaId: 'f-1' })).toEqual({ art: 'aendern', id: 'ch-1' });
+    expect(dealWaehlen(liste, { kontaktId: 'c-neu', firmaId: 'f-1' })).toEqual({ art: 'aendern', id: 'ch-1' });
+    expect(dealWaehlen(liste, { kontaktId: 'c-b', firmaId: 'f-2' })).toEqual({ art: 'anlegen' });
+    expect(dealWaehlen(liste, { kontaktId: 'c-z', firmaId: 'f-3' })).toEqual({ art: 'mehrdeutig', ids: ['ch-3', 'ch-4'] });
+    expect(dealWaehlen([...liste, c('ch-5', 'bedarf', ['c-a'])], { kontaktId: 'c-a' })).toMatchObject({ art: 'mehrdeutig' });
+  });
+  it('dealKarte: Stufe + nächster Schritt mit Datum (genannt bzw. angenommen); Einwände in der Begründung; ohne Stufe keine Karte', () => {
+    const e = { ...leererExtrakt(), stufeVorschlag: 'diagnose' as const, naechsterSchritt: { text: 'Termin zur Analyse vorschlagen', datum: '2031-03-14' }, einwaende: ['Preis noch offen'] };
+    const k = dealKarte(e, { wahl: { art: 'aendern', id: 'ch-1' }, deal: { id: 'ch-1', stufe: 'bedarf', kontaktIds: ['c-a'] }, kontaktId: 'c-a', heute: HEUTE, anlass: ANLASS });
+    expect(k).toMatchObject({ ok: true, eingabe: { art: 'deal_aendern', deal: 'ch-1', stufe: 'diagnose', naechster_schritt: 'Termin zur Analyse vorschlagen', faellig: '2031-03-14' } });
+    expect(String((k as unknown as { eingabe: { begruendung: string } }).eingabe.begruendung)).toBe(`${ANLASS} — Einwände: Preis noch offen`);
+    // Gleiche Stufe → nur der nächste Schritt; ohne genannten Schritt der erste eigene, ohne Datum heute + 3 (als Annahme).
+    const g = dealKarte({ ...leererExtrakt(), stufeVorschlag: 'bedarf', unsereSchritte: [{ text: 'Unterlagen zusenden' }] }, { wahl: { art: 'aendern', id: 'ch-1' }, deal: { id: 'ch-1', stufe: 'bedarf', kontaktIds: [] }, heute: HEUTE, anlass: ANLASS });
+    expect(g).toMatchObject({ ok: true, was: 'Deal ändern (nächster Schritt)', eingabe: { naechster_schritt: 'Unterlagen zusenden', faellig: '2031-03-13' } });
+    expect((g as unknown as { eingabe: Record<string, unknown> }).eingabe.stufe).toBeUndefined();
+    expect(String((g as unknown as { eingabe: { begruendung: string } }).eingabe.begruendung)).toMatch(/Angenommen: Datum 2031-03-13/);
+    expect(dealKarte(leererExtrakt(), { wahl: { art: 'anlegen' }, kontaktId: 'c-a', heute: HEUTE, anlass: ANLASS })).toBeNull();
+  });
+  it('dealKarte: Absage → verloren mit Grund (genannt bzw. „nicht genannt“), kein nächster Schritt; schon verloren → Hinweis', () => {
+    const w = { art: 'aendern' as const, id: 'ch-1' }, deal = { id: 'ch-1', stufe: 'angebot' as const, kontaktIds: ['c-a'] };
+    expect(dealKarte({ ...leererExtrakt(), stufeVorschlag: 'verloren', verlustgrund: 'Budget fehlt dieses Jahr' }, { wahl: w, deal, heute: HEUTE, anlass: ANLASS }))
+      .toEqual({ ok: true, was: 'Deal ändern (Stufe Verloren)', eingabe: { art: 'deal_aendern', deal: 'ch-1', stufe: 'verloren', grund: 'Budget fehlt dieses Jahr', begruendung: ANLASS } });
+    expect(dealKarte({ ...leererExtrakt(), stufeVorschlag: 'geparkt' }, { wahl: w, deal, heute: HEUTE, anlass: ANLASS })).toMatchObject({ ok: true, eingabe: { stufe: 'geparkt', grund: GRUND_NICHT_GENANNT.geparkt } });
+    expect(dealKarte({ ...leererExtrakt(), stufeVorschlag: 'verloren' }, { wahl: w, deal: { ...deal, stufe: 'verloren' }, heute: HEUTE, anlass: ANLASS })).toMatchObject({ ok: false });
+  });
+  it('dealKarte: ohne offenen Deal → „Deal anlegen“ mit Stufe am Kontakt (nur offene Stufen); mehrere → Hinweis statt Raten', () => {
+    const e = { ...leererExtrakt(), titel: 'Erstgespräch', stufeVorschlag: 'qualifiziert' as const };
+    expect(dealKarte(e, { wahl: { art: 'anlegen' }, kontaktId: 'c-a', heute: HEUTE, anlass: ANLASS })).toMatchObject({
+      ok: true, was: 'Deal anlegen (Stufe SQL)', eingabe: { art: 'deal_anlegen', kontakt: 'c-a', stufe: 'qualifiziert', naechster_schritt: 'Nach dem Gespräch nachfassen', faellig: '2031-03-13', titel: 'Erstgespräch' },
+    });
+    expect(dealKarte({ ...e, stufeVorschlag: 'verloren' }, { wahl: { art: 'anlegen' }, kontaktId: 'c-a', heute: HEUTE, anlass: ANLASS })).toMatchObject({ ok: false });
+    expect(dealKarte(e, { wahl: { art: 'anlegen' }, heute: HEUTE, anlass: ANLASS })).toMatchObject({ ok: false });
+    expect(dealKarte(e, { wahl: { art: 'mehrdeutig', ids: ['ch-3', 'ch-4'] }, kontaktId: 'c-a', heute: HEUTE, anlass: ANLASS })).toMatchObject({ ok: false, hinweis: expect.stringContaining('ch-3, ch-4') });
+  });
+  it('Auftrag an das Modell nennt die Stufen-Kennungen und die neuen Felder; Notiz trägt den Absagegrund', () => {
+    const a = extraktAuftrag({ heute: HEUTE, produkte: [] });
+    for (const w of ['stufeVorschlag', 'naechsterSchritt', 'verlustgrund', 'qualifiziert', 'verloren', 'geparkt']) expect(a).toContain(w);
+    expect(notizText({ ...leererExtrakt(), zusammenfassung: 'Abgesagt.', stufeVorschlag: 'verloren', verlustgrund: 'Budget fehlt' }, undefined).text).toContain('– Budget fehlt');
+  });
+});
+
+describe('Stufe „Diagnose“ ist kein Gesundheitswort (22.12.)', () => {
+  it('Geschäfts-Wortpaare bleiben, Gesundheit bleibt gesperrt', async () => {
+    const { istPrivates } = await import('@/lib/manni/gespraech-auswerten');
+    expect(istPrivates('Wir schlagen einen Diagnose-Termin für nächste Woche vor.')).toBe(false);
+    expect(istPrivates('Das Diagnosegespräch mit dem Entscheider steht.')).toBe(false);
+    expect(istPrivates('Er wartet noch auf die Diagnose.')).toBe(true);
+    expect(istPrivates('Diagnose-Termin beim Arzt am Montag.')).toBe(true);
+  });
+});

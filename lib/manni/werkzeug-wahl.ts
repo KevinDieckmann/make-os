@@ -68,7 +68,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'produkte', muster: W('produkt', 'leistung', 'preisliste', `preise?${E}`, `pakete?${E}`, 'sortiment', 'portfolio', 'angebotspalette'),
     werkzeuge: ['stammdaten_lage', 'angebote_lage', 'mandate_lage', 'crm_vorschlag'] },
   // 19.12.: Meeting nachbereiten — was ein Gespräch ergeben hat (Meeting-Agent über run_agent, Termin dazu, Wissen).
-  { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit'),
+  { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'gespr(ä|ae)chsprotokoll', 'gespr(ä|ae)chsnotiz', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit'),
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
     // 19.12. (Gespräch → Kontakt): gespraech_auswerten vorn — Transkript/Protokoll → Bündel Karten an Kontakt/Deal (nur Business, in Privat nicht im Angebot).
     werkzeuge: ['gespraech_auswerten', 'termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
@@ -303,7 +303,28 @@ const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   // 19.12.: ein berichteter Einwand → einwand_antwort; Gesprächsvorbereitung → termin_brief.
   { muster: EINWAND, werkzeug: 'einwand_antwort' },
   { muster: W('gesprächsvorbereitung', 'gespraechsvorbereitung', 'auf (den|das|unser|mein) (termin|gespräch|gespraech|meeting)'), werkzeug: 'termin_brief' },
+  // 22.12. (Sales führen): „ist jetzt Kunde“, „zum Kunden machen“, „hat unterschrieben“ → setze_kunde sicher im Zug (sonst nur, wenn Platz ist).
+  { muster: W('(ist|wird|als) (jetzt |nun |ab sofort )?kund', 'zum kunden', `kunde${E}\\s.{0,20}?(machen|setzen|eintragen|markieren)`, 'hat unterschrieben', 'unterschrieben hat', 'auftrag erteilt', 'zusage bekommen'), werkzeug: 'setze_kunde' },
 ];
+
+/**
+ * 22.12. (Sales führen): „Bereite die Power Hour / die Telefonate / die Anrufe vor“ heißt VORBEREITEN, nicht starten — Manni soll zuerst nachsehen, wer
+ * dran ist und warum (`sales_lage`), statt sofort einen Ablauf zu starten. `sales_lage` kommt dann direkt nach dem Kern, `ablauf_starten` rückt ans Ende
+ * seines Bereichs (bleibt verfügbar, falls die Person danach „Starte sie“ sagt).
+ */
+export const VORBEREITEN_VERTRIEB = ODER(
+  W(`bereite?n?\\s.{0,40}?(power ?hour|telefonat|anruf|calls?${E})\\S*\\s.{0,30}?vor${E}`),
+  W('(power ?hour|telefonat|anruf)\\S*\\s.{0,30}?vorbereit', 'vorbereitung\\s.{0,30}?(power ?hour|telefonat|anruf)'),
+);
+
+/**
+ * 22.12. (Sales führen): Kern-Werkzeuge, die im Modus Business weichen dürfen, sobald der Vertrieb das Thema ist (einer der ersten zwei getroffenen
+ * Bereiche) — sie kommen nur noch, wenn nach den
+ * Bereichen Platz bleibt. Dafür rücken die Vertriebs-Werkzeuge `VERTRIEB_PLATZ` direkt hinter die ersten 13 des Vertriebs. Die Gesamtgrenze bleibt.
+ */
+export const KERN_WEICHT_VERTRIEB = ['meine_aufgaben', 'freie_zeit'] as const;
+/** Reihenfolge = Vorrang auf den zwei frei gewordenen Plätzen; `setze_kunde` rückt zusätzlich über `VERTRIEB_VORNE` nach vorn, wenn es genannt ist. */
+export const VERTRIEB_PLATZ = ['qualifizierung_lage', 'einwand_antwort', 'setze_kunde'] as const;
 
 /** Welche Bereiche ein Zug trifft — in der Reihenfolge, in der sie im Text vorkommen (die aktuelle Frage vor den früheren). */
 export function bereicheFuer(text: string, frueher: readonly string[] = [], bezug?: { art: string } | null): string[] {
@@ -336,15 +357,22 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
   const grenze = Math.min(e.grenze ?? MANNI_GRENZE, MANNI_GRENZE);
   const namen: string[] = [];
   const nimm = (n: string) => { if (namen.length < grenze && e.verfuegbar.has(n) && !namen.includes(n)) namen.push(n); };
-  for (const k of MANNI_KERN) nimm(k);
-  if (e.anhang) nimm('datei_lesen');
-  // 19.12. (Abdeckung Runde 2 · D): mit Anhang im Modus Business auch die Vorschau für Beleg/Import/Unterlage und die zwei Karten-Werkzeuge dazu.
-  if (e.anhang && e.modus !== 'privat') for (const n of ['datei_eingang', 'datei_importieren', 'datei_ablegen', 'gespraech_auswerten']) nimm(n);
-  if (e.ablauf) for (const n of ['ablauf_weiter', 'ablauf_lage', 'ablauf_starten']) nimm(n);
   const getroffen = bereicheFuer(e.text, e.frueher ?? [], e.bezug);
   const bereiche = (e.crmGenannt && !getroffen.includes('vertrieb') ? [...getroffen, 'vertrieb'] : getroffen).filter(id => werkzeugBereichImModus(id, e.modus) && (id !== 'lagebild-privat' || e.modus === 'privat'));
   // 19.12. (Prüfung „Was kann Manni“): trifft nichts, nie nur den Kern — im Vision-Modus das Lagebild des Modus, damit Manni wenigstens nachsehen kann.
   if (!bereiche.length && e.modus) bereiche.push(e.modus === 'privat' ? 'lagebild-privat' : 'lagebild');
+  // 22.12.: im Modus Business mit Vertrieb als Thema (unter den ersten zwei getroffenen Bereichen) weichen Aufgaben-Lage und freie Zeit aus dem Kern
+  // (kommen nur bei freiem Platz nach den Bereichen). Steht der Vertrieb nur weit hinten in einem Satz über vieles, bleibt der Kern, wie er ist.
+  const vertriebVorrang = e.modus === 'business' && bereiche.slice(0, 2).includes('vertrieb');
+  const weicht: readonly string[] = vertriebVorrang ? KERN_WEICHT_VERTRIEB : [];
+  for (const k of MANNI_KERN) if (!weicht.includes(k)) nimm(k);
+  if (e.anhang) nimm('datei_lesen');
+  // 19.12. (Abdeckung Runde 2 · D): mit Anhang im Modus Business auch die Vorschau für Beleg/Import/Unterlage und die zwei Karten-Werkzeuge dazu.
+  if (e.anhang && e.modus !== 'privat') for (const n of ['datei_eingang', 'datei_importieren', 'datei_ablegen', 'gespraech_auswerten']) nimm(n);
+  if (e.ablauf) for (const n of ['ablauf_weiter', 'ablauf_lage', 'ablauf_starten']) nimm(n);
+  // 22.12.: „Bereite die Power Hour vor“ → erst nachsehen (sales_lage), nicht starten.
+  const vorbereiten = e.modus !== 'privat' && VORBEREITEN_VERTRIEB.test(e.text);
+  if (vorbereiten) nimm('sales_lage');
   const vorneAlle: string[] = [];
   const listen = bereiche.map(id => {
     const b = MANNI_BEREICHE.find(x => x.id === id)!;
@@ -352,10 +380,20 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
     const genannt = id === 'vertrieb' ? VERTRIEB_VORNE.filter(v => [e.text, ...(e.frueher ?? []).slice(-1)].some(t => v.muster.test(t))).map(v => v.werkzeug) : [];
     const vorne = id === 'vertrieb' ? [...(e.bezug ? [BEZUG_WERKZEUG[e.bezug.art]] : []), ...(e.crmGenannt ? ['crm_vorschlag'] : []), ...genannt].filter(Boolean) : [];
     vorneAlle.push(...vorne);
-    return Array.from(new Set([...vorne, ...b.werkzeuge])).filter(n => e.verfuegbar.has(n) && !namen.includes(n));
+    let werkzeuge: readonly string[] = b.werkzeuge;
+    // Vertrieb mit Vorrang: die Plätze aus dem Kern gehen an Qualifizierung, Einwand, Kunde setzen — direkt hinter die ersten 13.
+    if (id === 'vertrieb' && vertriebVorrang) {
+      const ohne = werkzeuge.filter(n => !(VERTRIEB_PLATZ as readonly string[]).includes(n));
+      werkzeuge = [...ohne.slice(0, 13), ...VERTRIEB_PLATZ, ...ohne.slice(13)];
+    }
+    // Vorbereiten ist nicht starten: ablauf_starten ans Ende des Bereichs.
+    if (id === 'ablauf' && vorbereiten) werkzeuge = [...werkzeuge.filter(n => n !== 'ablauf_starten'), 'ablauf_starten'];
+    return Array.from(new Set([...vorne, ...werkzeuge])).filter(n => e.verfuegbar.has(n) && !namen.includes(n));
   });
   // Reihum: jeder getroffene Bereich bekommt erst sein wichtigstes Werkzeug, dann das zweite … (so verdrängt kein Bereich die anderen).
   for (let i = 0; namen.length < grenze && listen.some(l => l.length > i); i++) for (const l of listen) if (l[i]) nimm(l[i]);
+  // Gewichene Kern-Werkzeuge nur, wenn noch Platz ist.
+  for (const k of weicht) nimm(k);
   // 19.12. (Runde 2 „Schärfen“): die Lese-Werkzeuge der Aktionen (`liestAus`) der getroffenen Bereiche kommen mit. Ohne sie riet Manni Kennungen oder
   // musste nachfragen („Gast von der Liste nehmen“ ohne das Werkzeug, das die Teilnahmen nennt). Ist kein Platz mehr, weicht dafür das hinterste
   // Werkzeug eines SPÄTER getroffenen Bereichs (ab dem dritten; nie dessen erstes, nie Kern, nie ein genanntes, nie selbst ein Lese-Werkzeug) — die

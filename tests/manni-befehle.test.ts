@@ -27,6 +27,16 @@ describe('Befehle ohne Modell', () => {
     }
     expect(befehlErkennen('Power Hour starten', null)).toBeNull();
   });
+  it('„Pipeline“ und „Mahnungen“ allein starten nichts — nur mit Startverb (22.12.)', () => {
+    for (const satz of ['Pipeline', 'pipeline', 'Die Pipeline', 'Mahnungen', 'Meine Mahnungen', 'Pipeline bitte', 'Mahnungen jetzt']) {
+      expect(befehlErkennen(satz, 'business'), satz).toBeNull();
+    }
+    for (const [satz, art] of [
+      ['Starte die Pipeline', 'pipeline-review'], ['Mach die Pipeline', 'pipeline-review'], ['Pipeline durchgehen', 'pipeline-review'],
+      ['Pipeline starten', 'pipeline-review'], ['Lass uns die Pipeline machen', 'pipeline-review'], ['Pipeline-Review', 'pipeline-review'],
+      ['Starte die Mahnungen', 'forderungs-lauf'], ['Mahnungen durchgehen', 'forderungs-lauf'], ['Mahnlauf', 'forderungs-lauf'],
+    ] as const) expect(befehlErkennen(satz, 'business'), satz).toEqual({ art });
+  });
   it('jede Art der Liste gibt es und sie gehört zu ihrem Bereich', () => {
     for (const bereich of ['business', 'privat'] as const) {
       for (const a of BEFEHL_ARTEN[bereich]) {

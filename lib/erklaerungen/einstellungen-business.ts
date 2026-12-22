@@ -527,7 +527,7 @@ export const EINSTELLUNGEN_BUSINESS = {
     beispiel: 'Du öffnest im Business das Brain und zeigst auf die Notiz „Preisstrategie“: Sie leuchtet mit allen Notizen und Deals auf, die auf sie verweisen. Ein Klick öffnet sie auf der Bühne, „Manni fragen“ legt die Frage ins Gespräch.',
   },
   'manni.brainDarstellung': {
-    was: 'Zwei Bilder derselben Punkte. „Netz“ zeigt die Verknüpfungen wie die Graph-Ansicht von Obsidian: Gruppen nach Ordner und Bereich, Stichworte auf Wunsch als eigene Knoten, frei ziehen und zoomen. „Kugel“ zeigt alles als Sternenkugel, sortiert nach Bereich.',
-    beispiel: 'Im Netz ziehst du einen Knoten an den Rand — die verlinkten Notizen folgen ihm wie an Fäden, und du siehst sofort, was zusammengehört.',
+    was: 'Drei Bilder derselben Punkte. „System“ zeigt alles als Sonnensystem um die Erde: jeder Bereich (oder jeder Notiz-Ordner) eine Bahn, innen das Schnelle wie Termine und Aufgaben, außen das Gewachsene wie Wissen; was in den letzten drei Tagen Neues bekam (eine Mail, eine Deal-Stufe), sendet Funkringe. „Netz“ zeigt die Verknüpfungen wie die Graph-Ansicht von Obsidian: Gruppen nach Ordner und Bereich, Stichworte auf Wunsch als eigene Knoten, frei ziehen und zoomen. „Kugel“ zeigt alles als Sternenkugel, sortiert nach Bereich.',
+    beispiel: 'Im System klickst du auf die Bahn „Markttraktion“ — sie leuchtet auf, die anderen treten zurück, und unten steht, was dort zuletzt dazukam. Im Netz ziehst du einen Knoten an den Rand — die verlinkten Notizen folgen ihm wie an Fäden, und du siehst sofort, was zusammengehört.',
   },
 } as const satisfies Record<string, EinstellungsText>;

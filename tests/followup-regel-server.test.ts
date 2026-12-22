@@ -136,7 +136,7 @@ describe('Vertrag und Werkzeug-Wahl', () => {
     expect(vertragVon('followup_regel_abbrechen')).toMatchObject({ rechteklasse: 'intern', bereich: 'business' });
     expect((await import('@/lib/datenschutz/ki-werkzeuge')).kategorieVonWerkzeug(WERKZEUG, 'kontakte')).toBe('crm');
     const felder = Object.keys((vertragVon(WERKZEUG)!.eingabe as { properties: Record<string, unknown> }).properties);
-    expect(felder.sort()).toEqual(['kontakt', 'nur_werktags', 'postfach', 'stufen']);
+    expect(felder.sort()).toEqual(['ab', 'kontakt', 'nur_werktags', 'postfach', 'stufen']);
   });
   it('Business bietet es bei der Regel-Absicht an — der Modus Privat nie; ein gewöhnlicher Zug bekommt es nicht', async () => {
     const { manniWerkzeugWahl, MANNI_BEREICHE, MANNI_DIREKT, MANNI_GRENZE, MANNI_BUEHNE } = await import('@/lib/manni/werkzeug-wahl');
@@ -656,5 +656,170 @@ describe('Register, Trennung, Art. 15/17', () => {
     for (const q of [server, rein, werkzeuge]) expect(q).not.toMatch(/askText|askJson|askStream|@\/lib\/anthropic/);
     // Der Versand nimmt nur die Kennung der Regel — kein Aufrufer kann Empfänger, Text oder Postfach setzen.
     expect(server).toMatch(/export async function regelStufeAbarbeiten\(regelId: string, jetzt = new Date\(\)\)/);
+  });
+});
+
+// ─── 22.12.: Anruf-Stufe, Anker „ab dem Versand eines Angebots“, Karte gilt über den Tag hinaus ────────────────────────────────────
+describe('Anruf-Stufe und Anker (22.12.)', () => {
+  const MIT_ANRUF = [...STUFEN, { tage: 7, art: 'anruf', uhrzeit: '10:00', text: 'Budget und Zeitplan klären' }];
+  const tagPlus = (tag: string, n: number) => new Date(Date.parse(`${tag}T12:00:00.000Z`) + n * 864e5).toISOString().slice(0, 10);
+  const heuteTag = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
+  const angebot = (x: Record<string, unknown> = {}) => ({
+    id: 'ang-probe1', gesellschaft: 'ug', kontaktId: 'c-erika1', firmaId: 'f-probe', titel: 'Probe', positionen: [], einleitung: '', schluss: '', gueltigBis: '2027-12-31', zahlungszielTage: 14,
+    status: 'gestellt', version: 1, nummer: 'BSP-A-2026-0001', gestelltAm: `${heuteTag()}T08:00:00.000Z`, angelegt: J, ...x,
+  });
+  const crmMit = async (angebote: Record<string, unknown>[]) => {
+    const { leererBestand } = await import('@/lib/crm/speicher');
+    await db.saveJson('crm', { ...leererBestand(), firmen: [{ id: 'f-probe', name: 'Probe Werke', rolle: 'kunde', geaendert: J }], angebote });
+  };
+
+  it('Karte: Anruf-Stufe als Erinnerung mit Uhrzeit; beim Anlegen entsteht nur das Mail-Follow-up', async () => {
+    await schalter(true);
+    const lauf = await aus(WERKZEUG, { kontakt: 'c-erika1', stufen: MIT_ANRUF });
+    expect(lauf.ok, lauf.text).toBe(true);
+    expect(lauf.text).toContain('nie automatisch telefoniert');
+    const [v] = await karten();
+    expect(v.nachher).toMatch(/ANRUF-ERINNERUNG am \d\d\.\d\d\.\d{4} um 10:00 Uhr/);
+    expect(v.eingabe).toMatchObject({ _arten: ['mail', 'anruf'], _uhrzeiten: ['', '10:00'], betreff_2: 'Anrufen', text_2: 'Budget und Zeitplan klären' });
+    const r = await stapelPost(sitzung('anna'), { id: v.id, entscheidung: 'freigeben', stand: await standVon(v.id) });
+    expect(r.status, JSON.stringify(r.json)).toBe(200);
+    const [regel] = (await bestand()).regeln;
+    expect(regel.stufen[1]).toMatchObject({ art: 'anruf', uhrzeit: '10:00', zustand: 'wartet' });
+    const fu = await followups();
+    expect(fu).toHaveLength(1);
+    expect(fu[0]).toMatchObject({ art: 'mail', id: regel.stufen[0].followupId });
+  });
+
+  it('am Stichtag der Anruf-Stufe: genau ein Follow-up „Anrufen“ (Uhrzeit, Notiz) — keine Mail; zweiter Lauf legt nichts doppelt an; Regel fertig', async () => {
+    const { r, jetzt } = await bereit(MIT_ANRUF);
+    expect((await S.regelStufeAbarbeiten(r.id, jetzt)).art).toBe('gesendet');
+    expect(inboxSenden).toHaveBeenCalledTimes(1);
+    const zwei = amStichtag(r, 2);
+    await spiegel(zwei);
+    expect((await S.regelStufeAbarbeiten(r.id, zwei)).art).toBe('erinnert');
+    expect((await S.regelStufeAbarbeiten(r.id, new Date(zwei.getTime() + 600_000))).art).toBe('nichts');
+    await S.regelnAbarbeiten(new Date(zwei.getTime() + 3_600_000));
+    expect(inboxSenden).toHaveBeenCalledTimes(1);
+    const anruf = (await followups()).filter(f => f.art === 'anruf');
+    expect(anruf).toHaveLength(1);
+    expect(anruf[0]).toMatchObject({ id: r.stufen[1].followupId, uhrzeit: '10:00', status: 'offen', kontaktId: 'c-erika1', zustaendig: 'anna' });
+    expect(String(anruf[0].text)).toContain('Budget und Zeitplan klären');
+    const [nach] = (await bestand()).regeln;
+    expect(nach.stufen.map(s => s.zustand)).toEqual(['gesendet', 'erinnert']);
+    expect(nach.zustand).toBe('fertig');
+    expect(melde.mock.calls.some(([m]) => /Anruf/.test(String(m.titel)) && !/Erika|example/.test(String(m.titel)))).toBe(true);
+  });
+
+  it('Automatik aus: die Mail liegt als Karte, die Anruf-Erinnerung kommt trotzdem — nie eine Mail ohne Klick', async () => {
+    await schalter(false);
+    const r = await regelPerKlick(MIT_ANRUF);
+    const jetzt = amStichtag(r);
+    await spiegel(jetzt);
+    expect((await S.regelStufeAbarbeiten(r.id, jetzt)).art).toBe('karte');
+    const zwei = amStichtag(r, 2);
+    expect((await S.regelStufeAbarbeiten(r.id, zwei)).art).toBe('erinnert');
+    expect(inboxSenden).not.toHaveBeenCalled();
+  });
+
+  it('Anruf zuerst, Mail danach: die Mail geht nach der Erinnerung automatisch (Anruf zählt als erledigt) — Antwort davor beendet alles ohne Anruf-Follow-up', async () => {
+    const ANRUF_ZUERST = [{ tage: 2, art: 'anruf' }, { tage: 5, betreff: 'Kurze Rückfrage zum Angebot', text: TEXT1 }];
+    const { r, jetzt } = await bereit(ANRUF_ZUERST);
+    expect((await S.regelStufeAbarbeiten(r.id, jetzt)).art).toBe('erinnert');
+    const zwei = amStichtag(r, 2);
+    await spiegel(zwei);
+    expect((await S.regelStufeAbarbeiten(r.id, zwei)).art).toBe('gesendet');
+    expect(inboxSenden).toHaveBeenCalledTimes(1);
+
+    await db.saveJson(BESTAND, { v: 1, regeln: [], schalter: { an: true, seit: J, von: 'anna' } });
+    await stapelLeeren();
+    const { leererBestand } = await import('@/lib/crm/speicher');
+    await db.saveJson('crm', { ...leererBestand(), firmen: [{ id: 'f-probe', name: 'Probe Werke', rolle: 'kunde', geaendert: J }] });
+    const r2 = await regelPerKlick(ANRUF_ZUERST);
+    const t = amStichtag(r2);
+    await spiegel(t, [{ am: new Date(Date.parse(r2.angelegt) + 3_600_000).toISOString(), von: { email: 'erika@example.invalid' } }]);
+    expect((await S.regelStufeAbarbeiten(r2.id, t))).toMatchObject({ art: 'ende' });
+    expect((await followups()).filter(f => f.art === 'anruf')).toHaveLength(0);
+    expect((await bestand()).regeln[0].zustand).toBe('antwort');
+  });
+
+  it('Werbesperre am Stichtag: keine Anruf-Erinnerung, Regel endet', async () => {
+    const r = await regelPerKlick([{ tage: 2, art: 'anruf' }, { tage: 5, betreff: 'B', text: TEXT1 }]);
+    await karteiAendern('c-erika1', k => ({ ...k, werbesperre: { seit: '2026-10-02', grund: 'Widerspruch' } }));
+    expect((await S.regelStufeAbarbeiten(r.id, amStichtag(r)))).toMatchObject({ art: 'ende' });
+    expect((await followups()).filter(f => f.art === 'anruf')).toHaveLength(0);
+    expect(inboxSenden).not.toHaveBeenCalled();
+  });
+
+  it('nur Anruf-Stufen, Uhrzeit an einer Mail → abgelehnt, keine Karte', async () => {
+    expect((await aus(WERKZEUG, { kontakt: 'c-erika1', stufen: [{ tage: 3, art: 'anruf' }] })).ok).toBe(false);
+    expect((await aus(WERKZEUG, { kontakt: 'c-erika1', stufen: [{ tage: 3, betreff: 'B', text: 'T', uhrzeit: '10:00' }] })).ok).toBe(false);
+    expect(await karten()).toHaveLength(0);
+  });
+
+  it('ab: „angebot:<id>“ — Stichtage ab dem Versandtag; Regel trägt den Anker; wird das Angebot angenommen, endet die Regel ohne Versand', async () => {
+    const versand = tagPlus(heuteTag(), -1);
+    await crmMit([angebot({ versendet: [{ am: `${versand}T09:00:00.000Z`, ueber: 'p…@example.invalid', von: 'anna' }] })]);
+    await schalter(true);
+    const lauf = await aus(WERKZEUG, { kontakt: 'c-erika1', stufen: [{ tage: 4, betreff: 'Kurze Rückfrage zum Angebot', text: TEXT1 }], ab: 'angebot:ang-probe1' });
+    expect(lauf.ok, lauf.text).toBe(true);
+    expect(lauf.text).toContain('BSP-A-2026-0001');
+    const [v] = await karten();
+    expect(v.nachher).toContain('ab dem Versand des Angebots BSP-A-2026-0001');
+    expect(v.eingabe).toMatchObject({ _anker: versand, _ab: 'ang-probe1' });
+    const k = await stapelPost(sitzung('anna'), { id: v.id, entscheidung: 'freigeben', stand: await standVon(v.id) });
+    expect(k.status, JSON.stringify(k.json)).toBe(200);
+    const [r] = (await bestand()).regeln;
+    const { stichtag } = await import('@/lib/crm/followup-regel');
+    expect(r.stufen[0].faellig).toBe(stichtag(versand, 4, true));
+    expect(r.ab).toMatchObject({ art: 'angebot', id: 'ang-probe1', tag: versand });
+    // Angebot angenommen → kein Follow-up mehr.
+    const crm = (await db.loadJson<Record<string, unknown>>('crm'))!;
+    await db.saveJson('crm', { ...crm, angebote: [angebot({ status: 'angenommen', angenommenAm: J })] });
+    const jetzt = amStichtag(r);
+    await spiegel(jetzt);
+    expect((await S.regelStufeAbarbeiten(r.id, jetzt))).toMatchObject({ art: 'ende' });
+    expect(inboxSenden).not.toHaveBeenCalled();
+    expect((await bestand()).regeln[0].zustand).toBe('gestoppt');
+  });
+
+  it('ab: fremdes, nicht offenes, unbekanntes Angebot bzw. Stichtag schon vorbei → abgelehnt, keine Karte', async () => {
+    await crmMit([
+      angebot({ id: 'ang-fremd', kontaktId: 'c-sperre1', firmaId: 'f-andere' }),
+      angebot({ id: 'ang-zu', status: 'abgelehnt', grund: 'zu teuer' }),
+      angebot({ id: 'ang-alt', versendet: [{ am: `${tagPlus(heuteTag(), -20)}T09:00:00.000Z`, ueber: 'x', von: 'anna' }] }),
+    ]);
+    for (const ab of ['angebot:ang-fremd', 'angebot:ang-zu', 'angebot:ang-nichtda', 'angebot:ang-alt', 'gestern']) {
+      const l = await aus(WERKZEUG, { kontakt: 'c-erika1', stufen: STUFEN, ab });
+      expect(l.ok, ab).toBe(false);
+    }
+    expect(await karten()).toHaveLength(0);
+  });
+
+  it('Karte von einem früheren Tag: gilt weiter, die Regel nimmt GENAU die gezeigten Stichtage; ist einer vorbei → 409, nichts angelegt', async () => {
+    const { stapelEintragAendern } = await import('./stapel-hilfe');
+    const { stichtag } = await import('@/lib/crm/followup-regel');
+    const vorgestern = tagPlus(heuteTag(), -2);
+    await aus(WERKZEUG, { kontakt: 'c-erika1', stufen: [{ tage: 10, betreff: 'B', text: TEXT1 }] });
+    const [v] = await karten();
+    await stapelEintragAendern(v.id, x => ({ ...x, eingabe: { ...(x.eingabe as Record<string, unknown>), _heute: vorgestern, _anker: vorgestern } }));
+    const ok = await stapelPost(sitzung('anna'), { id: v.id, entscheidung: 'freigeben', stand: await standVon(v.id) });
+    expect(ok.status, JSON.stringify(ok.json)).toBe(200);
+    expect((await bestand()).regeln[0].stufen[0].faellig).toBe(stichtag(vorgestern, 10, true));
+
+    await aus(WERKZEUG, { kontakt: 'c-erika1', stufen: [{ tage: 1, betreff: 'B', text: TEXT1 }] });
+    const offen = (await karten()).find(x => x.status === 'offen')!;
+    const alt = tagPlus(heuteTag(), -10);
+    await stapelEintragAendern(offen.id, x => ({ ...x, eingabe: { ...(x.eingabe as Record<string, unknown>), _heute: alt, _anker: alt } }));
+    const nein = await stapelPost(sitzung('anna'), { id: offen.id, entscheidung: 'freigeben', stand: await standVon(offen.id) });
+    expect(nein.status).toBe(409);
+    expect(JSON.stringify(nein.json)).toMatch(/schon vorbei/);
+    expect((await bestand()).regeln).toHaveLength(1);
+  });
+
+  it('Altbestand: eine Karte ohne _arten/_anker liest sich wie bisher (alles Mail, Anker = Tag des Vorbereitens)', async () => {
+    const { regelEingabe } = await import('@/lib/manni/followup-regel-werkzeuge');
+    const m = regelEingabe({ eingabe: { _kontakt: 'c-erika1', _an: ['erika@example.invalid'], _postfach: PF, _tage: [3], _nurWerktags: true, _automatik: true, _heute: '2026-12-20', betreff: 'B', text: 'T' } });
+    expect(m).toMatchObject({ anker: '2026-12-20', ab: null, stufen: [{ tage: 3, betreff: 'B', text: 'T' }] });
+    expect(m!.stufen[0].art).toBeUndefined();
   });
 });

@@ -31,13 +31,29 @@ export const FOLLOWUP_REGEL = {
   nachweisTage: 180,
   betreffMax: 200,
   textMax: 4000,
+  /** Notiz einer Anruf-Stufe (steht im Follow-up „Anrufen“). */
+  anrufNotizMax: 200,
 } as const;
 
 export type RegelZustand = 'aktiv' | 'fertig' | 'antwort' | 'abgebrochen' | 'gestoppt';
-export type StufeZustand = 'wartet' | 'sendet' | 'gesendet' | 'karte' | 'entfaellt';
+/** `erinnert` (22.12.) = Anruf-Stufe: am Stichtag lag das Follow-up „Anrufen“ bei der Person (nie telefoniert, nie eine Mail). */
+export type StufeZustand = 'wartet' | 'sendet' | 'gesendet' | 'karte' | 'entfaellt' | 'erinnert';
+/**
+ * Art einer Stufe (22.12., additiv — fehlt = `mail` wie bisher). `anruf` = am Stichtag legt der Lauf über die Follow-up-Route ein Follow-up
+ * „Anrufen“ an (Art `anruf`, optional mit Uhrzeit) — es wird nie automatisch telefoniert und nie eine Mail gesendet.
+ */
+export type StufenArt = 'mail' | 'anruf';
+export const ANRUF_BETREFF = 'Anrufen';
+export const istAnruf = (s: { art?: StufenArt }): boolean => s.art === 'anruf';
+/** Anker der Stichtage (22.12., optional — fehlt = ab dem Tag des Vorbereitens wie bisher): ab dem Versand eines Angebots. */
+export interface RegelAnker { art: 'angebot'; id: string; /** Tag des Versands (Berliner Tag). */ tag: string; nummer?: string }
 
 export interface RegelStufe {
   nr: number;
+  /** Fehlt = `mail` (Altbestand). */
+  art?: StufenArt;
+  /** Nur Anruf-Stufe: Uhrzeit HH:MM des Follow-ups (optional). */
+  uhrzeit?: string;
   /** Tage nach dem Anlegen. */
   tage: number;
   /** Stichtag (Berliner Tag, YYYY-MM-DD) — frühestens dann, im Sendefenster. */
@@ -77,6 +93,8 @@ export interface FollowupRegel {
   nurWerktags: boolean;
   zustand: RegelZustand;
   ende?: { am: string; grund: string };
+  /** Stichtage ab dem Versand dieses Angebots (22.12., optional). Wird das Angebot angenommen/abgelehnt, endet die Regel. */
+  ab?: RegelAnker;
   stufen: RegelStufe[];
 }
 
@@ -128,7 +146,11 @@ export function imSendefenster(wand: string, nurWerktags: boolean): boolean {
   return istWerktag(wand.slice(0, 10)) && h >= FOLLOWUP_REGEL.von && h < FOLLOWUP_REGEL.bis;
 }
 
-export type StufenEingabe = { tage: number; betreff: string; text: string };
+/** Eine Stufe aus der Eingabe. Anruf-Stufe: `betreff` ist immer „Anrufen“, `text` die optionale Notiz, `uhrzeit` optional. */
+export type StufenEingabe = { tage: number; betreff: string; text: string; art?: StufenArt; uhrzeit?: string };
+
+/** Uhrzeit HH:MM (00:00–23:59) oder null. Rein. */
+export const uhrzeitOk = (v: unknown): string | null => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim()) ? v.trim() : null);
 export type StufenFehler = { ok: false; status: 400 | 413; fehler: string };
 
 /** Die Stufen aus der Eingabe prüfen (1–3, Tage aufsteigend in den Grenzen, Betreff eine Zeile, Text nicht leer) — nie still gekürzt. */
@@ -143,6 +165,23 @@ export function stufenPruefen(roh: unknown): { ok: true; stufen: StufenEingabe[]
     if (!Number.isInteger(tage) || tage < FOLLOWUP_REGEL.tageMin || tage > FOLLOWUP_REGEL.tageMax) return { ok: false, status: 400, fehler: `Stufe ${i + 1}: tage ist eine ganze Zahl von ${FOLLOWUP_REGEL.tageMin} bis ${FOLLOWUP_REGEL.tageMax}.` };
     if (tage <= davor) return { ok: false, status: 400, fehler: `Stufe ${i + 1}: die Tage müssen von Stufe zu Stufe steigen.` };
     davor = tage;
+    const art = o.art === undefined || o.art === null || o.art === 'mail' ? 'mail' : o.art === 'anruf' ? 'anruf' : null;
+    if (!art) return { ok: false, status: 400, fehler: `Stufe ${i + 1}: art ist „mail“ oder „anruf“.` };
+    if (art === 'anruf') {
+      // Anruf: nie eine Mail, nie automatisch telefoniert — nur das Follow-up „Anrufen“ am Stichtag. Notiz optional, Uhrzeit optional.
+      const rohNotiz = typeof o.text === 'string' ? o.text : typeof o.notiz === 'string' ? o.notiz : '';
+      const notiz = rohNotiz.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (notiz.length > FOLLOWUP_REGEL.anrufNotizMax) return { ok: false, status: 413, fehler: `Stufe ${i + 1}: die Notiz zum Anruf ist länger als ${FOLLOWUP_REGEL.anrufNotizMax} Zeichen.` };
+      let uhrzeit: string | undefined;
+      if (o.uhrzeit !== undefined && o.uhrzeit !== null && o.uhrzeit !== '') {
+        const u = uhrzeitOk(o.uhrzeit);
+        if (!u) return { ok: false, status: 400, fehler: `Stufe ${i + 1}: uhrzeit hat die Form HH:MM (z. B. 10:00).` };
+        uhrzeit = u;
+      }
+      raus.push({ tage, betreff: ANRUF_BETREFF, text: notiz, art: 'anruf', ...(uhrzeit ? { uhrzeit } : {}) });
+      continue;
+    }
+    if (o.uhrzeit !== undefined && o.uhrzeit !== null && o.uhrzeit !== '') return { ok: false, status: 400, fehler: `Stufe ${i + 1}: eine Uhrzeit gibt es nur bei einer Anruf-Stufe — Mails gehen im Sendefenster hinaus.` };
     if (typeof o.betreff !== 'string' || typeof o.text !== 'string') return { ok: false, status: 400, fehler: `Stufe ${i + 1}: betreff und text fehlen.` };
     const betreff = o.betreff.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
     const text = o.text.replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trim();
@@ -153,6 +192,8 @@ export function stufenPruefen(roh: unknown): { ok: true; stufen: StufenEingabe[]
     if (/\{\{[^}]*\}\}|\[\[[^\]]*\]\]/.test(`${betreff}\n${text}`)) return { ok: false, status: 400, fehler: `Stufe ${i + 1}: der Text enthält einen Platzhalter ({{…}} bzw. [[…]]) — am Stichtag wird nichts eingesetzt; bitte den Text fertig ausschreiben.` };
     raus.push({ tage, betreff, text });
   }
+  // Nur Anrufe? Dafür braucht es keine Regel mit Empfänger-Adresse und Postfach — ein Follow-up „Anruf“ reicht.
+  if (!raus.some(x => !istAnruf(x))) return { ok: false, status: 400, fehler: 'Eine Follow-up-Regel braucht mindestens eine Mail-Stufe. Nur eine Anruf-Erinnerung? Dafür ein Follow-up der Art „Anruf“ anlegen.' };
   return { ok: true, stufen: raus };
 }
 
@@ -163,13 +204,18 @@ export const stufenFeld = (was: 'betreff' | 'text', nr: number): string => (nr =
 export function regelBauen(e: {
   id: string; person: string; kontaktId: string; an: string; postfach: string; stufen: readonly StufenEingabe[]; nurWerktags: boolean; automatik: boolean;
   karte: string; jetzt: string; heute: string;
+  /** Tag, ab dem die Stichtage zählen (22.12.) — fehlt = `heute`. Die Karte gibt ihn vor (Tag des Vorbereitens bzw. Versand des Angebots). */
+  anker?: string;
+  ab?: RegelAnker;
 }): FollowupRegel {
   const an = klein(e.an);
+  const basis = e.anker ?? e.heute;
   return {
     id: e.id, person: e.person, kontaktId: e.kontaktId, an, postfach: e.postfach, angelegt: e.jetzt, freigabe: { von: e.person, am: e.jetzt, karte: e.karte },
-    automatik: e.automatik, nurWerktags: e.nurWerktags, zustand: 'aktiv',
+    automatik: e.automatik, nurWerktags: e.nurWerktags, zustand: 'aktiv', ...(e.ab ? { ab: e.ab } : {}),
     stufen: e.stufen.map((s, i) => ({
-      nr: i + 1, tage: s.tage, faellig: stichtag(e.heute, s.tage, e.nurWerktags), betreff: s.betreff, text: s.text,
+      nr: i + 1, ...(istAnruf(s) ? { art: 'anruf' as const, ...(s.uhrzeit ? { uhrzeit: s.uhrzeit } : {}) } : {}),
+      tage: s.tage, faellig: stichtag(basis, s.tage, e.nurWerktags), betreff: s.betreff, text: s.text,
       abdruck: stufenAbdruck({ betreff: s.betreff, text: s.text, kontaktId: e.kontaktId, an, postfach: e.postfach }), zustand: 'wartet' as const, followupId: stufenFollowupId(e.id, i + 1),
     })),
   };
@@ -180,7 +226,7 @@ export function faelligeStufe(r: FollowupRegel, heute: string): RegelStufe | nul
   if (r.zustand !== 'aktiv') return null;
   for (const s of r.stufen) {
     // Erledigt ist eine Stufe, die gesendet wurde oder als Karte zum Klick bei der Person liegt.
-    if (s.zustand === 'gesendet' || s.zustand === 'karte' || s.zustand === 'entfaellt') continue;
+    if (s.zustand === 'gesendet' || s.zustand === 'karte' || s.zustand === 'entfaellt' || s.zustand === 'erinnert') continue;
     return s.zustand === 'wartet' && s.faellig <= heute ? s : null;
   }
   return null;
@@ -245,6 +291,8 @@ export interface StichtagLage {
   antwort: { geprueft: true; art: 'antwort' | 'bounce' | null } | { geprueft: false; satz: string };
   /** Heute schon automatisch gesendet (diese Person). */
   heuteGesendet: number;
+  /** Nur bei Regeln ab einem Angebot (22.12.): ist das Angebot noch offen (gestellt)? Fehlt = kein Anker. Lesefehler zählen als `false`. */
+  angebotOffen?: boolean;
 }
 
 export type StufenEntscheid =
@@ -267,10 +315,12 @@ export const GRUND = {
   uwg: 'Der Text klingt werblich, und für diese Person fehlt die Grundlage für Werbung (§ 7 UWG) — bitte an der Karte selbst entscheiden.',
   versand: 'Der Versand ist gescheitert — nicht noch einmal von selbst; bitte an der Karte entscheiden.',
   vorher: 'Eine frühere Mail dieser Regel ist nicht automatisch rausgegangen — diese Mail geht deshalb auch nicht von selbst; bitte an der Karte entscheiden.',
+  angebot: 'Das Angebot, an dem die Regel hängt, ist nicht mehr offen (angenommen, abgelehnt, abgelaufen oder ersetzt) — kein Follow-up mehr.',
 } as const;
 
 /** 20.12. (Gegenprüfung): automatisch nur, wenn ALLE früheren Stufen wirklich gesendet sind — nie Mail 2 vor Mail 1. */
-export const vorherigeGesendet = (r: Pick<FollowupRegel, 'stufen'>, nr: number): boolean => r.stufen.every(q => q.nr >= nr || q.zustand === 'gesendet');
+/** Eine frühere Anruf-Stufe zählt als erledigt, sobald ihr Follow-up „Anrufen“ angelegt ist (`erinnert`) — sie sendet ja nie. */
+export const vorherigeGesendet = (r: Pick<FollowupRegel, 'stufen'>, nr: number): boolean => r.stufen.every(q => q.nr >= nr || q.zustand === 'gesendet' || (istAnruf(q) && q.zustand === 'erinnert'));
 
 /**
  * Was geschieht mit dieser fälligen Stufe? Reihenfolge = Strenge: erst alles, was die Regel BEENDET (Antwort, Sperre), dann alles, was NIE
@@ -282,6 +332,9 @@ export function stufenEntscheid(r: FollowupRegel, s: RegelStufe, l: StichtagLage
   if (!l.empfaenger.ok) return { art: 'ende', zustand: 'gestoppt', grund: l.empfaenger.satz };
   if (l.antwort.geprueft && l.antwort.art === 'antwort') return { art: 'ende', zustand: 'antwort', grund: GRUND.antwort };
   if (l.antwort.geprueft && l.antwort.art === 'bounce') return { art: 'ende', zustand: 'gestoppt', grund: GRUND.bounce };
+  if (r.ab && l.angebotOffen !== true) return { art: 'ende', zustand: 'gestoppt', grund: GRUND.angebot };
+  // Anruf-Stufen gehen nie über diesen Entscheid (sie senden nie) — Schutz, falls ein Aufrufer es doch versucht.
+  if (istAnruf(s)) return { art: 'warten', grund: 'Anruf-Stufe — siehe anrufEntscheid' };
   if (!l.freigabeBelegt || r.freigabe?.von !== r.person || !r.freigabe.karte) return { art: 'karte', grund: GRUND.freigabe };
   if (!abdruckStimmt(r, s)) return { art: 'karte', grund: GRUND.text };
   if (!r.automatik) return { art: 'karte', grund: GRUND.ohneAutomatik };
@@ -293,6 +346,55 @@ export function stufenEntscheid(r: FollowupRegel, s: RegelStufe, l: StichtagLage
   if (!imSendefenster(l.wand, r.nurWerktags)) return { art: 'warten', grund: 'außerhalb des Sendefensters' };
   if (l.heuteGesendet >= FOLLOWUP_REGEL.jeTag) return { art: 'warten', grund: 'Tagesgrenze erreicht' };
   return { art: 'senden' };
+}
+
+export type AnrufEntscheid =
+  | { art: 'erinnern' }
+  | { art: 'warten'; grund: string }
+  | { art: 'ende'; zustand: Extract<RegelZustand, 'antwort' | 'gestoppt'>; grund: string };
+
+/**
+ * Anruf-Stufe am Stichtag (22.12.): es wird NIE telefoniert und NIE eine Mail gesendet — höchstens ein Follow-up „Anrufen“ angelegt. Die Regel endet wie
+ * bei einer Mail-Stufe, wenn die Person nicht mehr darf, der Kontakt gesperrt/weg ist (Art. 18, Werbesperre), eine Antwort kam oder das Angebot nicht
+ * mehr offen ist. Eine geänderte Mail-Adresse hält eine Anruf-Erinnerung nicht auf. Ohne prüfbare Antwort erinnert sie trotzdem (sie schickt nichts).
+ */
+export function anrufEntscheid(r: FollowupRegel, s: RegelStufe, l: Pick<StichtagLage, 'personDarf' | 'empfaenger' | 'antwort' | 'angehalten' | 'angebotOffen'>): AnrufEntscheid {
+  if (r.zustand !== 'aktiv' || s.zustand !== 'wartet' || !istAnruf(s)) return { art: 'warten', grund: 'nicht dran' };
+  if (!l.personDarf) return { art: 'ende', zustand: 'gestoppt', grund: GRUND.person };
+  if (!l.empfaenger.ok && l.empfaenger.art !== 'adresse') return { art: 'ende', zustand: 'gestoppt', grund: l.empfaenger.satz };
+  if (l.antwort.geprueft && l.antwort.art === 'antwort') return { art: 'ende', zustand: 'antwort', grund: GRUND.antwort };
+  if (r.ab && l.angebotOffen !== true) return { art: 'ende', zustand: 'gestoppt', grund: GRUND.angebot };
+  if (l.angehalten) return { art: 'warten', grund: 'Not-Aus' };
+  return { art: 'erinnern' };
+}
+
+/** Text des Follow-ups „Anrufen“ einer Anruf-Stufe (ohne Namen; die Notiz schrieb die Person selbst). Rein. */
+export const anrufFollowupText = (s: Pick<RegelStufe, 'nr' | 'text'>): string => `Anrufen (Follow-up-Regel, Stufe ${s.nr})${s.text ? `: ${s.text}` : ''}`;
+
+// ── Anker: ab dem Versand eines Angebots ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** `ab` aus der Eingabe: fehlt/„heute“ → null, `angebot:<kennung>` → die Kennung; sonst Fehler. Rein. */
+export function abAusEingabe(v: unknown): { ok: true; angebot: string | null } | { ok: false; fehler: string } {
+  if (v === undefined || v === null || v === '' || v === 'heute') return { ok: true, angebot: null };
+  const m = typeof v === 'string' ? /^angebot:([A-Za-z0-9][A-Za-z0-9-]{0,79})$/.exec(v.trim()) : null;
+  return m ? { ok: true, angebot: m[1] } : { ok: false, fehler: 'ab ist „heute“ (Vorgabe) oder „angebot:<Kennung>“ (angebote_lage bzw. kontakt_akte) — die Stichtage zählen dann ab dem Versand dieses Angebots.' };
+}
+
+type AnkerAngebot = { id: string; status: string; kontaktId?: string; firmaId?: string; nummer?: string; gestelltAm?: string; versendet?: { am: string }[]; geloeschtAm?: string };
+
+/**
+ * Den Anker aus dem Angebot rechnen (rein): das Angebot gehört zum Kontakt (bzw. seiner Firma), ist gestellt und offen; Tag = letzter Versand aus
+ * MAKE OS (`versendet`), sonst der Tag des Stellens. `tagVon` rechnet den Berliner Tag eines Zeitstempels.
+ */
+export function angebotAnker(a: AnkerAngebot | undefined, k: { id: string; firmaId?: string }, tagVon: (iso: string) => string): { ok: true; anker: RegelAnker } | { ok: false; status: 404 | 409; fehler: string } {
+  if (!a || a.geloeschtAm) return { ok: false, status: 404, fehler: 'Dieses Angebot gibt es nicht (mehr) — Kennung aus angebote_lage bzw. kontakt_akte nehmen, oder ohne ab (ab heute).' };
+  const gehoert = a.kontaktId ? a.kontaktId === k.id : !!a.firmaId && a.firmaId === k.firmaId;
+  if (!gehoert) return { ok: false, status: 409, fehler: 'Dieses Angebot gehört nicht zu diesem Kontakt (bzw. seiner Firma) — nichts vorbereitet.' };
+  if (a.status !== 'gestellt') return { ok: false, status: 409, fehler: a.status === 'entwurf' ? 'Das Angebot ist noch ein Entwurf (nicht gestellt/versendet) — Stichtage ab dem Versand gehen erst danach.' : `Das Angebot ist nicht mehr offen (${a.status}) — dazu nachzufassen ergibt keinen Sinn. Nichts vorbereitet.` };
+  const versand = (a.versendet ?? []).map(x => x.am).filter(x => typeof x === 'string' && x.length >= 10).sort();
+  const quelle = versand.length ? versand[versand.length - 1] : a.gestelltAm;
+  if (!quelle) return { ok: false, status: 409, fehler: 'Am Angebot steht kein Versand- bzw. Stelldatum — ohne ab (ab heute) vorbereiten.' };
+  return { ok: true, anker: { art: 'angebot', id: a.id, tag: tagVon(quelle), ...(a.nummer ? { nummer: a.nummer } : {}) } };
 }
 
 // ── Anzeige ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -308,23 +410,34 @@ export function automatikSatz(faellig: readonly string[], automatik: boolean, nu
     : `WIRD AM ${wann} ALS KARTE ZUM KLICK VORGELEGT, wenn bis dahin keine Antwort da ist — automatische Follow-ups sind in dieser Instanz ausgeschaltet, gesendet wird dann erst auf deinen Klick.`;
 }
 
-/** Was die Karte zeigt: der Kopfsatz, Empfänger, Absender und je Stufe der GANZE Text. */
-export function regelNachher(e: { name: string; adresse: string; absender: string; absenderAdresse: string; stufen: readonly { tage: number; faellig: string; betreff: string; text: string }[]; automatik: boolean; nurWerktags: boolean }): string {
-  const kopf = automatikSatz(e.stufen.map(s => s.faellig), e.automatik, e.nurWerktags);
-  const stufen = e.stufen.map((s, i) => `Stufe ${i + 1} (nach ${s.tage} Tagen, ${tagDe(s.faellig)}) · Betreff: ${s.betreff} · Text: ${s.text}`).join(' ‖ ');
-  return `${kopf} · An: ${e.name} <${e.adresse}> · Von: ${e.absender}${e.absenderAdresse ? ` <${e.absenderAdresse}>` : ''} · Eine Antwort stoppt alle folgenden Stufen. ‖ ${stufen}`;
+/** Was die Karte zeigt: der Kopfsatz, Empfänger, Absender und je Stufe der GANZE Text (Anruf-Stufen: Erinnerung, nie Mail, nie automatisch telefoniert). */
+export function regelNachher(e: {
+  name: string; adresse: string; absender: string; absenderAdresse: string; stufen: readonly { tage: number; faellig: string; betreff: string; text: string; art?: StufenArt; uhrzeit?: string }[];
+  automatik: boolean; nurWerktags: boolean; ab?: Pick<RegelAnker, 'tag' | 'nummer'>;
+}): string {
+  const mails = e.stufen.filter(s => !istAnruf(s));
+  const anrufe = e.stufen.filter(s => istAnruf(s));
+  const kopf = automatikSatz(mails.map(s => s.faellig), e.automatik, e.nurWerktags);
+  const anrufKopf = anrufe.length ? ` · ANRUF-ERINNERUNG am ${anrufe.map(s => `${tagDe(s.faellig)}${s.uhrzeit ? ` um ${s.uhrzeit} Uhr` : ''}`).join(' und am ')}: dann liegt ein Follow-up „Anrufen“ bei dir — es wird nie automatisch telefoniert und keine Mail gesendet.` : '';
+  const ab = e.ab ? ` · Stichtage gerechnet ab dem Versand des Angebots${e.ab.nummer ? ` ${e.ab.nummer}` : ''} am ${tagDe(e.ab.tag)}.` : '';
+  const einheit = e.ab ? 'nach dem Angebot' : '';
+  const stufen = e.stufen.map((s, i) => istAnruf(s)
+    ? `Stufe ${i + 1} (nach ${s.tage} Tagen${einheit ? ` ${einheit}` : ''}, ${tagDe(s.faellig)}${s.uhrzeit ? `, ${s.uhrzeit} Uhr` : ''}) · ANRUF — Follow-up „Anrufen“${s.text ? ` · Notiz: ${s.text}` : ''}`
+    : `Stufe ${i + 1} (nach ${s.tage} Tagen${einheit ? ` ${einheit}` : ''}, ${tagDe(s.faellig)}) · Betreff: ${s.betreff} · Text: ${s.text}`).join(' ‖ ');
+  return `${kopf}${anrufKopf}${ab} · An: ${e.name} <${e.adresse}> · Von: ${e.absender}${e.absenderAdresse ? ` <${e.absenderAdresse}>` : ''} · Eine Antwort stoppt alle folgenden Stufen. ‖ ${stufen}`;
 }
 
 export interface RegelLage {
   id: string; kontakt: string; zustand: RegelZustand; angelegt: string; automatik: boolean; nurWerktags: boolean; ende?: { am: string; grund: string };
-  stufen: { nr: number; tage: number; faellig: string; zustand: StufeZustand; betreff: string; gesendetAm?: string; grund?: string; karte?: string }[];
+  ab?: RegelAnker;
+  stufen: { nr: number; art: StufenArt; tage: number; faellig: string; uhrzeit?: string; zustand: StufeZustand; betreff: string; gesendetAm?: string; grund?: string; karte?: string }[];
 }
 
 /** Die Regel, wie die Person sie in der Liste bzw. Manni sie liest: Kennungen, Daten, Zustände, der EIGENE Betreff — nie Mailtext, nie die Adresse. */
 export function regelLage(r: FollowupRegel): RegelLage {
   return {
-    id: r.id, kontakt: r.kontaktId, zustand: r.zustand, angelegt: r.angelegt.slice(0, 10), automatik: r.automatik, nurWerktags: r.nurWerktags, ...(r.ende ? { ende: r.ende } : {}),
-    stufen: r.stufen.map(s => ({ nr: s.nr, tage: s.tage, faellig: s.faellig, zustand: s.zustand, betreff: s.betreff, ...(s.gesendetAm ? { gesendetAm: s.gesendetAm } : {}), ...(s.grund ? { grund: s.grund } : {}), ...(s.karteId ? { karte: s.karteId } : {}) })),
+    id: r.id, kontakt: r.kontaktId, zustand: r.zustand, angelegt: r.angelegt.slice(0, 10), automatik: r.automatik, nurWerktags: r.nurWerktags, ...(r.ende ? { ende: r.ende } : {}), ...(r.ab ? { ab: r.ab } : {}),
+    stufen: r.stufen.map(s => ({ nr: s.nr, art: istAnruf(s) ? 'anruf' as const : 'mail' as const, tage: s.tage, faellig: s.faellig, ...(s.uhrzeit ? { uhrzeit: s.uhrzeit } : {}), zustand: s.zustand, betreff: s.betreff, ...(s.gesendetAm ? { gesendetAm: s.gesendetAm } : {}), ...(s.grund ? { grund: s.grund } : {}), ...(s.karteId ? { karte: s.karteId } : {}) })),
   };
 }
 

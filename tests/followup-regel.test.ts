@@ -212,3 +212,101 @@ describe('Anzeige, Lage, Fristen', () => {
     expect(regelnOhnePerson(b, 'niemand').n).toBe(0);
   });
 });
+
+// ─── 22.12.: Anruf-Stufen und Anker „ab dem Versand eines Angebots“ ─────────────────────────────────────────────────────────────────
+describe('Anruf-Stufe und Anker (22.12.)', () => {
+  it('stufenPruefen: Anruf mit Uhrzeit und Notiz; Betreff immer „Anrufen“; nur Anrufe, Uhrzeit an einer Mail, falsche Uhrzeit, zu lange Notiz, fremde Art → abgelehnt', async () => {
+    const { ANRUF_BETREFF } = await import('@/lib/crm/followup-regel');
+    const ok = stufenPruefen([{ tage: 3, betreff: 'Rückfrage', text: 'Guten Tag,\n\nkurz nachgefragt.\n\nGruß' }, { tage: 7, art: 'anruf', uhrzeit: '10:30', text: 'Budget klären', betreff: 'egal' }]);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.stufen[1]).toEqual({ tage: 7, betreff: ANRUF_BETREFF, text: 'Budget klären', art: 'anruf', uhrzeit: '10:30' });
+    expect(stufenPruefen([{ tage: 3, art: 'anruf' }])).toMatchObject({ ok: false, status: 400 });
+    expect(stufenPruefen([{ tage: 3, betreff: 'B', text: 'T', uhrzeit: '10:00' }])).toMatchObject({ ok: false, status: 400 });
+    expect(stufenPruefen([{ tage: 3, betreff: 'B', text: 'T' }, { tage: 5, art: 'anruf', uhrzeit: '25:00' }])).toMatchObject({ ok: false, status: 400 });
+    expect(stufenPruefen([{ tage: 3, betreff: 'B', text: 'T' }, { tage: 5, art: 'anruf', text: 'x'.repeat(FOLLOWUP_REGEL.anrufNotizMax + 1) }])).toMatchObject({ ok: false, status: 413 });
+    expect(stufenPruefen([{ tage: 3, betreff: 'B', text: 'T', art: 'fax' }])).toMatchObject({ ok: false, status: 400 });
+    // Anruf zuerst, Mail danach ist erlaubt (Tage steigen).
+    expect(stufenPruefen([{ tage: 2, art: 'anruf' }, { tage: 5, betreff: 'B', text: 'T' }]).ok).toBe(true);
+  });
+  it('regelBauen: Stichtage ab dem Anker; die Anruf-Stufe trägt Art und Uhrzeit; ohne Anker wie bisher ab heute', () => {
+    const stufen = [{ tage: 3, betreff: 'B', text: 'T' }, { tage: 7, betreff: 'Anrufen', text: '', art: 'anruf' as const, uhrzeit: '09:15' }];
+    const ohne = regel({ stufen });
+    expect(ohne.stufen.map(s => s.faellig)).toEqual([stichtag('2026-10-05', 3, true), stichtag('2026-10-05', 7, true)]);
+    expect(ohne.ab).toBeUndefined();
+    const mit = regel({ stufen, anker: '2026-10-01', ab: { art: 'angebot', id: 'ang-1', tag: '2026-10-01' } });
+    expect(mit.stufen.map(s => s.faellig)).toEqual([stichtag('2026-10-01', 3, true), stichtag('2026-10-01', 7, true)]);
+    expect(mit.ab).toEqual({ art: 'angebot', id: 'ang-1', tag: '2026-10-01' });
+    expect(mit.stufen[0].art).toBeUndefined();
+    expect(mit.stufen[1]).toMatchObject({ art: 'anruf', uhrzeit: '09:15', zustand: 'wartet' });
+    expect(regelLage(mit).stufen.map(s => s.art)).toEqual(['mail', 'anruf']);
+  });
+  it('anrufEntscheid: erinnert nur — endet bei Sperre, Antwort, geschlossenem Angebot, Person ohne Recht; wartet bei Not-Aus; geänderte Adresse hält nicht auf', async () => {
+    const { anrufEntscheid } = await import('@/lib/crm/followup-regel');
+    const r = regel({ stufen: [{ tage: 3, betreff: 'B', text: 'T' }, { tage: 7, betreff: 'Anrufen', text: '', art: 'anruf' }] });
+    const s = r.stufen[1];
+    expect(anrufEntscheid(r, s, lage())).toEqual({ art: 'erinnern' });
+    // Fehlende Automatik, Schalter aus, Spiegel nicht prüfbar: für eine Erinnerung egal (es geht nichts hinaus).
+    expect(anrufEntscheid({ ...r, automatik: false }, s, lage({ schalterAn: false, antwort: { geprueft: false, satz: 'x' } }))).toEqual({ art: 'erinnern' });
+    expect(anrufEntscheid(r, s, lage({ empfaenger: { ok: false, art: 'adresse', satz: 'x' } }))).toEqual({ art: 'erinnern' });
+    expect(anrufEntscheid(r, s, lage({ empfaenger: { ok: false, art: 'sperre', satz: 'gesperrt' } }))).toMatchObject({ art: 'ende', zustand: 'gestoppt' });
+    expect(anrufEntscheid(r, s, lage({ antwort: { geprueft: true, art: 'antwort' } }))).toMatchObject({ art: 'ende', zustand: 'antwort' });
+    expect(anrufEntscheid(r, s, lage({ personDarf: false }))).toMatchObject({ art: 'ende' });
+    expect(anrufEntscheid(r, s, lage({ angehalten: true }))).toMatchObject({ art: 'warten' });
+    const mitAb = { ...r, ab: { art: 'angebot' as const, id: 'ang-1', tag: '2026-10-01' } };
+    expect(anrufEntscheid(mitAb, s, lage({ angebotOffen: false }))).toMatchObject({ art: 'ende', grund: GRUND.angebot });
+    expect(anrufEntscheid(mitAb, s, lage({ angebotOffen: true }))).toEqual({ art: 'erinnern' });
+    // Eine Mail-Stufe ist nie „erinnern“, eine Anruf-Stufe nie „senden“.
+    expect(anrufEntscheid(r, r.stufen[0], lage()).art).toBe('warten');
+    expect(stufenEntscheid(r, s, lage()).art).toBe('warten');
+  });
+  it('stufenEntscheid: Regel ab einem Angebot endet, wenn es nicht mehr offen ist (fehlt die Angabe, gilt es als nicht offen)', () => {
+    const r = { ...regel(), ab: { art: 'angebot' as const, id: 'ang-1', tag: '2026-10-01' } };
+    expect(stufenEntscheid(r, r.stufen[0], lage({ angebotOffen: true }))).toEqual({ art: 'senden' });
+    expect(stufenEntscheid(r, r.stufen[0], lage({ angebotOffen: false }))).toMatchObject({ art: 'ende', zustand: 'gestoppt', grund: GRUND.angebot });
+    expect(stufenEntscheid(r, r.stufen[0], lage())).toMatchObject({ art: 'ende', grund: GRUND.angebot });
+    // Ohne Anker ändert sich nichts.
+    expect(stufenEntscheid(regel(), regel().stufen[0], lage())).toEqual({ art: 'senden' });
+  });
+  it('faelligeStufe überspringt eine erinnerte Anruf-Stufe; vorherigeGesendet zählt sie als erledigt', async () => {
+    const { vorherigeGesendet } = await import('@/lib/crm/followup-regel');
+    const r = regel({ stufen: [{ tage: 3, betreff: 'Anrufen', text: '', art: 'anruf' }, { tage: 7, betreff: 'B', text: 'T' }] });
+    expect(faelligeStufe(r, '2026-12-31')!.nr).toBe(1);
+    expect(vorherigeGesendet(r, 2)).toBe(false);
+    const erinnert = { ...r, stufen: r.stufen.map(s => (s.nr === 1 ? { ...s, zustand: 'erinnert' as const } : s)) };
+    expect(faelligeStufe(erinnert, '2026-12-31')!.nr).toBe(2);
+    expect(vorherigeGesendet(erinnert, 2)).toBe(true);
+    // Eine Mail-Stufe, die nur „karte“ ist, zählt weiter nicht als gesendet.
+    const karte = regel({ stufen: [{ tage: 3, betreff: 'B', text: 'T' }, { tage: 7, betreff: 'B2', text: 'T2' }] });
+    expect(vorherigeGesendet({ stufen: karte.stufen.map(s => (s.nr === 1 ? { ...s, zustand: 'karte' as const } : s)) }, 2)).toBe(false);
+  });
+  it('abAusEingabe und angebotAnker: nur „heute“ oder „angebot:<Kennung>“; Angebot muss zum Kontakt (bzw. seiner Firma) gehören, gestellt sein; Tag = letzter Versand, sonst Stelltag', async () => {
+    const { abAusEingabe, angebotAnker } = await import('@/lib/crm/followup-regel');
+    expect(abAusEingabe(undefined)).toEqual({ ok: true, angebot: null });
+    expect(abAusEingabe('heute')).toEqual({ ok: true, angebot: null });
+    expect(abAusEingabe('angebot:ang-123')).toEqual({ ok: true, angebot: 'ang-123' });
+    for (const x of ['gestern', 'angebot:', 'angebot:../x', 3]) expect(abAusEingabe(x).ok).toBe(false);
+    const tag = (iso: string) => iso.slice(0, 10);
+    const k = { id: 'c-erika1', firmaId: 'f-probe' };
+    const a = { id: 'ang-1', status: 'gestellt', kontaktId: 'c-erika1', nummer: 'BSP-A-2026-0001', gestelltAm: '2026-10-01T09:00:00.000Z', versendet: [{ am: '2026-10-03T09:00:00.000Z' }, { am: '2026-10-02T09:00:00.000Z' }] };
+    expect(angebotAnker(a, k, tag)).toEqual({ ok: true, anker: { art: 'angebot', id: 'ang-1', tag: '2026-10-03', nummer: 'BSP-A-2026-0001' } });
+    expect(angebotAnker({ ...a, versendet: undefined }, k, tag)).toMatchObject({ ok: true, anker: { tag: '2026-10-01' } });
+    expect(angebotAnker({ ...a, kontaktId: undefined, firmaId: 'f-probe' }, k, tag).ok).toBe(true);
+    expect(angebotAnker({ ...a, kontaktId: 'c-anderer' }, k, tag)).toMatchObject({ ok: false, status: 409 });
+    expect(angebotAnker({ ...a, kontaktId: undefined, firmaId: 'f-andere' }, k, tag)).toMatchObject({ ok: false, status: 409 });
+    for (const status of ['entwurf', 'angenommen', 'abgelehnt', 'abgelaufen', 'ersetzt']) expect(angebotAnker({ ...a, status }, k, tag), status).toMatchObject({ ok: false, status: 409 });
+    expect(angebotAnker(undefined, k, tag)).toMatchObject({ ok: false, status: 404 });
+    expect(angebotAnker({ ...a, geloeschtAm: '2026-10-04' }, k, tag)).toMatchObject({ ok: false, status: 404 });
+    expect(angebotAnker({ ...a, versendet: undefined, gestelltAm: undefined }, k, tag)).toMatchObject({ ok: false, status: 409 });
+  });
+  it('regelNachher: Anruf-Stufen als Erinnerung („nie automatisch telefoniert“), Mail-Stufen im Kopfsatz, Anker mit Angebotsnummer und Tag', () => {
+    const t = regelNachher({
+      name: 'Erika Beispiel', adresse: 'erika@example.invalid', absender: 'Probe', absenderAdresse: 'p@example.invalid', automatik: true, nurWerktags: true, ab: { tag: '2026-10-01', nummer: 'BSP-A-2026-0001' },
+      stufen: [{ tage: 3, faellig: '2026-10-05', betreff: 'Rückfrage', text: 'Text 1' }, { tage: 7, faellig: '2026-10-08', betreff: 'Anrufen', text: 'Budget', art: 'anruf', uhrzeit: '10:00' }],
+    });
+    expect(t).toMatch(/^WIRD AM 05\.10\.2026 AUTOMATISCH GESENDET/);
+    expect(t).toContain('ANRUF-ERINNERUNG am 08.10.2026 um 10:00 Uhr');
+    expect(t).toContain('nie automatisch telefoniert');
+    expect(t).toContain('ab dem Versand des Angebots BSP-A-2026-0001 am 01.10.2026');
+    expect(t).toContain('Stufe 2 (nach 7 Tagen nach dem Angebot, 08.10.2026, 10:00 Uhr) · ANRUF');
+  });
+});

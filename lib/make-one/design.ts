@@ -269,6 +269,9 @@ export const FOKUS_STIL = {
 // Vorlage „Solaris“ (UMBAU_ABEND_0410.md 1 + 3) — übernommen wird die Wirkung, nicht der Code: eine Punktwolken-Kugel in
 // UNSERER CI (Granat und Smaragd auf dem dunklen Grund). 80/20: die Kugel ist der eine Akzent, alles andere bleibt ruhig.
 /** Das Kugel-Paar (= die Logo-Farben der Website, website/css/seite.css): Verlauf kühl → warm über die Kugel. */
+/** Schrift über dem Sternenhimmel (Brain als Sonnensystem, 22.12.): dunkler Hof, damit Namen auf hellen Sternen lesbar bleiben. */
+export const HIMMEL_SCHRIFT = { schatten: '0 0 6px rgba(0,0,0,.9)', schattenStark: '0 0 4px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.8)' } as const;
+
 export const KUGEL = {
   smaragd: '#2FA878',
   granat: '#C9465C',

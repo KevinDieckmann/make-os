@@ -23,7 +23,7 @@ import { neueKennung } from '@/lib/kennung';
 import { karteiHaushalt } from './sperrliste';
 import type { RueckKopf } from './kampagnen-post';
 import {
-  FOLLOWUP_REGEL, GRUND, REGEL_ID, vorherigeGesendet, antwortInKoepfen, faelligeStufe, haengendeStufe, leererRegelBestand, reaktionInAktivitaeten, regelBauen, regelBestandName, regelLage, regelnNachFrist,
+  FOLLOWUP_REGEL, GRUND, REGEL_ID, vorherigeGesendet, anrufEntscheid, anrufFollowupText, istAnruf, type RegelAnker, antwortInKoepfen, faelligeStufe, haengendeStufe, leererRegelBestand, reaktionInAktivitaeten, regelBauen, regelBestandName, regelLage, regelnNachFrist,
   regelnVon, stufenEntscheid, stufenSendeId, type FollowupRegel, type RegelBestand, type RegelLage, type RegelStufe, type RegelZustand, type StichtagLage, type StufenEingabe,
 } from './followup-regel';
 
@@ -76,7 +76,13 @@ export async function schalterSetzen(an: boolean, person: string): Promise<{ an:
 
 // ── Anlegen (nur aus der Freigabe der Karte) und Abbrechen ──────────────────────────────────────────────────────────────────────────
 
-export interface RegelAnlage { person: string; kontaktId: string; an: string; postfach: string; stufen: readonly StufenEingabe[]; nurWerktags: boolean; automatikLautKarte: boolean; karte: string }
+export interface RegelAnlage {
+  person: string; kontaktId: string; an: string; postfach: string; stufen: readonly StufenEingabe[]; nurWerktags: boolean; automatikLautKarte: boolean; karte: string;
+  /** Tag, ab dem die Stichtage zählen — so, wie die Karte sie gezeigt hat (22.12.; fehlt = heute). */
+  anker?: string;
+  /** Angebot, ab dessen Versand gerechnet wird (22.12., optional). */
+  ab?: RegelAnker;
+}
 
 /**
  * Die Regel anlegen — Aufrufer ist NUR die Stapel-Art „followup-regel“ nach dem Klick der Person (lib/manni/followup-regel-werkzeuge.ts). Idempotent
@@ -91,17 +97,19 @@ export async function regelAnlegen(e: RegelAnlage): Promise<{ ok: true; regel: F
     const da = b.regeln.find(r => r.freigabe?.karte === e.karte);
     if (da) { regel = da; return b; }
     if (regelnVon(b, e.person).filter(r => r.zustand === 'aktiv').length >= FOLLOWUP_REGEL.laufendMax) { voll = true; return b; }
-    regel = regelBauen({ id: neueKennung('fr'), person: e.person, kontaktId: e.kontaktId, an: e.an, postfach: e.postfach, stufen: e.stufen, nurWerktags: e.nurWerktags, automatik: e.automatikLautKarte && schalterAn, karte: e.karte, jetzt, heute: localDay() });
+    regel = regelBauen({ id: neueKennung('fr'), person: e.person, kontaktId: e.kontaktId, an: e.an, postfach: e.postfach, stufen: e.stufen, nurWerktags: e.nurWerktags, automatik: e.automatikLautKarte && schalterAn, karte: e.karte, jetzt, heute: localDay(), ...(e.anker ? { anker: e.anker } : {}), ...(e.ab ? { ab: e.ab } : {}) });
     return { ...b, regeln: [...b.regeln, regel] };
   }, h);
   if (voll) return nein(413, `Es laufen schon ${FOLLOWUP_REGEL.laufendMax} Follow-up-Regeln — erst eine abbrechen oder auslaufen lassen. Nichts angelegt.`);
   const r = regel as FollowupRegel | null;
   if (!r) return nein(409, 'Die Regel ließ sich nicht anlegen.');
   await protokolliere(regelBestandName(h), [{ liste: 'regeln', op: 'neu', id: r.id, felder: ['freigabe', 'stufen'] }], { art: 'person', person: e.person }).catch(() => { /* nur Protokoll */ });
-  // Follow-up je Stufe im CRM (Art „mail“, Fälligkeit = Stichtag) — über die offizielle Route, feste Kennung (idempotent). Scheitert es, läuft die Regel trotzdem.
+  // Follow-up je Mail-Stufe im CRM (Art „mail“, Fälligkeit = Stichtag) — über die offizielle Route, feste Kennung (idempotent). Scheitert es, läuft die Regel trotzdem.
+  // Anruf-Stufen bekommen ihr Follow-up „Anrufen“ erst AM Stichtag (`regelStufeAbarbeiten`) — kommt vorher eine Antwort, entsteht gar keins.
   let followups = 0;
   const { innen } = await import('@/lib/manni/innen');
   for (const s of r.stufen) {
+    if (istAnruf(s)) continue;
     const a = await innen('/api/crm/followup', 'POST', { aktion: 'anlegen', id: s.followupId, bezug: { art: 'kontakt', id: r.kontaktId }, kontaktId: r.kontaktId, art: 'mail', text: `Follow-up-Mail (Regel${r.automatik ? ', automatisch' : ''}): ${s.betreff}`.slice(0, 300), faellig: s.faellig, zustaendig: e.person, quelle: 'zoe' }, e.person).catch(() => null);
     if (a && a.status < 400 && a.json.ok !== false) followups++;
   }
@@ -111,7 +119,8 @@ export async function regelAnlegen(e: RegelAnlage): Promise<{ ok: true; regel: F
 /** Die offenen CRM-Follow-ups einer Regel absagen (über die Route, als die Person). Wirft nie. */
 async function followupsAbsagen(r: FollowupRegel): Promise<void> {
   const { innen } = await import('@/lib/manni/innen');
-  for (const s of r.stufen) if (s.zustand !== 'gesendet') await innen('/api/crm/followup', 'POST', { aktion: 'absagen', id: s.followupId }, r.person).catch(() => null);
+  // Gesendete Mails und schon angelegte Anruf-Erinnerungen bleiben; nie angelegte Anruf-Follow-ups gibt es nicht (Absagen ginge ins Leere).
+  for (const s of r.stufen) if (s.zustand !== 'gesendet' && s.zustand !== 'erinnert' && !(istAnruf(s) && s.zustand === 'wartet')) await innen('/api/crm/followup', 'POST', { aktion: 'absagen', id: s.followupId }, r.person).catch(() => null);
 }
 
 /** Eine eigene Regel abbrechen — bis zum Senden jederzeit; eine Stufe, die gerade sendet, lässt sich nicht mehr aufhalten. Nur die Person der Regel. */
@@ -203,7 +212,10 @@ async function stichtagLage(r: FollowupRegel, b: RegelBestand, jetzt: Date, h: s
   if (k && reaktionInAktivitaeten(k.aktivitaeten as never, r.angelegt)) antwort = { geprueft: true, art: 'antwort' };
   else antwort = await antwortPruefen(r, k ? alleAdressen(k) : [r.an], jetzt);
   const z = b.zaehler?.[r.person];
+  // Regel ab einem Angebot: ist es noch offen? Lesefehler = nicht offen (fail-closed — dann endet die Regel, es geht nichts hinaus).
+  const angebotOffen = r.ab ? await import('./speicher').then(async m => (await m.ladeCrm()).angebote?.some(x => x.id === r.ab!.id && x.status === 'gestellt' && !x.geloeschtAm) ?? false, () => false) : undefined;
   return {
+    ...(angebotOffen !== undefined ? { angebotOffen } : {}),
     schalterAn: await schalterLesen(h).then(s => s.an, () => false),
     angehalten: await auftragGesperrt({ name: 'followup-regeln' }).then(s => !!s, () => true),
     wand: wandzeit(jetzt), freigabeBelegt, personDarf, empfaenger, absender, antwort, heuteGesendet: z && z.tag === heute ? z.n : 0,
@@ -233,7 +245,7 @@ async function glocke(r: FollowupRegel, titel: string): Promise<void> {
   await melde({ an: r.person, art: 'zoe', titel, link: WEG.kontakt(r.kontaktId) });
 }
 
-export type StufenErgebnis = { art: 'gesendet' | 'karte' | 'ende' | 'wartet' | 'nichts'; grund?: string };
+export type StufenErgebnis = { art: 'gesendet' | 'karte' | 'ende' | 'wartet' | 'nichts' | 'erinnert'; grund?: string };
 
 /**
  * Die EINE Stelle, die eine Stufe abarbeitet — nimmt NUR die Kennung der Regel. Liest alles frisch, entscheidet (`stufenEntscheid`) und sendet
@@ -247,6 +259,37 @@ export const OHNE_ABMELDELINK = 'Ohne Abmeldelink kein automatischer Versand (Ad
  */
 export function mitAbmeldehinweis(text: string, link: string): string {
   return `${text.replace(/\s+$/, '')}\n\n—\nKeine weiteren Nachrichten von uns? Hier abmelden: ${link}`;
+}
+
+/** Regel beenden (Antwort, Sperre, Angebot zu) — für Mail- und Anruf-Stufen derselbe Weg. */
+async function regelBeenden(r: FollowupRegel, zustand: Extract<RegelZustand, 'antwort' | 'gestoppt'>, grund: string, h: string, am: string): Promise<void> {
+  let neu: FollowupRegel | null = null;
+  await aendereRegeln(x => regelErsetzen(x, r.id, y => (y.zustand === 'aktiv' ? (neu = beenden(y, zustand, grund, am)) : y)), h);
+  if (!neu) return;
+  if (zustand === 'antwort') await antwortMarkieren([r.kontaktId], am).catch(() => 0);
+  else await followupsAbsagen(neu);
+  await glocke(r, zustand === 'antwort' ? 'Antwort kam — das geplante Follow-up entfällt' : 'Eine Follow-up-Regel wurde beendet — nichts gesendet');
+  await protokolliere(regelBestandName(h), [{ liste: 'regeln', op: 'geaendert', id: r.id, felder: [zustand] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
+}
+
+/**
+ * Anruf-Stufe am Stichtag: legt über `/api/crm/followup` (als die Person, feste Kennung — idempotent) ein Follow-up „Anrufen“ (Art `anruf`, heute,
+ * optional mit Uhrzeit) an und vermerkt die Stufe als `erinnert`. Keine Mail, kein Anruf, kein Modell. Scheitert das Anlegen, bleibt die Stufe wartend
+ * (der nächste Takt versucht es erneut — dieselbe Kennung legt nie doppelt an).
+ */
+async function anrufStufe(r: FollowupRegel, s: RegelStufe, e: ReturnType<typeof anrufEntscheid>, h: string, heute: string, am: string): Promise<StufenErgebnis> {
+  if (e.art === 'warten') return { art: 'wartet', grund: e.grund };
+  if (e.art === 'ende') { await regelBeenden(r, e.zustand, e.grund, h, am); return { art: 'ende', grund: e.grund }; }
+  const { innen } = await import('@/lib/manni/innen');
+  const a = await innen('/api/crm/followup', 'POST', {
+    aktion: 'anlegen', id: s.followupId, bezug: { art: 'kontakt', id: r.kontaktId }, kontaktId: r.kontaktId, art: 'anruf', text: anrufFollowupText(s), faellig: heute,
+    ...(s.uhrzeit ? { uhrzeit: s.uhrzeit } : {}), zustaendig: r.person, quelle: 'zoe',
+  }, r.person).catch(() => null);
+  if (!a || a.status >= 400 || a.json.ok === false) return { art: 'wartet', grund: 'Follow-up „Anrufen“ ließ sich nicht anlegen — nächster Versuch im nächsten Takt.' };
+  await aendereRegeln(x => regelErsetzen(x, r.id, y => (y.zustand !== 'aktiv' ? y : abschliessen(stufeErsetzen(y, s.nr, t => (t.zustand === 'wartet' ? { ...t, zustand: 'erinnert' as const } : t)), am))), h);
+  await glocke(r, 'Heute steht ein Anruf an (Follow-up-Regel)');
+  await protokolliere(regelBestandName(h), [{ liste: 'regeln', op: 'geaendert', id: r.id, felder: ['stufe-anruf', `stufe-${s.nr}`] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
+  return { art: 'erinnert' };
 }
 
 export async function regelStufeAbarbeiten(regelId: string, jetzt = new Date()): Promise<StufenErgebnis> {
@@ -283,19 +326,11 @@ export async function regelStufeAbarbeiten(regelId: string, jetzt = new Date()):
   if (!s) return { art: 'nichts' };
 
   const lage = await stichtagLage(r, b, jetzt, h);
+  // Anruf-Stufe (22.12.): nie eine Mail, nie automatisch telefoniert — höchstens das Follow-up „Anrufen“ über die offizielle Route.
+  if (istAnruf(s)) return anrufStufe(r, s, anrufEntscheid(r, s, lage), h, heute, am);
   const e = stufenEntscheid(r, s, lage);
   if (e.art === 'warten') return { art: 'wartet', grund: e.grund };
-  if (e.art === 'ende') {
-    let neu: FollowupRegel | null = null;
-    await aendereRegeln(x => regelErsetzen(x, r.id, y => (y.zustand === 'aktiv' ? (neu = beenden(y, e.zustand, e.grund, am)) : y)), h);
-    if (neu) {
-      if (e.zustand === 'antwort') await antwortMarkieren([r.kontaktId], am).catch(() => 0);
-      else await followupsAbsagen(neu);
-      await glocke(r, e.zustand === 'antwort' ? 'Antwort kam — das geplante Follow-up entfällt' : 'Eine Follow-up-Regel wurde beendet — nichts gesendet');
-      await protokolliere(regelBestandName(h), [{ liste: 'regeln', op: 'geaendert', id: r.id, felder: [e.zustand] }], { art: 'system' }).catch(() => { /* nur Protokoll */ });
-    }
-    return { art: 'ende', grund: e.grund };
-  }
+  if (e.art === 'ende') { await regelBeenden(r, e.zustand, e.grund, h, am); return { art: 'ende', grund: e.grund }; }
   if (e.art === 'karte') return alsKarte(s, e.grund, e.grund === GRUND.text || e.grund === GRUND.freigabe);
   if (!vorherigeGesendet(r, s.nr)) return alsKarte(s, GRUND.vorher, false);
   // Sicherheitsprüfung 20.12.: automatisch nur MIT Abmelde-/Widerspruchshinweis (derselbe Link wie im Kampagnen-Motor, lib/datenschutz/abmelden.ts);
@@ -427,8 +462,8 @@ let laeuft = false;
 let zuletzt = 0;
 
 /** Alle fälligen Stufen abarbeiten (eine nach der anderen). Liefert die Zahlen; wirft nie. Kein Modell. */
-export async function regelnAbarbeiten(jetzt = new Date()): Promise<{ gesendet: number; karten: number; beendet: number; wartet: number }> {
-  const z = { gesendet: 0, karten: 0, beendet: 0, wartet: 0 };
+export async function regelnAbarbeiten(jetzt = new Date()): Promise<{ gesendet: number; karten: number; beendet: number; wartet: number; erinnert: number }> {
+  const z = { gesendet: 0, karten: 0, beendet: 0, wartet: 0, erinnert: 0 };
   const heute = localDay(jetzt);
   let b: RegelBestand;
   // Fail-closed: ist der Bestand nicht lesbar, geschieht nichts.
@@ -437,7 +472,7 @@ export async function regelnAbarbeiten(jetzt = new Date()): Promise<{ gesendet: 
     if (r.zustand !== 'aktiv' || (!faelligeStufe(r, heute) && !haengendeStufe(r))) continue;
     try {
       const e = await regelStufeAbarbeiten(r.id, jetzt);
-      if (e.art === 'gesendet') z.gesendet++; else if (e.art === 'karte') z.karten++; else if (e.art === 'ende') z.beendet++; else if (e.art === 'wartet') z.wartet++;
+      if (e.art === 'gesendet') z.gesendet++; else if (e.art === 'karte') z.karten++; else if (e.art === 'ende') z.beendet++; else if (e.art === 'wartet') z.wartet++; else if (e.art === 'erinnert') z.erinnert++;
     } catch (e) { console.error('[followup-regel] Stufe nicht abgearbeitet:', e instanceof Error ? e.message.slice(0, 160) : e); }
   }
   // Einmal am Tag: beendete Regeln nach der Nachweisfrist entfernen.

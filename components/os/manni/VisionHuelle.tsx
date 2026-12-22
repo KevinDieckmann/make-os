@@ -22,6 +22,7 @@ import { FARBE, VISION, WELT_PRIVAT } from '@/lib/make-one/design';
 import { useMedien } from '../ui';
 import { useRuhig } from '../kugel/Kugel';
 import { WELT_FOKUS_EREIGNIS, briefingBlick, type WeltFokus } from './welt-fokus';
+import { BRAIN_WELT_EREIGNIS, type BrainWeltOrt } from '../kugel/BrainSystem';
 import { StadtBlick } from './StadtBlick';
 import { useVisionSeiten, useVisionSeitenTasten } from './vision-seiten';
 import { blattDazu, type BlattSeite } from './handy';
@@ -62,6 +63,17 @@ export function VisionHuelle() {
     return weg;
   }, [an, modus, lage]);
 
+  // Brain als Sonnensystem offen? (BrainSystem setzt das Merkmal am <html>.)
+  const [brainSystem, setBrainSystem] = useState(false);
+  useEffect(() => {
+    const h = document.documentElement;
+    const lies = () => setBrainSystem(h.dataset.brainSystem === 'an');
+    lies();
+    const mo = new MutationObserver(lies);
+    mo.observe(h, { attributes: true, attributeFilter: ['data-brain-system'] });
+    return () => mo.disconnect();
+  }, []);
+
   // Sichtbarer Stimmungswechsel: nur bei einem echten Wechsel (nicht beim ersten Bild).
   const [welle, setWelle] = useState(0);
   const vorher = useRef(modus);
@@ -69,7 +81,8 @@ export function VisionHuelle() {
 
   if (!an) return null;
   // Ohne Hülle (Handy ohne Vollbild-Gespräch, schmale Fenster) bleibt nur der Stadt-Blick — das Briefing öffnet ihn auch dort.
-  if (!breit && !handy) return <StadtBlick modus={modus} />;
+  // Ausnahme (22.12.): im Brain als Sonnensystem ist die Erde die Mitte — dann steht sie auf jeder Breite.
+  if (!breit && !handy && !brainSystem) return <StadtBlick modus={modus} />;
   return (
     <>
       <ErdHintergrund lage={lage} modus={modus} handy={handy} />
@@ -113,8 +126,17 @@ function ErdHintergrund({ lage, modus, handy }: { lage: 'ruhe' | 'offen'; modus:
     mo.observe(h, { attributes: true, attributeFilter: ['data-klar-blase', 'data-vision-ansicht'] });
     return () => mo.disconnect();
   }, []);
+  // Brain als Sonnensystem (22.12.): die Ansicht sagt, wo die Erde als Mitte stehen soll — dann steht sie genau dort, voll sichtbar.
+  const [brainOrt, setBrainOrt] = useState<BrainWeltOrt | null>(null);
+  useEffect(() => {
+    const an = (e: Event) => setBrainOrt((e as CustomEvent<BrainWeltOrt | null>).detail ?? null);
+    window.addEventListener(BRAIN_WELT_EREIGNIS, an);
+    return () => window.removeEventListener(BRAIN_WELT_EREIGNIS, an);
+  }, []);
   const imBriefing = !!fokus && lage === 'ruhe' && !handy;
-  const blick = handy
+  const blick = brainOrt
+    ? { lon: modus === 'privat' ? 11 : 8, lat: modus === 'privat' ? 47 : 38, radius: brainOrt.radius, x: brainOrt.x, y: brainOrt.y, alpha: 1 }
+    : handy
     ? { lon: modus === 'privat' ? 11 : -18, lat: 30, radius: flaeche.hoehe * 0.6, x: flaeche.breite * 0.5, y: flaeche.hoehe * 1.05, alpha: 0.5 }
     : imBriefing ? briefingBlick(fokus!, flaeche)
     : ausweichen && lage === 'ruhe' ? ausweichBlick(erdBlick(lage, modus, { ...flaeche, mitteX: flaeche.mitteX - flaeche.breite * 0.22 }))

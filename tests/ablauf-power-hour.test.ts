@@ -28,7 +28,7 @@ vi.mock('@/lib/manni/innen', async importOriginal => {
 teamWieKonten('anna', 'bernd');
 
 import { ablaeufeName, type Ablauf } from '@/lib/ablauf/typen';
-import { PH, POWER_HOUR, POWER_HOUR_ART, aktivitaetArt, phDaten, sitzungAus, sitzungId } from '@/lib/ablauf/arten/power-hour';
+import { PH, POWER_HOUR, POWER_HOUR_ART, aktivitaetArt, phAnlass, phAnlassText, phDaten, sitzungAus, sitzungId } from '@/lib/ablauf/arten/power-hour';
 import { EINORDNUNG } from '@/lib/werkzeuge/einordnung';
 import { stapelRoh, stapelLeeren } from './stapel-hilfe';
 
@@ -412,6 +412,12 @@ describe('Manni-Werkzeuge: Vertrag, Bereich aus der Sicht, Lage gekapselt', () =
     expect(r.meldung).toMatch(/Zähler: \d+ von \d+ Karten mit Ergebnis/);
     expect(r.meldung).toMatch(/Restzeit \d+ Minuten/);
     for (const marke of ['Vornameeins', 'Beispiel GmbH', '+49 30 0000000', 'eins@example.invalid', 'MARKE-AUFHAENGER', 'MARKE-AKTIVITAET', 'MARKE-EINGESCHRAENKT', 'MARKE-BERND']) expect(r.meldung, marke).not.toContain(marke);
+    // 22.12.: der Anlass steht selbst gerechnet in der Lage — ohne den Text des nächsten Schritts, ohne Aktivitäts-Text.
+    expect(r.meldung).toContain('Anlass: Zugesagter nächster Schritt seit 1 Tag überfällig');
+    expect(r.meldung).toContain(`letzte Aktivität Anruf am ${vor(30)}`);
+    expect(r.meldung).toContain(`nächster Schritt fällig am ${vor(1)}`);
+    expect(r.meldung).toContain('offene Angebote 0');
+    expect(r.meldung).not.toContain('Rückmeldung an');
     // Die Inhalte der Karte liest Manni über sales_lage mit kontakt — gekapselt, mit allem der Power-Hour-Karte.
     const { CRM_LESE_LAEUFE } = await import('@/lib/manni/crm-werkzeuge');
     const sl = await CRM_LESE_LAEUFE.sales_lage({ kontakt: 'c-eins' }, '', 'anna');
@@ -440,5 +446,39 @@ describe('Manni-Werkzeuge: Vertrag, Bereich aus der Sicht, Lage gekapselt', () =
     expect(await kern.ablaufKategorien('anna', 'privat')).toEqual([]);
     expect(await kern.ablaufLaeuftFuer('anna', 'business')).toBe(true);
     expect(await kern.ablaufLaeuftFuer('bernd', 'business')).toBe(false);
+  });
+});
+
+describe('Anlass ohne Text Dritter (22.12., phAnlass — rein)', () => {
+  const HEUTE_FEST = '2026-12-22';
+  const kon = (x: Partial<Kontakt> = {}) => ({ id: 'c-a', aktivitaeten: [], ...x }) as unknown as Kontakt;
+  it('Angebot ohne Antwort: Tage seit dem Angebot, Zahl offener Angebote, Deal mit Stufe und Wert', () => {
+    const a = phAnlass(kon({ aktivitaeten: [{ am: '2026-12-16T10:00:00.000Z', art: 'mail', text: 'MARKE-MAILTEXT', von: 'anna' }] as never, naechsterSchritt: { text: 'MARKE-SCHRITT', datum: '2026-12-28' } }), 'chancen', HEUTE_FEST, {
+      angebote: [
+        { kontaktId: 'c-a', status: 'gestellt', gestelltAm: '2026-12-16T09:00:00.000Z' },
+        { kontaktId: 'c-a', status: 'entwurf' },
+        { kontaktId: 'c-b', status: 'gestellt', gestelltAm: '2026-12-01' },
+      ] as never,
+      deal: { id: 'ch-1', stufe: 'angebot', wert: { betrag: 1500, basis: 'einmalig' }, historie: [{ stufe: 'angebot', am: '2026-12-10T08:00:00.000Z', von: 'anna' }], naechsterSchritt: { text: 'MARKE-DEAL', datum: '2026-12-23' } } as never,
+    });
+    expect(a).toMatchObject({ grund: 'Angebot ohne Antwort seit 6 Tagen', offeneAngebote: 1, tageSeitAngebot: 6, naechsterFaellig: '2026-12-28', deal: { id: 'ch-1', stufe: 'angebot', wert: 1500, stufeSeitTagen: 12 } });
+    const t = phAnlassText(a);
+    expect(t).toContain('Anlass: Angebot ohne Antwort seit 6 Tagen');
+    expect(t).toContain('letzte Aktivität Mail am 2026-12-16 (vor 6 T.)');
+    expect(t).toContain('Deal ch-1 · Stufe angebot · Wert 1.500 €');
+    expect(t).toContain('offene Angebote 1 · seit dem Angebot 6 T.');
+    expect(t).not.toMatch(/MARKE-/);
+  });
+  it('nach einer Antwort zählt das Angebot nicht mehr als unbeantwortet; ohne alles der Grund der Kategorie', () => {
+    const a = phAnlass(kon({ aktivitaeten: [{ am: '2026-12-18T10:00:00.000Z', art: 'antwort', text: 'MARKE-ANTWORT', von: 'anna' }] as never }), 'signale', HEUTE_FEST, {
+      angebote: [{ kontaktId: 'c-a', status: 'gestellt', gestelltAm: '2026-12-16' }] as never,
+    });
+    expect(a.grund).toBe('Hat sich gemeldet (Antwort vor 4 Tagen), noch nicht nachgefasst');
+    expect(phAnlass(kon(), 'neu', HEUTE_FEST).grund).toBe('Neu in der Pipeline — noch keine Aktivität');
+    expect(phAnlass(kon({ letzterKontakt: '2026-11-22' }), 'pflege', HEUTE_FEST).grund).toBe('Letzter Kontakt vor 30 Tagen');
+    expect(phAnlass(kon({ naechsterSchritt: { text: 'x', datum: HEUTE_FEST } }), 'versprechen', HEUTE_FEST).grund).toBe('Zugesagter nächster Schritt ist heute fällig');
+    expect(phAnlass(kon(), 'versprechen', HEUTE_FEST, { followup: true }).grund).toBe('Follow-up ist fällig');
+    // Gelöschte/archivierte Angebote zählen nicht.
+    expect(phAnlass(kon(), 'chancen', HEUTE_FEST, { angebote: [{ kontaktId: 'c-a', status: 'gestellt', gestelltAm: '2026-12-01', geloeschtAm: '2026-12-02' }] as never }).offeneAngebote).toBe(0);
   });
 });

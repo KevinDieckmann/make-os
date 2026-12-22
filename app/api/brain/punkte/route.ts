@@ -18,6 +18,9 @@ import { jsonAntwort } from '@/lib/http/json-antwort';
 import { localDay } from '@/lib/zeit';
 import { brainPunkteLaden } from '@/lib/brain/kugel-server';
 import { sichtDerAnfrage } from '@/lib/zugang/sicht-bereich';
+import { aktivePunkte, AKTIV_STUNDEN } from '@/lib/brain/system';
+import { betrachterFuer, ereignisseLaden } from '@/lib/ereignisse/server';
+import { ereignisseFuer } from '@/lib/ereignisse/typen';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -37,7 +40,18 @@ export async function GET(req: Request) {
   const nurPrivat = privat && bereich === 'privat';
   try {
     const k = await brainPunkteLaden({ person, privat, ...(nurPrivat ? { nurPrivat } : {}) }, localDay());
-    return jsonAntwort(req, { ok: true, sicht: nurPrivat ? 'privat' : privat ? 'voll' : 'business', ...k });
+    // „Gerade aktiv“ (22.12., Brain als Sonnensystem): Ereignisse der letzten Stunden, die DIESE Person sieht (`ereignisseFuer`), nur für Punkte dieser
+    // Antwort — Kennung, Art des Ereignisses, Zeit. Fehler → leer (die Ansicht zeigt dann nur nichts leuchten).
+    let aktiv: ReturnType<typeof aktivePunkte> = [];
+    try {
+      const b = await betrachterFuer(person);
+      if (b) {
+        const seit = new Date(Date.now() - AKTIV_STUNDEN * 3_600_000).toISOString();
+        const ereignisse = ereignisseFuer((await ereignisseLaden()).eintraege, b, { seit, ...(bereich ? { bereich } : {}) });
+        aktiv = aktivePunkte(ereignisse, new Set(k.punkte.map(p => p.id)));
+      }
+    } catch { aktiv = []; }
+    return jsonAntwort(req, { ok: true, sicht: nurPrivat ? 'privat' : privat ? 'voll' : 'business', ...k, aktiv });
   } catch {
     return NextResponse.json({ ok: false, fehler: 'Die Brain-Kugel konnte nicht geladen werden.' }, { status: 500 });
   }

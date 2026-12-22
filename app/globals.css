@@ -1995,6 +1995,8 @@ button.vision-schritt-knopf:focus-visible { outline: 2px solid var(--vision-akze
   html[data-mission='an'] .mission-dock { background: var(--vision-glas, rgba(8,13,16,.72)); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15); border-right-color: rgba(var(--ci-hauch-rgb, 255,255,255),.06); }
   html[data-mission='an'] .mission-rechts { background: var(--vision-glas, rgba(8,13,16,.72)); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15); border-left-color: rgba(var(--ci-hauch-rgb, 255,255,255),.06); overflow-y: auto; }
   html[data-mission='an'][data-vision-lage='offen'] .os-shell > main { background: var(--vision-buehne, rgba(10,14,17,.9)); }
+  /* Brain als Sonnensystem (22.12.): die Bühne bleibt durchsichtig — die echte Erde dahinter ist die Mitte des Systems. */
+  html[data-mission='an'][data-brain-system='an'] .os-shell > main { background: transparent; }
   html[data-mission='an'] .mission-instrumente { background: transparent; }
   html[data-vision-lage='ruhe'] .mission-instrumente { display: none !important; }
   html[data-mission='an'][data-vision-lage='ruhe'] .mission-dock [data-licht-anker='dock'] { opacity: 0; }
@@ -2349,3 +2351,10 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
   html[data-vision-ansicht='klar'] .mission-dock, html[data-vision-ansicht='klar'] .mission-dock > .manni-log, html[data-vision-ansicht='klar'] .mission-rechts,
   html[data-vision-ansicht='klar'] .vision-schritte, .klar-untertitel, .klar-untertitel-zeile, .klar-symbol { transition: none !important; animation: none !important; }
 }
+
+/* Brain als Sonnensystem (22.12.): Schleier nur am Rand, Live-Punkt atmet. */
+html[data-mission='an'][data-brain-system='an'] .os-shell > main, html[data-mission='an'][data-brain-system='an'] body { background: transparent; }
+html[data-brain-system='an'] .vision-himmel-schleier { background: radial-gradient(120% 95% at 50% 50%, transparent 55%, rgba(3,5,8,.6) 100%); }
+@keyframes brain-system-live { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.brain-system-live { animation: brain-system-live 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .brain-system-live { animation: none; } }

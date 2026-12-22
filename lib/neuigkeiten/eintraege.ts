@@ -33,6 +33,27 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-22',
+    datum: '2026-12-22',
+    titel: 'Das Brain als Sonnensystem, Manni im Vertrieb geschärft',
+    kurz: 'Das Brain zeigt alle Einträge jetzt als Sonnensystem um die Erde, mit Live-Anzeige, was gerade passiert. Manni führt den Vertrieb klarer: kürzere Antworten, immer ein nächster Schritt mit Datum, Anruf-Erinnerungen in Follow-up-Regeln.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Brain als Sonnensystem: jeder Bereich eine Bahn um die Erde, jeder Eintrag ein Stern. Was in den letzten drei Tagen bewegt wurde, sendet Funkringe. „Netz“ und „Kugel“ bleiben wählbar.', bereich: 'alle', weg: '/os/manni?ansicht=brain' },
+        { text: 'Follow-up-Regeln können jetzt auch eine Anruf-Erinnerung enthalten, zum Beispiel „Mail nach 3 Tagen, Anruf am 5. Tag um 10 Uhr“. Ein Anruf erzeugt nie eine Mail.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Follow-up-Regeln können ab dem Versand eines Angebots zählen. Wird das Angebot angenommen oder abgelehnt, endet die Regel von selbst.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Power Hour: neue Knöpfe „Angebot“ und „Deal anlegen“. Manni sieht zu jedem Kontakt den Anlass (z. B. „Angebot ohne Antwort seit 6 Tagen“).', bereich: 'business', weg: '/os/manni' },
+        { text: 'Nach einem Gesprächsprotokoll schlägt Manni die passende Deal-Stufe mit nächstem Schritt und Datum vor — bei einer Absage mit Grund.', bereich: 'business', weg: '/os/manni' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Manni antwortet im Vertrieb kürzer: die Antwort zuerst, Zahlen mit Quelle und genau ein nächster Schritt mit Datum.', bereich: 'business', weg: '/os/manni' },
+        { text: '„Bereite die Power Hour vor“ bereitet vor, statt sie zu starten. Ein einzelnes Wort wie „Pipeline“ startet keine Runde mehr.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Eine Freigabe-Karte für eine Follow-up-Regel bleibt gültig, solange ihre Termine nicht vorbei sind — nicht nur am selben Tag.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Legt Manni nicht für alles eine Karte an, nennt er, wie viele noch übrig sind.', bereich: 'business', weg: '/os/manni' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-21',
     datum: '2026-12-21',
     titel: 'Manni hat eine neue Stimme',

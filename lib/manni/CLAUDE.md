@@ -796,3 +796,16 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   Thema der Frage nur im Business und nur ohne persönliche Daten); nach dem Ja Block in `10. Lage/Manni_Lernen.md` mit Titel „Lernsatz · <Bereich>“. `lernsaetze(bereich)`
   (lib/manni/vault.ts) liest die jüngsten `LERNEN.anzahl` (15) / `LERNEN.zeichen` NUR des Bereichs, gekapselt als `<daten>`, und steht im FLÜCHTIGEN Teil vor `auftraegeStand`.
   Geschrieben NUR über `haengeAnListe` (nur die zwei Namen in `MANNI_LISTEN`, Sicht des Vault, nie überschreiben).
+
+## Vertrieb geschärft (22.12.; Wächter `tests/manni-vertrieb-regeln.test.ts`, `tests/ablauf-power-hour.test.ts`, `tests/manni-befehle.test.ts`, `tests/manni-werkzeug-wahl-gespraech.test.ts`, `tests/manni-pruefgespraeche.test.ts`)
+- **Systemauftrag:** EIN Vertriebs-Regelwerk `vertriebsRegeln(n)` (app/api/kimmi/route.ts) — nur Business und nur mit `sales_lage`/`ablauf_starten`; ohne Namen, Firmen, Preise.
+  In Vision Control EINE Formatregel (1–3 Sätze, Zahlen mit Quelle, genau ein nächster Schritt mit Datum, keine Vorrede); Termin mit Dritten als Karte über `termin_vorbereiten`;
+  über drei Karten hinaus wird der Rest gezählt, „für jedes/alle“ legt alle an.
+- **Power Hour:** `lage` trägt einen SELBST gerechneten Anlass (`phAnlass`/`phAnlassText` in lib/ablauf/arten/power-hour.ts) ohne Text Dritter und ohne Namen — dadurch
+  muss Manni nicht `sales_lage` lesen und das Gespräch bleibt „nicht fremd“. Leiste mit `angebot` und `deal` (nur Eingabefeld vorfüllen).
+- **Befehle:** „pipeline“/„mahnungen“ starten nur mit Startverb (`nurMitVerb`). **Werkzeug-Wahl:** „bereite … Power Hour/Anrufe vor“ → `sales_lage` vorn (`VORBEREITEN_VERTRIEB`);
+  im Business weichen `meine_aufgaben`/`freie_zeit` (`KERN_WEICHT_VERTRIEB`), wenn der Vertrieb unter den ersten zwei Bereichen ist; „Gesprächsprotokoll“ zählt als Meeting.
+- **Transkript → Deal:** `gespraech_auswerten` schlägt EINE Deal-Karte vor (`dealWaehlen`/`dealKarte`): Stufe + nächster Schritt mit Datum, bei verloren/geparkt Grund; mehrere
+  offene Deals → nur Hinweis. Einwände stehen in Begründung und Notiz (kein Deal-Feld).
+- **Prüfgespräche:** Teilnote „Qualität“ (Länge, Vorrede, erfundene Kennungen, nächster Schritt/Rückfrage, Zahlen; Gewichte 15/30/25/10/20), Fälle mit eigener Vorbedingung
+  (`vorher.ablauf`, `leerErlaubt`), 14 neue Vertriebsfälle. Die Kennungs-/Zahlenprüfung greift im echten Lauf erst, wenn `/api/kimmi` `ran[].ausgabe` mitliefert.

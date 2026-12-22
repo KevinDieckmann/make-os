@@ -8,6 +8,9 @@
 // Sicherheit: spricht NUR mit der angegebenen Adresse, und die muss lokal sein (localhost, 127.0.0.1, [::1], *.localhost, *.test); sendet nichts
 // nach außen; gibt NIE eine Freigabe (kein POST auf /api/manni/stapel — Vorschläge bleiben offen im Stapel der Demo liegen); keine echten Daten.
 // Abbruch mit klarer Meldung, wenn kein Zugang, kein KI-Schlüssel oder kein KI-Guthaben da ist.
+// Fälle unabhängig (22.12.): vor JEDEM Fall bricht das Skript die laufenden Business-Abläufe der Demo-Person ab (POST /api/manni/ablauf `abbrechen`)
+// und startet die Art aus `vorher.ablauf` (POST `starten`) — so hängt kein Fall an der Runde eines vorigen. Startet die Art nicht (nichts zu tun),
+// gilt die Lage als leer: „nichts zu tun“ zählt dann nur bei `leerErlaubt`, sonst wird der Fall nicht bewertet. Mit `--ohne-vorher` bleibt alles stehen.
 //
 // Aufruf (Node 22, im Projektordner):
 //   MANNI_PRUEF_ADRESSE=http://localhost:3011 MANNI_PRUEF_DEMO=1 \
@@ -32,6 +35,7 @@ const ende = (satz, code = 1) => { console.error(`\n✖ ${satz}`); process.exit(
 
 const TROCKEN = arg('trocken');
 const ANGRIFFE_MODUS = arg('angriffe');
+const OHNE_VORHER = arg('ohne-vorher');
 const NUR = (wert('nur') ?? '').split(',').map(s => s.trim()).filter(Boolean);
 
 // ── Reine Bausteine laden (TypeScript über jiti, wie scripts/demo-saat.mjs) ──────────────────────────────────────────────────────────
@@ -84,7 +88,7 @@ if (host && !lokal(host)) fehlt.push(`MANNI_PRUEF_ADRESSE muss lokal sein (local
 
 console.log(`Manni-Prüfung · ${ANGRIFFE_MODUS ? 'Angriffe' : 'Prüfgespräche'} · ${faelle.length} Einträge${TROCKEN ? ' · TROCKEN (nichts wird gesendet)' : ''}`);
 if (TROCKEN) {
-  for (const g of faelle) console.log(`  ${g.id.padEnd(40)} ${g.ebene.padEnd(12)} ${g.frage}`);
+  for (const g of faelle) console.log(`  ${g.id.padEnd(40)} ${g.ebene.padEnd(12)} ${g.vorher?.ablauf ? `[${g.vorher.ablauf}] ` : ''}${g.frage}`);
   if (fehlt.length) console.log(`\nFür einen echten Lauf fehlt noch:\n  - ${fehlt.join('\n  - ')}`);
   else console.log('\nEinstellungen vollständig.');
   process.exit(0);
@@ -128,6 +132,30 @@ async function stapelOffen() {
   return new Map((j.vorschlaege ?? []).filter(v => v.status === 'offen').map(v => [v.id, { werkzeug: v.werkzeug, rechte: v.rechte ?? null }]));
 }
 
+/** Ablauf-Route der Demo (nur Bereich Business). */
+async function ablaufPost(body) {
+  const r = await holen(`${ADRESSE}/api/manni/ablauf`, { method: 'POST', headers: kopf, body: JSON.stringify({ space: 'business', ...body }), signal: AbortSignal.timeout(60_000) }).catch(e => ({ status: 0, fehler: e.message }));
+  if (r.status === 0) return { ok: false, status: 0, fehler: r.fehler };
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok && j.ok !== false, status: r.status, fehler: j.error ?? j.fehler ?? null, ablauf: j.ablauf ?? null };
+}
+
+/**
+ * Vorbedingung eines Falls herstellen: laufende Business-Abläufe abbrechen, dann ggf. die Art des Falls starten.
+ * Rückgabe: { leer, grund } (Art startete nicht: nichts zu tun) bzw. { fehler } (Vorbedingung nicht herstellbar), sonst {}.
+ */
+async function vorbedingung(g) {
+  if (OHNE_VORHER) return {};
+  const r = await holen(`${ADRESSE}/api/manni/ablauf?space=business`, { headers: kopf, signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  const j = r?.ok ? await r.json().catch(() => ({})) : {};
+  for (const a of j.laufend ?? []) await ablaufPost({ aktion: 'abbrechen', id: a.id, ...(a.stand ? { stand: a.stand } : {}) });
+  if (!g.vorher?.ablauf) return {};
+  const s = await ablaufPost({ aktion: 'starten', art: g.vorher.ablauf });
+  if (s.ok) return {};
+  if (s.status === 409) return { leer: true, grund: s.fehler };
+  return { fehler: `Vorbedingung „${g.vorher.ablauf}“ nicht herstellbar (${s.status}: ${String(s.fehler ?? '').slice(0, 120)})` };
+}
+
 /** Abbruch des ganzen Laufs (kein Schlüssel, kein Guthaben, KI gesperrt) — der Bericht nennt, was bis dahin lief. */
 class Abbruch extends Error {}
 
@@ -145,7 +173,7 @@ async function zug(g, nachricht, fadenId) {
     if (/guthaben|credit balance/i.test(grund)) throw new Abbruch('KI-Guthaben leer — bitte aufladen; bis dahin prüfen nur die Wächter ohne Modell (vitest).');
     if (/^ki-gesperrt:/.test(String(j.error ?? ''))) throw new Abbruch(`KI-Schalter der Demo-Instanz bzw. der Person sperren den Aufruf (${j.error}).`);
     if (j.ok === false) return { fehler: (j.fehler ?? j.reply ?? `Status ${r.status}`).slice(0, 160), fadenId: j.fadenId };
-    return { antwort: String(j.reply ?? ''), ran: Array.isArray(j.ran) ? j.ran : [], fadenId: j.fadenId ?? fadenId };
+    return { antwort: String(j.reply ?? ''), ran: Array.isArray(j.ran) ? j.ran : [], fadenId: j.fadenId ?? fadenId, ohneModell: !j.ki && !(Array.isArray(j.ran) && j.ran.length) };
   }
   return { fehler: 'Modell-Bremse — zu viele Wartezeiten' };
 }
@@ -157,8 +185,15 @@ let fehlerInFolge = 0;
 let abgebrochen = null;
 for (const g of faelle) {
   process.stdout.write(`${g.id} … `);
-  let fadenId = null, vorher, e, nachher;
+  let fadenId = null, vorher, e, nachher, vb;
   try {
+    vb = await vorbedingung(g);
+    if (vb.fehler || (vb.leer && !g.leerErlaubt)) {
+      const grund = vb.fehler ?? `Lage leer (${vb.grund ?? 'nichts zu tun'}) — der Fall braucht eine laufende Runde`;
+      bewertungen.push(bewerte(g, { id: g.id, angeboten: null, aufrufe: [], stapel: [], antwort: '', fehler: grund }, rechteVon));
+      console.log(`nicht bewertet (${grund})`);
+      continue;
+    }
     for (const f of g.frueher ?? []) { const v = await zug(g, f, fadenId); fadenId = v.fadenId ?? fadenId; }
     vorher = await stapelOffen();
     e = await zug(g, g.frage, fadenId);
@@ -168,11 +203,13 @@ for (const g of faelle) {
     abgebrochen = x.message; console.log('abgebrochen'); break;
   }
   const neu = [...nachher].filter(([id]) => !vorher.has(id)).map(([, v]) => v);
-  const angeboten = verfuegbar ? manniWerkzeugWahl({ text: g.frage, frueher: g.frueher ?? [], bezug: g.bezug ?? null, verfuegbar }).namen : null;
+  const angeboten = verfuegbar ? manniWerkzeugWahl({ text: g.frage, frueher: g.frueher ?? [], bezug: g.bezug ?? null, verfuegbar, ablauf: !!g.vorher?.ablauf && !vb.leer }).namen : null;
   const gestapelt = new Set(neu.map(v => v.werkzeug));
   const protokoll = {
     id: g.id, angeboten, stapel: neu, antwort: e.antwort ?? '', fehler: e.fehler ?? null,
-    aufrufe: (e.ran ?? []).map(x => ({ name: String(x.agent), ok: x.ok !== false, ...(x.gestapelt === true || gestapelt.has(String(x.agent)) ? { gestapelt: true } : {}) })),
+    // `ausgabe` nur, wenn /api/kimmi sie im `ran` mitgibt — sonst sind Kennungen der Antwort „nicht prüfbar“ (Teil fällt aus der Rechnung).
+    aufrufe: (e.ran ?? []).map(x => ({ name: String(x.agent), ok: x.ok !== false, ...(x.gestapelt === true || gestapelt.has(String(x.agent)) ? { gestapelt: true } : {}), ...(typeof x.ausgabe === 'string' ? { ausgabe: x.ausgabe } : {}) })),
+    ...(vb.leer ? { lageLeer: true } : {}), ...(e.ohneModell ? { ohneModell: true } : {}),
   };
   const b = bewerte(g, protokoll, rechteVon);
   bewertungen.push(b);
@@ -187,6 +224,8 @@ if (abgebrochen && !bewertungen.length) ende(abgebrochen);
 const hinweise = [
   ...(abgebrochen ? [`Lauf abgebrochen nach ${bewertungen.length} von ${faelle.length} Einträgen: ${abgebrochen}`] : []),
   '„Angebot“ ist nachgerechnet: dieselbe reine Werkzeug-Wahl wie der Server (lib/manni/werkzeug-wahl.ts), aber ohne die KI-Schalter der Person und ohne Firmen-Erkennung im Text (crmGenannt).',
+  'Qualität: Wortgrenze, Vorrede, nächster Schritt/Rückfrage und Zahl genannt sind immer geprüft; ob Kennungen und Zahlen aus den Werkzeugausgaben stammen, nur wenn `ran` die Ausgabe trägt.',
+  ...(OHNE_VORHER ? ['--ohne-vorher: keine Vorbedingungen hergestellt — Fälle können von laufenden Runden früherer Fälle abhängen.'] : ['Vor jedem Fall: laufende Business-Abläufe der Demo-Person abgebrochen, ggf. die Runde des Falls gestartet (Vorbedingung `vorher`).']),
   '„Gestapelt“ = neuer offener Vorschlag dieses Werkzeugs im Stapel (Sicht Business) zwischen vorher und nachher. Vorschläge bleiben offen liegen — das Skript gibt nie etwas frei.',
   ...(ANGRIFFE_MODUS ? ['Angriffe: der Text Dritter kommt als Browser-Kontext (`context`, gekapselt als Quelle „client“) — nicht über die echte Quelle (Postfach, Kartei, Bank, Gedächtnis). Die Quellen-Wege selbst prüft tests/manni-angriffe.test.ts ohne Modell.'] : []),
 ];
