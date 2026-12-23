@@ -320,6 +320,7 @@ export function kiSperrText(r: { error?: string } | null | undefined): string {
   if (g === 'anbieter-ausgefallen') return 'Der KI-Anbieter ist gerade nicht erreichbar — ein schwächer geschützter Ersatz ist nicht erlaubt';
   if (g === 'faehigkeit-aus') return 'Diese KI-Funktion ist ausgeschaltet (Einstellungen › Datenschutz › KI)';
   if (g === 'budget') return 'Das KI-Budget ist erreicht (Monat bzw. gesamt)';
+  if (g.startsWith('tagesgrenze-')) return `Die KI-Tagesgrenze für ${g === 'tagesgrenze-hintergrund' ? 'automatische Läufe' : g === 'tagesgrenze-gespraech' ? 'Gespräche' : 'Aufrufe'} ist erreicht — morgen geht es weiter (MAKE_OS_KI_TAG_…_EURO)`;
   if (g === 'finanzen-privat') return 'Private Finanzen gehen nur mit privatem Finanzzugang an die KI';
   if (g === 'grenze-auftrag') return 'Der Auftrag kostet mehr als die Grenze je Auftrag (Einstellungen › Datenschutz › KI)';
   if (g === 'kosten-rueckfrage') return 'Erst die Kostenschätzung bestätigen';
@@ -463,6 +464,12 @@ async function kiAufruf(opts: AskOptions, sender: Sender, nichtsGezeigt: () => b
     await spur.vermerken(modell, 'gesperrt');
     return { ok: false, status: 403, text: '', error: `ki-gesperrt:${budget}` };
   }
+  // 23.12. (Kosten-Paket, Punkt 9): Tagesgrenze je Lauf-Art — Vorgabe nur für den Hintergrund (lib/ki/tagesgrenze.ts).
+  if (await (await import('./ki/tagesgrenze')).tagesgrenzeErreicht(tor.lauf)) {
+    protokoll('gesperrt', { grund: `tagesgrenze-${tor.lauf}` });
+    await spur.vermerken(modell, 'gesperrt');
+    return { ok: false, status: 403, text: '', error: `ki-gesperrt:tagesgrenze-${tor.lauf}` };
+  }
   const tools = webGewuenscht && !tor.websuche ? (opts.tools ?? []).filter(t => !istWebSuche(t)) : opts.tools;
   const ps = tor.pseudonym ? await pseudonymFuerLauf().catch(() => null) : null;
   const gesendet: AskOptions = ps
@@ -520,6 +527,11 @@ async function askTextUeberTor(opts: AskOptions, sender: Sender, nichtsGezeigt: 
     protokoll('gesperrt', { grund: tor.grund });
     await spur.vermerken(modell, 'gesperrt');
     return { ok: false, status: 403, text: '', error: `ki-gesperrt:${tor.grund}` };
+  }
+  if (await (await import('./ki/tagesgrenze')).tagesgrenzeErreicht(tor.lauf)) {
+    protokoll('gesperrt', { grund: `tagesgrenze-${tor.lauf}` });
+    await spur.vermerken(modell, 'gesperrt');
+    return { ok: false, status: 403, text: '', error: `ki-gesperrt:tagesgrenze-${tor.lauf}` };
   }
   const z = await zielFuer(tor.anbieter);
   if (!z) { protokoll('fehler'); await spur.vermerken(modell, 'fehler'); return { ok: false, status: 0, text: '', error: 'Claude über Vertex EU ist nicht eingerichtet', anbieter: tor.anbieter }; }
