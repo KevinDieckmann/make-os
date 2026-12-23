@@ -24,12 +24,19 @@ import { BrainSystem } from '../kugel/BrainSystem';
 import type { AktivPunkt } from '@/lib/brain/system';
 import { buehneOeffnen } from './buehne-oeffnen';
 import { Erklaert, Leer } from '../ui';
+import { WasSeheIch } from './ArbeitsPlan';
 
 const ASSISTENT_NAME = assistentName();
 const MERKER = 'make-vision-brain-darstellung';
 type Darstellung = 'system' | 'netz' | 'kugel';
 const DARSTELLUNGEN: readonly Darstellung[] = ['system', 'netz', 'kugel'];
 const DARSTELLUNG_NAME: Record<Darstellung, string> = { system: 'System', netz: 'Netz', kugel: 'Kugel' };
+/** „Was sehe ich?“ je Darstellung — mit einem erfundenen Beispiel (23.12., Erklärung unter jedem Bild). */
+const WAS_SEHE_ICH: Record<Darstellung, string> = {
+  system: 'Jeder Stern ist ein Eintrag, jede Bahn ein Bereich — innen das Schnelle (Termine, Aufgaben), außen das Gewachsene (Wissen). Große, helle Sterne sind gut verknüpft und frisch; ein Ring heißt: hier ist gerade etwas passiert. Beispiel: Du klickst auf die Bahn „Markttraktion“ — sie leuchtet auf, und die Namen ihrer neuesten Einträge erscheinen.',
+  netz: 'Jeder Punkt ist eine Notiz oder ein Datensatz, jede Linie eine Verlinkung; die Farbe zeigt die Gruppe. Namen stehen zuerst an den meistverbundenen Punkten, beim Hineinzoomen kommen weitere dazu. Beispiel: Du zeigst auf „Preisstrategie“ — nur ihre Verbindungen bleiben hell, und du liest sofort, welche Notizen und Deals daran hängen.',
+  kugel: 'Alle Einträge als Sternenkugel, sortiert nach Bereich; nahe Sterne gehören zusammen. Beispiel: Du drehst die Kugel zum Bereich Planung und siehst, wie dicht dort Aufgaben und Ziele liegen.',
+};
 
 interface Antwort {
   ok: boolean; punkte?: BrainPunkt[]; gekuerzt?: number; linksGekuerzt?: number; deckel?: number; notizDeckel?: number; jeArt?: Record<KugelArt, number>; fehler?: string;
@@ -134,6 +141,7 @@ export function VisionBrain({ modus }: { modus: MissionModus }) {
       {darstellung !== 'system' && <p style={{ margin: 0, fontSize: 13, color: FARBE.inkLeise }}>
         Zeigen hebt die Verbindungen hervor · Klick öffnet auf der Bühne · Ziehen verschiebt, Mausrad zoomt · Frag {ASSISTENT_NAME} links, was womit zusammenhängt.
       </p>}
+      {antwort?.ok && punkte.length > 0 && <WasSeheIch>{WAS_SEHE_ICH[darstellung]}</WasSeheIch>}
     </section>
   );
 }

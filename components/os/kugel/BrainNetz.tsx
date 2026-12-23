@@ -16,6 +16,8 @@ import { FARBE, KUGEL_BEREICH_FARBE, LICHT_GLAS, VISION, mischHex } from '@/lib/
 import { ART_NAME, BEREICH_NAME, wegFuer, type BrainPunkt, type GeistPunkt, type KugelBereich } from '@/lib/brain/kugel';
 import { GEIST_GRUPPE, gruppeName, netzFertig, netzGraph, netzRahmen, netzSicht, netzStart, netzSchritt, netzSuche, NETZ_RUHE, NOTIZ_GRUPPE_PRAEFIX, type NetzGraph, type NetzLage } from '@/lib/brain/netz';
 import { useRuhig } from './Kugel';
+import { beschriftungenWaehlen, kantenRuhe, leinwandDichte, leinwandMass, SCHRIFT_MIN, type NamenKandidat } from './bild-regeln';
+import { istHandyGeraet } from './dichte';
 import { assistentName } from '@/lib/make-one/assistent';
 
 const ASSISTENT_NAME = assistentName();
@@ -50,6 +52,11 @@ function farbenFuer(gruppen: readonly string[], modus: 'business' | 'privat'): M
   }
   return m;
 }
+/** Ab welchem Grad ein Knoten in der Gesamtsicht einen Namen bekommt: die rund 30 meistverbundenen (mindestens 3 Verbindungen). */
+function hubGrad(g: NetzGraph): number {
+  const grade = g.knoten.filter(k => k.art !== 'geist').map(k => k.grad).sort((a, b) => b - a);
+  return Math.max(3, grade[Math.min(29, grade.length - 1)] ?? 3);
+}
 const radius = (grad: number) => Math.min(14, 2.4 + Math.sqrt(grad) * 1.25);
 /** Bildschirm (px in der Fläche) → Welt. */
 function weltVon(st: { cam: Kamera; groesse: { w: number; h: number } }, sx: number, sy: number) {
@@ -80,8 +87,8 @@ export function BrainNetz({ punkte, geister = OHNE_GEISTER, modus, oeffnen, frag
 
   // Alles, was je Bild gebraucht wird, lebt in einem Ref — React rendert nicht je Bild.
   // `still` (19.12.): bei „weniger Bewegung“ rechnet das Netz je Bild ein Stück weiter (≤ STILL_MS), ohne zu zeichnen — gezeigt wird erst das fertige Bild.
-  const s = useRef<{ g: NetzGraph; l: NetzLage; cam: Kamera; hover: number | null; gezeigt: number | null; treffer: Set<number>; dirty: boolean; lauf: number | null; still: boolean; groesse: { w: number; h: number; dpr: number } }>(null!);
-  if (!s.current) s.current = { g: graph, l: netzStart(graph), cam: { x: 0, y: 0, k: 1 }, hover: null, gezeigt: null, treffer: new Set(), dirty: true, lauf: null, still: false, groesse: { w: 800, h: 600, dpr: 1 } };
+  const s = useRef<{ g: NetzGraph; l: NetzLage; cam: Kamera; hover: number | null; gezeigt: number | null; treffer: Set<number>; dirty: boolean; lauf: number | null; still: boolean; groesse: { w: number; h: number; dpr: number }; schrift: string; hubGrad: number; breiten: Map<string, number> }>(null!);
+  if (!s.current) s.current = { g: graph, l: netzStart(graph), cam: { x: 0, y: 0, k: 1 }, hover: null, gezeigt: null, treffer: new Set(), dirty: true, lauf: null, still: false, groesse: { w: 800, h: 600, dpr: 1 }, schrift: '', hubGrad: 3, breiten: new Map() };
 
   const passend = useCallback(() => {
     const st = s.current, r = netzRahmen(st.l);
@@ -106,18 +113,21 @@ export function BrainNetz({ punkte, geister = OHNE_GEISTER, modus, oeffnen, frag
     const suchHell = st.treffer.size ? st.treffer : null;
     const n = g.knoten.length;
 
-    // Kanten: ein Pfad für alle (leise), darüber die des gezeigten Knotens.
-    ctx.lineWidth = 0.8 / cam.k;
+    // Kanten (23.12., Klarheit vor Masse): alle sehr leise in einem Pfad; die des Gezeigten tragen — weicher Schein nach TIEF, darüber die feine Linie.
+    const ruhe = kantenRuhe(n, !!(hell || suchHell));
+    ctx.lineWidth = 0.7 / cam.k;
     ctx.strokeStyle = FARBE.inkDim;
-    ctx.globalAlpha = hell || suchHell ? 0.05 : n > 3000 ? 0.1 : n > 800 ? 0.16 : 0.26;
+    ctx.globalAlpha = ruhe.rest;
     ctx.beginPath();
     for (const [a, b] of g.kanten) { ctx.moveTo(l.x[a], l.y[a]); ctx.lineTo(l.x[b], l.y[b]); }
     ctx.stroke();
+    const fAktiv = aktiv !== null ? farben.get(g.knoten[aktiv].gruppe) ?? FARBE.ink : FARBE.ink;
     if (aktiv !== null) {
-      ctx.globalAlpha = 0.9; ctx.lineWidth = 1.4 / cam.k; ctx.strokeStyle = farben.get(g.knoten[aktiv].gruppe) ?? FARBE.ink;
+      ctx.strokeStyle = fAktiv; ctx.lineCap = 'round';
       ctx.beginPath();
       for (const b of g.nachbarn[aktiv]) { ctx.moveTo(l.x[aktiv], l.y[aktiv]); ctx.lineTo(l.x[b], l.y[b]); }
-      ctx.stroke();
+      ctx.globalAlpha = ruhe.schein; ctx.lineWidth = 5 / cam.k; ctx.stroke();
+      ctx.globalAlpha = ruhe.aktiv; ctx.lineWidth = 1.2 / cam.k; ctx.stroke();
     }
 
     // Knoten je Gruppe in einem Pfad (schnell); Abgedunkelte zuerst, Hervorgehobene darüber.
@@ -136,30 +146,54 @@ export function BrainNetz({ punkte, geister = OHNE_GEISTER, modus, oeffnen, frag
       }
     };
     const vorn = hell ?? suchHell;
-    if (vorn) { zeichneGruppe(i => !vorn.has(i), 0.16); zeichneGruppe(i => vorn.has(i), 1); } else zeichneGruppe(() => true, 0.92);
+    if (vorn) { zeichneGruppe(i => !vorn.has(i), 0.14); zeichneGruppe(i => vorn.has(i), 1); } else zeichneGruppe(() => true, 0.92);
     if (aktiv !== null) {
-      ctx.globalAlpha = 1; ctx.strokeStyle = FARBE.ink; ctx.lineWidth = 2 / cam.k;
-      ctx.beginPath(); ctx.arc(l.x[aktiv], l.y[aktiv], radius(g.knoten[aktiv].grad) + 3 / cam.k, 0, Math.PI * 2); ctx.stroke();
+      // Der Gezeigte: weicher Schein in seiner Farbe (TIEF: getönt, nach innen gezogen — kein Leuchtkranz), dazu eine halbtransparente Kontur.
+      const r = radius(g.knoten[aktiv].grad), rs = r + 16 / cam.k;
+      const schein = ctx.createRadialGradient(l.x[aktiv], l.y[aktiv], r * 0.6, l.x[aktiv], l.y[aktiv], rs);
+      schein.addColorStop(0, fAktiv); schein.addColorStop(1, 'transparent');
+      ctx.globalAlpha = 0.28; ctx.fillStyle = schein;
+      ctx.beginPath(); ctx.arc(l.x[aktiv], l.y[aktiv], rs, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.7; ctx.strokeStyle = fAktiv; ctx.lineWidth = 1.6 / cam.k;
+      ctx.beginPath(); ctx.arc(l.x[aktiv], l.y[aktiv], r + 3 / cam.k, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // Beschriftungen: immer für den Gezeigten und seine Nachbarn bzw. Suchtreffer; sonst erst ab einer Zoomstufe, die wichtigsten zuerst.
-    ctx.font = `${12 / cam.k}px ${getComputedStyle(c).fontFamily}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    const imBild = (i: number) => { const sx = l.x[i] * cam.k + cam.x + w / 2, sy = l.y[i] * cam.k + cam.y + h / 2; return sx > -60 && sx < w + 60 && sy > -20 && sy < h + 20; };
-    const schreibe = (i: number, alpha: number) => {
-      const t = g.knoten[i].titel;
-      ctx.globalAlpha = alpha; ctx.fillStyle = FARBE.ink;
-      ctx.fillText(t.length > 42 ? `${t.slice(0, 41)}…` : t, l.x[i], l.y[i] + radius(g.knoten[i].grad) + 3 / cam.k);
+    // Namen (23.12.) im Schirm-Maß (immer ≥ 12 px, scharf), ohne Überlappung (`beschriftungenWaehlen`): die großen Knoten immer,
+    // kleine erst beim Zoomen; beim Zeigen nur der Gezeigte und seine Nachbarn. Ein Rand in der Farbe der Bühne hält Linien vom Text fern.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = `500 ${SCHRIFT_MIN}px ${st.schrift || getComputedStyle(c).fontFamily}`;
+    const schirm = (i: number) => ({ x: l.x[i] * cam.k + cam.x + w / 2, y: l.y[i] * cam.k + cam.y + h / 2 });
+    const kandidaten: NamenKandidat[] = [];
+    const nimm = (i: number, gewicht: number, pflicht = false) => {
+      const p = schirm(i);
+      if (p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > h + 20) return;
+      kandidaten.push({ i, x: p.x, y: p.y, r: radius(g.knoten[i].grad) * cam.k, gewicht, text: g.knoten[i].titel, pflicht });
     };
-    if (vorn) { let z = 0; for (const i of vorn) { if (z++ > 120) break; if (imBild(i)) schreibe(i, i === aktiv ? 1 : 0.85); } }
-    else if (cam.k > 1.3) {
-      const kandidaten: number[] = [];
-      for (let i = 0; i < n; i++) if (imBild(i)) kandidaten.push(i);
-      kandidaten.sort((a, b) => g.knoten[b].grad - g.knoten[a].grad);
-      for (const i of kandidaten.slice(0, cam.k > 2.4 ? 400 : 160)) schreibe(i, 0.72);
+    let max: number;
+    if (vorn) { let z = 0; for (const i of vorn) { if (z++ > 300) break; nimm(i, g.knoten[i].grad, i === aktiv); } max = 40; }
+    else {
+      // Ohne Auswahl: die Knoten mit den meisten Verbindungen — je näher, desto mehr Namen.
+      const grenze = cam.k > 2.4 ? 0 : cam.k > 1.3 ? 2 : Math.max(3, st.hubGrad);
+      for (let i = 0; i < n; i++) if (g.knoten[i].grad >= grenze && g.knoten[i].art !== 'geist') nimm(i, g.knoten[i].grad);
+      max = cam.k > 2.4 ? 80 : cam.k > 1.3 ? 40 : 14;
+    }
+    const breiten = st.breiten;
+    const schilder = beschriftungenWaehlen(kandidaten, {
+      breite: w, hoehe: h, max, schrift: SCHRIFT_MIN,
+      messen: t => { let b = breiten.get(t); if (b === undefined) { b = ctx.measureText(t).width; if (breiten.size > 4000) breiten.clear(); breiten.set(t, b); } return b; },
+      // Frei bleiben: die Knöpfe unten links und die Karte des Gezeigten oben rechts.
+      frei: [{ x: 0, y: h - 62, w: 220, h: 62 }, ...(st.gezeigt !== null ? [{ x: w - Math.min(330, w), y: 0, w: Math.min(330, w), h: 210 }] : [])],
+    });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = VISION[modus].buehne; ctx.lineWidth = 4;
+    for (const sch of schilder) {
+      const tx = sch.x + sch.w / 2, ty = sch.y + 2;
+      ctx.globalAlpha = 0.9; ctx.strokeText(sch.text, tx, ty);
+      ctx.globalAlpha = sch.i === aktiv ? 1 : vorn ? 0.88 : 0.74; ctx.fillStyle = FARBE.ink;
+      ctx.fillText(sch.text, tx, ty);
     }
     ctx.globalAlpha = 1;
-  }, [farben]);
+  }, [farben, modus]);
 
   const takt = useCallback(() => {
     const st = s.current;
@@ -189,6 +223,7 @@ export function BrainNetz({ punkte, geister = OHNE_GEISTER, modus, oeffnen, frag
     graph.knoten.forEach((k, i) => { const j = alt.index.get(k.id); if (j !== undefined && j < altL.x.length) { l.x[i] = altL.x[j]; l.y[i] = altL.y[j]; bekannt++; } });
     const erstes = alt === graph || bekannt === 0;
     st.g = graph; st.l = l; st.hover = null; st.gezeigt = null; setGezeigt(null);
+    st.hubGrad = hubGrad(graph);
     if (bekannt > graph.knoten.length * 0.8) l.alpha = 0.3;
     // Nie die Seite einfrieren (19.12.): fertig rechnen bzw. vorwärmen nur mit Zeitbudget; der Rest läuft je Bild weiter (`still` bzw. Animation).
     if (ruhig) { netzFertig(graph, l, 400, VORLAUF_MS); st.still = l.alpha > NETZ_RUHE; } else st.still = false;
@@ -208,9 +243,11 @@ export function BrainNetz({ punkte, geister = OHNE_GEISTER, modus, oeffnen, frag
     const el = flaeche.current, c = leinwand.current;
     if (!el || !c) return;
     const messen = () => {
-      const r = el.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      const r = el.getBoundingClientRect(), dpr = leinwandDichte(window.devicePixelRatio, { handy: istHandyGeraet(), knoten: s.current.g.knoten.length });
       s.current.groesse = { w: r.width, h: r.height, dpr };
-      c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+      if (!s.current.schrift) s.current.schrift = getComputedStyle(c).fontFamily;
+      const m = leinwandMass(r.width, r.height, dpr);
+      if (c.width !== m.w || c.height !== m.h) { c.width = m.w; c.height = m.h; }
       if (!gemessen.current && r.width > 0) { gemessen.current = true; passend(); }
       anstossen();
     };

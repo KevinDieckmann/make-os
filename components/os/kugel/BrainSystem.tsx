@@ -12,12 +12,13 @@
 // Daten NUR aus den schon gefilterten Punkten (GET /api/brain/punkte) — hier wird nichts nachgeladen, versteckt oder neu gefiltert.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FARBE, KUGEL_BEREICH_FARBE, LICHT_GLAS, VISION, mischHex, HIMMEL_SCHRIFT } from '@/lib/make-one/design';
+import { FARBE, KUGEL_BEREICH_FARBE, LICHT_GLAS, VISION, mischHex, HIMMEL_SCHRIFT, TIEF } from '@/lib/make-one/design';
 import { ART_NAME, BEREICH_NAME, nachbarn, wegFuer, type BrainPunkt } from '@/lib/brain/kugel';
 import { bahnenBilden, PLANET_RADIUS, vorWann, type AktivPunkt, type Bahn, type BahnGruppe } from '@/lib/brain/system';
 import { EREIGNIS_NAME } from '@/lib/ereignisse/arten';
 import { assistentName } from '@/lib/make-one/assistent';
-import { Kugel } from './Kugel';
+import { Kugel, useRuhig } from './Kugel';
+import { beschriftungenWaehlen, schilderStapeln, wachstum, wachstumSatz, SCHRIFT_MIN, type NamenKandidat } from './bild-regeln';
 import { RUHE } from './geometrie';
 import { kugelEingabe, type KugelEingabe } from './eingabe';
 import { TASTE_ZOOM, LUPE_MAX } from './steuerung';
@@ -113,8 +114,11 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
   }, []);
 
   // Was der Bild-Takt braucht, ohne React je Bild zu bemühen.
-  const stand = useRef({ layout, bahnen, farbe, aktivId, aktivNachbarn, fokusBahn, aktiv, namen: einst.namen, takt: 0, start: 0 });
-  stand.current = { ...stand.current, layout, bahnen, farbe, aktivId, aktivNachbarn, fokusBahn, aktiv, namen: einst.namen };
+  const ruhig = useRuhig();
+  const stand = useRef({ layout, bahnen, farbe, aktivId, aktivNachbarn, fokusBahn, aktiv, namen: einst.namen, ruhig, takt: 0, start: 0 });
+  stand.current = { ...stand.current, layout, bahnen, farbe, aktivId, aktivNachbarn, fokusBahn, aktiv, namen: einst.namen, ruhig };
+  const schrift = useRef('');
+  const textBreiten = useRef(new Map<string, number>());
 
   const nachBild = useCallback(() => {
     const m = motor.current, c = linien.current, el = flaeche.current;
@@ -147,30 +151,39 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
     g.lineCap = 'round';
 
     // Bahnen als feine Ellipsen; vorne kräftiger. Die hervorgehobene (Klick auf den Namen, Rundflug) leuchtet, die anderen treten zurück.
+    // 23.12.: je Bahn ZWEI Pfade (vorne · hinten) statt 120 Einzelstriche je Bild — gleiche Form, ein Bruchteil der Arbeit. Die hervorgehobene
+    // bekommt einen weichen Schein nach TIEF (breiter, leiser Strich unter der Linie), die anderen treten zurück.
     const rechts: { key: string; x: number; y: number }[] = [];
     for (const b of s.bahnen) {
       const f = s.farbe.get(b.key) ?? FARBE.inkDim;
       const hervor = s.fokusBahn === b.key, leise = !!s.fokusBahn && !hervor;
       let bester = { x: -Infinity, y: 0 };
-      for (let k = 0; k < KREIS_STUECKE; k++) {
-        const a0 = (k / KREIS_STUECKE) * Math.PI * 2, a1 = ((k + 1) / KREIS_STUECKE) * Math.PI * 2;
-        const p0 = m.ort([Math.cos(a0) * b.radius, 0, Math.sin(a0) * b.radius]), p1 = m.ort([Math.cos(a1) * b.radius, 0, Math.sin(a1) * b.radius]);
-        g.strokeStyle = f;
-        g.globalAlpha = (p0.vorne ? 0.26 : 0.1) * (hervor ? 2.6 : leise ? 0.45 : 1);
-        g.lineWidth = hervor ? 1.6 : 0.9;
-        g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
-        if (p0.vorne && p0.x > bester.x) bester = { x: p0.x, y: p0.y };
+      const pv = new Path2D(), ph = new Path2D();
+      let alt = m.ort([b.radius, 0, 0]);
+      for (let k = 1; k <= KREIS_STUECKE; k++) {
+        const a1 = (k / KREIS_STUECKE) * Math.PI * 2;
+        const p1 = m.ort([Math.cos(a1) * b.radius, 0, Math.sin(a1) * b.radius]);
+        const pfad = alt.vorne ? pv : ph;
+        pfad.moveTo(alt.x, alt.y); pfad.lineTo(p1.x, p1.y);
+        if (alt.vorne && alt.x > bester.x) bester = { x: alt.x, y: alt.y };
+        alt = p1;
       }
+      const staerke = hervor ? 2.6 : leise ? 0.4 : 1;
+      g.strokeStyle = f;
+      if (hervor) { g.globalAlpha = 0.14; g.lineWidth = 7; g.stroke(pv); }
+      g.lineWidth = hervor ? 1.6 : 0.9;
+      g.globalAlpha = Math.min(0.9, 0.24 * staerke); g.stroke(pv);
+      g.globalAlpha = Math.min(0.5, 0.09 * staerke); g.stroke(ph);
       if (bester.x > -Infinity) rechts.push({ key: b.key, ...bester });
     }
-    // Namen der Bahnen am rechten Rand ihrer Ellipse — jedes 4. Bild (die CSS-Überblendung glättet).
+    // Namen der Bahnen am rechten Rand ihrer Ellipse — jedes 4. Bild (die CSS-Überblendung glättet); gestapelt ohne Überlappung und
+    // immer innerhalb der Fläche (oben bleibt die Suche frei, unten die Live-Liste und der Zoom).
     if (s.takt === 0) {
-      let letztY = -Infinity;
-      for (const r of [...rechts].sort((a, b) => a.y - b.y)) {
+      const hoehen = schilderStapeln(rechts, { hoehe: rahmen.height, abstand: 30, oben: 72, unten: 24 });
+      for (const r of rechts) {
         const knopf = schilder.current.get(r.key);
         if (!knopf) continue;
-        const y = Math.max(r.y, letztY + 30);
-        letztY = y;
+        const y = hoehen.get(r.key) ?? r.y;
         knopf.style.visibility = s.namen || s.fokusBahn === r.key ? '' : 'hidden';
         knopf.style.transform = `translate(${Math.max(8, Math.min(r.x + 10, rahmen.width - knopf.offsetWidth - 8)).toFixed(1)}px, ${y.toFixed(1)}px) translate(0, -50%)`;
       }
@@ -183,7 +196,8 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
       if (i === undefined) return;
       const q = m.bildschirm(i);
       if (!q) return;
-      const ph = (zeit * 0.45 + j * 0.37) % 1;
+      // Bei „weniger Bewegung“ steht der Ring (ein ruhiger Kreis statt Puls).
+      const ph = s.ruhig ? 0.35 : (zeit * 0.45 + j * 0.37) % 1;
       g.strokeStyle = akzent;
       g.globalAlpha = (1 - ph) * (q.vorne ? 0.8 : 0.3);
       g.lineWidth = 1.4;
@@ -194,6 +208,7 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
 
     // Gezeigter Eintrag: Linien zu seinen Verknüpfungen, die Karte daneben.
     const kt = karte.current;
+    const namen: NamenKandidat[] = [];
     if (s.aktivId) {
       const i = s.layout.index.get(s.aktivId);
       const a = i === undefined ? null : m.bildschirm(i);
@@ -207,9 +222,10 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
           const verlauf = g.createLinearGradient(a.x, a.y, b.x, b.y);
           verlauf.addColorStop(0, fa); verlauf.addColorStop(1, fb);
           g.strokeStyle = verlauf;
-          g.globalAlpha = 0.14; g.lineWidth = 5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+          g.globalAlpha = b.vorne ? 0.16 : 0.06; g.lineWidth = 6; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
           g.globalAlpha = b.vorne ? 0.85 : 0.35; g.lineWidth = 1.1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
           g.fillStyle = fb; g.beginPath(); g.arc(b.x, b.y, 2.6, 0, Math.PI * 2); g.fill();
+          if (b.vorne && j !== undefined) namen.push({ i: j, x: b.x, y: b.y, r: 3, gewicht: 1, text: nachId.get(id)?.titel ?? '' });
         }
         g.globalAlpha = 1; g.strokeStyle = fa; g.lineWidth = 1.4;
         g.beginPath(); g.arc(a.x, a.y, 9, 0, Math.PI * 2); g.stroke();
@@ -221,7 +237,33 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
       } else if (kt) kt.style.visibility = 'hidden';
     } else if (kt) kt.style.visibility = 'hidden';
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  }, [akzent, bahnVon]);
+
+    // Namen (23.12.): nur, was gerade zählt — die Nachbarn des Gezeigten bzw. die neuesten Einträge der hervorgehobenen Bahn. Ohne
+    // Überlappung, ≥ 12 px, mit einem Rand in der Farbe der Bühne, damit keine Linie durch die Schrift läuft.
+    if (!s.aktivId && s.fokusBahn) {
+      const b = s.bahnen.find(x => x.key === s.fokusBahn);
+      b?.ids.slice(0, 40).forEach((id, k) => {
+        const j = s.layout.index.get(id);
+        const q = j === undefined ? null : m.bildschirm(j);
+        if (q?.vorne) namen.push({ i: j!, x: q.x, y: q.y, r: 3, gewicht: 40 - k, text: nachId.get(id)?.titel ?? '' });
+      });
+    }
+    if (namen.length) {
+      g.font = `500 ${SCHRIFT_MIN}px ${schrift.current || (schrift.current = getComputedStyle(c).fontFamily)}`;
+      const frei = [{ x: 0, y: 0, w: Math.min(340, rahmen.width), h: 64 }, { x: rahmen.width - 380, y: rahmen.height - 240, w: 380, h: 240 }];
+      if (kt && kt.style.visibility === 'visible') { const r = kt.getBoundingClientRect(); frei.push({ x: r.left - rahmen.left, y: r.top - rahmen.top, w: r.width, h: r.height }); }
+      const breiten = textBreiten.current;
+      const schilderListe = beschriftungenWaehlen(namen, { breite: rahmen.width, hoehe: rahmen.height, max: s.aktivId ? 10 : 6, frei,
+        messen: t => { let w0 = breiten.get(t); if (w0 === undefined) { w0 = g.measureText(t).width; if (breiten.size > 2000) breiten.clear(); breiten.set(t, w0); } return w0; } });
+      g.textAlign = 'center'; g.textBaseline = 'top'; g.lineJoin = 'round';
+      g.strokeStyle = VISION[modus].buehne; g.lineWidth = 4; g.fillStyle = FARBE.ink;
+      for (const sch of schilderListe) {
+        g.globalAlpha = 0.85; g.strokeText(sch.text, sch.x + sch.w / 2, sch.y + 2);
+        g.globalAlpha = 0.86; g.fillText(sch.text, sch.x + sch.w / 2, sch.y + 2);
+      }
+      g.globalAlpha = 1;
+    }
+  }, [akzent, bahnVon, nachId, modus]);
 
   // ── Uhr (ohne React je Sekunde) ──
   useEffect(() => {
@@ -301,6 +343,8 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
 
   const gesamt = punkte.length;
   const notizen = useMemo(() => punkte.filter(p => p.art === 'notiz').length, [punkte]);
+  // Antwort zuerst (23.12.): welche Bahnen in den letzten sieben Tagen wachsen.
+  const waechst = useMemo(() => wachstum(bahnen, id => nachId.get(id)?.datum, heuteTag()), [bahnen, nachId]);
   const glas = { background: LICHT_GLAS.flaeche, border: `1px solid ${VISION.rand}`, borderRadius: 14, backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' } as const;
   const knopf = { minHeight: 44, minWidth: 44, padding: '0 14px', borderRadius: 999, border: `1px solid ${VISION.rand}`, background: LICHT_GLAS.flaeche, color: FARBE.ink, fontFamily: 'inherit', fontSize: 14, cursor: 'pointer' } as const;
   const fokus = fokusBahn ? bahnen.find(b => b.key === fokusBahn) ?? null : null;
@@ -311,6 +355,26 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
 
   return (
     <div data-brain-system="" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}>
+      {/* Antwort-Zeile und Legende: was das Bild sagt, bevor man hineinschaut. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 16px', fontSize: 14, color: FARBE.inkDim }}>
+        <span role="status" style={{ color: FARBE.ink }}>
+          {gesamt.toLocaleString('de-DE')} Einträge auf {bahnen.length} {bahnen.length === 1 ? 'Bahn' : 'Bahnen'}
+          <span style={{ color: waechst.length ? akzent : FARBE.inkDim }}> · {wachstumSatz(waechst)}</span>
+        </span>
+        <span aria-label="Legende" style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span aria-hidden style={{ width: 5, height: 5, borderRadius: 999, background: FARBE.inkDim }} />
+            <span aria-hidden style={{ width: 9, height: 9, borderRadius: 999, background: FARBE.ink, boxShadow: TIEF.schein(FARBE.ink, 10) }} />
+            größer = mehr Verbindungen, heller = frischer
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span aria-hidden style={{ width: 10, height: 10, borderRadius: 999, border: `1.5px solid ${TIEF.rand(akzent)}` }} /> gerade aktiv
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span aria-hidden style={{ width: 16, height: 1.5, background: TIEF.rand(akzent) }} /> Verknüpfung (beim Zeigen)
+          </span>
+        </span>
+      </div>
       <div ref={flaecheSetzen} tabIndex={0} role="group"
         aria-label={`Brain als Sonnensystem: ${gesamt} Einträge auf ${bahnen.length} Bahnen um die Erde. Ziehen dreht und neigt, Pinch oder Taste plus Mausrad zoomt, Schrägstrich sucht.`}
         onPointerMove={zeigerBewegt} onPointerLeave={() => zeige(null)} onPointerUp={tippen}
@@ -347,7 +411,7 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
             aria-pressed={fokusBahn === b.key} aria-label={`Bahn ${b.name}: ${b.ids.length} Einträge — ${fokusBahn === b.key ? 'alle Bahnen zeigen' : 'hervorheben'}`}
             style={{
               position: 'absolute', left: 0, top: 0, transform: 'translate(-9999px, 0)', minHeight: 32, padding: '0 8px', border: 'none', background: 'transparent', cursor: 'pointer',
-              fontFamily: 'inherit', fontSize: 11, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', whiteSpace: 'nowrap',
+              fontFamily: 'inherit', fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', whiteSpace: 'nowrap',
               color: farbe.get(b.key), opacity: fokusBahn && fokusBahn !== b.key ? 0.45 : 1, transition: 'opacity .4s ease, transform .12s linear', textShadow: HIMMEL_SCHRIFT.schattenStark,
             }}>
             {b.name} <span style={{ color: FARBE.inkDim, fontVariantNumeric: 'tabular-nums' }}>{b.ids.length}</span>
@@ -449,7 +513,7 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
       </div>
 
       <p style={{ margin: 0, fontSize: 13, color: FARBE.inkLeise, textAlign: 'center' }}>
-        Jeder Eintrag ein Stern, jede Verbindung eine Linie · {notizen ? `${notizen.toLocaleString('de-DE')} Notizen aus Obsidian · ` : ''}Ziehen dreht und neigt · Klick zeigt · / sucht
+        {notizen ? `${notizen.toLocaleString('de-DE')} Notizen aus Obsidian · ` : ''}Ziehen dreht und neigt · Klick auf einen Stern zeigt seine Verknüpfungen · Klick auf eine Bahn zeigt ihre neuesten Einträge · / sucht
       </p>
 
       {/* Dieselben Bahnen als Liste — für Tastatur und Vorleser. */}
