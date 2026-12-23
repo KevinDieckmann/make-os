@@ -653,6 +653,18 @@ async function askTextSenden(opts: AskOptions, ziel?: TextZiel, strom?: StromOpt
   if (opts.schema || opts.effort) body.output_config = { ...(opts.schema ? { format: { type: 'json_schema', schema: opts.schema } } : {}), ...(opts.effort ? { effort: opts.effort } : {}) };
   if (opts.ohneDenken && !lehntDenkenAusAb(String(body.model))) body.thinking = { type: 'disabled' };
   if (imStrom) body.stream = true;
+  // 23.12. (Diagnose, nur mit MAKE_OS_KI_DIAG=1): Fingerabdrücke von System, Werkzeugen und jeder Nachricht — nie Inhalte. Damit lässt sich
+  // sehen, welcher Teil des Verlaufs sich zwischen zwei Runden ändert (Denk-Block „an ein anderes Gespräch gebunden“).
+  if (process.env.MAKE_OS_KI_DIAG === '1') {
+    try {
+      const { createHash } = await import('node:crypto');
+      const h = (x: unknown) => createHash('sha256').update(JSON.stringify(x) ?? '').digest('hex').slice(0, 10);
+      const ohneMarke = (t: unknown) => { if (!t || typeof t !== 'object') return t; const { cache_control: _c, ...rest } = t as Record<string, unknown>; return rest; };
+      const msgs = (body.messages as { role?: string; content?: unknown }[]).map(m => `${m.role?.[0]}:${h(Array.isArray(m.content) ? (m.content as unknown[]).map(ohneMarke) : m.content)}${Array.isArray(m.content) ? `[${(m.content as { type?: string }[]).map(b => b?.type?.[0] ?? '?').join('')}]` : ''}`);
+      const sys = Array.isArray(body.system) ? (body.system as unknown[]).map(ohneMarke) : body.system;
+      console.warn('[ki-diag]', JSON.stringify({ zweck: opts.zweck ?? null, model: body.model, sys: h(sys), tools: h(((body.tools as unknown[]) ?? []).map(ohneMarke)), anzahlTools: (body.tools as unknown[] | undefined)?.length ?? 0, thinking: body.thinking ?? null, oc: body.output_config ?? null, msgs }));
+    } catch { /* Diagnose stört nie */ }
+  }
 
   const timeoutMs = opts.timeoutMs ?? 90_000;
   const maxAttempts = (opts.retries ?? 2) + 1;

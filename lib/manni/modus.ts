@@ -80,7 +80,7 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
     ticker: true, auftraege: true, festeLaeufe: true, regeln: true, cockpit: true,
     werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'vertrieb-steuern', 'marketing', 'event', 'crm-pflege', 'liquiplan', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting',
       // 19.12.: neue Mail an einen Kontakt als Karte (lib/manni/mail-neu.ts) — nur Business.
-      'mail-neu',
+      'mail-neu', 'buchungslink-mail',
       // 19.12.: Kampagne aus Gesprächen (lib/manni/kampagne-aus-gespraechen-server.ts) — nur Business.
       'kampagne-gespraeche',
       // 19.12.: Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts) — nur Business.

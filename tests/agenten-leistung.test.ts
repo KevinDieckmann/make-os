@@ -34,7 +34,7 @@ const faden = (id: string, headId: string, lauf?: Faden['lauf'], nachrichten: Na
 describe('Kosten (rein)', () => {
   it('Stufe + Token → Euro-Cent; Schätzung: Messung (≥ 3 Läufe) vor Annahme, immer „ca.“', () => {
     expect(kostenCent({ stufe: 'stark', tokenEin: 1_000_000, tokenAus: 0 })).toBeCloseTo(4 * 100 * 0.86, 5);
-    expect(kostenCent({ stufe: 'schnell', tokenEin: 0, tokenAus: 1_000_000 })).toBeCloseTo(5 * 100 * 0.86, 5);
+    expect(kostenCent({ stufe: 'schnell', tokenEin: 0, tokenAus: 1_000_000 })).toBeCloseTo(0.5 * 100 * 0.86, 5); // 23.12.: schnell = Haiku 5.5 (0,50 $ je Mio. Ausgabe)
     const a = kostenSchaetzen({ stufe: 'ausgewogen', art: 'lauf', gemessenCent: [10, 20] });
     expect(a.quelle).toBe('annahme');
     expect(a.text).toMatch(/^ca\. .* €.*noch keine Erfahrung/);

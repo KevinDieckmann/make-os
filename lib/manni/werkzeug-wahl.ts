@@ -266,6 +266,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     werkzeuge: ['tagesbilanz_lesen'] },
   // 23.12.: Buchungslink in Mail/Nachricht — „mit meinem Buchungslink“, „Link zum Termin buchen“.
   { id: 'buchungslink', muster: W('buchungs-?(link|seite|kalender)', 'link zum (termin|buchen|terminbuchen)', 'termin(e)? (selbst )?buchen', 'calendly', 'terminlink'),
+    werkzeuge: ['buchungslinks_lesen'] },
+  // 23.12.: „Schick ihm den Buchungslink“ — die Mail dazu nur im Modus Business (Regel `buchungslink-mail`, Liste in lib/manni/modus.ts).
+  { id: 'buchungslink-mail', muster: W('buchungs-?(link|seite)', 'link zum (termin|buchen|terminbuchen)', 'terminlink', 'calendly'),
     werkzeuge: ['buchungslinks_lesen', 'mail_neu_vorbereiten'] },
   { id: 'inbox', muster: W('e-?mails?', `mails?${E}`, 'postfach', 'whats-?app', `chats?${E}`, 'inbox', 'posteingang', 'nachricht', 'geschrieben', 'antwort', 'zurückschreib', 'zurueckschreib',
     'faden', 'mailverlauf', 'kam (heute|gestern) (rein|herein)'),

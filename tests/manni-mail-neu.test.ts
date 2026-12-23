@@ -126,7 +126,8 @@ describe('Vertrag und Werkzeug-Wahl', () => {
     const alle = new Set(MANNI_DIREKT);
     // Das Werkzeug steht in GENAU einem Bereich der Wahl — und der zählt nur im Modus Business.
     const bereiche = MANNI_BEREICHE.filter(b => b.werkzeuge.includes(WERKZEUG)).map(b => b.id);
-    expect(bereiche).toEqual(['mail-neu']);
+    expect(bereiche.sort()).toEqual(['buchungslink-mail', 'mail-neu']);
+    expect(werkzeugBereichImModus('buchungslink-mail', 'privat')).toBe(false);
     expect(werkzeugBereichImModus('mail-neu', 'business')).toBe(true);
     expect(werkzeugBereichImModus('mail-neu', 'privat')).toBe(false);
     for (const text of ['Schreib ihr eine Mail, dass das Angebot noch gilt', 'Fass bei dem Kontakt wegen des Angebots nach', 'Schick ihm ein Follow-up zum Angebot', 'Bereite die Mahn-Mail zur Rechnung vor']) {
