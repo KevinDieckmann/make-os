@@ -33,6 +33,34 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-23',
+    datum: '2026-12-23',
+    titel: 'Mit Manni planen, Mails öffnen und alles klarer',
+    kurz: 'Ihr könnt jetzt mit Manni per Stimme planen: „Passt der Plan?“ prüft Zeit, Geld und Aufgaben auf einmal. Manni öffnet Mails, zeigt zusammengehörende Dinge nebeneinander und antwortet mit Bild. Am Handy steht das Gespräch im Mittelpunkt.',
+    kurzBusiness: 'Mit Manni per Stimme planen: „Passt der Plan?“ prüft Zeit, Geld und Aufgaben auf einmal. Manni öffnet Mails, zeigt zusammengehörende Dinge nebeneinander und antwortet mit Bild. Am Handy steht das Gespräch im Mittelpunkt.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Planen per Stimme: „Plan die Woche“, „Wie weit sind die Meilensteine?“ oder „Was wäre, wenn wir einmalig mehr fürs Marketing ausgeben?“. Manni antwortet mit Ampeln für Zeit, Geld und Aufgaben und legt die nötigen Schritte als Karten hin.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Mails öffnen: „Zeig mir die Mails seit Montag“ oder „Was schreibt die Firma?“ — Manni öffnet die Mail ganz, fasst den Verlauf zusammen und bereitet Antwort oder Weiterleitung als Karte vor.', bereich: 'business', weg: '/os/manni' },
+        { text: '„Zeig mir alles zu …“ öffnet Kontakt, Deal, letzte Mail und Angebot nebeneinander, mit einer Linie, die zeigt, was zusammengehört.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Morgen mit Manni: auf Wunsch kurz die Welt, dann euer Tag, die drei wichtigsten Kontakte und die offenen Freigaben.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Manni merkt sich, was ihr ihm sagt („merk dir …“), und kann eine Notiz für die Weiterentwicklung ablegen.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Kampagnen-Reihen: Manni stellt Mails und Anrufe einer Reihe als eine Karte mit dem vollen Wortlaut hin. Stoppen und Zurücknehmen geht per Zuruf.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Wochencheck für euch beide im Bereich Privat: Wünsche, Dank und Antworten stehen wörtlich auf der Karte.', bereich: 'privat', weg: '/os/familie' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Am Handy steht das Gespräch mit Manni im Mittelpunkt: Eingabe und Mikrofon unten fest, Ergebnisse kommen als Blatt von unten.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Heute, Pipeline, Produkte & Mandate und Marketing zeigen das Wichtigste zuerst, der Rest ist eingeklappt. Rot steht nur noch bei echter Dringlichkeit.', bereich: 'business', weg: '/os' },
+        { text: 'Jede Freigabe-Karte zeigt wörtlich, was beim „Ja“ passiert. Hat sich vorher etwas geändert, wird nichts geschrieben und Manni sagt Bescheid.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Manni antwortet kürzer und fragt höchstens eine Sache nach.', bereich: 'alle', weg: '/os/manni' },
+      ] },
+      { art: 'behoben', punkte: [
+        { text: 'Kam nach dem Nachschlagen von Daten einmal keine Antwort, fragt Manni jetzt selbst noch einmal nach, statt „keine Antwort“ zu zeigen.', bereich: 'alle', weg: '/os/manni' },
+        { text: '„Was wäre, wenn …“ rechnet eine einmalige Ausgabe im laufenden Monat jetzt richtig mit.', bereich: 'alle', weg: '/os/manni' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-22',
     datum: '2026-12-22',
     titel: 'Das Brain als Sonnensystem, Manni im Vertrieb geschärft',
