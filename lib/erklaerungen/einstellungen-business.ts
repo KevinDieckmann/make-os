@@ -494,7 +494,7 @@ export const EINSTELLUNGEN_BUSINESS = {
     beispiel: 'Du sagst „Was steht heute an?“ — Manni antwortet in zwei Sätzen und hört wieder zu. Legt er eine Karte an, sagt er „Soll ich die Aufgabe anlegen? Sag ja oder nein“; ein „ja“ wirkt nur auf genau diese Karte. Geht etwas nach außen oder um Geld, sagt er „bitte tipp auf Ja“ — das bleibt dein Klick.',
   },
   'manni.wasKannIchSagen': {
-    was: 'Die Sätze, mit denen du Vertrieb und Marketing über Manni führst — nach Gruppen: Tag beginnen, Leads, Termine, Angebote, Nachfassen, Pipeline, Kampagnen, Netzwerk, Automatik, Auswertung. Ein Klick setzt den Satz ins Eingabefeld; gesendet wird erst, wenn du ihn abschickst. Was etwas verändert, kommt immer als Karte zum Ja.',
+    was: 'Die Sätze, mit denen du über Manni führst — nach Gruppen: Tag beginnen, Leads, Termine, Angebote, Nachfassen, Pipeline, Kampagnen, Netzwerk, Automatik, Auswertung, Planen, Geld & Was-wäre-wenn, Fokus. Im Modus Privat stehen nur die Sätze, die dort gehen (Planen, Geld des Haushalts, Fokus). Ein Klick setzt den Satz ins Eingabefeld; gesendet wird erst, wenn du ihn abschickst. Was etwas verändert, kommt immer als Karte zum Ja.',
     beispiel: 'Du tippst auf „Mach ein Angebot für die Beispiel GmbH über den Strategie-Workshop“, ersetzt Firma und Produkt durch deine und sendest — Manni legt den Angebots-Entwurf als Karte ab, die du freigibst oder änderst.',
   },
   'manni.laeuft': {

@@ -79,7 +79,11 @@ export const LEAD_FIT_FRAGE = W('wie gut passt', 'passt .{1,60} zu uns', 'welche
 // (Lead als SQL/abgeben/übernehmen/raus, Fund von Hand/verwerfen, Abendlauf, Positionierung/ICP/Ton, Follow-up absagen).
 export const FOLLOWUP_ERLEDIGT_FRAGE = W('follow-?up.{0,60}(ist |sind )?erledigt', 'hak(e|t)? (das |den |die )?follow-?up', 'follow-?up.{0,60}abhaken');
 export const KG_KARTE_FRAGE = W('lead.{0,60}(als )?sql', 'lead.{0,60}(\\bab\\b|abgeben)', '(übernimm|uebernimm|übernehme).{0,40}lead', 'lead.{0,60}raus', 'lead.{0,60}kein fit', `fund${E}.{0,40}von hand`, 'von hand.{0,40}fund', 'verwirf.{0,40}fund', 'fund.{0,40}verwerf', 'abendlauf', 'firmensuche.{0,40}(jetzt|einmal) laufen', 'positionierung', `icp${E}`, 'säulen', 'saeulen', 'follow-?up.{0,60}\\bab\\b(?!hak)', 'sag.{0,60}follow-?up.{0,20}ab', 'follow-?up.{0,60}fällt weg');
-export const PROGNOSE_FRAGE = W('schaffen wir', 'packen wir', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel', 'umsatzprognose', 'voraussichtlich rein', 'quartal .{0,40}rein');
+// 23.12. (Planen per Stimme): „schaffen/packen wir“ nur mit Umsatz-, Monats-, Quartals- oder Zielbezug — „Schaffen wir das zeitlich?“ ist Planung, nicht Prognose.
+export const PROGNOSE_FRAGE = W('(schaffen|packen) wir .{0,30}(monat|quartal|umsatz|ziel|zahl|vertrieb)', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel', 'umsatzprognose', 'voraussichtlich rein', 'quartal .{0,40}rein');
+
+/** 23.12. (Planen per Stimme): die Prüfung „Plan gegen Zeit, Geld und To-dos“ samt Was-wäre-wenn (plan_pruefen). */
+export const PLAN_FRAGE = W('passt (der|unser|mein|die) plan', 'plan (prüfen|pruefen|checken)', 'pr(ü|ue)fe? (den|unseren|meinen) plan', 'was w(ä|ae)re,? wenn', 'szenario', 'k(ö|oe)nnen wir uns .{0,40}leisten', 'neue stelle', 'mehr ausgeben', 'geht .{0,30}(finanziell|zeitlich) auf');
 
 export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // Vision Control (13.12.): das Lagebild der Firma — je Bereich das wichtigste Lese-Werkzeug, damit Manni alles in EINER Runde parallel holt.
@@ -90,7 +94,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'lagebild-privat', muster: W('wie war (meine|unsere|die) woche', 'wie war (mein|unser|der) tag', 'wie geht.s uns', 'wie stehen wir', 'was ist los', 'überblick', 'ueberblick', 'was steht an', 'was liegt an', 'wie läuft', 'wie laeuft', 'privat-?score', 'was ist dran'),
     werkzeuge: ['heute_lage', 'routinen_lage', 'aufgaben_lage', 'termine_lesen', 'haushalt_stand', 'familie_lage', 'einkauf_lage', 'gesundheits_index', 'planung_lage'] },
   // 19.12.: Produkte & Leistungen lesen (Katalog über die Stammdaten) — „Welche Produkte haben wir?“ bekam vorher kein Werkzeug.
-  { id: 'produkte', muster: W('produkt', 'leistung', 'preisliste', `preise?${E}`, `pakete?${E}`, 'sortiment', 'portfolio', 'angebotspalette'),
+  { id: 'produkte', muster: W('produkt(?!iv)', 'leistung', 'preisliste', `preise?${E}`, `pakete?${E}`, 'sortiment', 'portfolio', 'angebotspalette'),
     werkzeuge: ['stammdaten_lage', 'angebote_lage', 'mandate_lage', 'crm_vorschlag'] },
   // 19.12.: Meeting nachbereiten — was ein Gespräch ergeben hat (Meeting-Agent über run_agent, Termin dazu, Wissen).
   { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'gespr(ä|ae)chsprotokoll', 'gespr(ä|ae)chsnotiz', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit',
@@ -145,10 +149,12 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'finanzen', muster: W('rechnung', 'zahlung', 'kontostand', `konto${E}`, 'liquidit', 'umsatz', 'kosten', 'planposten', `abos?${E}`, 'miete', 'gehalt', 'monatsabschluss', `bwa${E}`, `cash${E}`, 'runway', 'finanz', 'business-index', `dso${E}`, 'gewinn', 'jahresziel', 'controlling',
       'mahn', 'bezahlt', 'offene[nr]? posten', 'forderung', 'schuld', 'außenstä', 'aussenstae', `geld${E}`, 'nicht gezahlt', 'zahlt nicht', 'überweis', 'ueberweis', 'liquiplan', 'zahlungseingang',
       // 19.12. (Abdeckung P3 Finanzen): Buchhaltung, Storno, Beleg, Steuern — buchhaltung_lage liefert die Kennungen für die Finanz-Aktionen.
-      'buchung', 'buchhalt', 'storn', 'beleg', 'quittung', 'steuer', 'kategorisier'),
+      'buchung', 'buchhalt', 'storn', 'beleg', 'quittung', 'steuer', 'kategorisier',
+      // 23.12. (Planen per Stimme): „Reicht das Geld?“, „Können wir uns … leisten?“, „Was wäre, wenn wir mehr ausgeben?“ — Szenario über plan_pruefen.
+      'reicht (das|unser) geld', 'geld reicht', 'wie lange reicht', `leisten${E}`, 'mehr ausgeben', '(jemanden|mitarbeiter(in)?|wen) einstellen', 'neue stelle', 'stelle (schaffen|besetzen)', 'was w(ä|ae)re,? wenn', 'szenario', 'passt (der|unser|mein) plan'),
     // 18.12.: rechnungen_lage zuerst (Kennungen für stellen/mahnen/bezahlt), mandate_lage für den Rechnungsentwurf aus einem Mandat.
     // 18.12. (A2): finanzen_lage direkt danach — Kasse, Liquidität, Forderungen, Fälligkeiten, Monatsstand in EINEM Aufruf, alles gerechnet.
-    werkzeuge: ['rechnungen_lage', 'finanzen_lage', 'business_index', 'mandate_lage', 'setze_kontostand', 'buchhaltung_lage', 'erfasse_rechnung', 'erfasse_zahlung', 'erfasse_planposten', 'monatsabschluss_erfassen', 'setze_ziele', 'gesellschaften_lesen'] },
+    werkzeuge: ['rechnungen_lage', 'finanzen_lage', 'business_index', 'mandate_lage', 'setze_kontostand', 'buchhaltung_lage', 'erfasse_rechnung', 'erfasse_zahlung', 'erfasse_planposten', 'monatsabschluss_erfassen', 'setze_ziele', 'gesellschaften_lesen', 'plan_pruefen'] },
   // 19.12.: Geld-Wörter dazu (Rechnung, Konto, Abo, Miete …) — im Modus Privat fällt `finanzen` weg, sonst erreichte kein Satz die Haushalts-Werkzeuge.
   // Im Modus Business fällt `haushalt` weg (./modus.ts) — dort bleiben diese Wörter beim Bereich finanzen.
   { id: 'haushalt', muster: W('haushalt', 'sparziel', 'zur(ü|ue)cklegen', 'privat', 'buchung', 'ausgaben', 'sparquote', 'lebensmittel', 'lieferdienst', 'einkommen', 'fixkosten', 'budget',
@@ -183,10 +189,13 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 19.12.: „Jahresziele“, „Quartalsziel“ — Ziele auch in Zusammensetzungen (vorher traf nur „Ziel…“ am Wortanfang, Privat las gar keine Ziele).
   { id: 'planung', muster: ODER(W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal', 'kapazit', 'routine', 'nordstern', 'vision', 'fokus-?zähler', 'fokus-?zaehler', 'fokus-?soll', 'umbuch', 'zeit-?block',
       // 19.12. (Runde 2 „Schärfen“): Urlaub und Abwesenheit (kapazitaet_ausnahme), Stunden je Woche (kapazitaet_grundwert), Zeit zuordnen.
-      'urlaub', 'abwesen', 'einheit', 'business-?frei', 'arbeitsrahmen', 'erinnerung(en)? (aufs|auf das) handy', 'frei ?nehmen', 'freie[rn]? tag', 'feiertag', 'stunden (je|pro|die) woche', 'wochenstunden', 'arbeitszeit', 'zeit (zuordnen|umbuchen|buchen)'), T('\\p{L}{2,}ziel')),
+      'urlaub', 'abwesen', 'einheit', 'business-?frei', 'arbeitsrahmen', 'erinnerung(en)? (aufs|auf das) handy', 'frei ?nehmen', 'freie[rn]? tag', 'feiertag', 'stunden (je|pro|die) woche', 'wochenstunden', 'arbeitszeit', 'zeit (zuordnen|umbuchen|buchen)',
+      // 23.12. (Planen per Stimme): Last, Zeit und Produktivität — „Was ist diese Woche zu viel?“, „Schaffen wir das zeitlich?“, „Wie produktiv war ich?“.
+      'zu viel', 'überlast', 'ueberlast', 'zeitlich', 'schaffen wir das', 'auslastung', 'produktiv', 'fokuszeit', 'wie viel zeit', 'plan-?treue'), PLAN_FRAGE, T('\\p{L}{2,}ziel')),
     // A5a (18.12.): Planung und Kapazität lesen.
     // 19.12. (Abdeckung P4): Fokus-Zähler starten/beenden (fokus_schalten, Karte); Ziel/Routine/Kapazität/Soll/Zeit ändern = aktion_vorbereiten.
-    werkzeuge: ['setze_meilenstein', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage', 'fokus_schalten', 'meilenstein_austausch'] },
+    // 23.12.: setze_ziele (Controlling-Umsatzziele) gehört zu finanzen — hier verwechselte es sich mit Planungszielen (ziel_anlegen über aktion_vorbereiten).
+    werkzeuge: ['planung_lage', 'kapazitaet_lage', 'plan_pruefen', 'setze_meilenstein', 'setze_fokus', 'fokus_schalten', 'meilenstein_austausch'] },
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
     // 20.12. (Prüfgespräche): notiz_anlegen an zweiter Stelle — trifft ein Satz vier Bereiche, bekommt jeder nur drei Plätze, und „Leg im Brain eine Notiz an“
@@ -472,7 +481,10 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
     const genannt = id === 'vertrieb' ? VERTRIEB_VORNE.filter(v => [e.text, ...(e.frueher ?? []).slice(-1)].some(t => v.muster.test(t))).map(v => v.werkzeug) : [];
     // 22.12.: Nennt der Satz den Kontostand ausdrücklich, steht das Werkzeug dafür vorn im Bereich Finanzen (sonst fiel es bei drei Bereichen über die Grenze).
     const vorne = id === 'vertrieb' ? [...(e.bezug ? [BEZUG_WERKZEUG[e.bezug.art]] : []), ...(e.crmGenannt ? ['crm_vorschlag'] : []), ...genannt].filter(Boolean)
-      : id === 'finanzen' && /kontostand/i.test(e.text) ? ['setze_kontostand'] : [];
+      : id === 'finanzen' && /kontostand/i.test(e.text) ? ['setze_kontostand']
+      // 23.12. (Planen per Stimme): Liquidität → finanzen_lage + liquiplan_lage vorn; „Passt der Plan …?“ / Was-wäre-wenn → plan_pruefen vorn.
+      : (id === 'finanzen' || id === 'planung') && PLAN_FRAGE.test(e.text) ? ['plan_pruefen']
+      : id === 'finanzen' && /liquidit|reicht .{0,20}geld|geld .{0,20}reicht/i.test(e.text) ? ['finanzen_lage', 'liquiplan_lage'] : [];
     vorneAlle.push(...vorne);
     let werkzeuge: readonly string[] = b.werkzeuge;
     // Vertrieb mit Vorrang: die Plätze aus dem Kern gehen an Qualifizierung, Einwand, Kunde setzen — direkt hinter die ersten 13.

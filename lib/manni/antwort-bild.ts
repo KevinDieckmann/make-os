@@ -9,14 +9,17 @@
 //   · Art.-18-Kontakte kommen gar nicht vor: die Bauer nehmen nur Zahlen/Deal-Kennungen aus der Sicht der Person (`crmSicht`, Art. 18 fehlt dort).
 //   · Grenzen: Trichter ≤ 8 Stufen, Ampel-Liste ≤ 5 Punkte (Rest gezählt), Zeitstrahl ≤ 14 Tage, Beträge 0 … 1e10.
 //   · Rot nur bei echter Dringlichkeit: in der Ampel-Liste die roten Deals; eine Ziel-Lücke ist gelb, ein Rückgang im Vergleich gelb.
+//   · 23.12. (Planen per Stimme): `liquiditaet` (Wochenstände, Rot nur unter null), `last` (Wochen belastbar gegen Bedarf, Rot nur „zu viel“),
+//     `plan` (drei Ampeln Zeit · Geld · To-dos mit je einem Wert aus `PLAN_GRUND`), `weg` (Ziel → Meilensteine als Punkte, nur Kennungen,
+//     Lage aus `LAGE_WORT` und Zahl offener Aufgaben — keine Titel; die zeigt die Bühne).
 // Neue Art = Typ + Bauer + Prüfung in `antwortBildAus` + Weg in `bildZiel` + Satz in `bildSatz` + Zeichner + Test.
 
 import { WEG } from '@/lib/wege';
 
-export const BILD_ARTEN = ['trichter', 'ampel', 'ziel', 'zeitstrahl', 'vergleich'] as const;
+export const BILD_ARTEN = ['trichter', 'ampel', 'ziel', 'zeitstrahl', 'vergleich', 'liquiditaet', 'last', 'plan', 'weg'] as const;
 export type BildArt = (typeof BILD_ARTEN)[number];
 
-export const BILD_GRENZEN = { stufen: 8, punkte: 5, tage: 14, betrag: 1e10, anzahl: 1_000_000 } as const;
+export const BILD_GRENZEN = { stufen: 8, punkte: 5, tage: 14, betrag: 1e10, anzahl: 1_000_000, wochen: 12, meilensteine: 8, stunden: 10_000 } as const;
 
 /** Überschrift je Art — fest im Code. */
 export const BILD_TITEL: Readonly<Record<BildArt, string>> = {
@@ -25,6 +28,40 @@ export const BILD_TITEL: Readonly<Record<BildArt, string>> = {
   ziel: 'Prognose gegen Ziel',
   zeitstrahl: 'Termine',
   vergleich: 'Vorher und jetzt',
+  liquiditaet: 'Liquidität je Woche',
+  last: 'Last je Woche',
+  plan: 'Passt der Plan?',
+  weg: 'Weg zum Ziel',
+};
+
+/** Stufen der Kapazität (lib/kapazitaet/modell.ts `stufeVon`) — Wörter fest. */
+export const LAST_WORT: Readonly<Record<string, string>> = { leer: 'nichts geplant', gut: 'passt', eng: 'eng', ueber: 'zu viel' };
+/** Lage eines Meilensteins auf dem Weg — Wörter fest (wie planung_lage: frei · wartet · überfällig, dazu erledigt). */
+export const LAGE_WORT: Readonly<Record<string, string>> = { frei: 'frei', wartet: 'wartet', ueberfaellig: 'überfällig', erledigt: 'erledigt' };
+/** Die drei Teile der Plan-Prüfung. */
+export const PLAN_TEILE = ['zeit', 'geld', 'todos'] as const;
+export type PlanTeil = (typeof PLAN_TEILE)[number];
+export const PLAN_TEIL_WORT: Readonly<Record<PlanTeil, string>> = { zeit: 'Zeit', geld: 'Geld', todos: 'To-dos' };
+/**
+ * Gründe der Plan-Prüfung (lib/manni/plan-pruefen.ts) — je Grund Teil, Wort und Einheit des Werts. `ohne` = kein Wert (Zugang, Sperre, keine Daten).
+ * Der Wert ist eine Zahl; Euro dürfen negativ sein (Tiefpunkt unter null).
+ */
+export const PLAN_GRUND: Readonly<Record<string, { teil: PlanTeil; wort: string; einheit: 'wochen' | 'euro' | 'anzahl' | 'kw' | 'ohne' }>> = {
+  zeit_passt: { teil: 'zeit', wort: 'Wochen, alle passen', einheit: 'wochen' },
+  zeit_eng: { teil: 'zeit', wort: 'Wochen eng', einheit: 'wochen' },
+  zeit_ueber: { teil: 'zeit', wort: 'Wochen zu viel', einheit: 'wochen' },
+  zeit_nicht_machbar: { teil: 'zeit', wort: 'Posten nicht machbar', einheit: 'anzahl' },
+  zeit_leer: { teil: 'zeit', wort: 'nichts geplant', einheit: 'ohne' },
+  geld_tiefpunkt: { teil: 'geld', wort: 'tiefster Stand', einheit: 'euro' },
+  geld_engpass: { teil: 'geld', wort: 'unter null ab KW', einheit: 'kw' },
+  geld_luft: { teil: 'geld', wort: 'Luft pro Monat', einheit: 'euro' },
+  geld_ohne_zugang: { teil: 'geld', wort: 'nicht für dein Konto', einheit: 'ohne' },
+  geld_gesperrt: { teil: 'geld', wort: 'für Manni ausgeschaltet', einheit: 'ohne' },
+  geld_ohne_daten: { teil: 'geld', wort: 'noch keine Zahlen', einheit: 'ohne' },
+  todos_ueberfaellig: { teil: 'todos', wort: 'Meilensteine überfällig', einheit: 'anzahl' },
+  todos_ohne_aufgaben: { teil: 'todos', wort: 'Meilensteine ohne Aufgaben', einheit: 'anzahl' },
+  todos_offen: { teil: 'todos', wort: 'offene Aufgaben', einheit: 'anzahl' },
+  todos_leer: { teil: 'todos', wort: 'keine offenen Meilensteine', einheit: 'ohne' },
 };
 
 /** Stufen der Pipeline — Schlüssel und Wort fest (dieselben Kennungen wie lib/crm/pipeline.ts `STUFEN`, offene Stufen). */
@@ -56,7 +93,15 @@ export interface AmpelBild { art: 'ampel'; zaehler: { rot: number; gelb: number 
 export interface ZielBild { art: 'ziel'; zeitraum: string; gewonnen: number; gewichtet: number; best: number; ziel: number | null; urteil: Urteil }
 export interface ZeitstrahlBild { art: 'zeitstrahl'; von: string; tage: { tag: string; anzahl: number; belegt: number }[] }
 export interface VergleichBild { art: 'vergleich'; groesse: string; wann: string; vorher: number; jetzt: number }
-export type AntwortBild = TrichterBild | AmpelBild | ZielBild | ZeitstrahlBild | VergleichBild;
+/** Wochenstände der Liquidität (`vorschau(…).wochen[].stand`), ab `von` (Montag der ersten Woche); `mitPlan` = dieselben Wochen im Was-wäre-wenn. */
+export interface LiquiditaetBild { art: 'liquiditaet'; von: string; start: number; staende: number[]; mitPlan?: number[] }
+/** Wochen der Kapazität: belastbar gegen Bedarf in Stunden, Stufe aus `LAST_WORT`. */
+export interface LastBild { art: 'last'; wochen: { woche: string; belastbar: number; bedarf: number; stufe: string }[] }
+/** Drei Ampeln: je Teil Ampel, Grund aus `PLAN_GRUND` und ein Wert (oder null). */
+export interface PlanBild { art: 'plan'; teile: { teil: PlanTeil; ampel: Ampel; grund: string; wert: number | null }[] }
+/** Ziel → Meilensteine (Kennungen, Lage, offene Aufgaben, Fälligkeit). */
+export interface WegBild { art: 'weg'; ziel: string; punkte: { id: string; lage: string; offen: number; faellig?: string }[]; weitere: number }
+export type AntwortBild = TrichterBild | AmpelBild | ZielBild | ZeitstrahlBild | VergleichBild | LiquiditaetBild | LastBild | PlanBild | WegBild;
 
 // ── Prüfbausteine ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -66,6 +111,11 @@ const ZEITRAUM = /^(\d{4}-\d{2}|Q[1-4] \d{4})$/;
 const istObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const betrag = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= BILD_GRENZEN.betrag ? Math.round(x * 100) / 100 : null);
 const zahl = (x: unknown, max: number = BILD_GRENZEN.anzahl): number | null => (typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= max ? x : null);
+/** Beträge mit Vorzeichen (Liquidität darf unter null fallen) — auf den Cent. */
+const betragMitVorzeichen = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= BILD_GRENZEN.betrag ? Math.round(x * 100) / 100 : null);
+const stunden = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= BILD_GRENZEN.stunden ? Math.round(x * 10) / 10 : null);
+/** Kennung eines Ziels/Meilensteins — nie ein Titel (keine Leerzeichen, kurz). */
+const PLAN_ID = /^[A-Za-z0-9][A-Za-z0-9_.:~-]{0,79}$/;
 const ampelVon = (x: unknown): Ampel | null => (x === 'rot' || x === 'gelb' || x === 'gruen' ? x : null);
 const URTEILE = Object.keys(URTEIL_WORT) as Urteil[];
 
@@ -123,6 +173,58 @@ export function antwortBildAus(x: unknown): AntwortBild | null {
       if (typeof x.groesse !== 'string' || !GROESSE[x.groesse] || typeof x.wann !== 'string' || !WANN_WORT[x.wann]) return null;
       const vorher = betrag(x.vorher), jetzt = betrag(x.jetzt);
       return vorher === null || jetzt === null ? null : { art: 'vergleich', groesse: x.groesse, wann: x.wann, vorher, jetzt };
+    }
+    case 'liquiditaet': {
+      if (typeof x.von !== 'string' || !TAG.test(x.von) || !Array.isArray(x.staende) || !x.staende.length || x.staende.length > BILD_GRENZEN.wochen) return null;
+      const start = betragMitVorzeichen(x.start);
+      const staende = x.staende.map(betragMitVorzeichen);
+      if (start === null || staende.some(v => v === null)) return null;
+      let mitPlan: number[] | undefined;
+      if (x.mitPlan !== undefined) {
+        if (!Array.isArray(x.mitPlan) || x.mitPlan.length !== staende.length) return null;
+        const m = x.mitPlan.map(betragMitVorzeichen);
+        if (m.some(v => v === null)) return null;
+        mitPlan = m as number[];
+      }
+      return { art: 'liquiditaet', von: x.von, start, staende: staende as number[], ...(mitPlan ? { mitPlan } : {}) };
+    }
+    case 'last': {
+      if (!Array.isArray(x.wochen) || !x.wochen.length || x.wochen.length > BILD_GRENZEN.wochen) return null;
+      const wochen: LastBild['wochen'] = [];
+      for (const w of x.wochen) {
+        if (!istObj(w) || typeof w.woche !== 'string' || !TAG.test(w.woche) || typeof w.stufe !== 'string' || !LAST_WORT[w.stufe]) return null;
+        const belastbar = stunden(w.belastbar), bedarf = stunden(w.bedarf);
+        if (belastbar === null || bedarf === null) return null;
+        wochen.push({ woche: w.woche, belastbar, bedarf, stufe: w.stufe });
+      }
+      return { art: 'last', wochen };
+    }
+    case 'plan': {
+      if (!Array.isArray(x.teile) || x.teile.length !== PLAN_TEILE.length) return null;
+      const teile: PlanBild['teile'] = [];
+      for (const [i, t] of x.teile.entries()) {
+        if (!istObj(t) || t.teil !== PLAN_TEILE[i] || typeof t.grund !== 'string' || PLAN_GRUND[t.grund]?.teil !== t.teil) return null;
+        const ampel = ampelVon(t.ampel);
+        if (!ampel) return null;
+        const e = PLAN_GRUND[t.grund].einheit;
+        const wert = e === 'ohne' ? null : e === 'euro' ? betragMitVorzeichen(t.wert) : zahl(t.wert, e === 'kw' ? 53 : BILD_GRENZEN.anzahl);
+        if (e !== 'ohne' && wert === null) return null;
+        teile.push({ teil: t.teil as PlanTeil, ampel, grund: t.grund, wert });
+      }
+      return { art: 'plan', teile };
+    }
+    case 'weg': {
+      if (typeof x.ziel !== 'string' || !PLAN_ID.test(x.ziel) || !Array.isArray(x.punkte) || x.punkte.length > BILD_GRENZEN.meilensteine) return null;
+      const weitere = zahl(x.weitere ?? 0);
+      if (weitere === null) return null;
+      const punkte: WegBild['punkte'] = [];
+      for (const p of x.punkte) {
+        if (!istObj(p) || typeof p.id !== 'string' || !PLAN_ID.test(p.id) || typeof p.lage !== 'string' || !LAGE_WORT[p.lage]) return null;
+        const offen = zahl(p.offen, 10_000);
+        if (offen === null || (p.faellig !== undefined && (typeof p.faellig !== 'string' || !TAG.test(p.faellig)))) return null;
+        punkte.push({ id: p.id, lage: p.lage, offen, ...(typeof p.faellig === 'string' ? { faellig: p.faellig } : {}) });
+      }
+      return { art: 'weg', ziel: x.ziel, punkte, weitere };
     }
   }
   return null;
@@ -183,6 +285,32 @@ export function vergleichBild(groesse: string, wann: string, vorher: number | nu
   return antwortBildAus({ art: 'vergleich', groesse, wann, vorher, jetzt }) as VergleichBild | null;
 }
 
+/** Liquidität aus `vorschau(…)` (lib/make-one/liquiditaet.ts): Start und Wochenstände; `mitPlan` = die Stände des Was-wäre-wenn (gleiche Wochen). */
+export function liquiditaetBild(v: { start: number; wochen: readonly { von: string; stand: number }[] }, mitPlan?: { wochen: readonly { stand: number }[] } | null): LiquiditaetBild | null {
+  const w = v.wochen.slice(0, BILD_GRENZEN.wochen);
+  if (!w.length) return null;
+  return antwortBildAus({ art: 'liquiditaet', von: w[0].von, start: v.start, staende: w.map(x => x.stand), ...(mitPlan ? { mitPlan: mitPlan.wochen.slice(0, w.length).map(x => x.stand) } : {}) }) as LiquiditaetBild | null;
+}
+
+/** Last aus `KapaStand.team.wochen` — nur Woche, Stunden, Stufe. Nichts belastbar und nichts geplant → kein Bild. */
+export function lastBild(wochen: readonly { woche: string; belastbar: number; bedarf: number; stufe: string }[], anzahl = 8): LastBild | null {
+  const w = wochen.slice(0, Math.max(1, Math.min(BILD_GRENZEN.wochen, anzahl))).map(x => ({ woche: x.woche, belastbar: Math.max(0, x.belastbar), bedarf: Math.max(0, x.bedarf), stufe: x.stufe }));
+  if (!w.some(x => x.belastbar > 0 || x.bedarf > 0)) return null;
+  return antwortBildAus({ art: 'last', wochen: w }) as LastBild | null;
+}
+
+/** Die drei Ampeln der Plan-Prüfung. */
+export function planBild(teile: readonly { teil: PlanTeil; ampel: Ampel; grund: string; wert: number | null }[]): PlanBild | null {
+  return antwortBildAus({ art: 'plan', teile: PLAN_TEILE.map(t => teile.find(x => x.teil === t)) }) as PlanBild | null;
+}
+
+/** Weg zum Ziel: Meilensteine in Reihenfolge (nach Fälligkeit), je Kennung, Lage, offene Aufgaben. Ohne Meilensteine → kein Bild. */
+export function wegBild(ziel: string, punkte: readonly { id: string; lage: string; offen: number; faellig?: string }[]): WegBild | null {
+  if (!punkte.length) return null;
+  const p = punkte.slice(0, BILD_GRENZEN.meilensteine).map(x => ({ id: x.id, lage: x.lage, offen: x.offen, ...(x.faellig && TAG.test(x.faellig) ? { faellig: x.faellig } : {}) }));
+  return antwortBildAus({ art: 'weg', ziel, punkte: p, weitere: punkte.length - p.length }) as WegBild | null;
+}
+
 /** Der gemerkte Tageswert „vor 30 Tagen“ (wie lib/kennzahlen/speicher.ts `verlaufAus`: jüngster Tag ≤ heute − 30, sonst der älteste vor heute). */
 export function vorDreissig(tage: Readonly<Record<string, { index: number | null }>>, heute: string): number | null {
   const frueher = Object.keys(tage).filter(t => t < heute).sort();
@@ -219,6 +347,10 @@ export function bildZiel(b: AntwortBild, punktId?: string): { href: string; tite
     case 'ziel': return { href: WEG.deals(), titel: 'Pipeline' };
     case 'zeitstrahl': return { href: WEG.kalender(b.von), titel: 'Kalender' };
     case 'vergleich': return { href: WEG.markttraktion(), titel: 'Markttraktion' };
+    case 'liquiditaet': return { href: WEG.liquiditaet(), titel: 'Liquidität' };
+    case 'last': return { href: WEG.kapazitaet(), titel: 'Kapazität' };
+    case 'plan': return { href: WEG.woche(), titel: 'Woche planen' };
+    case 'weg': return punktId && b.punkte.some(p => p.id === punktId) ? { href: WEG.meilenstein(punktId), titel: 'Meilenstein' } : { href: WEG.ziel(b.ziel), titel: 'Ziel' };
   }
 }
 
@@ -227,6 +359,8 @@ export function bildTitel(b: AntwortBild): string {
   if (b.art === 'ziel') return `${BILD_TITEL.ziel} · ${zeitraumText(b.zeitraum)}`;
   if (b.art === 'zeitstrahl') return `${BILD_TITEL.zeitstrahl} · ${b.tage.length} Tage ab ${tagKurz(b.von)}`;
   if (b.art === 'vergleich') return GROESSE[b.groesse].wort;
+  if (b.art === 'liquiditaet') return `${BILD_TITEL.liquiditaet} · ${b.staende.length} Wochen ab KW ${kalenderwoche(b.von)}`;
+  if (b.art === 'last') return `${BILD_TITEL.last} · ${b.wochen.length} Wochen ab KW ${kalenderwoche(b.wochen[0].woche)}`;
   return BILD_TITEL[b.art];
 }
 
@@ -250,6 +384,22 @@ export function bildSatz(b: AntwortBild): string {
     case 'vergleich': {
       const d = Math.round(b.jetzt - b.vorher);
       return `${WANN_WORT[b.wann]} ${wertText(b.groesse, b.vorher)}, heute ${wertText(b.groesse, b.jetzt)} — ${d === 0 ? 'unverändert' : d > 0 ? `${d} mehr` : `${-d} weniger`}.`;
+    }
+    case 'liquiditaet': {
+      const t = liquiditaetTeile(b);
+      const plan = b.mitPlan ? ` Mit Plan: ${t.reichtMitPlan}, tiefster Stand ${euroMitVorzeichen(t.tiefMitPlan ?? 0)}.` : '';
+      return `Heute ${euroMitVorzeichen(b.start)} auf den Konten. ${t.reicht} — tiefster Stand ${euroMitVorzeichen(t.tief.stand)} in KW ${t.tief.kw}. Die Linie ist der Kontostand am Ende jeder Woche, die Mittellinie ist null.${plan}`;
+    }
+    case 'last': {
+      const ueber = b.wochen.filter(w => w.stufe === 'ueber').length, eng = b.wochen.filter(w => w.stufe === 'eng').length;
+      return `${b.wochen.length} Wochen: ${ueber} mit zu viel, ${eng} eng, ${b.wochen.length - ueber - eng} passen oder sind leer. Der helle Balken ist die belastbare Zeit, der volle der geplante Bedarf in Stunden.`;
+    }
+    case 'plan':
+      return `${b.teile.map(t => `${PLAN_TEIL_WORT[t.teil]}: ${planWertText(t.grund, t.wert)}`).join(' · ')}. Grün passt, gelb braucht einen Blick, rot braucht jetzt eine Entscheidung.`;
+    case 'weg': {
+      const n = (l: string) => b.punkte.filter(p => p.lage === l).length;
+      const offen = b.punkte.reduce((a, p) => a + p.offen, 0);
+      return `${b.punkte.length} Meilensteine auf dem Weg zum Ziel: ${n('erledigt')} erledigt, ${n('frei')} frei, ${n('wartet')} warten, ${n('ueberfaellig')} überfällig; zusammen ${offen} offene Aufgaben${b.weitere ? `; ${b.weitere} weitere Meilensteine` : ''}. Jeder Punkt ist ein Meilenstein, die Zahl darunter seine offenen Aufgaben.`;
     }
   }
 }
@@ -299,4 +449,83 @@ export function vergleichTeile(b: VergleichBild): { vorher: number; jetzt: numbe
     vorher: Math.max(0.03, anteil(b.vorher, max)), jetzt: Math.max(0.03, anteil(b.jetzt, max)), vorherText: wertText(b.groesse, b.vorher), jetztText: wertText(b.groesse, b.jetzt), wann: WANN_WORT[b.wann],
     richtung: d > 0 ? 'auf' : d < 0 ? 'ab' : 'gleich', ton: d > 0 ? 'gut' : d < 0 ? 'achtung' : 'neutral', delta: d === 0 ? 'unverändert' : `${d > 0 ? '+' : '−'}${Math.abs(d)}`,
   };
+}
+
+// ── 23.12. (Planen per Stimme): Zeichen-Werte der neuen Arten ─────────────────────────────────────────────────────────────────────────
+
+/** ISO-Kalenderwoche eines Tages (rein). */
+export function kalenderwoche(tag: string): number {
+  const d = new Date(`${tag}T12:00:00Z`);
+  const wt = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - wt + 3);
+  const j = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  return 1 + Math.round(((d.getTime() - j.getTime()) / 864e5 - 3 + ((j.getUTCDay() + 6) % 7)) / 7);
+}
+/** Euro mit Vorzeichen („−3.400 €“). */
+export function euroMitVorzeichen(n: number): string {
+  return n < 0 ? `−${euroKurz(-n)}` : euroKurz(n);
+}
+/** Text eines Plan-Werts mit seinem Wort. */
+export function planWertText(grund: string, wert: number | null): string {
+  const g = PLAN_GRUND[grund];
+  if (!g) return '';
+  if (g.einheit === 'ohne' || wert === null) return g.wort;
+  if (g.einheit === 'euro') return `${g.wort} ${euroMitVorzeichen(wert)}`;
+  if (g.einheit === 'kw') return `${g.wort} ${wert}`;
+  return `${wert} ${g.wort}`;
+}
+
+/** Liquidität für den Zeichner: Punkte 0–1 (y von oben), Nulllinie, Tiefpunkt, Satz „reicht bis …“. */
+export function liquiditaetTeile(b: LiquiditaetBild): {
+  punkte: { x: number; y: number; stand: number; kw: number; unter: boolean }[]; plan: { x: number; y: number }[] | null; null0: number | null;
+  tief: { index: number; stand: number; kw: number }; reicht: string; reichtMitPlan: string | null; tiefMitPlan: number | null; ton: 'gut' | 'achtung' | 'kritisch';
+} {
+  const alle = [b.start, ...b.staende, ...(b.mitPlan ?? []), 0];
+  const max = Math.max(...alle), min = Math.min(...alle);
+  const spanne = max - min || 1;
+  const y = (v: number) => (max - v) / spanne;
+  const n = b.staende.length;
+  const x = (i: number) => (n <= 1 ? 0.5 : i / (n - 1));
+  const kwVon = (i: number) => kalenderwoche(plusTage(b.von, i * 7));
+  const punkte = b.staende.map((s, i) => ({ x: x(i), y: y(s), stand: s, kw: kwVon(i), unter: s < 0 }));
+  const ti = b.staende.reduce((m, s, i) => (s < b.staende[m] ? i : m), 0);
+  const reichtText = (st: readonly number[]) => {
+    const i = st.findIndex(s => s < 0);
+    return i < 0 ? `reicht über alle ${st.length} Wochen (bis KW ${kwVon(st.length - 1)})` : i === 0 ? 'schon diese Woche unter null' : `reicht bis KW ${kwVon(i - 1)}`;
+  };
+  const engpass = b.staende.some(s => s < 0) || (b.mitPlan ?? []).some(s => s < 0);
+  return {
+    punkte, plan: b.mitPlan ? b.mitPlan.map((s, i) => ({ x: x(i), y: y(s) })) : null,
+    null0: min < 0 && max > 0 ? y(0) : min >= 0 ? 1 : 0,
+    tief: { index: ti, stand: b.staende[ti], kw: kwVon(ti) },
+    reicht: reichtText(b.staende).replace(/^./, c => c.toUpperCase()),
+    reichtMitPlan: b.mitPlan ? reichtText(b.mitPlan) : null,
+    tiefMitPlan: b.mitPlan ? Math.min(...b.mitPlan) : null,
+    ton: engpass ? 'kritisch' : b.staende[ti] < b.start * 0.25 ? 'achtung' : 'gut',
+  };
+}
+
+/** Last für den Zeichner: je Woche Anteile 0–1 (belastbar, Bedarf), Wort und Ton (Rot nur „zu viel“). */
+export function lastSaeulen(b: LastBild): { woche: string; kw: number; belastbar: number; bedarf: number; wort: string; ton: 'gut' | 'achtung' | 'kritisch' | 'neutral'; text: string }[] {
+  const max = Math.max(1, ...b.wochen.flatMap(w => [w.belastbar, w.bedarf]));
+  return b.wochen.map(w => ({
+    woche: w.woche, kw: kalenderwoche(w.woche), belastbar: anteil(w.belastbar, max), bedarf: anteil(w.bedarf, max), wort: LAST_WORT[w.stufe],
+    ton: w.stufe === 'ueber' ? 'kritisch' : w.stufe === 'eng' ? 'achtung' : w.stufe === 'gut' ? 'gut' : 'neutral',
+    text: `${Math.round(w.bedarf)} von ${Math.round(w.belastbar)} h`,
+  }));
+}
+
+/** Plan für den Zeichner: je Teil Wort, Ampel, Text. */
+export function planZeilen(b: PlanBild): { teil: PlanTeil; wort: string; ampel: Ampel; text: string }[] {
+  return b.teile.map(t => ({ teil: t.teil, wort: PLAN_TEIL_WORT[t.teil], ampel: t.ampel, text: planWertText(t.grund, t.wert) }));
+}
+
+/** Weg für den Zeichner: Punkte entlang einer Linie (x 0–1), Wort der Lage, Ton (Rot nur überfällig), offene Aufgaben in Worten. */
+export function wegPunkte(b: WegBild): { id: string; x: number; lage: string; wort: string; ton: 'gut' | 'achtung' | 'kritisch' | 'neutral'; offen: string; datum: string | null }[] {
+  const n = b.punkte.length;
+  return b.punkte.map((p, i) => ({
+    id: p.id, x: n <= 1 ? 0.5 : i / (n - 1), lage: p.lage, wort: LAGE_WORT[p.lage],
+    ton: p.lage === 'ueberfaellig' ? 'kritisch' : p.lage === 'wartet' ? 'achtung' : p.lage === 'erledigt' ? 'gut' : 'neutral',
+    offen: p.lage === 'erledigt' ? 'fertig' : `${p.offen} offen`, datum: p.faellig ? tagKurz(p.faellig) : null,
+  }));
 }

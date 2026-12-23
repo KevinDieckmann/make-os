@@ -71,6 +71,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // nur Kennungen und Stunden (nie Erholungswerte), Kategorie über die Gruppe `planer` (kalender).
   planung_lage: z('lesen', { fremd: 'aufgaben' }),
   kapazitaet_lage: z('lesen'),
+  // 23.12. (Planen per Stimme): Zeit · Geld · To-dos — Titel der Meilensteine nur im eigenen fremd()-Block; Geld zählt am Schalter „Finanzen“ im Werkzeug selbst.
+  plan_pruefen: z('lesen', { fremd: 'aufgaben', gekapselt: true }),
   // A5b (18.12.): Heute (Top 3 + Briefing: Aufgaben-/Termintitel = Text des Haushalts), Projekt-Struktur (Titel wie aufgaben_lage), Inbox-Lage OHNE
   // Text Dritter (nur neutrale Kennungen, Fach, Zähler — Betreff/Absender nie) und die internen Handgriffe (eigene Top 3, eigene Aufgaben umhängen,
   // Projekt/Listen anlegen, Inbox: erledigen · gelesen · später · zurück · in Aufgabe) — nach fremdem Text macht die Hülle sie zur Karte.

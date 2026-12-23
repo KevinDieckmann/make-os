@@ -75,6 +75,7 @@ const FREI = [
     'extern_oeffnen',
     // 22.12. (Abdeckung): offene Buchungsanfragen lesen · Visitenkarte aus dem Chat-Foto lesen — beide legen nichts an.
     'buchungsanfragen_lage', 'visitenkarte_lesen',
+    'plan_pruefen',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [

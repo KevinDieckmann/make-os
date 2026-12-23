@@ -218,7 +218,12 @@ export async function finanzenLage(_input: Record<string, unknown>, _origin: str
         return (await sichtenFuerChef(heute)).abschlussFehlt.map(f => `${finanzOrtName(f.firma as never)} ${f.monat}`);
       } catch { return null; }
     })();
-    return erfolg(finanzenLageText(lageBildAus(bild), re.ok ? monatsStand(re.rechnungen, heute) : null, fehlt));
+    // 23.12. (Planen per Stimme): die Wochenstände als Bild „Liquidität“ — nur Zahlen (lib/manni/antwort-bild.ts prüft).
+    const l = bild.business.liquiditaet_12_wochen;
+    const { liquiditaetBild } = await import('@/lib/manni/antwort-bild');
+    const lb = l && l.ab && l.staende.length ? liquiditaetBild({ start: l.start, wochen: l.staende.map((stand, i) => ({ von: i === 0 ? l.ab! : '', stand })) }) : null;
+    const text = finanzenLageText(lageBildAus(bild), re.ok ? monatsStand(re.rechnungen, heute) : null, fehlt);
+    return lb ? erfolg(text, { bild: lb }) : erfolg(text);
   } catch (e) {
     return fehlschlag(klasseAusStatus(503), `Finanzen gerade nicht lesbar: ${e instanceof Error ? e.message.slice(0, 120) : 'Fehler'}`);
   }

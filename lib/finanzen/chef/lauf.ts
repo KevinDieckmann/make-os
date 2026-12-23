@@ -54,7 +54,7 @@ export async function ladeEinstellung(): Promise<ChefEinstellung> {
  * die Hinweise des Business-Index (18.10., A1 — vorher kamen sie nur mit dem Haushalt). Nur setzen, wenn die Anfrage schon im Haushalt des
  * Inhabers geprüft ist (wie `/api/business`); der Index selbst kennt kein Privat (`ladeRoh`).
  */
-export async function ladeFinanzbild(haushalt: string | null, heute = heuteBerlin(), opt: { businessIndex?: boolean } = {}): Promise<{ bild: Finanzbild; einstellung: ChefEinstellung; business: Record<string, unknown> | null }> {
+export async function ladeFinanzbild(haushalt: string | null, heute = heuteBerlin(), opt: { businessIndex?: boolean; zusatzPlanposten?: readonly Planposten[] } = {}): Promise<{ bild: Finanzbild; einstellung: ChefEinstellung; business: Record<string, unknown> | null }> {
   const [finance, plan, liqui, grund, einstellung] = await Promise.all([
     // Dieselben Controlling-Monate wie Controlling, Manni, Schilde und der Business-Index (17.10., L2 R1/R2): MIT den Monatsabschlüssen
     // und dem 0-Punkt — EINE Lesestelle (lib/finanzen/controlling-server.ts).
@@ -73,8 +73,10 @@ export async function ladeFinanzbild(haushalt: string | null, heute = heuteBerli
     runwayDesIndex(heute).catch(() => null),
     fristenAusSteuern(heute, !haushalt).catch(() => null),
   ]);
+  // 23.12. (Manni `plan_pruefen`, Was-wäre-wenn): gedachte Posten NUR im Speicher dieser Rechnung — nie gespeichert; ohne sie bit-gleich.
+  const planposten = opt.zusatzPlanposten?.length ? [...ab.planposten, ...opt.zusatzPlanposten] : ab.planposten;
   const bild = baueFinanzbild({
-    heute, finance, plan: plan ? ab : null, planposten: ab.planposten,
+    heute, finance, plan: plan ? ab : null, planposten,
     grundlage: grund?.roh ? { g: lesen(grund.roh, grund.stand), stand: grund.stand } : null,
     steuer: { ...einstellung.steuer, ruecklageQuote: einstellung.ruecklageQuote },
     haushalt: hh, runway, steuerFristen,

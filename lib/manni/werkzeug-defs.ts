@@ -34,6 +34,7 @@ import { TERMIN_VERKNUEPFEN_DEFS } from './termin-verknuepfen';
 import { BUCHUNGSANFRAGEN_DEFS } from './buchungsanfragen';
 import { VISITENKARTE_DEFS } from './visitenkarte-werkzeug';
 import { PLANUNG_WERKZEUG_DEFS } from './planung-werkzeuge';
+import { PLAN_PRUEFEN_DEFS } from './plan-pruefen';
 import { DATEI_EINGANG_DEFS } from './datei-eingang';
 import { GESPRAECH_AUSWERTEN_DEFS } from './gespraech-auswerten';
 import { HEUTE_WERKZEUG_DEFS } from './heute-werkzeuge';
@@ -328,7 +329,7 @@ function eigeneDefs(o: DefOptionen): WerkzeugDef[] {
     },
     {
       name: 'setze_ziele',
-      description: 'Setzt Jahresziele, Cash oder den Startmonat im Controlling. Nutze das, wenn die Person Ziele nennt oder korrigiert („Jahresziel 300.000", „wir haben erst im Juni angefangen", „Ziel-Gewinn 100k"). Der Startmonat ist entscheidend: ohne ihn rechnet das System ab Januar und der Monatsschnitt wird falsch.',
+      description: 'Nur Controlling-Jahresziele Umsatz/Gewinn (Business-Finanzen): setzt Ziel-Umsatz, Ziel-Gewinn, Cash oder den Startmonat im Controlling — für Planungsziele (Ziele, Meilensteine der Planung) nimm ziel_anlegen bzw. meilenstein_anlegen über aktion_vorbereiten. Nutze das, wenn die Person Ziele nennt oder korrigiert („Jahresziel 300.000", „wir haben erst im Juni angefangen", „Ziel-Gewinn 100k"). Der Startmonat ist entscheidend: ohne ihn rechnet das System ab Januar und der Monatsschnitt wird falsch.',
       input_schema: obj({
         zielUmsatz: { type: 'number', minimum: 0, description: 'Ziel-Umsatz für das Jahr in Euro' },
         zielGewinn: { type: 'number', minimum: 0, description: 'Ziel-Gewinn für das Jahr in Euro' },
@@ -617,6 +618,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(BUCHUNGSANFRAGEN_DEFS as unknown as WerkzeugDef[]), // 22.12. Abdeckung
     ...(VISITENKARTE_DEFS as unknown as WerkzeugDef[]), // 22.12. Abdeckung
     ...(PLANUNG_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(PLAN_PRUEFEN_DEFS as unknown as WerkzeugDef[]), // 23.12. Planen per Stimme
     ...(DATEI_EINGANG_DEFS as unknown as WerkzeugDef[]), // 19.12. (Abdeckung Runde 2 · D)
     ...(GESPRAECH_AUSWERTEN_DEFS as unknown as WerkzeugDef[]), // 19.12. (Gespräch → Kontakt)
     // A5b (18.12.): Heute, Projekt-Struktur, Inbox

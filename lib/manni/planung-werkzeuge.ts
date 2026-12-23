@@ -13,7 +13,7 @@
 import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { WerkzeugKontext } from '@/lib/manni/werkzeuge';
 import type { WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
-import { fehlschlag, klasseAusStatus } from '@/lib/werkzeuge/vertrag';
+import { erfolg, fehlschlag, klasseAusStatus } from '@/lib/werkzeuge/vertrag';
 import { localDay } from '@/lib/zeit';
 import { BAU_KOPF, bauKennung } from '@/lib/bau/kennung';
 
@@ -82,6 +82,7 @@ async function planungLage(input: Record<string, unknown>, _origin: string, pers
   const z = await zugang(person, kontext);
   if (!z.ok) return z.r;
   if (typeof input.meilenstein === 'string' && input.meilenstein.trim()) return meilensteinRaumLage(z.person, z.sicht, input.meilenstein.trim());
+  if (typeof input.ziel === 'string' && input.ziel.trim()) return zielWegLage(z.person, z.sicht, input.ziel.trim());
   if (input.teil === 'eigene') return eigeneLage(z.person, z.sicht);
   if (input.teil === 'rahmen') return rahmenLage(z.person, z.sicht);
   if (input.teil !== undefined) return fehlschlag('eingabe', `teil ist eins von ${PLANUNG_TEILE.join(', ')}.`);
@@ -166,6 +167,47 @@ async function rahmenLage(person: string, sicht: 'privat' | 'business'): Promise
   } else if (ar) zeilen.push(`Eigene Business-freie Zeiten nicht lesbar (${ar.status}).`);
   zeilen.push(`Ändern als Karte über aktion_vorbereiten: nordstern_setzen, routinen_erinnerung, routinen_kalender${sicht === 'business' ? ', einheit_anlegen' : ', arbeitsrahmen_setzen (die eigene Liste ganz nennen)'}.`);
   return zeilen.join('\n');
+}
+
+// ── 23.12. (Planen per Stimme): der Weg zu EINEM Ziel — Meilensteine mit Lage und offenen Aufgaben, als Bild „weg“ ─────────────────────
+type MsWeg = MsRoh & { abgeleitetVon?: string };
+
+/** Rein (getestet): Meilensteine eines Ziels in Reihenfolge (Fälligkeit) mit Lage frei · wartet · überfällig · erledigt. */
+export function wegZeilen(ms: readonly MsWeg[], zielId: string, heute: string, offenJe: (id: string) => { gesamt: number; offen: number }): { zeilen: string[]; punkte: { id: string; lage: string; offen: number; faellig?: string }[] } {
+  const eigene = ms.filter(m => m && typeof m.id === 'string' && !m.geloeschtAm && (m.zielId || m.abgeleitetVon) === zielId)
+    .sort((a, b) => (a.faellig ?? '9999').localeCompare(b.faellig ?? '9999'));
+  const offenIds = new Set(eigene.filter(m => !m.erledigt).map(m => m.id));
+  const punkte = eigene.map(m => {
+    const lage = m.erledigt ? 'erledigt' : m.faellig && m.faellig < heute ? 'ueberfaellig' : (m.wartetAuf ?? []).some(id => offenIds.has(id)) ? 'wartet' : 'frei';
+    const st = offenJe(m.id);
+    return { id: m.id, lage, offen: m.erledigt ? 0 : st.offen, gesamt: st.gesamt, ...(m.faellig ? { faellig: String(m.faellig).slice(0, 10) } : {}), titel: kurz(m.titel, 120) };
+  });
+  const wort: Record<string, string> = { erledigt: 'erledigt', ueberfaellig: 'überfällig', wartet: 'wartet', frei: 'frei' };
+  return {
+    zeilen: punkte.map(p => `meilenstein=${p.id} · ${p.titel} · ${wort[p.lage]}${p.faellig ? ` · fällig ${p.faellig}` : ''} · ${p.gesamt ? `${p.offen} von ${p.gesamt} Aufgaben offen` : 'keine Aufgaben'}`),
+    punkte: punkte.map(({ id, lage, offen, faellig }) => ({ id, lage, offen, ...(faellig ? { faellig } : {}) })),
+  };
+}
+
+async function zielWegLage(person: string, sicht: 'privat' | 'business', zielId: string): Promise<WerkzeugRueckgabe> {
+  if (!KENNUNG.test(zielId)) return fehlschlag('eingabe', 'ziel: die Kennung eines Ziels (ziel=… aus planung_lage).');
+  const heute = localDay();
+  const [ziele, ms] = await Promise.all([lies('/api/state/ziele', person, `space=${sicht}`), lies('/api/state/meilensteine', person, `space=${sicht}`)]);
+  if (!ziele.ok) return fehlschlag(klasseAusStatus(ziele.status), `Ziele nicht lesbar: ${ziele.fehler}`);
+  const ziel = HORIZONTE.flatMap(h => (Array.isArray(ziele.json[h]) ? ziele.json[h] as ZielRoh[] : []).map(z => ({ ...z, h }))).find(z => z.id === zielId && !z.archiviertAm);
+  if (!ziel) return fehlschlag('nicht_gefunden', 'Dieses Ziel gibt es in diesem Bereich nicht (mehr) — Kennung aus planung_lage.');
+  if (!ms.ok) return fehlschlag(klasseAusStatus(ms.status), `Meilensteine nicht lesbar: ${ms.fehler}`);
+  const [{ ladeAufgabenSicht }, { aufgabenVonMeilenstein, aufgabenStand }] = await Promise.all([import('@/lib/aufgaben/sicht'), import('@/lib/planung/meilenstein-aufgaben')]);
+  const state = await ladeAufgabenSicht(person);
+  const w = wegZeilen(Array.isArray(ms.json.meilensteine) ? ms.json.meilensteine as MsWeg[] : [], zielId, heute, id => aufgabenStand(aufgabenVonMeilenstein(state, id), heute));
+  const { wegBild } = await import('@/lib/manni/antwort-bild');
+  const bild = wegBild(zielId, w.punkte);
+  const text = [
+    `Weg zum ziel=${zielId} (${ziel.h}) · ${kurz(ziel.titel, 120)} · ${ziel.erledigt ? 'erledigt' : `${Math.round(Number(ziel.fortschritt) || 0)} %`}${ziel.termin ? ` · bis ${kurz(ziel.termin, 10)}` : ''}:`,
+    ...(w.zeilen.length ? w.zeilen.slice(0, ZEILEN_MAX) : ['Noch keine Meilensteine an diesem Ziel — anlegen über aktion_vorbereiten (meilenstein_anlegen).']),
+    'Meilensteine ohne Aufgaben: Aufgaben als Vorlage über create_task. Prüfen gegen Zeit und Geld: plan_pruefen mit ziel. Öffnen auf der Bühne: ansicht_zeigen mit art ziel.',
+  ].join('\n');
+  return bild ? erfolg(text, { bild }) : text;
 }
 
 /** Gehört der Meilenstein zum Bereich der Sicht (und sieht die Person ihn)? Gelesen über die Liste der Planung mit `?space=`. */
@@ -268,14 +310,32 @@ async function kapazitaetLage(input: Record<string, unknown>, _origin: string, p
   if (!z.ok) return z.r;
   const wochen = Number.isInteger(input.wochen) ? Number(input.wochen) : 4;
   if (wochen < 1 || wochen > 12) return fehlschlag('eingabe', 'wochen: 1–12.');
+  if (input.teil !== undefined && input.teil !== 'zeit') return fehlschlag('eingabe', 'teil ist „zeit“ (Produktivität: Plan-Treue und Fokus) oder fehlt.');
   const { kapaStandFuer, kapaIdVon } = await import('@/lib/kapazitaet/server');
   let stand: Awaited<ReturnType<typeof kapaStandFuer>>['stand'];
   try { stand = (await kapaStandFuer(z.person, localDay(), z.sicht)).stand; }
   catch (e) { return fehlschlag('voruebergehend', `Kapazität nicht lesbar: ${e instanceof Error ? kurz(e.message, 160) : 'Fehler'}`); }
+  // 23.12. (Planen per Stimme): „Wie produktiv war ich?“ — Plan-Treue der festgehaltenen Wochen (bzw. Näherung) und Zeit & Fokus.
+  if (input.teil === 'zeit') return [...produktivZeilen(stand.kennzahlen), ...await zeitFokusZeilen(z.person, z.sicht).catch(() => ['Zeit & Fokus: gerade nicht lesbar.'])].join('\n');
   const zeilen = kapazitaetZeilen(stand as never, kapaIdVon(z.person), z.sicht, wochen);
-  return [`Kapazität im Bereich ${z.sicht === 'privat' ? 'Privat' : 'Business'} (${wochen} Wochen ab ${stand.heute}; Stunden):`, ...zeilen,
+  const { lastBild } = await import('@/lib/manni/antwort-bild');
+  const bild = lastBild(stand.team.wochen, Math.max(wochen, 4));
+  const text = [`Kapazität im Bereich ${z.sicht === 'privat' ? 'Privat' : 'Business'} (${wochen} Wochen ab ${stand.heute}; Stunden):`, ...zeilen,
     ...await zeitFokusZeilen(z.person, z.sicht).catch(() => ['Zeit & Fokus: gerade nicht lesbar.']),
     'Öffnen auf der Bühne: ansicht_zeigen mit art kapazitaet und person=…; Blöcke einplanen nur über plan_block (Karte zum Ja). Ändern als Karte über aktion_vorbereiten: kapazitaet_grundwert, kapazitaet_ausnahme, fokus_soll, zeit_umbuchen, zeit_zuordnen; Fokus starten/beenden über fokus_schalten.'].join('\n');
+  return bild ? erfolg(text, { bild }) : text;
+}
+
+/** Rein (getestet): Produktivität aus den Kennzahlen der Kapazität — Plan-Treue, Ø gemessen und geplant je Woche, die verglichenen Wochen. */
+export function produktivZeilen(k: { planTreue: number | null; istStdWoche: number | null; planStdWoche: number; planTreueQuelle?: 'festgehalten' | 'naeherung'; treueWochen?: readonly { woche: string; geplant: number; ist: number }[]; pufferStdWoche: number | null }): string[] {
+  const h = (x: number | null) => (x === null ? '—' : `${Math.round(x * 10) / 10} h`);
+  const quelle = k.planTreueQuelle === 'festgehalten' ? 'festgehaltene Wochenpläne' : 'Näherung (Ø gemessen 4 Wochen ÷ Ø geplant nächste 4 Wochen)';
+  return [
+    'Produktivität (eigene Fokuszeit der Arbeit gegen den Plan):',
+    k.planTreue === null ? 'Plan-Treue: noch nicht messbar (nichts verplant oder noch keine Fokuszeit gemessen).' : `Plan-Treue: ${Math.round(k.planTreue)} % (${quelle}).`,
+    `Ø gemessen je Woche ${h(k.istStdWoche)} · Ø geplant je Woche ${h(k.planStdWoche)}${k.pufferStdWoche !== null ? ` · Puffer je Woche ${h(k.pufferStdWoche)}` : ''}.`,
+    ...(k.treueWochen ?? []).slice(-4).map(w => `Woche ${w.woche}: geplant ${h(w.geplant)} · gemessen ${h(w.ist)}`),
+  ];
 }
 
 // ── Zeit & Fokus (19.12., Abdeckung P4) ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -393,6 +453,7 @@ export const PLANUNG_WERKZEUG_DEFS = [
         horizont: { type: 'string', enum: [...HORIZONTE], description: 'Nur diesen Horizont (optional, Standard alle)' },
         teil: { type: 'string', enum: [...PLANUNG_TEILE], description: 'Statt der Übersicht: „eigene“ = eigene Ziele und eigene Meilensteine der Person (nur Modus Privat) · „rahmen“ = Nordstern, Routinen-Erinnerung, Business-Einheiten (Business) bzw. eigene Business-freie Zeiten (Privat)' },
         meilenstein: { type: 'string', maxLength: 80, description: 'Statt der Übersicht: Notiz (mit notizStand), letzte Nachrichten und Links DIESES Meilensteins (Kennung)' },
+        ziel: { type: 'string', maxLength: 80, description: 'Statt der Übersicht: der Weg zu DIESEM Ziel (Kennung) — seine Meilensteine in Reihenfolge mit Lage und offenen Aufgaben, als Bild' },
       },
     },
   },
@@ -414,10 +475,13 @@ export const PLANUNG_WERKZEUG_DEFS = [
   },
   {
     name: KAPAZITAET_LAGE_WERKZEUG,
-    description: 'Liest die Kapazität in diesem Bereich (nur lesen): je Woche belastbare Stunden, Bedarf, frei und Stufe (leer · gut · eng · ueber), je Person die belastbaren Stunden (person=…), und welche Ziele/Meilensteine eng, nicht machbar oder überfällig sind. Dazu „Zeit & Fokus“: ob ein Fokus läuft, die eigenen Zeit-Blöcke der letzten 7 Tage (block=…) und die Fokus-Themen mit eigenem Soll (thema=…). Erholungswerte stehen nie darin.',
+    description: 'Liest die Kapazität in diesem Bereich (nur lesen): je Woche belastbare Stunden, Bedarf, frei und Stufe (leer · gut · eng · ueber), je Person die belastbaren Stunden (person=…), und welche Ziele/Meilensteine eng, nicht machbar oder überfällig sind. Dazu „Zeit & Fokus“: ob ein Fokus läuft, die eigenen Zeit-Blöcke der letzten 7 Tage (block=…) und die Fokus-Themen mit eigenem Soll (thema=…). Mit teil „zeit“ die Produktivität (Plan-Treue, Ø gemessene gegen geplante Stunden je Woche). Erholungswerte stehen nie darin.',
     input_schema: {
       type: 'object',
-      properties: { wochen: { type: 'integer', minimum: 1, maximum: 12, description: 'Wie viele Wochen (1–12), Standard 4' } },
+      properties: {
+        wochen: { type: 'integer', minimum: 1, maximum: 12, description: 'Wie viele Wochen (1–12), Standard 4' },
+        teil: { type: 'string', enum: ['zeit'], description: '„zeit“ = Produktivität: Plan-Treue (geplant gegen gemessen), Ø Stunden je Woche, laufender Fokus und Fokus-Blöcke (optional)' },
+      },
     },
   },
   {
@@ -437,3 +501,5 @@ export const PLANUNG_WERKZEUG_DEFS = [
 
 /** Für die Ablauf-Arten der Planung (lib/ablauf/arten/ziele-review.ts): dieselbe Lese-Stelle wie die Werkzeuge — im Prozess, wie ein Klick der Person. */
 export const planungLesen = lies;
+/** 23.12. (Planen per Stimme): derselbe Zugang (Person, Haushalt, Bereich nur vom Server) für plan_pruefen (lib/manni/plan-pruefen.ts). */
+export const planungZugang = zugang;

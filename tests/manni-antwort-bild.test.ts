@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   antwortBildAus, bildDerAntwort, bildAusDaten, trichterBild, ampelBild, zielBild, zeitstrahlBild, vergleichBild, vorDreissig,
   bildZiel, bildSatz, bildTitel, trichterZeilen, ampelZeilen, zielTeile, zeitstrahlSaeulen, vergleichTeile, BILD_GRENZEN, BILD_ARTEN,
+  liquiditaetBild, lastBild, planBild, wegBild,
 } from '@/lib/manni/antwort-bild';
 
 const FREMD = 'Beispiel GmbH Geheimprojekt';
@@ -110,6 +111,11 @@ describe('Bauer', () => {
       zielBild({ name: 'Q1 2027', gewonnen: 1, gewichtet: 1, bestCase: 1, ziel: 2, urteil: 'knapp' }),
       zeitstrahlBild('2026-12-22', 7, [{ start: '2026-12-24' }]),
       vergleichBild('traktion-index', 'vor-30', 1, 2),
+      // 23.12. (Planen per Stimme)
+      liquiditaetBild({ start: 1000, wochen: [{ von: '2026-12-21', stand: 900 }, { von: '2026-12-28', stand: -50 }] }),
+      lastBild([{ woche: '2026-12-21', belastbar: 30, bedarf: 35, stufe: 'ueber' }]),
+      planBild([{ teil: 'zeit', ampel: 'gruen', grund: 'zeit_passt', wert: 4 }, { teil: 'geld', ampel: 'gelb', grund: 'geld_tiefpunkt', wert: 120 }, { teil: 'todos', ampel: 'rot', grund: 'todos_ueberfaellig', wert: 1 }]),
+      wegBild('z-1', [{ id: 'ms-1', lage: 'frei', offen: 2 }]),
     ];
     expect(bilder.map(b => b?.art)).toEqual([...BILD_ARTEN]);
     for (const b of bilder) {

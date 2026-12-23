@@ -2,8 +2,8 @@
 
 // ─── Vision Control › „Was kann ich sagen?“ (22.12., KUNDENGEWINNUNG_MANNI_PLAN.md › 2.3) ─────────────────────────────────────────────────
 // Ein kleiner Knopf an der Eingabe öffnet die Befehle für Vertrieb und Marketing nach Gruppen (Daten: lib/manni/befehls-katalog.ts). Ein Klick auf
-// einen Satz setzt ihn ins Eingabefeld — er wird NICHT gesendet (die Person ergänzt Namen/Tag und schickt selbst ab). Nur im Modus Business:
-// im Modus Privat gibt es den Knopf nicht. Am Rechner schwebt die Liste über dem Feld, am Handy liegt sie als Blatt von unten (Klassen des
+// einen Satz setzt ihn ins Eingabefeld — er wird NICHT gesendet (die Person ergänzt Namen/Tag und schickt selbst ab). Seit 23.12. (Planen per
+// Stimme) in beiden Modi: je Modus nur die Sätze, die dort gehen (`befehleNachGruppe(true, modus)` — Business-Sätze nie im Modus Privat). Am Rechner schwebt die Liste über dem Feld, am Handy liegt sie als Blatt von unten (Klassen des
 // Handy-Blatts). Reine Darstellung: kein Bestand, kein Abruf, nichts geht an ein Modell. Farben nur aus den Token.
 
 import { useEffect, useState } from 'react';
@@ -22,9 +22,8 @@ export function WasKannIchSagen({ modus, handy, onWahl }: { modus: 'business' | 
     window.addEventListener('keydown', zu);
     return () => window.removeEventListener('keydown', zu);
   }, [offen]);
-  if (modus !== 'business') return null;
-
-  const gruppen = befehleNachGruppe();
+  const gruppen = befehleNachGruppe(true, modus);
+  if (!gruppen.length) return null;
   const waehlen = (satz: string) => { setOffen(false); onWahl(satz); };
   const liste = (
     <div style={{ display: 'grid', gap: 12 }}>
@@ -47,7 +46,7 @@ export function WasKannIchSagen({ modus, handy, onWahl }: { modus: 'business' | 
   return (
     <>
       <Erklaert erklaerung="manni.wasKannIchSagen" name="Was kann ich sagen?">
-        <SymbolKnopf onClick={() => setOffen(o => !o)} offen={offen} steuert={LISTE_ID} ariaLabel="Was kann ich sagen?" titel="Was kann ich sagen? Befehle für Vertrieb und Marketing — ein Klick setzt den Satz ins Feld">
+        <SymbolKnopf onClick={() => setOffen(o => !o)} offen={offen} steuert={LISTE_ID} ariaLabel="Was kann ich sagen?" titel="Was kann ich sagen? Befehle — ein Klick setzt den Satz ins Feld">
           <MessageSquareText size={18} aria-hidden />
         </SymbolKnopf>
       </Erklaert>

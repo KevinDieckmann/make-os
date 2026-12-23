@@ -110,7 +110,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 19.12. Kontakt extern öffnen: EIN Knopf (LinkedIn/WhatsApp/Anruf/Mail), Adresse nur aus der Kartei durch die Allowlist.
   'extern_oeffnen',
   // 22.12. (Abdeckung): offene Buchungsanfragen lesen (gekapselt) · Visitenkarte aus dem Chat-Foto lesen (gekapselt, KI-Tor crm).
-  'buchungsanfragen_lage', 'visitenkarte_lesen']);
+  'buchungsanfragen_lage', 'visitenkarte_lesen',
+  'plan_pruefen']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

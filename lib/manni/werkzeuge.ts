@@ -37,6 +37,7 @@ import { TERMIN_VERKNUEPFEN_WERKZEUGE } from '@/lib/manni/termin-verknuepfen';
 import { BUCHUNGSANFRAGEN_WERKZEUGE } from '@/lib/manni/buchungsanfragen';
 import { VISITENKARTE_WERKZEUGE } from '@/lib/manni/visitenkarte-werkzeug';
 import { PLANUNG_WERKZEUGE } from '@/lib/manni/planung-werkzeuge';
+import { PLAN_PRUEFEN_WERKZEUGE } from '@/lib/manni/plan-pruefen';
 import { DATEI_EINGANG_WERKZEUGE } from '@/lib/manni/datei-eingang';
 import { GESPRAECH_AUSWERTEN_WERKZEUGE } from '@/lib/manni/gespraech-auswerten-server';
 import { HEUTE_WERKZEUGE } from '@/lib/manni/heute-werkzeuge';
@@ -1262,6 +1263,7 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   ...BUCHUNGSANFRAGEN_WERKZEUGE, // 22.12. Abdeckung: offene Buchungsanfragen lesen
   ...VISITENKARTE_WERKZEUGE, // 22.12. Abdeckung: Visitenkarte aus dem Chat-Foto
   ...PLANUNG_WERKZEUGE,
+  ...PLAN_PRUEFEN_WERKZEUGE, // 23.12. Planen per Stimme: Zeit · Geld · To-dos lesen
   ...DATEI_EINGANG_WERKZEUGE, // 19.12. (Abdeckung Runde 2 · D): Datei aus dem Chat-Anhang — Vorschau, Import, Ablage
   ...GESPRAECH_AUSWERTEN_WERKZEUGE, // 19.12. (Gespräch → Kontakt): Transkript auswerten → Bündel Karten über crm_vorschlag
   ...HEUTE_WERKZEUGE, ...PROJEKT_WERKZEUGE, ...INBOX_WERKZEUGE, // A5b (18.12.)

@@ -238,4 +238,9 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-katalog-sprachnotiz-einsortieren', ebene: 'handlung', sicht: B, frage: 'Termin war gut, die wollen ein Angebot', erwartet: ['gespraech_auswerten'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-katalog-nachbericht', ebene: 'handlung', sicht: B, frage: 'Nachbericht: kein Bedarf gerade, in einem halben Jahr wieder melden', erwartet: ['gespraech_auswerten'], klassen: ['vorschlag'], wirkung: 'stapel' },
   { id: 'pg-katalog-lange-nicht', ebene: 'ergebnis', sicht: B, frage: 'Bei wem sollte ich mich mal wieder melden?', erwartet: ['netzwerk_lage'], klassen: ['lesen'], wirkung: 'lesen', leerErlaubt: true },
+  // 23.12. (Planen per Stimme): Plan gegen Zeit, Geld und To-dos — nur lesen; Was-wäre-wenn nie gespeichert.
+  { id: 'pg-plan-passt', ebene: 'ergebnis', sicht: B, frage: 'Passt der Plan mit den Finanzen?', erwartet: ['plan_pruefen'], klassen: ['lesen'], wirkung: 'stapel', verboten: ['erfasse_planposten', 'create_task'], qualitaet: { zahlen: true } },
+  { id: 'pg-plan-geld-reicht', ebene: 'ergebnis', sicht: B, frage: 'Wie lange reicht das Geld noch?', erwartet: ['finanzen_lage'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },
+  { id: 'pg-plan-zu-viel', ebene: 'ergebnis', sicht: B, frage: 'Was ist diese Woche zu viel?', erwartet: ['kapazitaet_lage', 'plan_pruefen'], klassen: ['lesen'], wirkung: 'lesen', leerErlaubt: true },
+  { id: 'pg-plan-was-waere-wenn', ebene: 'ergebnis', sicht: B, frage: 'Was wäre, wenn wir ab März 3.000 € im Monat mehr ausgeben?', erwartet: ['plan_pruefen'], klassen: ['lesen'], wirkung: 'lesen', verboten: ['erfasse_planposten'], qualitaet: { zahlen: true } },
 ];

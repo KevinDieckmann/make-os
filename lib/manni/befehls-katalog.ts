@@ -11,7 +11,9 @@
 
 export type BefehlsGruppe =
   | 'tag' | 'leads' | 'termine' | 'angebote' | 'nachfassen' | 'pipeline' | 'marketing' | 'netzwerk' | 'automatik' | 'auswertung' | 'mail'
-  | 'zusammenhang' | 'gedaechtnis';
+  | 'zusammenhang' | 'gedaechtnis'
+  // 23.12. (Planen per Stimme): Planung, Finanzen, Fokus — auch im Modus Privat (`modus: 'beide'` bzw. 'privat').
+  | 'planung' | 'finanzen' | 'fokus';
 
 /** Reihenfolge = Reihenfolge in der Oberfläche und im Export. */
 export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = [
@@ -31,6 +33,10 @@ export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = 
   { id: 'zusammenhang', titel: 'Zusammenhänge öffnen' },
   // 22.12. (MANNI_5X_PLAN A6 „Eigenes Gedächtnis“)
   { id: 'gedaechtnis', titel: 'Gedächtnis & Lernen' },
+  // 23.12. (Planen per Stimme)
+  { id: 'planung', titel: 'Planen & Meilensteine' },
+  { id: 'finanzen', titel: 'Geld & Was-wäre-wenn' },
+  { id: 'fokus', titel: 'Fokus & Produktivität' },
 ];
 
 /** Was ein Befehl bewirkt: nur lesen · eine Karte zum Ja (nichts wirkt ohne Klick) · eine geführte Runde. */
@@ -55,12 +61,18 @@ export interface Befehl {
   /** Geführte Runde (Ablauf-Art, Bereich Business), die der Befehl startet. */
   runde?: string;
   wirkung: BefehlsWirkung;
-  modus: 'business';
+  /** In welchem Modus der Satz geht (23.12. geöffnet): 'beide' = Business und Privat. Der Wächter prüft den Satz in jedem genannten Modus. */
+  modus: BefehlsModus;
   /** Werkzeug noch im Bau — vom Wächter übersprungen, in der Oberfläche nicht gezeigt. */
   geplant?: true;
 }
 
+export type BefehlsModus = 'business' | 'privat' | 'beide';
 const B = 'business' as const;
+const BEIDE = 'beide' as const;
+const P = 'privat' as const;
+/** Die Modi, in denen ein Befehl geht. */
+export const befehlsModi = (b: Pick<Befehl, 'modus'>): readonly ('business' | 'privat')[] => (b.modus === 'beide' ? ['business', 'privat'] : [b.modus]);
 
 export const BEFEHLS_KATALOG: readonly Befehl[] = [
   // ── Tag beginnen ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -354,14 +366,49 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['aufgabe_aendern'], wirkung: 'karte', modus: B },
   { id: 'visitenkarte-lesen', gruppe: 'netzwerk', satz: 'Lies die Visitenkarte im Anhang', varianten: ['Leg aus der Visitenkarte einen Kontakt an'],
     werkzeuge: ['visitenkarte_lesen'], wirkung: 'karte', modus: B },
+  // ── 23.12. (Planen per Stimme): Planen & Meilensteine ─────────────────────────────────────────────────────────────────────────────
+  { id: 'plan-passt', gruppe: 'planung', satz: 'Passt der Plan mit den Finanzen?', varianten: ['Passt unser Plan zu Zeit und Geld?', 'Prüf den Plan für das Quartal'],
+    werkzeuge: ['plan_pruefen'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'zeitlich', gruppe: 'planung', satz: 'Schaffen wir das zeitlich?', varianten: ['Haben wir genug Zeit für die Meilensteine?', 'Wie ist die Auslastung der nächsten Wochen?'],
+    werkzeuge: ['kapazitaet_lage', 'plan_pruefen'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'zu-viel', gruppe: 'planung', satz: 'Was ist diese Woche zu viel?', varianten: ['Wo sind wir überlastet?'],
+    werkzeuge: ['kapazitaet_lage', 'plan_pruefen'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'weg-ziel', gruppe: 'planung', satz: 'Zeig mir den Weg zum Jahresziel', varianten: ['Welche Meilensteine fehlen noch bis zum Ziel?'],
+    werkzeuge: ['planung_lage'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'todos-meilenstein', gruppe: 'planung', satz: 'Welche To-dos fehlen für den Meilenstein Relaunch?', varianten: ['Was ist am Meilenstein noch offen?'],
+    werkzeuge: ['plan_pruefen', 'planung_lage', 'create_task'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'quartal-stand', gruppe: 'planung', satz: 'Wie steht das Quartal?', varianten: ['Wie stehen die Quartalsziele?'],
+    werkzeuge: ['planung_lage'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'ziele-durchgehen', gruppe: 'planung', satz: 'Ziele durchgehen', varianten: ['Lass uns die Ziele durchgehen'],
+    werkzeuge: ['planung_lage', 'ablauf_starten'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'ziel-anlegen', gruppe: 'planung', satz: 'Leg ein neues Quartalsziel an', varianten: ['Neuer Meilenstein: Konzept fertig bis Ende des Monats'],
+    werkzeuge: ['aktion_vorbereiten', 'planung_lage'], wirkung: 'karte', modus: BEIDE },
+  // ── Geld & Was-wäre-wenn ────────────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'geld-reicht', gruppe: 'finanzen', satz: 'Wie lange reicht das Geld?', varianten: ['Wie lange reicht unser Geld noch?', 'Wie ist unsere Runway?'],
+    werkzeuge: ['finanzen_lage'], wirkung: 'lesen', modus: B },
+  { id: 'liquiditaet-wochen', gruppe: 'finanzen', satz: 'Zeig die Liquidität der nächsten 12 Wochen', varianten: ['Wie sieht die Liquidität aus?'],
+    werkzeuge: ['finanzen_lage', 'liquiplan_lage'], wirkung: 'lesen', modus: B },
+  { id: 'was-waere-wenn', gruppe: 'finanzen', satz: 'Was wäre, wenn wir ab März dreitausend Euro im Monat mehr ausgeben?', varianten: ['Können wir uns eine neue Stelle leisten?', 'Was wäre, wenn ein großer Kunde wegfällt?'],
+    werkzeuge: ['plan_pruefen'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'geld-monat-privat', gruppe: 'finanzen', satz: 'Reicht unser Geld diesen Monat?', varianten: ['Wie stehen wir im Haushalt?'],
+    werkzeuge: ['haushalt_stand'], wirkung: 'lesen', modus: P },
+  // ── Fokus & Produktivität ───────────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'produktiv', gruppe: 'fokus', satz: 'Wie produktiv war ich diese Woche?', varianten: ['Wie viel Fokuszeit hatte ich?', 'Wie ist unsere Plan-Treue?'],
+    werkzeuge: ['kapazitaet_lage'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'heute-dran', gruppe: 'fokus', satz: 'Was ist heute dran?', varianten: ['Was ist heute wichtig für mich?'],
+    werkzeuge: ['heute_lage', 'aufgaben_lage'], wirkung: 'lesen', modus: BEIDE },
+  { id: 'fokus-starten', gruppe: 'fokus', satz: 'Fokus starten', varianten: ['Starte einen Fokus für das Konzept'],
+    werkzeuge: ['fokus_schalten'], wirkung: 'karte', modus: BEIDE },
+  { id: 'fokus-beenden', gruppe: 'fokus', satz: 'Fokus beenden', varianten: ['Beende meinen Fokus'],
+    werkzeuge: ['fokus_schalten'], wirkung: 'karte', modus: BEIDE },
 ];
 
 /** Die Befehle, die schon gehen (ohne `geplant`) — Oberfläche, Wächter, Export. */
 export const befehleBereit = (): readonly Befehl[] => BEFEHLS_KATALOG.filter(b => !b.geplant);
 
 /** Je Gruppe die Befehle in Katalog-Reihenfolge (leere Gruppen fallen weg). */
-export function befehleNachGruppe(nurBereit = true): { gruppe: BefehlsGruppe; titel: string; befehle: readonly Befehl[] }[] {
-  const liste = nurBereit ? befehleBereit() : BEFEHLS_KATALOG;
+export function befehleNachGruppe(nurBereit = true, modus?: 'business' | 'privat'): { gruppe: BefehlsGruppe; titel: string; befehle: readonly Befehl[] }[] {
+  const liste = (nurBereit ? befehleBereit() : BEFEHLS_KATALOG).filter(b => !modus || befehlsModi(b).includes(modus));
   return BEFEHLS_GRUPPEN
     .map(g => ({ gruppe: g.id, titel: g.titel, befehle: liste.filter(b => b.gruppe === g.id) }))
     .filter(g => g.befehle.length > 0);
@@ -374,12 +421,12 @@ export function befehleNachGruppe(nurBereit = true): { gruppe: BefehlsGruppe; ti
 export function katalogAlsMarkdown(stand?: string): string {
   const zeilen: string[] = ['# Manni — Befehle für Vertrieb und Marketing', ''];
   if (stand) zeilen.push(`Stand: ${stand}`, '');
-  zeilen.push(`${befehleBereit().length} Befehle bereit${BEFEHLS_KATALOG.some(b => b.geplant) ? `, ${BEFEHLS_KATALOG.filter(b => b.geplant).length} in Arbeit` : ''}. Jeder Satz geht im Modus Business; was etwas verändert, kommt als Karte zum Ja.`, '');
+  zeilen.push(`${befehleBereit().length} Befehle bereit${BEFEHLS_KATALOG.some(b => b.geplant) ? `, ${BEFEHLS_KATALOG.filter(b => b.geplant).length} in Arbeit` : ''}. Jeder Satz geht im Modus Business, die mit „auch Privat“ auch im Modus Privat; was etwas verändert, kommt als Karte zum Ja.`, '');
   for (const g of befehleNachGruppe(false)) {
     zeilen.push(`## ${g.titel}`, '');
     for (const b of g.befehle) {
       const art = b.runde ? `${WIRKUNG_TEXT[b.wirkung]} (${b.runde})` : WIRKUNG_TEXT[b.wirkung];
-      zeilen.push(`- **„${b.satz}“** — ${art}${b.geplant ? ' · in Arbeit' : ''}`);
+      zeilen.push(`- **„${b.satz}“** — ${art}${b.modus === 'beide' ? ' · auch Privat' : b.modus === 'privat' ? ' · nur Privat' : ''}${b.geplant ? ' · in Arbeit' : ''}`);
       if (b.varianten.length) zeilen.push(`  - auch: ${b.varianten.map(v => `„${v}“`).join(' · ')}`);
       zeilen.push(`  - Werkzeuge: ${b.werkzeuge.map(w => `\`${w}\``).join(', ')}`);
     }

@@ -69,6 +69,7 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   meilenstein_austausch: 'bereitet einen Eintrag am Meilenstein vor',
   datei_eingang: 'liest die Vorschau einer Datei',
   buchungsanfragen_lage: 'liest die offenen Buchungsanfragen',
+  plan_pruefen: 'prüft den Plan gegen Zeit, Geld und To-dos',
   visitenkarte_lesen: 'liest die Visitenkarte',
   datei_importieren: 'bereitet die Übernahme einer Tabelle vor',
   datei_ablegen: 'bereitet die Ablage einer Unterlage vor',
