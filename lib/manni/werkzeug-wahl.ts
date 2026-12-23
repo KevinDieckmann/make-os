@@ -25,7 +25,8 @@ export const MANNI_KERN = ['an_head', 'head_fragen', 'suche_arbeit', 'lies_notiz
  * `ansicht_zeigen` ist nur verfügbar, wenn die Oberfläche eine Bühne hat — sonst fällt es still heraus. `aktion_vorbereiten` (13.12., F1: Manni
  * handelt über den Aktions-Katalog, lib/manni/aktionen.ts) ist immer dabei, wenn die Person es haben darf — es legt nur eine Karte zum Ja ab.
  */
-export const MANNI_BUEHNE = ['ansicht_zeigen', 'aktion_vorbereiten'] as const;
+// 23.12.: `bereich_anfordern` ist Steuerung wie `ansicht_zeigen` (holt Werkzeuge eines Bereichs nach) — zählt nicht in die 20 und verdrängt nichts.
+export const MANNI_BUEHNE = ['ansicht_zeigen', 'aktion_vorbereiten', 'bereich_anfordern'] as const;
 
 export interface ManniBereich {
   id: string;

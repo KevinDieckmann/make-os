@@ -95,7 +95,7 @@ describe('Vertrag und Werkzeug-Wahl', () => {
     const { manniWerkzeugWahl, MANNI_DIREKT, MANNI_GRENZE } = await import('@/lib/manni/werkzeug-wahl');
     const w = manniWerkzeugWahl({ text: 'Antworte ihr auf die Mail, dass der Termin passt', verfuegbar: new Set(MANNI_DIREKT) });
     expect(w.namen).toContain('mail_antwort_vorbereiten');
-    expect(w.namen.filter(n => n !== 'ansicht_zeigen' && n !== 'aktion_vorbereiten').length).toBeLessThanOrEqual(MANNI_GRENZE);
+    expect(w.namen.filter(n => n !== 'ansicht_zeigen' && n !== 'aktion_vorbereiten' && n !== 'bereich_anfordern').length).toBeLessThanOrEqual(MANNI_GRENZE);
   });
 });
 

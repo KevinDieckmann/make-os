@@ -94,7 +94,7 @@ describe('Verträge und Werkzeug-Wahl', () => {
     for (const text of ['Verschieb den Termin morgen auf 15 Uhr', 'Sag das Meeting ab', 'Lade sie zu einem Treffen am Freitag ein']) {
       const w = manniWerkzeugWahl({ text, verfuegbar: new Set(MANNI_DIREKT) });
       expect(w.namen, text).toEqual(expect.arrayContaining(['termin_vorbereiten', 'termine_lesen']));
-      expect(w.namen.filter(n => n !== 'ansicht_zeigen' && n !== 'aktion_vorbereiten').length).toBeLessThanOrEqual(MANNI_GRENZE);
+      expect(w.namen.filter(n => n !== 'ansicht_zeigen' && n !== 'aktion_vorbereiten' && n !== 'bereich_anfordern').length).toBeLessThanOrEqual(MANNI_GRENZE);
     }
   });
   it('terminRechte: Gäste = außen, Absagen = löschen, sonst intern', async () => {

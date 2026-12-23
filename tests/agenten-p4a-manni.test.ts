@@ -251,7 +251,8 @@ describe('Manni ≤ 20 Werkzeuge (Fragerunde Teil 1 Nr. 13)', () => {
     const fehlt = BISHERIG.filter(n => !(W.MANNI_KERN as readonly string[]).includes(n) && !(W.MANNI_BUEHNE as readonly string[]).includes(n) && !imBereich(n) && !ueberHead(n));
     expect(fehlt).toEqual([]);
     // Und jedes Werkzeug eines Bereichs gibt es wirklich (Register, run_agent, open_agent).
-    for (const n of W.MANNI_DIREKT) expect(!!WERKZEUGE[n] || n === 'run_agent' || n === 'open_agent' || n === 'ansicht_zeigen', n).toBe(true);
+    // 23.12.: bereich_anfordern ist reine Steuerung der Route (lib/manni/bereich-anfordern.ts), wie ansicht_zeigen — kein Register-Werkzeug.
+    for (const n of W.MANNI_DIREKT) expect(!!WERKZEUGE[n] || n === 'run_agent' || n === 'open_agent' || n === 'ansicht_zeigen' || n === 'bereich_anfordern', n).toBe(true);
   });
 });
 
