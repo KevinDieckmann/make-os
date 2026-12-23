@@ -13,6 +13,7 @@ import { localDay } from '@/lib/zeit';
 import { tagPlus } from '@/lib/kalender/zeit';
 import { FEIERTAG_FARBE } from '@/lib/kalender/quellen-feiertage';
 import { GEBURTSTAG_FARBE, type Geburtstag } from '@/lib/kalender/geburtstag';
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 
 interface Stand { feiertage: { tag: string; name: string }[]; geburtstage: Geburtstag[]; heute: string }
 
@@ -25,7 +26,7 @@ export function AnlaesseZeile({ feiertage, geburtstage, heute }: Stand) {
   const pille = (farbe: string): React.CSSProperties => ({ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, fontSize: TYP.bedien, fontWeight: 600, color: farbe, background: `${farbe}1c`, textDecoration: 'none', fontFamily: SCHRIFT.text });
   return (
     <div aria-label="Anlässe" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '-4px 0 14px' }}>
-      {feiertage.map(f => <span key={f.tag} style={pille(FEIERTAG_FARBE)} title="Gesetzlicher Feiertag in NRW">{wannText(f.tag, heute)}: {f.name}</span>)}
+      {feiertage.map(f => <span key={f.tag} style={pille(FEIERTAG_FARBE)} title={`Gesetzlicher Feiertag in ${landKurzname()}`}>{wannText(f.tag, heute)}: {f.name}</span>)}
       {geburtstage.map(g => (
         <Link key={g.id} href={g.href} style={pille(GEBURTSTAG_FARBE)} title={g.herkunft === 'crm' ? 'Kontaktakte öffnen' : 'Person öffnen'}>
           🎂 {g.name} hat {wannText(g.tag, heute)} Geburtstag{g.alter !== undefined && g.alter > 0 ? ` (wird ${g.alter})` : ''}

@@ -11,7 +11,7 @@
 // Die Kandidaten liest der Server (lib/prozesse/lauf-server.ts `datumKandidaten`): Fristen NUR über `fristenLesen` (lib/kalender/fristen-server.ts), Daten am
 // Objekt über die vorhandenen Leser (CRM, Leads; Ende des Mandats über `mandatFristen` — dieselbe Regel wie der Kalender). Tests: tests/prozesse-datum-ausloeser.test.ts.
 
-import { istWerktag, tagPlus, werktagePlus } from '@/lib/zeit/kalender-kern';
+import { istWerktag, landKurzname, tagPlus, werktagePlus } from '@/lib/zeit/kalender-kern';
 import type { Ausloeser, DatumsFeld } from './definition';
 
 export type DatumAusloeser = Extract<Ausloeser, { art: 'datum' }>;
@@ -90,5 +90,5 @@ export function datumErklaerung(a: Pick<DatumAusloeser, 'feld' | 'versatzTage' |
   const n = Math.abs(a.versatzTage);
   const wann = a.versatzTage === 0 ? 'am Tag selbst' : `${n} ${a.werktage ? (n === 1 ? 'Werktag' : 'Werktage') : (n === 1 ? 'Tag' : 'Tage')} ${a.versatzTage < 0 ? 'vorher' : 'danach'}`;
   const quelle = DATUM_QUELLE[a.feld] ?? a.feld;
-  return `Schaut auf ${quelle}. Startet ${wann} um ${a.uhrzeit || DATUM_UHRZEIT_VORGABE} Uhr${a.werktage ? ' (Werktage: Mo–Fr ohne Feiertage NRW)' : ''} — je Fall und Stichtag höchstens einmal. Beim ersten Takt nach dem Scharfschalten wird nur gemerkt, nichts nachgeholt.`;
+  return `Schaut auf ${quelle}. Startet ${wann} um ${a.uhrzeit || DATUM_UHRZEIT_VORGABE} Uhr${a.werktage ? ` (Werktage: Mo–Fr ohne Feiertage ${landKurzname()})` : ''} — je Fall und Stichtag höchstens einmal. Beim ersten Takt nach dem Scharfschalten wird nur gemerkt, nichts nachgeholt.`;
 }

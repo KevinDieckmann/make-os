@@ -42,8 +42,11 @@ export function bundeslandAus(wert: unknown): Bundesland | null {
 
 /** Das Land der Instanz: `MAKE_OS_BUNDESLAND` (Server), sonst der beim Bauen gesetzte Wert (Browser), sonst NRW. */
 export function landDerInstanz(): Bundesland {
-  const env = typeof process !== 'undefined' ? process.env : undefined;
-  return bundeslandAus(env?.MAKE_OS_BUNDESLAND) ?? bundeslandAus(env?.NEXT_PUBLIC_MAKE_OS_BUNDESLAND) ?? BUNDESLAND_VORGABE;
+  const server = typeof process !== 'undefined' ? process.env?.MAKE_OS_BUNDESLAND : undefined;
+  // Wörtlich `process.env.NEXT_PUBLIC_MAKE_OS_BUNDESLAND`: nur so setzt Next (next.config.mjs › env) den Wert beim Bauen in den Browser-Code ein.
+  let gebaut: string | undefined;
+  try { gebaut = process.env.NEXT_PUBLIC_MAKE_OS_BUNDESLAND; } catch { gebaut = undefined; }
+  return bundeslandAus(server) ?? bundeslandAus(gebaut) ?? BUNDESLAND_VORGABE;
 }
 
 /** 'NRW' (= „Feiertage beachten“) → Land der Instanz, sonst das Kürzel selbst. */

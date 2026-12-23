@@ -4,12 +4,12 @@
 // und „bis …“, mit Vorschau „nächste: Mo 05.10.“. Rechnung rein in lib/aufgaben/wiederholung.ts.
 // `SerienZeichen` = das kleine ↻ an wiederkehrenden Aufgaben und Listen.
 // Serien-Extras (29.09., Kevin; nur an Aufgaben, `extras`): Rhythmus „ab Fälligkeit / ab Erledigung“, „im Wechsel:
-// Kevin → Malin“ (die nächste Instanz bekommt die nächste Person), „Wochenende/Feiertag (NRW) → nächster Werktag“.
+// Kevin → Malin“ (die nächste Instanz bekommt die nächste Person), „Wochenende/Feiertag ({landKurzname()}) → nächster Werktag“.
 // „Werktage“ kennt die Feiertage NRW immer (lib/aufgaben/feiertage.ts). Überspringen/Beenden stehen im Detail.
 
 import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useState, type CSSProperties } from 'react';
-import { werktagAbOder } from '@/lib/aufgaben/feiertage';
+import { landKurzname, werktagAbOder } from '@/lib/aufgaben/feiertage';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import type { Wiederholung, WiederholungRegel } from '@/types/tasks';
 import {
@@ -95,7 +95,7 @@ export function WiederholungWahl({ wert, basis, onChange, vorschau = 'nach-basis
     <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', maxWidth: '100%', minWidth: 0 }}>
       <select value={wert?.regel ?? ''} aria-label="Wiederholung" onChange={e => onChange(e.target.value ? mitRegel(e.target.value as WiederholungRegel, wert, bezug) : undefined)} style={{ ...klein, maxWidth: '100%', minWidth: 0, textOverflow: 'ellipsis' }}>
         <option value="">nie</option>
-        {REGELN.map(r => <option key={r} value={r}>{r === 'werktage' ? 'Werktage (ohne Feiertage NRW)' : REGEL_LABEL[r]}</option>)}
+        {REGELN.map(r => <option key={r} value={r}>{r === 'werktage' ? `Werktage (ohne Feiertage ${landKurzname()})` : REGEL_LABEL[r]}</option>)}
       </select>
       {wert && (
         <label style={leise}>alle
@@ -148,7 +148,7 @@ export function WiederholungWahl({ wert, basis, onChange, vorschau = 'nach-basis
           {wert.regel !== 'werktage' && (
             <label style={leise}>
               <input type="checkbox" checked={wert.feiertage === 'NRW'} onChange={e => setze({ feiertage: e.target.checked ? 'NRW' : undefined })} style={{ width: 18, height: 18 }} />
-              Wochenende/Feiertag (NRW) → nächster Werktag
+              Wochenende/Feiertag ({landKurzname()}) → nächster Werktag
             </label>
           )}
         </span>

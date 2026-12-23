@@ -19,6 +19,7 @@ import {
 } from '@/lib/aufgaben/vorlagen';
 import { berlinerTag, langTag, tagPlus, titelMitPlatzhaltern } from '@/lib/aufgaben/wiederholung';
 import { neueKennung, projekteImSpace, spacesOderFest, useIch } from './hilfe';
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 
 export type VorlagenAuftrag =
   | { modus: 'speichern'; art: 'projekt' | 'liste'; id: string }
@@ -82,7 +83,7 @@ function Speichern({ art, id, onSchliessen }: { art: 'projekt' | 'liste'; id: st
       {spaceId && <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: TYP.bedien, color: C.inkDim }}>
         <input type="checkbox" checked={nurHier} onChange={e => setNurHier(e.target.checked)} /> nur in diesem Space anbieten</label>}
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: TYP.bedien, color: C.inkDim }}>
-        <input type="checkbox" checked={werktage} onChange={e => setWerktage(e.target.checked)} /> Abstand in Werktagen (ohne Wochenende und Feiertage NRW)</label>
+        <input type="checkbox" checked={werktage} onChange={e => setWerktage(e.target.checked)} /> Abstand in Werktagen (ohne Wochenende und Feiertage {landKurzname()})</label>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Umfang v={v} />
         <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Platzhalter im Namen: {'{Monat}'} {'{Jahr}'} {'{KW}'} {'{Datum}'}</span>

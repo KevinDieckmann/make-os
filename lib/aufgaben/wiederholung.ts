@@ -10,7 +10,7 @@
 
 import type { Wiederholung, WiederholungRegel } from '@/types/tasks';
 import { wandzeit, tagVon, tagPlus } from '@/lib/kalender/zeit';
-import { istWerktag as werktagNRW } from './feiertage';
+import { istWerktag as werktagNRW, landKurzname } from './feiertage';
 import { isoWoche as kalenderwoche, montagVon } from '@/lib/zeit/kalender-kern';
 
 export { tagPlus };
@@ -202,7 +202,7 @@ export function wiederholungText(w: Wiederholung): string {
   let s: string;
   switch (w.regel) {
     case 'taeglich': s = n === 1 ? 'täglich' : `alle ${n} Tage`; break;
-    case 'werktage': s = n === 1 ? 'werktags (Mo–Fr, ohne Feiertage NRW)' : `alle ${n} Werktage`; break;
+    case 'werktage': s = n === 1 ? `werktags (Mo–Fr, ohne Feiertage ${landKurzname()})` : `alle ${n} Werktage`; break;
     case 'woechentlich': s = `${n === 1 ? 'wöchentlich' : `alle ${n} Wochen`}${wt}`; break;
     case 'monatlich': s = `${n === 1 ? 'monatlich' : `alle ${n} Monate`}${nterGueltig(w) ? ` am ${w.nter!.n === -1 ? 'letzten' : `${w.nter!.n}.`} ${WOCHENTAGE_LANG[w.nter!.wochentag]}` : w.monatstag ? ` am ${w.monatstag}.${w.monatstag > 28 ? ' (sonst Monatsende)' : ''}` : ''}`; break;
     case 'jaehrlich': s = n === 1 ? 'jährlich' : `alle ${n} Jahre`; break;

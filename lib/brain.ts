@@ -42,7 +42,7 @@ import type { Prospect } from '@/lib/make-one/prospecting-data';
 // ── Nordstern (08.10. abends): Daten des Haushalts statt Konstante — lib/planung/nordstern-server.ts ──
 import { nordsternFuerPerson } from '@/lib/planung/nordstern-server';
 import { geburtstageIm } from '@/lib/kalender/quellen-geburtstage-server';
-import { feiertageIm } from '@/lib/zeit/kalender-kern';
+import { feiertageIm, landKurzname } from '@/lib/zeit/kalender-kern';
 import { termineFuerManni, type ManniTermin } from '@/lib/kalender/manni-sicht-server';
 import { spaceVonKalender } from '@/lib/kalender/space';
 import { fremd } from '@/lib/anthropic';
@@ -450,7 +450,7 @@ function blockTermineRoh(b: Brain): string {
   const wann = (t: string) => (t === b.heute ? 'heute' : t === tagePlus(b.heute, 1) ? 'morgen' : `${t.slice(8, 10)}.${t.slice(5, 7)}.`);
   // Feiertage und Geburtstage (Familie, eigene Kartei) sind eigene Bestände — kein Fremdtext.
   const anlaesse = a && (a.feiertage.length || a.geburtstage.length)
-    ? `\nANLÄSSE (7 Tage): ${[...a.feiertage.map(f => `Feiertag NRW ${wann(f.tag)}: ${f.name}`), ...a.geburtstage.map(g => `Geburtstag ${g.name} ${wann(g.tag)}${g.alter ? ` (wird ${g.alter})` : ''}${g.herkunft === 'crm' ? ' [Kontakt]' : ' [Familie]'}`)].join(' · ')} — an Gratulieren denken, nichts von selbst verschicken.`
+    ? `\nANLÄSSE (7 Tage): ${[...a.feiertage.map(f => `Feiertag ${landKurzname()} ${wann(f.tag)}: ${f.name}`), ...a.geburtstage.map(g => `Geburtstag ${g.name} ${wann(g.tag)}${g.alter ? ` (wird ${g.alter})` : ''}${g.herkunft === 'crm' ? ' [Kontakt]' : ' [Familie]'}`)].join(' · ')} — an Gratulieren denken, nichts von selbst verschicken.`
     : '';
   const belegt = b.kalender.heute.some(e => e.maskiert) ? '\n„Belegt“ = privater Termin der anderen Person: nur die Zeit zählt, nichts darüber erzählen oder erfragen.' : '';
   return `TERMINE HEUTE (${b.kalender.heute.length})${stale}${quellenHinweis}:\n${teile.join('\n') || '(keine im Stand)'}${belegt}${anlaesse}`;

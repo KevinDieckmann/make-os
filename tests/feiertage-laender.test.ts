@@ -1,7 +1,9 @@
 // Feiertage je Bundesland (23.12.): Land der Instanz über MAKE_OS_BUNDESLAND, ohne Einstellung NRW (bit-gleich wie vorher).
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { feiertageFuer, feiertageNRW, istFeiertag, istWerktag, landDerInstanz, landKurzname, bundeslandAus, BUNDESLAENDER, type Bundesland } from '@/lib/aufgaben/feiertage';
 import { feiertagsHinweis } from '@/lib/zeit/kalender-kern';
+import { datumErklaerung } from '@/lib/prozesse/datum-start';
+import { wiederholungText } from '@/lib/aufgaben/wiederholung';
 
 const ALT = process.env.MAKE_OS_BUNDESLAND;
 afterEach(() => { if (ALT === undefined) delete process.env.MAKE_OS_BUNDESLAND; else process.env.MAKE_OS_BUNDESLAND = ALT; });
@@ -68,5 +70,37 @@ describe('Feiertage je Bundesland', () => {
       expect(new Set(tage).size).toBe(tage.length);
     }
     expect(feiertageFuer(2026, 'BB').map(f => f.name)).toEqual(expect.arrayContaining(['Ostersonntag', 'Pfingstsonntag', 'Reformationstag']));
+  });
+});
+
+// Texte für Menschen und Modell nennen das Land der Instanz (23.12.) — ohne Einstellung bit-gleich „NRW“.
+describe('Texte nennen das Land der Instanz', () => {
+  const satz = () => datumErklaerung({ feld: 'lead.wiedervorlage', versatzTage: 2, werktage: true });
+  const serie = () => wiederholungText({ regel: 'werktage' } as Parameters<typeof wiederholungText>[0]);
+  /** Konstanten der Module (Bausteine, Auslöser, Stellschrauben) entstehen beim Laden — frisch laden. */
+  const konstanten = async () => {
+    vi.resetModules();
+    const { PERSON_TAGE_NAME } = await import('@/lib/prozesse/ausloeser');
+    const { CRM_STELLSCHRAUBEN } = await import('@/lib/crm/stellschrauben');
+    return [PERSON_TAGE_NAME.werktage, CRM_STELLSCHRAUBEN.find(s => s.id === 'nachfassWerktage')!.erklaerung];
+  };
+
+  it('ohne Einstellung: wörtlich wie bisher (NRW)', async () => {
+    delete process.env.MAKE_OS_BUNDESLAND;
+    expect(satz()).toContain('(Werktage: Mo–Fr ohne Feiertage NRW)');
+    expect(serie()).toBe('werktags (Mo–Fr, ohne Feiertage NRW)');
+    const [tage, schraube] = await konstanten();
+    expect(tage).toBe('Werktage (Mo–Fr ohne Feiertage NRW)');
+    expect(schraube).toBe('So viele Werktage (Mo–Fr ohne Feiertage NRW) nach dem Event muss nachgefasst sein — gilt für eigene Abende, besuchte Events und das Follow-up beim Erfassen.');
+  });
+
+  it('MAKE_OS_BUNDESLAND=BB: Brandenburg statt NRW', async () => {
+    process.env.MAKE_OS_BUNDESLAND = 'BB';
+    expect(satz()).toContain('ohne Feiertage Brandenburg');
+    expect(serie()).toBe('werktags (Mo–Fr, ohne Feiertage Brandenburg)');
+    const [tage, schraube] = await konstanten();
+    expect(tage).toBe('Werktage (Mo–Fr ohne Feiertage Brandenburg)');
+    expect(schraube).toContain('ohne Feiertage Brandenburg');
+    for (const t of [satz(), serie(), tage, schraube]) expect(t).not.toContain('NRW');
   });
 });

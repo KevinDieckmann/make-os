@@ -7,6 +7,7 @@
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { LEUCHT } from '../ui';
 import { vorschlagText, type FreieZeit } from '@/lib/kalender/verfuegbar';
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const tagKopf = (tag: string) => `${WD[new Date(`${tag}T12:00:00Z`).getUTCDay()]} ${tag.slice(8, 10)}.${tag.slice(5, 7)}.`;
@@ -15,7 +16,7 @@ export function FreieZeiten({ vorschlaege, onWahl, jeTag = 4, feiertage = {} }: 
   const tage = new Map<string, FreieZeit[]>();
   for (const f of vorschlaege) tage.set(f.tag, [...(tage.get(f.tag) ?? []), f]);
   const frei = Object.entries(feiertage);
-  const hinweis = frei.length ? <div style={{ fontSize: TYP.bedien, color: LEUCHT.achtung }}>Feiertage (NRW): {frei.map(([t, n]) => `${tagKopf(t)} ${n}`).join(' · ')}</div> : null;
+  const hinweis = frei.length ? <div style={{ fontSize: TYP.bedien, color: LEUCHT.achtung }}>Feiertage ({landKurzname()}): {frei.map(([t, n]) => `${tagKopf(t)} ${n}`).join(' · ')}</div> : null;
   if (!tage.size) return <div style={{ display: 'grid', gap: 6 }}><div style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Keine gemeinsame Lücke in den nächsten Tagen — kürzere Dauer oder weniger Puffer versuchen.</div>{hinweis}</div>;
   return (
     <div style={{ display: 'grid', gap: 10 }}>

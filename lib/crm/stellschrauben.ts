@@ -1,3 +1,4 @@
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 // ─── CRM — Stellschrauben der festen Prozesse in den Wertelisten (22.10., Branch `prozesse-stellschrauben`) ───────────────────────────────────────
 // Entscheidung 22.10.: „Alles muss anpassbar sein und immer mal wieder zu bearbeiten.“ Drei Werte, die bis heute fest im Code standen, sind jetzt Einstellungen
 // des Haushalts — gespeichert NUR als Abweichung in `crm.wertelisten.stellschrauben` (Schreibweg wie jede Werteliste: POST /api/crm/stammdaten
@@ -23,7 +24,7 @@ export interface CrmStellschraubeDef { id: CrmStellschraubeId; name: string; ein
 
 export const CRM_STELLSCHRAUBEN: readonly CrmStellschraubeDef[] = [
   { id: 'nachfassWerktage', name: 'Nachfassen nach einem Event', einheit: 'Werktage', vorgabe: 2, min: 1, max: 10,
-    erklaerung: 'So viele Werktage (Mo–Fr ohne Feiertage NRW) nach dem Event muss nachgefasst sein — gilt für eigene Abende, besuchte Events und das Follow-up beim Erfassen.' },
+    erklaerung: `So viele Werktage (Mo–Fr ohne Feiertage ${landKurzname()}) nach dem Event muss nachgefasst sein — gilt für eigene Abende, besuchte Events und das Follow-up beim Erfassen.` },
   { id: 'qualiWiedervorlageTage', name: 'Wiedervorlage in der Qualifizierung', einheit: 'Tage', vorgabe: 60, min: 7, max: 365,
     erklaerung: 'So lange hat ein geprüfter Lead Ruhe — danach kommt er wieder in die Qualifizierungsrunde.' },
   { id: 'verschobenGelb', name: 'Deal-Ampel gelb ab Verschiebungen', einheit: '× verschoben', vorgabe: 2, min: 1, max: 10,

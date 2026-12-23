@@ -11,6 +11,7 @@ import { tagPlus } from '@/lib/kalender/zeit';
 import { feiertageIm, FEIERTAGE_KALENDER, FEIERTAG_FARBE } from '@/lib/kalender/quellen-feiertage';
 import { GEBURTSTAGE_KALENDER, GEBURTSTAG_FARBE, geburtstagTitel, type Geburtstag } from '@/lib/kalender/geburtstag';
 import type { KTermin } from './teile';
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 
 export { FEIERTAGE_KALENDER, FEIERTAG_FARBE, GEBURTSTAGE_KALENDER, GEBURTSTAG_FARBE };
 
@@ -25,7 +26,7 @@ const ganztags = (tag: string) => ({ start: `${tag}T00:00:00`, ende: `${tagPlus(
 export function feiertagsTermine(von: string, bis: string): QuellTermin[] {
   return feiertageIm(von, bis).map(f => ({
     id: `feiertag-${f.tag}`, uid: `feiertag-${f.tag}`, titel: f.name, kalender: FEIERTAGE_KALENDER, ...ganztags(f.tag),
-    quelle: 'feiertag', farbe: FEIERTAG_FARBE, space: 'privat', hinweis: `Gesetzlicher Feiertag in NRW — schreibgeschützt`,
+    quelle: 'feiertag', farbe: FEIERTAG_FARBE, space: 'privat', hinweis: `Gesetzlicher Feiertag in ${landKurzname()} — schreibgeschützt`,
   }));
 }
 

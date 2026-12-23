@@ -24,6 +24,7 @@ import { Buchungsseiten, useBuchungen } from './Buchungsseiten';
 import type { KTermin, Wer } from './teile';
 import type { Vorgabe } from './NeuerTermin';
 import type { FreieZeit } from '@/lib/kalender/verfuegbar';
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 
 const DAUERN = [15, 30, 45, 60, 90];
 
@@ -139,7 +140,7 @@ function MitPlanenKarte({ personen, ich, planen, setPlanen, vorschlaege, feierta
           {vorschlaege && <FreieZeiten vorschlaege={vorschlaege} feiertage={feiertage} onWahl={onWahl} />}
         </div>
       )}
-      <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 10 }}>Zählt: beschäftigte Termine, Abwesend, Feiertage NRW und die Arbeitszeit aus der <Link href={WEG.routinen()} style={{ color: C.inkDim }}>Wochenvorlage</Link> (ohne Vorlage Mo–Fr 9–18).</div>
+      <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 10 }}>Zählt: beschäftigte Termine, Abwesend, Feiertage {landKurzname()} und die Arbeitszeit aus der <Link href={WEG.routinen()} style={{ color: C.inkDim }}>Wochenvorlage</Link> (ohne Vorlage Mo–Fr 9–18).</div>
     </Karte>
   );
 }

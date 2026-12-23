@@ -27,6 +27,7 @@ import {
   ABFRAGE_DEAL_FILTER, ABFRAGE_LEAD_FILTER, ABFRAGE_MIT_TAGEN, CRM_ABFRAGE_ARTEN, FELD_KENNUNG, LOOP_ARTEN, PERSON_TAGE, PROZESS_GRENZEN, PROZESS_TEXT, SCORE_PRUEFUNGEN, TEMPERATUREN, VORSCHLAG_ZIELFELDER,
   type AgentWer, type Bahn, type Befund, type FallArt, type KiKategorie, type MaskenWert, type ProzessForm,
 } from './definition';
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 
 export type KatalogKategorie = 'ausloeser' | 'aktion' | 'entscheidung' | 'warten' | 'agent' | 'teilprozess' | 'ende';
 export const KATALOG_KATEGORIEN: readonly { id: KatalogKategorie; titel: string }[] = [
@@ -221,14 +222,14 @@ export const BAUSTEIN_KATALOG: readonly KatalogEintrag[] = [
     maske: [RHYTHMUS, { id: 'uhrzeit', label: 'Uhrzeit', typ: 'uhrzeit', pflicht: true, vorgabe: '08:00' }, { id: 'tage', label: 'Tage', typ: 'tage' }] },
   { id: 'ausloeser.datum', name: 'Datum am Fall', satz: 'Startet n Tage vor oder nach einem Datum am Fall (z. B. Kündigungsfrist) — je Fall und Stichtag einmal.', anbindung: 'Ablauf', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'system', rechte: 'lesen', ki: [], feld: 'ausloeser',
     maske: [{ id: 'feld', label: 'Datum', typ: 'auswahl', quelle: 'datumsfeld', pflicht: true }, { id: 'versatzTage', label: 'Tage (negativ = vorher)', typ: 'zahl', min: -365, max: 365, pflicht: true, vorgabe: -14 },
-      { id: 'werktage', label: 'Werktage zählen (Mo–Fr ohne Feiertage NRW)', typ: 'ja-nein', vorgabe: false }, { id: 'uhrzeit', label: 'Uhrzeit (ohne: 08:00)', typ: 'uhrzeit' }, BEDINGUNGEN(), VERKNUEPFUNG] },
+      { id: 'werktage', label: `Werktage zählen (Mo–Fr ohne Feiertage ${landKurzname()})`, typ: 'ja-nein', vorgabe: false }, { id: 'uhrzeit', label: 'Uhrzeit (ohne: 08:00)', typ: 'uhrzeit' }, BEDINGUNGEN(), VERKNUEPFUNG] },
   { id: 'ausloeser.hand', name: 'Von Hand', satz: 'Startet, wenn jemand auf „Starten“ klickt.', anbindung: 'Ablauf', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'mensch', rechte: 'lesen', ki: [], feld: 'ausloeser', maske: [] },
   { id: 'ausloeser.loop', name: 'Nach einem Loop', satz: 'Startet nach dem Morgen-Loop, dem Wochen-Loop oder dem Rückblick.', anbindung: 'Manni', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'system', rechte: 'lesen', ki: [], feld: 'ausloeser',
     maske: [{ id: 'loop', label: 'Loop', typ: 'auswahl', pflicht: true, optionen: LOOP_ARTEN.map(id => ({ id, label: { morgen: 'Morgen-Loop', woche: 'Wochen-Loop', rueckblick: 'Rückblick' }[id] })) }] },
   // 24.10. (Paket Ü 2): je Person ab Uhrzeit — einmal am Tag je Person des Teams mit Konto, Business-frei ruht er und kommt danach am selben Tag.
   { id: 'ausloeser.person', name: 'Je Person ab Uhrzeit', satz: 'Startet für jede Person des Teams einmal am Tag ab einer Uhrzeit — Business-frei ruht er und kommt danach am selben Tag.', anbindung: 'Ablauf', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'system', rechte: 'lesen', ki: [], feld: 'ausloeser',
     maske: [{ id: 'uhrzeit', label: 'Ab Uhrzeit', typ: 'uhrzeit', pflicht: true, vorgabe: '08:00' }, { id: 'bis', label: 'Bis (ohne: bis Mitternacht)', typ: 'uhrzeit' },
-      { id: 'tage', label: 'Tage', typ: 'auswahl', pflicht: true, vorgabe: 'mo-fr', optionen: PERSON_TAGE.map(id => ({ id, label: { 'mo-fr': 'Mo–Fr (Feiertage zählen mit)', werktage: 'Werktage (ohne Feiertage NRW)', taeglich: 'täglich' }[id] })) },
+      { id: 'tage', label: 'Tage', typ: 'auswahl', pflicht: true, vorgabe: 'mo-fr', optionen: PERSON_TAGE.map(id => ({ id, label: { 'mo-fr': 'Mo–Fr (Feiertage zählen mit)', werktage: `Werktage (ohne Feiertage ${landKurzname()})`, taeglich: 'täglich' }[id] })) },
       { id: 'nachMorgenlauf', label: 'Erst nach dem Morgenlauf', typ: 'ja-nein', vorgabe: false }] },
   { id: 'ausloeser.webhook', name: 'Webhook von außen', satz: 'Eigene Adresse mit eigenem Schlüssel — nimmt nur die Felder des Schemas an, alles ist fremder Text.', anbindung: 'Webhook', form: 'ausloeser', kategorie: 'ausloeser', bahn: 'system', rechte: 'lesen', ki: [], fremd: true, feld: 'ausloeser',
     maske: [{ id: 'felder', label: 'Felder', typ: 'webhook-felder' }, BEDINGUNGEN(), VERKNUEPFUNG] },
@@ -339,7 +340,7 @@ export const BAUSTEIN_KATALOG: readonly KatalogEintrag[] = [
       { id: 'arbeitszeit', label: 'Arbeitszeit zählen (Werktage, 9–18 Uhr)', typ: 'ja-nein', vorgabe: false }] },
   { id: 'warten.datum', name: 'Warten bis Datum', satz: 'Wartet bis zu einem Datum am Fall — höchstens n Tage.', anbindung: 'Ablauf', form: 'warten', kategorie: 'warten', bahn: 'system', rechte: 'lesen', ki: [], feld: 'warten',
     maske: [{ id: 'feld', label: 'Datum', typ: 'auswahl', quelle: 'datumsfeld', pflicht: true }, { id: 'versatzTage', label: 'Tage (negativ = vorher)', typ: 'zahl', min: -365, max: 365 },
-      { id: 'werktage', label: 'Werktage zählen (Mo–Fr ohne Feiertage NRW)', typ: 'ja-nein', vorgabe: false }, HOECHSTENS()] },
+      { id: 'werktage', label: `Werktage zählen (Mo–Fr ohne Feiertage ${landKurzname()})`, typ: 'ja-nein', vorgabe: false }, HOECHSTENS()] },
   { id: 'warten.ereignis', name: 'Warten auf Ereignis', satz: 'Wartet, bis ein Ereignis zum Fall passiert — höchstens n Tage.', anbindung: 'Ablauf', form: 'warten', kategorie: 'warten', bahn: 'system', rechte: 'lesen', ki: [], feld: 'warten',
     maske: [{ id: 'ereignis', label: 'Ereignis', typ: 'auswahl', quelle: 'ereignis', pflicht: true },
       // 29.10. (Kreislauf W-B5): „eines von mehreren“ — der Lauf geht weiter, sobald EINES dieser Ereignisse (oder das obere) zum Fall passiert.

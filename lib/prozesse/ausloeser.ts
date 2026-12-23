@@ -21,6 +21,7 @@ import {
 import { wertDef } from './stellschrauben-werte';
 import { bedingungenAus, bedingungenTreffen, verknuepfungAus } from './bedingung';
 import { KG_FALL_FELDER } from './kundengewinnung/felder';
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 
 type O = Record<string, unknown>;
 const istObj = (v: unknown): v is O => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -30,7 +31,7 @@ export const AUSLOESER_NAME: Readonly<Record<AusloeserArt, string>> = {
   ereignis: 'Ereignis', zeitplan: 'Zeitplan', datum: 'Datum am Fall', hand: 'von Hand', webhook: 'Webhook von außen', loop: 'nach einem Loop', person: 'je Person ab Uhrzeit',
 };
 /** Wie die Tage des Auslösers „je Person“ heißen. */
-export const PERSON_TAGE_NAME: Readonly<Record<PersonTage, string>> = { 'mo-fr': 'Mo–Fr (Feiertage zählen mit)', werktage: 'Werktage (Mo–Fr ohne Feiertage NRW)', taeglich: 'täglich' };
+export const PERSON_TAGE_NAME: Readonly<Record<PersonTage, string>> = { 'mo-fr': 'Mo–Fr (Feiertage zählen mit)', werktage: `Werktage (Mo–Fr ohne Feiertage ${landKurzname()})`, taeglich: 'täglich' };
 /** Wie die Loops heißen. */
 export const LOOP_NAME: Readonly<Record<LoopArt, string>> = { morgen: 'Morgen-Loop', woche: 'Wochen-Loop', rueckblick: 'Rückblick' };
 
