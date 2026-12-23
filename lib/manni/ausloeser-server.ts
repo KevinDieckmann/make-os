@@ -165,7 +165,7 @@ async function angebotGestellt(e: Ereignis, personen: ReadonlySet<string>, rueck
 // 22.12. (Kundengewinnung 2.6 · C, additiv): der Ausschnitt der Antwort (eigene Spiegel der Person, Sicht Business) — nur zum Einordnen per Regel,
 // nie gespeichert, nie in Karten/Meldungen. Je Lauf und Person einmal gelesen.
 const ausschnitte = new WeakMap<AusloeserBericht, Map<string, Promise<Map<string, string>>>>();
-async function antwortAusschnitt(person: string, gespraech: string | undefined, b: AusloeserBericht, waKontakt?: string): Promise<string | null> {
+async function antwortAusschnitt(person: string, gespraech: string | undefined, b: AusloeserBericht, waKontakt?: string, ab?: string): Promise<string | null> {
   // 23.12.: WhatsApp-Ereignisse tragen kein Gespräch (nur Kennungen) — dann das jüngste eingehende WhatsApp-Gespräch dieses Kontakts.
   if (!gespraech && !waKontakt) return null;
   const schluessel = gespraech ?? `wa-kontakt:${waKontakt}`;
@@ -177,12 +177,19 @@ async function antwortAusschnitt(person: string, gespraech: string | undefined, 
       const st = await m.stromFuer(person, { space: 'business' });
       const frei = st.gespraeche.filter(g => !g.vonUns && g.fach !== 'geblockt' && !g.zuordnung?.sperre);
       const tabelle = new Map(frei.map(g => [g.id, g.ausschnitt ?? ''] as [string, string]));
-      for (const g of [...frei].filter(g => g.quelle === 'whatsapp' && g.zuordnung?.kontaktId).sort((x, y) => (x.am < y.am ? -1 : 1))) tabelle.set(`wa-kontakt:${g.zuordnung!.kontaktId}`, g.ausschnitt ?? '');
+      for (const g of [...frei].filter(g => g.quelle === 'whatsapp' && g.zuordnung?.kontaktId).sort((x, y) => (x.am < y.am ? -1 : 1))) { tabelle.set(`wa-kontakt:${g.zuordnung!.kontaktId}`, g.ausschnitt ?? ''); tabelle.set(`wa-am:${g.zuordnung!.kontaktId}`, g.am ?? ''); }
       return tabelle;
     }).catch(() => new Map<string, string>());
     je.set(person, karte);
   }
-  return (await karte).get(schluessel) ?? null;
+  const t = await karte;
+  // 23.12. (Sicherheitsprüfung): eine ältere WhatsApp darf nicht für eine neue eingeordnet werden — nur ein Gespräch, das höchstens 10 Min. vor dem
+  // Ereignis zuletzt bewegt wurde, zählt (sonst nichts einordnen; die Karte „Antwort bearbeiten“ bleibt).
+  if (!gespraech && waKontakt && ab) {
+    const am = t.get(`wa-am:${waKontakt}`) ?? '';
+    if (!am || Date.parse(am) < Date.parse(ab) - 10 * 60_000) return null;
+  }
+  return t.get(schluessel) ?? null;
 }
 
 async function antwortKam(e: Ereignis, personen: ReadonlySet<string>, rueckfall: string | null, heute: string, marken: Awaited<ReturnType<typeof stapelMarken>>, b: AusloeserBericht): Promise<void> {
@@ -197,7 +204,7 @@ async function antwortKam(e: Ereignis, personen: ReadonlySet<string>, rueckfall:
   if (!s || !kontaktFrei(s, kontaktId)) return;
   // 22.12. (2.6 · C/D): einordnen per Regel (ohne Modell) und nur Kategorien zählen — Abmeldung → Karte „Werbesperre“ (nur Klick),
   // Interesse ohne offenen Deal → Karte „Deal anlegen“. Mit offenem Deal bleibt es bei der Karte unten (unverändert).
-  const text = await antwortAusschnitt(person, e.bezug.gespraech, b, e.art === 'neue-whatsapp' ? kontaktId : undefined);
+  const text = await antwortAusschnitt(person, e.bezug.gespraech, b, e.art === 'neue-whatsapp' ? kontaktId : undefined, e.am);
   const einordnung = text ? (await import('@/lib/crm/antwort-einordnung')).antwortEinordnen(text) : null;
   if (einordnung) {
     const { einwaendeZaehlen } = await import('@/lib/crm/einwand-statistik-server');

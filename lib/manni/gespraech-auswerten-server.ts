@@ -76,14 +76,19 @@ async function dateiQuelle(id: string, person: string): Promise<Quelle> {
   }
 }
 
-async function protokollQuelle(input: Eingabe): Promise<Quelle> {
+async function protokollQuelle(input: Eingabe, auto?: { person: string }): Promise<Quelle> {
   const mid = kurz(input.meeting, 60), tid = kurz(input.termin, 300);
   const alle = await protokolle();
   const m = mid ? alle.find(x => x.id === mid) : alle.filter(x => x.terminId && x.terminId === tid).sort((a, b) => String(b.datum).localeCompare(String(a.datum)))[0];
+  // 23.12. (Sicherheitsprüfung): im Hintergrund nur das EIGENE Protokoll (`von` = Person) — sonst liefe fremder Text unter Schalter, Budget und Stapel
+  // dieser Person. Im Gespräch bleibt jedes Protokoll des Haushalts auswertbar (der Bestand ist haushaltsweit lesbar, die Person fragt selbst).
+  if (m && auto && (m as { von?: string }).von !== auto.person) return { ok: false, r: fehlschlag('rechte', 'Nicht ausgewertet: Dieses Protokoll gehört nicht dir — im Hintergrund wertet Manni nur eigene Protokolle aus.') };
   if (!m) return { ok: false, r: fehlschlag('nicht_gefunden', mid ? 'Fehlgeschlagen: Dieses Protokoll gibt es nicht — die Kennungen (mt-…) nennt gespraech_auswerten ohne Quelle.' : 'Fehlgeschlagen: An diesem Termin hängt noch kein Protokoll — die Person kann das Transkript als Datei anhängen oder das Protokoll am Termin speichern.') };
   const text = protokollText(m);
   if (text.length < GESPRAECH_GRENZEN.minZeichen) return { ok: false, r: fehlschlag('eingabe', 'Fehlgeschlagen: In diesem Protokoll steht zu wenig Text zum Auswerten.') };
-  return { ok: true, text, art: 'protokoll', ...(TAG.test(m.datum) ? { datum: m.datum } : {}), termin: await terminBezug(m.terminId) ?? { kontakte: [] } };
+  // Im Hintergrund zählt der Termin-Bezug nur, wenn der Termin der Person gehört und im Business-Kalender liegt (sonst kein Bezug → keine Karte).
+  const bezugErlaubt = !auto || !m.terminId || await (await import('./eigener-termin')).eigenerBusinessTermin(auto.person, m.terminId);
+  return { ok: true, text, art: 'protokoll', ...(TAG.test(m.datum) ? { datum: m.datum } : {}), termin: (bezugErlaubt ? await terminBezug(m.terminId) : undefined) ?? { kontakte: [] } };
 }
 
 // ── Bezug ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -297,7 +302,7 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
   if (hatProtokoll) { const k = await werkzeugSperreFuer('kalender', person); if (k) return fehlschlag('sperre', k); }
   if (hatText && String(input.text).length > GESPRAECH_GRENZEN.textEingabe) return fehlschlag('grenze', `Nicht ausgewertet: Der Text ist länger als ${GESPRAECH_GRENZEN.textEingabe.toLocaleString('de-DE')} Zeichen — ein so langes Transkript bitte als Datei anhängen (Text, PDF, Word). Nichts gekürzt.`);
 
-  const q: Quelle = hatDatei ? await dateiQuelle(String(input.datei).trim(), person) : hatProtokoll ? await protokollQuelle(input) : { ok: true, text: String(input.text), art: 'text' };
+  const q: Quelle = hatDatei ? await dateiQuelle(String(input.datei).trim(), person) : hatProtokoll ? await protokollQuelle(input, auto ? { person } : undefined) : { ok: true, text: String(input.text), art: 'text' };
   if (!q.ok) return q.r;
   const text = transkriptNorm(q.text);
   const a = abschnitteAus(text, undefined, undefined, q.art === 'text' ? GESPRAECH_GRENZEN.minZeichenDiktat : GESPRAECH_GRENZEN.minZeichen);

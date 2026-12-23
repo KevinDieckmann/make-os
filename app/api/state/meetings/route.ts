@@ -86,7 +86,9 @@ export async function POST(req: Request) {
     const f = current ?? { meetings: [] };
     f.meetings = Array.isArray(f.meetings) ? f.meetings : [];
     const i = f.meetings.findIndex(x => x.id === m.id);
-    if (i >= 0) { const von = f.meetings[i].von ?? person ?? undefined; f.meetings[i] = { ...f.meetings[i], ...m, ...(von ? { von } : {}) }; }
+    // 23.12. (Sicherheitsprüfung): `von` nur beim Anlegen. Ein Altprotokoll ohne `von` bleibt ohne; ändert eine ANDERE Person ein Protokoll,
+    // fällt `von` weg — sonst würde die Meeting-Automatik deren Text im Namen (Schalter, Budget, Stapel) der ersten Person auswerten.
+    if (i >= 0) { const alt = f.meetings[i]; const { von: _alt, ...rest } = { ...alt, ...m }; void _alt; f.meetings[i] = { ...rest, ...(alt.von && alt.von === person ? { von: alt.von } : {}) }; }
     else f.meetings.push({ ...m, ...(person ? { von: person } : {}) });
     f.meetings.sort((a, b) => (b.datum ?? '').localeCompare(a.datum ?? ''));
     f.meetings = f.meetings.slice(0, GRENZE);

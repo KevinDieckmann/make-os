@@ -43,6 +43,8 @@ const meldungen: { an: string; art: string; titel: string; link: string }[] = []
 vi.mock('@/lib/meldungen/melden', () => ({ melde: async (m: { an: string; art: string; titel: string; link: string }) => { meldungen.push(m); } }));
 let ablaufBezug: { ablauf: string; art: string; bezug: { art: 'kontakt' | 'deal'; id?: string }; dealId?: string } | null = null;
 vi.mock('@/lib/manni/ablauf-bezug', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/manni/ablauf-bezug')>()), ablaufBezugFuer: async () => ablaufBezug }));
+// 23.12.: im Hintergrund zählt nur ein eigener Business-Termin — hier alle Termine des Tests eigene, außer t-fremd.
+vi.mock('@/lib/manni/eigener-termin', () => ({ eigenerBusinessTermin: async (_p: string, t: string) => t !== 't-fremd' }));
 vi.mock('@/lib/manni/vault', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 const J = '2026-10-01T10:00:00.000Z';
@@ -82,7 +84,7 @@ beforeAll(async () => {
   db = await import('@/lib/store/local-db');
   const { localDay, tagePlus } = await import('@/lib/zeit');
   heute = localDay(); gestern = tagePlus(heute, -1);
-  await db.saveJson('konten', { konten: [konto('k1', 'anna', 'inhaber'), konto('k3', 'gast', 'mitglied', { haushalt: 'anderer-haushalt' })], einladungen: [] });
+  await db.saveJson('konten', { konten: [konto('k1', 'anna', 'inhaber'), konto('k2', 'bert', 'mitglied'), konto('k3', 'gast', 'mitglied', { haushalt: 'anderer-haushalt' })], einladungen: [] });
   await db.saveJson('kontakte', { kontakte: [
     kontakt('c-erika1', 'Erika'), kontakt('c-zoran1', 'Zoran'),
     kontakt('c-art18', 'Arne', { eingeschraenkt: { seit: '2026-10-02', grund: 'Antrag', von: 'anna' } }),
@@ -91,9 +93,9 @@ beforeAll(async () => {
   const { leererBestand } = await import('@/lib/crm/speicher');
   await db.saveJson('crm', { ...leererBestand(), leistungen: [{ id: 'p-paket', name: 'Erfundenes Paket', typ: 'projekt', stufe: 'kern', preis: { betrag: 2000, einheit: 'pauschal', basis: 'einmalig' }, lieferumfang: [], gesellschaft: 'ug', status: 'aktiv', angebot: { leistungstext: 'Leistungstext' }, geaendert: J }] });
   await db.saveJson('meetings', { meetings: [
-    { id: 'mt-eins', datum: gestern, titel: 'Erfundenes Gespräch', terminId: 't-eins', transcript: TRANSKRIPT, angelegt: J },
-    { id: 'mt-zwei', datum: gestern, titel: 'Runde zu dritt', terminId: 't-zwei', transcript: TRANSKRIPT, angelegt: J },
-    { id: 'mt-art18', datum: gestern, titel: 'Gesperrt', terminId: 't-art18', transcript: TRANSKRIPT, angelegt: J },
+    { id: 'mt-eins', datum: gestern, titel: 'Erfundenes Gespräch', terminId: 't-eins', transcript: TRANSKRIPT, angelegt: J, von: 'anna' },
+    { id: 'mt-zwei', datum: gestern, titel: 'Runde zu dritt', terminId: 't-zwei', transcript: TRANSKRIPT, angelegt: J, von: 'anna' },
+    { id: 'mt-art18', datum: gestern, titel: 'Gesperrt', terminId: 't-art18', transcript: TRANSKRIPT, angelegt: J, von: 'anna' },
   ] });
   await db.saveJson('kalender-bezug', { bezuege: {
     't-eins': { kontaktId: 'c-erika1', geaendert: J }, 't-zwei': { kontaktId: 'c-erika1', gastKontakte: ['c-zoran1'], geaendert: J }, 't-art18': { kontaktId: 'c-art18', geaendert: J },
@@ -342,6 +344,18 @@ describe('Meeting-Automatik (23.12.): gespeichertes Protokoll im Hintergrund', (
     const { imHintergrund } = await import('@/lib/datenschutz/ki-lauf');
     expect(klasse(await imHintergrund(() => lauf({ meeting: 'mt-eins' }, 'anna', 'business')))).toBe('rechte');
   });
+  it('fremdes Protokoll (von = andere Person) und fremder Termin → im Hintergrund keine Karte', async () => {
+    const { gespraechImHintergrundAuswerten } = await import('@/lib/manni/gespraech-auswerten-server');
+    const alt = (await db.loadJson<{ meetings: Record<string, unknown>[] }>('meetings'))!;
+    await db.saveJson('meetings', { meetings: [...alt.meetings,
+      { id: 'mt-fremd', datum: gestern, titel: 'Von jemand anderem', terminId: 't-eins', transcript: TRANSKRIPT, angelegt: J, von: 'bert' },
+      { id: 'mt-ft', datum: gestern, titel: 'Fremder Termin', terminId: 't-fremd', transcript: TRANSKRIPT, angelegt: J, von: 'anna' }] });
+    expect(await gespraechImHintergrundAuswerten('anna', 'mt-fremd', 'http://test')).toMatchObject({ ok: false, karten: 0, klasse: 'rechte' });
+    expect(await gespraechImHintergrundAuswerten('anna', 'mt-ft', 'http://test')).toMatchObject({ ok: false, karten: 0 });
+    expect(aufrufe).toHaveLength(0);
+    expect(await offene()).toHaveLength(0);
+    await db.saveJson('meetings', alt);
+  });
   it('die Route vermerkt die speichernde Person (von) — nur aus der Sitzung, nie aus dem Körper', async () => {
     const { POST } = await import('@/app/api/state/meetings/route');
     const senden = (body: Record<string, unknown>, wer?: string) => POST(new Request('http://test/api/state/meetings', { method: 'POST', headers: { 'content-type': 'application/json', ...(wer ? { 'x-make-user': wer } : {}) }, body: JSON.stringify(body) }));
@@ -349,6 +363,9 @@ describe('Meeting-Automatik (23.12.): gespeichertes Protokoll im Hintergrund', (
     expect(r.status).toBe(200);
     const lesen = async () => ((await db.loadJson<{ meetings: { id: string; von?: string }[] }>('meetings'))?.meetings ?? []).find(m => m.id === 'mt-von');
     expect((await lesen())?.von).toBe('anna');
+    // 23.12.: ändert eine ANDERE Person das Protokoll, fällt `von` weg (keine Automatik im Namen der ersten Person).
+    expect((await senden({ id: 'mt-von', titel: 'Geändert', datum: gestern, terminId: 't-eins', transcript: TRANSKRIPT }, 'bert')).status).toBe(200);
+    expect((await lesen())?.von).toBeUndefined();
     const { DELETE } = await import('@/app/api/state/meetings/route');
     await DELETE(new Request('http://test/api/state/meetings?id=mt-von', { method: 'DELETE', headers: { 'x-make-user': 'anna' } }));
     expect(await lesen()).toBeUndefined();
