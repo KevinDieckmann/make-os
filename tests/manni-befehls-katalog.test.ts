@@ -105,7 +105,9 @@ describe('Befehls-Katalog — Nutzer', () => {
     for (const g of k) {
       const b = befehleBereit().find(x => `pg-katalog-${x.id}` === g.id);
       expect(b, g.id).toBeTruthy();
-      expect([b!.satz, ...b!.varianten], g.id).toContain(g.frage);
+      // 23.12.: Prüffälle gegen das echte Modell nennen die erfundenen Demo-Kontakte statt der Platzhalter (sonst findet die Suche nichts).
+      const demo = (t: string) => t.replace(/Herrn Muster/g, 'Elif Kaya').replace(/^Herr Muster/, 'Grünfeld Bau');
+      expect([b!.satz, ...b!.varianten].flatMap(t => [t, demo(t)]), g.id).toContain(g.frage);
     }
   });
 

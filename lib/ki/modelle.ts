@@ -4,9 +4,9 @@
 //
 // R2 der Recherche: IDs, Preise und Regionen sind DATEN, kein Code — jede Zeile trägt `stand` und `quelle`; ein abgeschaltetes Modell
 // trägt `abgeschaltetAm` (das Tor nimmt es dann nicht mehr). Unbekanntes Modell → höchster Preis seiner Fähigkeit (nie null).
-// Die Modellstufen (schnell/ausgewogen/stark) kommen aus EINEM Satz je Instanz: Vorgabe „bisher“ (Haiku 4.5, Sonnet 5, Opus 5.5) bis
-// Kevin nach dem Vergleich (scripts/ki-stufen-vergleich.mjs) auf „neu“ (Haiku 5.5, Sonnet 5.5, Opus 5.5) umstellt — über die Umgebung
-// `MAKE_OS_KI_STUFEN` oder die Inhaber-Einstellung (System › Datenschutz › KI, `modellStufen`).
+// Die Modellstufen (schnell/ausgewogen/stark) kommen aus EINEM Satz je Instanz: seit 23.12. Vorgabe „neu“ (Haiku 5.5, Sonnet 5.5, Opus 5.5);
+// „bisher“ (Haiku 4.5, Sonnet 5, Opus 5.5) bleibt als Rückweg — über die Umgebung `MAKE_OS_KI_STUFEN` oder die Inhaber-Einstellung
+// (System › Datenschutz › KI, `modellStufen`).
 
 import type { Faehigkeit } from './anbieter';
 
@@ -94,8 +94,9 @@ export const STUFEN_SAETZE: Record<StufenSatz, Record<ModellStufe, string>> = {
   /** Kevin 08.10.: nach dem Vergleich. */
   neu: { schnell: 'claude-haiku-5-5', ausgewogen: 'claude-sonnet-5-5', stark: 'claude-opus-5-5' },
 };
-/** Vorgabe bis Kevins Umstellung — „ohne Konfiguration Verhalten wie heute“. */
-export const STUFEN_VORGABE: StufenSatz = 'bisher';
+/** Vorgabe (23.12., Kevin: „MAKE_OS_KI_STUFEN=neu als Vorgabe“ — Haiku 5.5 kostet ein Zehntel von Haiku 4.5). „bisher“ bleibt als Rückweg
+ *  über die Umgebung `MAKE_OS_KI_STUFEN=bisher` oder die Inhaber-Einstellung. */
+export const STUFEN_VORGABE: StufenSatz = 'neu';
 export const istStufenSatz = (x: unknown): x is StufenSatz => x === 'bisher' || x === 'neu';
 
 /** Zuordnung je Rolle (Kevin 08.10., vorbereitet für den Agenten-Bereich): Mitarbeiter schnell, Heads ausgewogen, Reviews stark. */

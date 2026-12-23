@@ -80,7 +80,7 @@ export function angebotStufen(basis: string): { tage: number; art: 'mail' | 'anr
 /** Antwort kam: der nächste Schritt am Deal. */
 export const ANTWORT_SCHRITT = 'Antwort bearbeiten';
 
-/** 23.12. (Kevin: „alles aus der WhatsApp-Inbox geht rein und wird bei Manni sortiert“): Antworten kommen per Mail ODER WhatsApp — dieselbe
+/** 23.12. (Entscheidung: „alles aus der WhatsApp-Inbox geht rein und wird bei Manni sortiert“): Antworten kommen per Mail ODER WhatsApp — dieselbe
  *  Einordnung, nur Name und Entwurfs-Werkzeug je Kanal. Rein. */
 export const ANTWORT_ARTEN = ['neue-mail', 'neue-whatsapp'] as const;
 export function antwortKanal(art: string): { name: string; entwurf: string } | null {

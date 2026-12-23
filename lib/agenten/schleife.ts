@@ -120,6 +120,8 @@ export interface SchleifenEingabe {
     effort?: 'low' | 'medium' | 'high';
     maxTokens: number;
     cacheSystem?: boolean;
+    /** 23.12.: die ersten n Werkzeuge sind der feste Kern (eigene Cache-Marke, lib/anthropic.ts `werkzeugKern`). */
+    werkzeugKern?: number;
     timeoutMs: number;
     zweck: string;
     ki: { lauf: 'gespraech' | 'aufruf' | 'hintergrund'; person: string };
@@ -255,7 +257,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     const mitWerkzeugen = e.tools.length > 0 && budget > 0 && !(e.letzteRundeOhneWerkzeuge && runde >= e.runden - 1);
     const frage = {
       system: e.system, ...(e.systemStabil !== undefined ? { systemStabil: e.systemStabil } : {}), user: e.user ?? '', messages, ...(e.ask.model ? { model: e.ask.model } : {}), ...(e.ask.effort ? { effort: e.ask.effort } : {}),
-      maxTokens: e.ask.maxTokens, ...(e.ask.cacheSystem ? { cacheSystem: true } : {}), tools: mitWerkzeugen ? [...e.tools] : (e.letzteRundeOhneWerkzeuge && !e.letzteRundeNurText ? [] : [...e.tools]),
+      maxTokens: e.ask.maxTokens, ...(e.ask.cacheSystem ? { cacheSystem: true } : {}), ...(e.ask.werkzeugKern && mitWerkzeugen ? { werkzeugKern: e.ask.werkzeugKern } : {}), tools: mitWerkzeugen ? [...e.tools] : (e.letzteRundeOhneWerkzeuge && !e.letzteRundeNurText ? [] : [...e.tools]),
       ...(!mitWerkzeugen && e.letzteRundeOhneWerkzeuge && e.letzteRundeNurText ? { toolChoice: 'none' as const } : {}),
       timeoutMs: Math.min(e.ask.timeoutMs, rest), zweck: e.ask.zweck,
     };

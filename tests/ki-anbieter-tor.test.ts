@@ -108,6 +108,28 @@ describe('Ohne Konfiguration: askText wie heute', () => {
     expect(JSON.parse(String(init.body))).toEqual({ model: 'claude-sonnet-5', max_tokens: 4000, system: 'SYS', messages: [{ role: 'user', content: 'FRAGE' }] });
     expect(aufrufe).toEqual([]); // kein Weg über die neuen Adapter
   });
+  it('23.12. Kosten: Kern-Werkzeug mit eigener Cache-Marke, Verlaufs-Marke oben, kein „thinking disabled“ an Sonnet 5.5', async () => {
+    const netz = vi.spyOn(globalThis, 'fetch').mockResolvedValue(MODELL_ANTWORT());
+    const werkzeug = (name: string) => ({ name, description: name, input_schema: { type: 'object', properties: {} } });
+    await anthropic.askText({
+      system: 'STABIL REST', systemStabil: 'STABIL', cacheSystem: true, user: '', werkzeugKern: 2, ohneDenken: true, model: 'claude-sonnet-5-5',
+      tools: [werkzeug('a'), werkzeug('b'), werkzeug('c')], messages: [{ role: 'user', content: 'eins' }, { role: 'assistant', content: 'zwei' }, { role: 'user', content: 'drei' }],
+      zweck: 'test-cache', ki: { lauf: 'aufruf', person: 'lena', kategorien: ['crm'] },
+    });
+    const body = JSON.parse(String((netz.mock.calls[0] as [string, RequestInit])[1].body));
+    expect(body.tools.map((t: { cache_control?: unknown }) => !!t.cache_control)).toEqual([false, true, false]);
+    expect(body.cache_control).toEqual({ type: 'ephemeral' });
+    expect(body.thinking).toBeUndefined();
+    const marken = JSON.stringify(body).match(/cache_control/g) ?? [];
+    expect(marken.length).toBeLessThanOrEqual(4);
+    // Ohne cacheSystem: keine Marke, Körper wie bisher.
+    netz.mockClear();
+    await anthropic.askText({ system: 'S', user: 'F', werkzeugKern: 1, tools: [werkzeug('a')], zweck: 'test-cache2', ki: { lauf: 'aufruf', person: 'lena', kategorien: ['crm'] } });
+    const b2 = JSON.parse(String((netz.mock.calls[0] as [string, RequestInit])[1].body));
+    expect(JSON.stringify(b2)).not.toMatch(/cache_control/);
+    expect(anthropic.lehntDenkenAusAb('claude-haiku-5-5')).toBe(false);
+    expect(anthropic.lehntDenkenAusAb('claude-opus-5-6')).toBe(true);
+  });
   it('Gesundheit mit Einwilligung geht ohne Tor wie bisher an Anthropic direkt (erst MAKE_OS_KI_ANBIETER_TOR=an erzwingt die EU)', async () => {
     const netz = vi.spyOn(globalThis, 'fetch').mockResolvedValue(MODELL_ANTWORT());
     const r = await anthropic.askText({ system: 'x', user: 'y', zweck: 'test-g-heute', ki: { lauf: 'aufruf', person: 'lena', kategorien: ['gesundheit'] } });

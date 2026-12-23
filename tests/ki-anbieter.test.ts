@@ -109,19 +109,20 @@ describe('Modelle, Stufen, Preise', () => {
     const daten = JSON.stringify(MODELLE) + JSON.stringify(KI_ANBIETER.map(a => ({ ...a, hosts: a.hosts.map(String) })));
     expect(daten).not.toMatch(/\b(Kevin|Malin|Dieckmann|KEMARIS|POINCAP)\b/);
   });
-  it('Vorgabe „bisher“ = Stand vor dem Paket; „neu“ = 5.5; Umgebung schlägt Einstellung; Einzelstufe nur aus dem Katalog', () => {
-    expect(STUFEN_VORGABE).toBe('bisher');
-    expect(stufenModelle({})).toEqual({ schnell: 'claude-haiku-4-5-20251001', ausgewogen: 'claude-sonnet-5', stark: 'claude-opus-5-5' });
+  it('Vorgabe „neu“ = 5.5 (seit 23.12.); „bisher“ als Rückweg; Umgebung schlägt Einstellung; Einzelstufe nur aus dem Katalog', () => {
+    expect(STUFEN_VORGABE).toBe('neu');
+    expect(stufenModelle({})).toEqual({ schnell: 'claude-haiku-5-5', ausgewogen: 'claude-sonnet-5-5', stark: 'claude-opus-5-5' });
+    expect(stufenModelle({}, 'bisher')).toEqual({ schnell: 'claude-haiku-4-5-20251001', ausgewogen: 'claude-sonnet-5', stark: 'claude-opus-5-5' });
     expect(stufenModelle({}, 'neu')).toEqual(STUFEN_SAETZE.neu);
     expect(stufenModelle({ MAKE_OS_KI_STUFEN: 'bisher' }, 'neu')).toEqual(STUFEN_SAETZE.bisher);
     expect(stufenModelle({ MAKE_OS_KI_MODELL_SCHNELL: 'claude-haiku-5-5' }).schnell).toBe('claude-haiku-5-5');
-    expect(stufenModelle({ MAKE_OS_KI_MODELL_SCHNELL: 'gpt-irgendwas' }).schnell).toBe('claude-haiku-4-5-20251001');
+    expect(stufenModelle({ MAKE_OS_KI_MODELL_SCHNELL: 'gpt-irgendwas' }).schnell).toBe('claude-haiku-5-5');
     expect(STUFE_JE_ROLLE).toEqual({ mitarbeiter: 'schnell', head: 'ausgewogen', review: 'stark' });
   });
   it('MODEL_BY_TIER folgt dem wirksamen Satz (Getter)', async () => {
     const { MODEL_BY_TIER, _modellStufenSetzen } = await import('@/lib/agent-config');
     _modellStufenSetzen(null);
-    expect(MODEL_BY_TIER.schnell).toBe('claude-haiku-4-5-20251001');
+    expect(MODEL_BY_TIER.schnell).toBe('claude-haiku-5-5');
     _modellStufenSetzen('neu');
     expect(MODEL_BY_TIER.ausgewogen).toBe('claude-sonnet-5-5');
     process.env.MAKE_OS_KI_STUFEN = 'bisher';

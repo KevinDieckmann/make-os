@@ -245,8 +245,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 23.12.: eine bestehende Brain-Notiz ÄNDERN oder verknüpfen (lib/manni/notiz-aendern-werkzeug.ts, nur Karte) — „ändere in der Notiz X …“, „korrigier im
   // Brain …“, „trag im Brain bei X ein, dass …“, „verknüpf die Notiz X mit Y“. Eigener Bereich, damit notiz_aendern auch in einem Satz über vieles einen Platz hat.
   { id: 'brain-aendern', muster: T(
-      '(änder|aender|korrigier|berichtig|aktualisier|ersetz|verbesser|trag|verknüpf|verknuepf|verlink)\\p{L}*[^.?!]{0,60}(notiz|brain|obsidian|vault)',
-      '(notiz|brain|obsidian|vault)[^.?!]{0,80}(änder|aender|korrigier|berichtig|aktualisier|ersetz|verknüpf|verknuepf|verlink|(?<![\\p{L}])ein(?![\\p{L}]))'),
+      // 23.12. (Wächter Handy): „Gesprächsnotiz … ein Follow-up“ ist kein Brain-Wunsch — „Notiz“ nur als eigenes Wort, „ein“ nur als „trag … ein“.
+      '(änder|aender|korrigier|berichtig|aktualisier|ersetz|verbesser|trag|verknüpf|verknuepf|verlink)\\p{L}*[^.?!]{0,60}(?<![\\p{L}])(notiz|brain|obsidian|vault)',
+      '(?<![\\p{L}])(notiz|brain|obsidian|vault)[^.?!]{0,80}(änder|aender|korrigier|berichtig|aktualisier|ersetz|verknüpf|verknuepf|verlink|trag\\p{L}*[^.?!]{0,40}(?<![\\p{L}])ein(?![\\p{L}]))'),
     werkzeuge: ['notiz_aendern', 'notiz_verknuepfen', 'suche_wissen'] }, // 23.12.: verknüpfen vor suche_wissen (das kommt auch über „wissen“)
   // 19.12. spät: Korrektur an Mannis Verhalten → EIN Lernsatz als Karte (lib/manni/brain-auftraege.ts) — „künftig“, „mach das nie wieder so“, „antworte kürzer“.
   { id: 'lernen', muster: W('künftig', 'kuenftig', 'in zukunft', 'nie wieder', 'nicht mehr so', 'mach das (nie|nicht mehr)', 'antworte (kürzer|kuerzer|knapper)', 'frag (nicht|nie) (erst|vorher)', 'lern(e|satz)', 'merk dir,? (dass )?du',

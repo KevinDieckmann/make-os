@@ -63,7 +63,7 @@ import { istZArt, zusammenhangSatz } from '@/lib/manni/zusammenhang';
 import { DATENSATZ_NICHT_DA } from '@/lib/manni/buehne-datensatz';
 import { EXTERN_MAX, externKnopfAus, type ExternKnopf } from '@/lib/manni/extern-adresse';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
-import { manniWerkzeugWahl, MANNI_BUEHNE, MANNI_BEREICHE } from '@/lib/manni/werkzeug-wahl';
+import { manniWerkzeugWahl, MANNI_BUEHNE, MANNI_BEREICHE, MANNI_KERN } from '@/lib/manni/werkzeug-wahl';
 import { ablaufArtLaufend, ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from '@/lib/ablauf/server';
 import { befehlErkennen } from '@/lib/manni/befehle';
 import { gegenstandPerSatz } from '@/lib/manni/befehle-gegenstand-server';
@@ -563,7 +563,12 @@ export async function POST(req: Request) {
     // 19.12. (Runde 2 „Schärfen“): der Aktions-Katalog geht je Zug geschnitten hinaus — nach Sicht (Privat sieht nur Planung + Privat, sonst nie Privat,
     // auch im `enum`) und mit vollen Zeilen nur für die getroffenen Bereiche (lib/manni/aktion-werkzeug.ts `aktionWerkzeugDef`). Die Prüfung der Hülle
     // läuft weiter gegen den Vertrag (alle Kennungen); den Modus setzt `aktion_vorbereiten` selbst durch.
-    const angeboten = alleDefs.filter(d => angebotenSet.has(d.name)).map(d => (d.name === AKTION_WERKZEUG ? aktionWerkzeugDef({ sicht: werkzeugSicht, bereiche: wahl.bereiche }) as unknown as WerkzeugDef : d));
+    // 23.12. (Kosten-Paket, Punkt 4): der feste Kern (MANNI_KERN) steht vorn und trägt eine eigene Cache-Marke — wechselt die Auswahl dahinter,
+    // liest der nächste Zug den Kern trotzdem aus dem Cache. Innerhalb von Kern und Rest bleibt die Reihenfolge der Definition.
+    const istKern = (n: string) => (MANNI_KERN as readonly string[]).includes(n);
+    const angeboten = [...alleDefs.filter(d => angebotenSet.has(d.name) && istKern(d.name)), ...alleDefs.filter(d => angebotenSet.has(d.name) && !istKern(d.name))]
+      .map(d => (d.name === AKTION_WERKZEUG ? aktionWerkzeugDef({ sicht: werkzeugSicht, bereiche: wahl.bereiche }) as unknown as WerkzeugDef : d));
+    const werkzeugKern = angeboten.filter(d => istKern(d.name)).length;
     /** Ein Zug, der nichts bewirkt hat, findet nicht statt: die Frage geht wieder aus dem Thread (das Feld im Browser behält sie). Gibt an, ob der Thread bleibt. */
     const zuruecknehmen = async (): Promise<boolean> => {
       if (!zug) return false;
@@ -643,7 +648,7 @@ export async function POST(req: Request) {
         // „Was steht diese Woche an?“ nur „Ich habe dir … geöffnet.“ (ansicht_zeigen zählt nicht als Werkzeug; doppelte Aufrufe fängt die Schleife ab).
         weiterBei: (name, o) => name === 'run_agent' || !!WERKZEUGE[name] || name === BEREICH_ANFORDERN || (name === 'ansicht_zeigen' && buehne && !o.text),
         zustand: { fremdGelesen, vertraulich, kategorien },
-        ask: { maxTokens: 4000, cacheSystem: true, timeoutMs: 180_000, zweck: 'zoe-gespraech', ki: { lauf: 'gespraech', person } },
+        ask: { maxTokens: 4000, cacheSystem: true, ...(werkzeugKern ? { werkzeugKern } : {}), timeoutMs: 180_000, zweck: 'zoe-gespraech', ki: { lauf: 'gespraech', person } },
         ...(strom ? { ereignis: strom.sende, signal: strom.signal } : {}),
         ausfuehren: async (a, z): Promise<AufrufErgebnis> => {
           const name = a.name;

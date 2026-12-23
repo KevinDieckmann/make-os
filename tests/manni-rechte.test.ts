@@ -63,6 +63,8 @@ const FREI = [
     'claude_auftrag', 'lernsatz_merken',
     // 22.12. A6: Notiz für Claude (nur ein Vorschlag in _inbox/, wirkt erst nach dem Annehmen) · Wochen-Rückblick lesen.
     'claude_notiz', 'manni_woche',
+    // 23.12. Brain: Notiz-Abschnitt ändern und Notizen verknüpfen — legen NUR eine Karte, erst das Ja schreibt in eine erlaubte Vault-Notiz.
+    'notiz_aendern', 'notiz_verknuepfen',
     // 19.12. Kampagne aus Gesprächen: Muster lesen (gekapselt) und Kampagne als Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
     'gespraeche_muster', 'kampagne_aus_gespraechen_vorbereiten',
     // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF — legt nur die Karte; eigene Postfächer lesen.

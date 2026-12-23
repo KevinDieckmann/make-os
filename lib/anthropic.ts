@@ -32,7 +32,11 @@ function versandZiel(): { url: string; schluessel: string; pruef: boolean } {
   const pruef = pruefUrl();
   return pruef ? { url: pruef, schluessel: PRUEF_SCHLUESSEL, pruef: true } : { url: ENDPOINT, schluessel: process.env.ANTHROPIC_API_KEY ?? '', pruef: false };
 }
-export const MODEL = process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5';
+// 23.12. (Kevin, Kosten-Paket): Mannis Gespräch auf Sonnet 5.5 (gleicher Preis wie Sonnet 5, neuer). `ANTHROPIC_MODEL` bleibt der Rückweg.
+export const MODEL = process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5-5';
+
+/** Modelle, die `thinking: { type: 'disabled' }` mit 400 ablehnen (Opus/Sonnet ab 5.5, Fable, Mythos) — dort ohne den Schalter senden. */
+export const lehntDenkenAusAb = (modell: string): boolean => /^claude-(opus|sonnet)-5-[5-9]|^claude-(fable|mythos)/.test(modell);
 
 /** Server-seitiges Web-Suche-Tool (für den Research-Agent). */
 export const WEB_SEARCH_TOOL = { type: 'web_search_20250305', name: 'web_search', max_uses: 5 };
@@ -175,6 +179,11 @@ export interface AskOptions {
   effort?: 'low' | 'medium' | 'high';
   /** 23.12.: Denken ausschalten (nur für das zweite Nachfassen nach einer leeren Antwort). Lehnt die API es ab, läuft der Aufruf ohne. */
   ohneDenken?: boolean;
+  /**
+   * 23.12. (Kosten-Paket, Punkt 4): Anzahl der Werkzeuge am Anfang von `tools`, die von Zug zu Zug gleich bleiben (der feste Kern). Das letzte
+   * davon trägt eine eigene Cache-Marke — wechselt die Auswahl dahinter, bleibt der Kern trotzdem im Cache. Nur zusammen mit `cacheSystem`.
+   */
+  werkzeugKern?: number;
   /** Nur mit Web-Suche: höchstens so viele Suchen in diesem Aufruf (1 … Vorgabe des Werkzeugs). */
   webMaxUses?: number;
   /**
@@ -569,6 +578,15 @@ export function systemFuerApi(o: Pick<AskOptions, 'system' | 'cacheSystem' | 'sy
   return [{ type: 'text', text: o.system, cache_control: { type: 'ephemeral' } }];
 }
 
+/** Werkzeugliste mit Cache-Marke am letzten Kern-Werkzeug (rein; ohne gültigen Kern unverändert). Server-Werkzeuge (ohne `input_schema`) bleiben ohne Marke. */
+export function mitKernMarke(tools: readonly unknown[], kern?: number): unknown[] {
+  const liste = [...tools];
+  if (!kern || kern < 1 || kern > liste.length) return liste;
+  const t = liste[kern - 1];
+  if (t && typeof t === 'object' && 'input_schema' in (t as object)) liste[kern - 1] = { ...(t as object), cache_control: { type: 'ephemeral' } };
+  return liste;
+}
+
 /**
  * Der eigentliche Versand (nach dem Tor). `ziel` = anderer Zugang (Claude über Vertex EU); ohne: Anthropic direkt wie bisher.
  * `strom` (09.10.): mit `onText` und ohne `ziel` dieselbe Anfrage mit `stream: true` — die Ereignisse werden wieder zu EINER Antwort
@@ -588,11 +606,14 @@ async function askTextSenden(opts: AskOptions, ziel?: TextZiel, strom?: StromOpt
     system: systemFuerApi(opts),
     messages: opts.messages ?? [{ role: 'user', content: opts.user }],
   };
-  if (opts.tools && opts.tools.length) body.tools = opts.tools;
+  if (opts.tools && opts.tools.length) body.tools = mitKernMarke(opts.tools, opts.cacheSystem ? opts.werkzeugKern : undefined);
+  // 23.12. (Kosten-Paket, Punkt 4): zweite Marke am Ende des Verlaufs — automatisches Caching (oberste Ebene) wandert mit dem Gespräch mit.
+  // Zusammen höchstens drei Marken (Werkzeug-Kern · stabiler System-Teil · Verlauf), die API erlaubt vier. Nur direkt bei Anthropic.
+  if (opts.cacheSystem && !ziel && (opts.messages?.length ?? 0) > 1) body.cache_control = { type: 'ephemeral' };
   // 19.12.: „nur Text“ bei unveränderter Werkzeugliste — die Liste (und damit der Cache von Werkzeugen und System) bleibt, das Modell ruft keines auf.
   if (opts.tools && opts.tools.length && opts.toolChoice === 'none') body.tool_choice = { type: 'none' };
   if (opts.schema || opts.effort) body.output_config = { ...(opts.schema ? { format: { type: 'json_schema', schema: opts.schema } } : {}), ...(opts.effort ? { effort: opts.effort } : {}) };
-  if (opts.ohneDenken) body.thinking = { type: 'disabled' };
+  if (opts.ohneDenken && !lehntDenkenAusAb(String(body.model))) body.thinking = { type: 'disabled' };
   if (imStrom) body.stream = true;
 
   const timeoutMs = opts.timeoutMs ?? 90_000;

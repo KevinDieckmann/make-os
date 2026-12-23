@@ -79,7 +79,8 @@ describe('W-B5: Warten auf eines von mehreren Ereignissen', () => {
   it('Vorlagen: V10 wartet auch auf Antwort/Stufe und endet bei Entscheidung (Raute + Ziel); V09A auch auf Follow-up/Antwort; V12 Willkommen vor den Aufgaben', () => {
     const titel = (d: ProzessDefinition, t: string) => alleSchritte(d).find(x => x.schritt.titel === t)!.schritt;
     const v10 = vorlageVon('kg-v10')!;
-    expect(titel(v10.definition, 'Reaktion abwarten').warten).toMatchObject({ ereignis: 'neue-mail', ereignisse: ['angebot-antwort', 'deal-stufe'] });
+    // 23.12.: auch eine WhatsApp-Antwort weckt (Antworten kommen per Mail oder WhatsApp).
+    expect(titel(v10.definition, 'Reaktion abwarten').warten).toMatchObject({ ereignis: 'neue-mail', ereignisse: ['angebot-antwort', 'deal-stufe', 'neue-whatsapp'] });
     expect(titel(v10.definition, 'Schon entschieden?').raute).toMatchObject({ art: 'regel', verknuepfung: 'oder' });
     expect(v10.ziel?.bedingungen.map(b => b.feld)).toEqual(['deal.angebot-entschieden', 'deal.offen']);
     const v09a = vorlageVon('kg-v09')!.teile.find(t => t.id === 'kg-v09a')!;
