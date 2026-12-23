@@ -41,6 +41,8 @@ vi.mock('@/lib/anthropic', async importOriginal => {
 });
 const meldungen: { an: string; art: string; titel: string; link: string }[] = [];
 vi.mock('@/lib/meldungen/melden', () => ({ melde: async (m: { an: string; art: string; titel: string; link: string }) => { meldungen.push(m); } }));
+let ablaufBezug: { ablauf: string; art: string; bezug: { art: 'kontakt' | 'deal'; id?: string }; dealId?: string } | null = null;
+vi.mock('@/lib/manni/ablauf-bezug', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/manni/ablauf-bezug')>()), ablaufBezugFuer: async () => ablaufBezug }));
 vi.mock('@/lib/manni/vault', async importOriginal => ({ ...(await importOriginal<typeof import('@/lib/manni/vault')>()), brainAnweisung: async () => '' }));
 
 const J = '2026-10-01T10:00:00.000Z';
@@ -106,7 +108,7 @@ beforeAll(async () => {
   privatDatei = await hoch('privat.txt', 'privat');
 });
 afterAll(() => rmSync(ordner, { recursive: true, force: true }));
-beforeEach(async () => { await stapelLeeren(); aufrufe.length = 0; meldungen.length = 0; schluessel = true; modellFehler = null; extraktAntwort = EXTRAKT; mailAntwort = MAIL; });
+beforeEach(async () => { await stapelLeeren(); aufrufe.length = 0; meldungen.length = 0; schluessel = true; modellFehler = null; ablaufBezug = null; extraktAntwort = EXTRAKT; mailAntwort = MAIL; });
 
 describe('Vertrag und Angebot im Zug', () => {
   it('Vertrag vorschlag, frei im Register, kapselt selbst, Quelle vertraulich, Kategorie crm; Schema und Wort vorhanden', async () => {
@@ -275,6 +277,19 @@ describe('Quellen und Bezug', () => {
     expect(aufrufe).toHaveLength(0);
     expect(await offene()).toHaveLength(0);
     expect(await lauf({ meeting: 'mt-zwei', kontakt: 'c-zoran1', mail: false }, 'anna', 'business')).toMatchObject({ ok: true });
+  });
+  it('23.12.: mehrdeutige Firma während einer Power Hour → Kontakt des laufenden Schritts als Annahme; ohne Ablauf bzw. fremder Schritt → Rückfrage', async () => {
+    const t = 'Gutes Gespräch, sie wollen im März starten und brauchen bis Freitag die Unterlagen von uns.';
+    const ohne = await lauf({ text: t, kontakt: 'Probe Werke', mail: false }, 'anna', 'business');
+    expect(text(ohne)).toMatch(/Rückfrage nötig: Der Kontakt ist mehrdeutig/);
+    ablaufBezug = { ablauf: 'ab-x', art: 'power-hour', bezug: { art: 'kontakt', id: 'c-zoran1' } };
+    const mit = await lauf({ text: t, kontakt: 'Probe Werke', mail: false }, 'anna', 'business');
+    expect(mit).toMatchObject({ ok: true });
+    expect(text(mit)).toMatch(/der Kontakt des laufenden Power-Hour-Schritts \(c-zoran1\)/);
+    await stapelLeeren(); aufrufe.length = 0;
+    ablaufBezug = { ablauf: 'ab-x', art: 'power-hour', bezug: { art: 'kontakt', id: 'c-art18' } };
+    expect(text(await lauf({ text: t, kontakt: 'Probe Werke', mail: false }, 'anna', 'business'))).toMatch(/Rückfrage nötig: Der Kontakt ist mehrdeutig/);
+    expect(aufrufe).toHaveLength(0);
   });
   it('ohne Bezug → Rückfrage; unbekanntes Protokoll → nicht gefunden; zwei Quellen → Eingabe', async () => {
     expect(text(await lauf({ text: TRANSKRIPT }, 'anna', 'business'))).toMatch(/Rückfrage nötig: Zu welchem Kontakt bzw\. Deal/);

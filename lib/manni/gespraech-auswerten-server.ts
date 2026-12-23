@@ -27,7 +27,7 @@ import {
   GESPRAECH_AUSWERTEN, GESPRAECH_QUELLE, GESPRAECH_GRENZEN, GESPRAECH_NUR_BUSINESS, GESPRAECH_KEINE_PERSON, GESPRAECH_ART18, GESPRAECH_OHNE_KI, GESPRAECH_AUSWERTEN_DEFS,
   abschnitteAus, bezugWaehlen, dealKarte, dealWaehlen, extraktAuftrag, extraktLeer, extraktSaeubern, extrakteZusammenfuehren, followupTag, glockeTitel, mailAuftrag, mailSaeubern, mailStichpunkte,
   notizText, protokollReif, protokollText, schritteAufteilen, transkriptNorm, zuLang, type FilterZahlen, type GespraechExtrakt,
-  letzterTerminBezug, segmentWaehlen, einsortierenSchritte, type SegmentInfo,
+  letzterTerminBezug, segmentWaehlen, einsortierenSchritte, type SegmentInfo, mehrdeutigUeberAblauf, ANNAHME_ABLAUF_KONTAKT,
 } from './gespraech-auswerten';
 
 type Eingabe = Record<string, unknown>;
@@ -90,7 +90,7 @@ async function protokollQuelle(input: Eingabe): Promise<Quelle> {
 
 type Bezug = { ok: true; kontakt?: Kontakt; deal?: Chance; annahmen: string[] } | { ok: false; r: WerkzeugRueckgabe };
 
-function bezugAufloesen(s: CrmSicht, input: Eingabe, termin: { kontakte: string[]; dealId?: string } | undefined): Bezug {
+function bezugAufloesen(s: CrmSicht, input: Eingabe, termin: { kontakte: string[]; dealId?: string } | undefined, ablauf?: { kontaktId?: string; dealId?: string } | null): Bezug {
   const annahmen: string[] = [];
   let kontakt: Kontakt | undefined; let deal: Chance | undefined;
   const hk = kurz(input.kontakt, 160), hd = kurz(input.deal, 160);
@@ -98,8 +98,15 @@ function bezugAufloesen(s: CrmSicht, input: Eingabe, termin: { kontakte: string[
     if (s.eingeschraenkt.has(hk)) return { ok: false, r: fehlschlag('sperre', GESPRAECH_ART18) };
     const r = eindeutig(s.kontakte, hk, k => [anzeigename(k), k.firma, k.email], suchPasst);
     if (!r) return { ok: false, r: fehlschlag('nicht_gefunden', 'Fehlgeschlagen: Diesen Kontakt gibt es in deiner Sicht nicht — erst mit crm_suche nachsehen. Nichts ausgewertet.') };
-    if (Array.isArray(r)) return { ok: false, r: fehlschlag('eingabe', `Rückfrage nötig: Der Kontakt ist mehrdeutig — ${r.map(k => `${anzeigename(k)} [${k.id}]`).join(' oder ')}. Frag, wer gemeint ist, und ruf es dann mit der Kennung auf. Nichts ausgewertet.`) };
-    kontakt = r;
+    // 23.12.: mehrdeutig, aber ein Ablauf läuft und sein aktueller Kontakt ist einer der Kandidaten (bzw. gehört zur genannten Firma) → der gilt, als Annahme.
+    const ak = ablauf?.kontaktId && !s.eingeschraenkt.has(ablauf.kontaktId) && s.kontakt(ablauf.kontaktId) ? ablauf.kontaktId : undefined;
+    const dealKontakte = (ablauf?.dealId ? s.crm.chancen.find(c => c.id === ablauf.dealId)?.kontaktIds ?? [] : []).filter(id => !s.eingeschraenkt.has(id));
+    const ausAblauf = Array.isArray(r) && (ak || dealKontakte.length)
+      ? mehrdeutigUeberAblauf(r.map(k => ({ id: k.id, ...(k.firmaId ? { firmaId: k.firmaId } : {}) })), { ...(ak ? { kontaktId: ak } : {}), ...(ak && s.kontakt(ak)?.firmaId ? { firmaId: s.kontakt(ak)!.firmaId } : {}), dealKontakte })
+      : null;
+    if (Array.isArray(r) && ausAblauf && s.kontakt(ausAblauf) && !s.eingeschraenkt.has(ausAblauf)) { kontakt = s.kontakt(ausAblauf); annahmen.push(`${ANNAHME_ABLAUF_KONTAKT} (${ausAblauf})`); }
+    else if (Array.isArray(r)) return { ok: false, r: fehlschlag('eingabe', `Rückfrage nötig: Der Kontakt ist mehrdeutig — ${r.map(k => `${anzeigename(k)} [${k.id}]`).join(' oder ')}. Frag, wer gemeint ist, und ruf es dann mit der Kennung auf. Nichts ausgewertet.`) };
+    else kontakt = r;
   }
   if (hd) {
     const r = eindeutig(s.crm.chancen, hd, c => [c.titel, c.firma], suchPasst);
@@ -273,7 +280,14 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
     const t = await letzterEigenerTermin(person, s.heute);
     if (t) { termin = { kontakte: t.kontaktId ? [t.kontaktId] : [], ...(t.dealId ? { dealId: t.dealId } : {}) }; terminAnnahme = `Bezug aus deinem letzten Termin (${t.start.slice(0, 10)} ${t.start.slice(11, 16)})`; }
   }
-  const b = bezugAufloesen(s, input, termin);
+  // 23.12.: ein genannter, aber mehrdeutiger Kontakt wird über den Kontakt des laufenden Ablauf-Schritts entschieden (nur gelesen, eigene Abläufe, Business).
+  const ablaufSchritt = kurz(input.kontakt, 160)
+    ? await (await import('./ablauf-bezug')).ablaufBezugFuer(person, 'business').then(x => (x ? {
+      ...(x.bezug.art === 'kontakt' && x.bezug.id ? { kontaktId: x.bezug.id } : {}),
+      ...(x.dealId ?? (x.bezug.art === 'deal' ? x.bezug.id : undefined) ? { dealId: x.dealId ?? x.bezug.id } : {}),
+    } : null)).catch(() => null)
+    : null;
+  const b = bezugAufloesen(s, input, termin, ablaufSchritt);
   if (!b.ok) return b.r;
   if (terminAnnahme) b.annahmen.unshift(terminAnnahme);
   const datum = typeof input.datum === 'string' && TAG.test(input.datum) && input.datum <= s.heute ? input.datum : q.datum;

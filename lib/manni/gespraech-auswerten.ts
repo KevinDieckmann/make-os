@@ -336,6 +336,26 @@ export function bezugWaehlen(kandidaten: readonly string[], sichtbar: (id: strin
   return alle.some(eingeschraenkt) ? { art: 'eingeschraenkt' } : { art: 'keiner' };
 }
 
+/** Annahme, wenn ein mehrdeutiger Kontakt über den laufenden Ablauf entschieden wurde (23.12.). */
+export const ANNAHME_ABLAUF_KONTAKT = 'der Kontakt des laufenden Power-Hour-Schritts';
+
+/**
+ * 23.12.: Ein genannter Kontakt bzw. eine Firma ist mehrdeutig (z. B. „Nordwerk“ mit zwei Kontakten). Läuft ein Ablauf (Power Hour o. Ä.) und ist der Kontakt
+ * seines AKTUELLEN Schritts einer der Kandidaten (bzw. gehört zur genannten Firma), gilt er — als Annahme genannt. Sonst bleibt die Rückfrage (null). Rein.
+ */
+export function mehrdeutigUeberAblauf(kandidaten: readonly { id: string; firmaId?: string }[], ablauf: { kontaktId?: string; firmaId?: string; dealKontakte?: readonly string[] } | null | undefined): string | null {
+  const kid = ablauf?.kontaktId;
+  if (kid && kandidaten.some(k => k.id === kid)) return kid;
+  // Schritt an einem Deal: genau EIN Kontakt des Deals ist unter den Kandidaten.
+  const ausDeal = (ablauf?.dealKontakte ?? []).filter(id => kandidaten.some(k => k.id === id));
+  if (!kid && ausDeal.length === 1) return ausDeal[0];
+  if (!kid) return null;
+  // Der Schritt-Kontakt gehört zur Firma, deren Personen die Kandidaten sind (alle Kandidaten dieselbe Firma).
+  const firmen = new Set(kandidaten.map(k => k.firmaId).filter(Boolean));
+  if (ablauf?.firmaId && firmen.size === 1 && firmen.has(ablauf.firmaId) && kandidaten.every(k => k.firmaId)) return kid;
+  return null;
+}
+
 /**
  * 22.12. (Paket 2.2): Diktierter Nachbericht ohne genannten Kontakt → der LETZTE schon begonnene eigene Business-Termin von heute bzw. gestern mit Bezug (rein).
  * Termine kommen schon gefiltert (eigene, Business-Kalender, nicht „Belegt“); hier nur: nicht ganztägig, Start ≤ jetzt, mit Kontakt/Deal, der jüngste.

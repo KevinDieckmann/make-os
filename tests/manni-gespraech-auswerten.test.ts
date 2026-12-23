@@ -250,3 +250,36 @@ describe('Stufe „Diagnose“ ist kein Gesundheitswort (22.12.)', () => {
     expect(istPrivates('Diagnose-Termin beim Arzt am Montag.')).toBe(true);
   });
 });
+
+// ─── 23.12.: mehrdeutiger Kontakt während eines laufenden Ablaufs (z. B. Power Hour) ─────────────────────────────────────────────────
+describe('mehrdeutigUeberAblauf — Kontakt des laufenden Schritts als Annahme', () => {
+  it('ist der Schritt-Kontakt einer der Kandidaten → genommen; Annahme-Satz steht fest', async () => {
+    const { mehrdeutigUeberAblauf, ANNAHME_ABLAUF_KONTAKT } = await import('@/lib/manni/gespraech-auswerten');
+    const kandidaten = [{ id: 'c-a', firmaId: 'f-1' }, { id: 'c-b', firmaId: 'f-1' }];
+    expect(mehrdeutigUeberAblauf(kandidaten, { kontaktId: 'c-b' })).toBe('c-b');
+    expect(ANNAHME_ABLAUF_KONTAKT).toMatch(/laufenden Power-Hour-Schritts/);
+  });
+  it('Schritt-Kontakt gehört zur genannten Firma (alle Kandidaten dieselbe Firma) → genommen', async () => {
+    const { mehrdeutigUeberAblauf } = await import('@/lib/manni/gespraech-auswerten');
+    expect(mehrdeutigUeberAblauf([{ id: 'c-a', firmaId: 'f-1' }, { id: 'c-b', firmaId: 'f-1' }], { kontaktId: 'c-c', firmaId: 'f-1' })).toBe('c-c');
+  });
+  it('sonst bleibt die Rückfrage: kein Ablauf, fremde Firma, gemischte Firmen, Kandidat ohne Firma', async () => {
+    const { mehrdeutigUeberAblauf } = await import('@/lib/manni/gespraech-auswerten');
+    const k = [{ id: 'c-a', firmaId: 'f-1' }, { id: 'c-b', firmaId: 'f-1' }];
+    expect(mehrdeutigUeberAblauf(k, null)).toBeNull();
+    expect(mehrdeutigUeberAblauf(k, {})).toBeNull();
+    expect(mehrdeutigUeberAblauf(k, { kontaktId: 'c-x', firmaId: 'f-2' })).toBeNull();
+    expect(mehrdeutigUeberAblauf(k, { kontaktId: 'c-x' })).toBeNull();
+    expect(mehrdeutigUeberAblauf([{ id: 'c-a', firmaId: 'f-1' }, { id: 'c-b', firmaId: 'f-2' }], { kontaktId: 'c-x', firmaId: 'f-1' })).toBeNull();
+    expect(mehrdeutigUeberAblauf([{ id: 'c-a', firmaId: 'f-1' }, { id: 'c-b' }], { kontaktId: 'c-x', firmaId: 'f-1' })).toBeNull();
+  });
+});
+describe('mehrdeutigUeberAblauf — Schritt an einem Deal', () => {
+  it('genau ein Kontakt des Deals unter den Kandidaten → genommen; zwei → Rückfrage', async () => {
+    const { mehrdeutigUeberAblauf } = await import('@/lib/manni/gespraech-auswerten');
+    const k = [{ id: 'c-a', firmaId: 'f-1' }, { id: 'c-b', firmaId: 'f-1' }];
+    expect(mehrdeutigUeberAblauf(k, { dealKontakte: ['c-b', 'c-z'] })).toBe('c-b');
+    expect(mehrdeutigUeberAblauf(k, { dealKontakte: ['c-a', 'c-b'] })).toBeNull();
+    expect(mehrdeutigUeberAblauf(k, { dealKontakte: [] })).toBeNull();
+  });
+});
