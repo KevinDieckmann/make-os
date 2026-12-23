@@ -58,8 +58,10 @@ function anweisung(name: string, offen: number): string {
     offen ? `Erwähne beiläufig, dass ${offen} Vorschläge auf Freigabe warten.` : '',
     '',
     'Das wird VORGELESEN: kein Markdown, keine Aufzählung, keine Klammern, keine Abkürzungen.',
-    'Zahlen zum Hören schreiben: „null Monate" statt „0.0 Monaten", „zweitausendsechshunderteinundsechzig Euro"',
-    'darf ruhig „rund zweitausendsiebenhundert Euro" werden. Lieber gerundet und verständlich als exakt und sperrig.',
+    // 24.12.: der Text steht auch SICHTBAR im Gespräch — ausgeschriebene Beträge („eintausendsiebenhundert…“) waren dort unlesbar.
+    // Die Stimme liest Ziffern richtig vor; deshalb Ziffern mit Tausenderpunkt, ausgeschriebene Einheit, gern gerundet.
+    'Zahlen als Ziffern mit ausgeschriebener Einheit: „1.785 Euro", „3 Tage", „keine Monate" statt „0.0 Monaten" — nie Zahlwörter wie „eintausend…".',
+    'Gern gerundet: „rund 2.700 Euro". Lieber gerundet und verständlich als exakt und sperrig.',
     'DUZEN: „auf deine Freigabe", nie „auf Ihre".',
     'Schreib, wie du sprechen würdest. Höchstens 45 Wörter.',
   ].filter(Boolean).join('\n');

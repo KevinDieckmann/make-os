@@ -275,3 +275,12 @@ describe('4. Stammdaten: persönliche Kennungen nur für die Person selbst (Serv
     expect(sd.PUT).toBeUndefined();
   });
 });
+
+describe('24.12.: Begrüßung schreibt Zahlen als Ziffern (sichtbar im Gespräch)', () => {
+  it('kein Zahlwort-Beispiel mehr im Empfangs-Auftrag', async () => {
+    const { readFileSync } = await import('node:fs');
+    const q = readFileSync('app/api/manni/empfang/route.ts', 'utf8');
+    expect(q).not.toMatch(/'[^'\n]*zweitausend[^'\n]*'/);
+    expect(q).toMatch(/Zahlen als Ziffern/);
+  });
+});
