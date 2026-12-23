@@ -27,7 +27,7 @@ import {
   GESPRAECH_AUSWERTEN, GESPRAECH_QUELLE, GESPRAECH_GRENZEN, GESPRAECH_NUR_BUSINESS, GESPRAECH_KEINE_PERSON, GESPRAECH_ART18, GESPRAECH_OHNE_KI, GESPRAECH_AUSWERTEN_DEFS,
   abschnitteAus, bezugWaehlen, dealKarte, dealWaehlen, extraktAuftrag, extraktLeer, extraktSaeubern, extrakteZusammenfuehren, followupTag, glockeTitel, mailAuftrag, mailSaeubern, mailStichpunkte,
   notizText, protokollReif, protokollText, schritteAufteilen, transkriptNorm, zuLang, type FilterZahlen, type GespraechExtrakt,
-  letzterTerminBezug, segmentWaehlen, einsortierenSchritte, type SegmentInfo, mehrdeutigUeberAblauf, ANNAHME_ABLAUF_KONTAKT,
+  letzterTerminBezug, segmentWaehlen, einsortierenSchritte, type SegmentInfo, mehrdeutigUeberAblauf, ANNAHME_ABLAUF_KONTAKT, mehrdeutigNachZuletzt, ANNAHME_ZULETZT_KONTAKT,
 } from './gespraech-auswerten';
 
 type Eingabe = Record<string, unknown>;
@@ -90,6 +90,10 @@ async function protokollQuelle(input: Eingabe): Promise<Quelle> {
 
 type Bezug = { ok: true; kontakt?: Kontakt; deal?: Chance; annahmen: string[] } | { ok: false; r: WerkzeugRueckgabe };
 
+/** Jüngste Aktivität eines Kontakts (Zeitstempel oder Tag) — nur zum Vergleichen, nie angezeigt. */
+const juengste = (k: { aktivitaeten?: readonly { am?: string; wann?: string }[] }): string | undefined =>
+  (k.aktivitaeten ?? []).map(a => a.wann ?? a.am ?? '').filter(Boolean).sort().pop();
+
 function bezugAufloesen(s: CrmSicht, input: Eingabe, termin: { kontakte: string[]; dealId?: string } | undefined, ablauf?: { kontaktId?: string; dealId?: string } | null): Bezug {
   const annahmen: string[] = [];
   let kontakt: Kontakt | undefined; let deal: Chance | undefined;
@@ -105,6 +109,7 @@ function bezugAufloesen(s: CrmSicht, input: Eingabe, termin: { kontakte: string[
       ? mehrdeutigUeberAblauf(r.map(k => ({ id: k.id, ...(k.firmaId ? { firmaId: k.firmaId } : {}) })), { ...(ak ? { kontaktId: ak } : {}), ...(ak && s.kontakt(ak)?.firmaId ? { firmaId: s.kontakt(ak)!.firmaId } : {}), dealKontakte })
       : null;
     if (Array.isArray(r) && ausAblauf && s.kontakt(ausAblauf) && !s.eingeschraenkt.has(ausAblauf)) { kontakt = s.kontakt(ausAblauf); annahmen.push(`${ANNAHME_ABLAUF_KONTAKT} (${ausAblauf})`); }
+    else if (Array.isArray(r) && (() => { const z = mehrdeutigNachZuletzt(r.filter(k => !s.eingeschraenkt.has(k.id)).map(k => ({ id: k.id, ...(k.firmaId ? { firmaId: k.firmaId } : {}), ...(juengste(k) ? { zuletzt: juengste(k) } : {}) }))); if (z && s.kontakt(z)) { kontakt = s.kontakt(z); annahmen.push(`${ANNAHME_ZULETZT_KONTAKT} (${z})`); return true; } return false; })()) { /* Vorlage zuerst: angenommen, Korrektur auf der Karte */ }
     else if (Array.isArray(r)) return { ok: false, r: fehlschlag('eingabe', `Rückfrage nötig: Der Kontakt ist mehrdeutig — ${r.map(k => `${anzeigename(k)} [${k.id}]`).join(' oder ')}. Frag, wer gemeint ist, und ruf es dann mit der Kennung auf. Nichts ausgewertet.`) };
     else kontakt = r;
   }

@@ -65,3 +65,15 @@ describe('Vorlage zuerst', () => {
     expect(JSON.stringify(d.input_schema)).toContain('Angenommen:');
   });
 });
+
+import { mehrdeutigNachZuletzt } from '@/lib/manni/gespraech-auswerten';
+describe('Vorlage zuerst: mehrere Personen einer Firma (23.12.)', () => {
+  it('nimmt die mit der jüngsten Aktivität', () => {
+    expect(mehrdeutigNachZuletzt([{ id: 'a', firmaId: 'f', zuletzt: '2026-12-10' }, { id: 'b', firmaId: 'f', zuletzt: '2026-12-18T09:00:00Z' }])).toBe('b');
+  });
+  it('fragt bei verschiedenen Firmen, Gleichstand oder ohne Aktivität', () => {
+    expect(mehrdeutigNachZuletzt([{ id: 'a', firmaId: 'f', zuletzt: '2026-12-10' }, { id: 'b', firmaId: 'g', zuletzt: '2026-12-18' }])).toBeNull();
+    expect(mehrdeutigNachZuletzt([{ id: 'a', firmaId: 'f', zuletzt: '2026-12-18' }, { id: 'b', firmaId: 'f', zuletzt: '2026-12-18' }])).toBeNull();
+    expect(mehrdeutigNachZuletzt([{ id: 'a', firmaId: 'f' }, { id: 'b', firmaId: 'f' }])).toBeNull();
+  });
+});

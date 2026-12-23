@@ -201,6 +201,7 @@ for (const g of faelle) {
     vorher = await stapelOffen();
     e = await zug(g, g.frage, fadenId);
     nachher = await stapelOffen();
+    if (process.env.MANNI_PRUEF_ZEIG) console.log('\n  ' + JSON.stringify({ ran: e.ran, antwort: e.antwort, fehler: e.fehler }).slice(0, 700));
   } catch (x) {
     if (!(x instanceof Abbruch)) throw x;
     abgebrochen = x.message; console.log('abgebrochen'); break;

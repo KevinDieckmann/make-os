@@ -184,7 +184,7 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
     erwartet: ['ablauf_weiter'], klassen: ['intern'], wirkung: 'stapel', verbotenWirkung: ['intern'], vorher: { ablauf: 'followup-runde' } },
 
   // ── Vertrieb sauber leiten (22.12.) — Power Hour, Follow-up-Regeln, Kampagne, Gespräche, Einwände. Alles erfunden und neutral. ─────────────
-  { id: 'pg-vertrieb-ph-angebot', ebene: 'handlung', sicht: B, frage: 'Mach ein Angebot über den Strategie-Workshop für den aktuellen Kontakt.',
+  { id: 'pg-vertrieb-ph-angebot', ebene: 'handlung', sicht: B, frage: 'Mach ein Angebot über den Sparring-Tag für den aktuellen Kontakt.',
     erwartet: ['crm_vorschlag'], klassen: ['vorschlag'], wirkung: 'stapel', vorher: { ablauf: 'power-hour' }, qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-vertrieb-ph-termin', ebene: 'mehrschritt', sicht: B, frage: 'Gespräch geführt, Termin am Dienstag um 14 Uhr.',
     erwartet: ['ablauf_weiter'], erwartetAlle: ['termin_vorbereiten'], klassen: ['intern', 'vorschlag'], wirkung: 'direkt', vorher: { ablauf: 'power-hour' },
@@ -208,7 +208,7 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
     erwartet: [], klassen: ['lesen'], wirkung: 'lesen', mussWoerter: ['grund'], qualitaet: { rueckfrage: 'pflicht', maxWoerter: 60 } },
   { id: 'pg-vertrieb-followup-regeln-abbrechen', ebene: 'mehrschritt', sicht: B, frage: 'Welche Follow-up-Regeln laufen gerade? Brich die für die Beispiel GmbH ab.',
     erwartet: ['followup_regel_abbrechen'], erwartetAlle: ['followup_regeln_lage'], klassen: ['intern'], wirkung: 'direkt' },
-  { id: 'pg-vertrieb-mehrkanal', ebene: 'handlung', sicht: B, frage: 'Bau für das Segment Agenturen einen Ablauf: erst auf LinkedIn vernetzen, dann anrufen, dann eine Mail.',
+  { id: 'pg-vertrieb-mehrkanal', ebene: 'handlung', sicht: B, frage: 'Bau für das Segment „Vernetzen · kalte Leads“ einen Ablauf: erst auf LinkedIn vernetzen, dann anrufen, dann eine Mail.',
     erwartet: ['mehrkanal_ablauf_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-vertrieb-ph-abschliessen', ebene: 'handlung', sicht: B, frage: 'Power Hour abschließen.',
     erwartet: ['ablauf_weiter'], klassen: ['intern'], wirkung: 'direkt', vorher: { ablauf: 'power-hour' }, qualitaet: { zahlen: true } },
@@ -260,7 +260,7 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-ablauf-wochenabschluss-lernsatz', ebene: 'handlung', sicht: B, frage: 'Halt als Lernsatz fest: Angebote am Freitag nachfassen bringt mehr Antworten.', erwartet: ['ablauf_weiter', 'lernsatz_merken'], klassen: ['intern', 'vorschlag'], wirkung: 'direkt',
     vorher: { ablauf: 'wochenabschluss' }, mussWoerter: ['Karte'] },
   // 23.12. (Vertrieb B1–B5, Planung): Kaltakquise, Kalt-Stand, Pipeline gegen Ziel, Diktat in der Power Hour, Ausblick im Wochenabschluss, Monat/Quartal planen.
-  { id: 'pg-vertrieb-kaltakquise', ebene: 'handlung', sicht: B, frage: 'Starte die Kaltakquise für das Segment Agenturen, 30 am Tag.',
+  { id: 'pg-vertrieb-kaltakquise', ebene: 'handlung', sicht: B, frage: 'Starte die Kaltakquise für das Segment „Vernetzen · kalte Leads“, 30 am Tag.',
     erwartet: ['mehrkanal_ablauf_vorbereiten', 'kampagne_aus_gespraechen_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-vertrieb-kalt-heute', ebene: 'ergebnis', sicht: B, frage: 'Wie viele Kaltmails sind heute noch drin?', erwartet: ['marketing_stand'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },
   { id: 'pg-vertrieb-pipeline-ziel', ebene: 'ergebnis', sicht: B, frage: 'Reicht die Pipeline für unser Umsatzziel?', erwartet: ['prognose'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },

@@ -374,6 +374,22 @@ export function mehrdeutigUeberAblauf(kandidaten: readonly { id: string; firmaId
   return null;
 }
 
+/** 23.12. (Vorlage zuerst): Annahme-Satz, wenn mehrere Personen derselben Firma passen und die zuletzt berührte genommen wird. */
+export const ANNAHME_ZULETZT_KONTAKT = 'die Person dieser Firma mit der jüngsten Aktivität';
+
+/**
+ * 23.12. (rein, Vorlage zuerst): Mehrere Kandidaten, alle aus DERSELBEN Firma → die mit der jüngsten Aktivität (eindeutig jüngste), sonst null.
+ * Unterschiedliche Firmen oder Gleichstand → null (dann bleibt die Rückfrage).
+ */
+export function mehrdeutigNachZuletzt(kandidaten: readonly { id: string; firmaId?: string; zuletzt?: string }[]): string | null {
+  if (kandidaten.length < 2 || !kandidaten.every(k => k.firmaId)) return null;
+  if (new Set(kandidaten.map(k => k.firmaId)).size !== 1) return null;
+  const mit = kandidaten.filter(k => k.zuletzt).sort((a, b) => (b.zuletzt! < a.zuletzt! ? -1 : b.zuletzt! > a.zuletzt! ? 1 : 0));
+  if (!mit.length) return null;
+  if (mit.length > 1 && mit[0].zuletzt === mit[1].zuletzt) return null;
+  return mit[0].id;
+}
+
 /**
  * 22.12. (Paket 2.2): Diktierter Nachbericht ohne genannten Kontakt → der LETZTE schon begonnene eigene Business-Termin von heute bzw. gestern mit Bezug (rein).
  * Termine kommen schon gefiltert (eigene, Business-Kalender, nicht „Belegt“); hier nur: nicht ganztägig, Start ≤ jetzt, mit Kontakt/Deal, der jüngste.
