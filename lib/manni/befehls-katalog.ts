@@ -359,6 +359,12 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['manni_woche'], wirkung: 'lesen', modus: B },
   { id: 'gedaechtnis-gelernt', gruppe: 'gedaechtnis', satz: 'Was hast du gelernt?', varianten: ['Was hast du aus meinen Rückmeldungen gelernt?'],
     werkzeuge: ['manni_woche', 'lernsatz_merken'], wirkung: 'lesen', modus: B },
+  // 23.12.: Brain-Notiz ändern/verknüpfen (lib/manni/notiz-aendern-werkzeug.ts) — immer Karte mit vorher/nachher, beide Modi.
+  { id: 'brain-aendern', gruppe: 'gedaechtnis', satz: 'Ändere in der Notiz Beispiel-Prozess den Abschnitt Ablauf: erst Erstgespräch, dann Angebot',
+    varianten: ['Korrigier im Brain bei Beispiel GmbH: der Ansprechpartner ist jetzt Herr Muster', 'Trag im Brain bei Beispiel-Prozess ein, dass die Frist jetzt 14 Tage ist'],
+    werkzeuge: ['notiz_aendern'], wirkung: 'karte', modus: BEIDE },
+  { id: 'brain-verknuepfen', gruppe: 'gedaechtnis', satz: 'Verknüpf im Brain die Notiz Beispiel-Prozess mit Beispiel GmbH', varianten: ['Verlinke die Notiz Beispiel-Prozess mit der Notiz Beispiel-Vorlage'],
+    werkzeuge: ['notiz_verknuepfen'], wirkung: 'karte', modus: BEIDE },
   // ── 22.12. (Spur B: weitere Befehle aus vorhandenen Werkzeugen) ──────────────────────────────────────────────────────────────────────
   { id: 'segment-fit-a', gruppe: 'leads', satz: 'Zeig mir alle Leads mit Fit A', varianten: ['Welche Leads haben Fit A?', 'Wer ist gerade unser bester Lead?'],
     werkzeuge: ['crm_suche', 'qualifizierung_lage', 'lead_fit', 'crm_lage'], wirkung: 'lesen', modus: B },

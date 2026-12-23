@@ -96,3 +96,16 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
     (Anfang bzw. bei Protokollen das Ende) mit Hinweis.
   - **Stichworte nie still gekürzt:** Kopf bis `KOPF_TAGS_MAX` (Rest `Kopf.tagsMehr`), am Punkt bis `TAGS_MAX` (32, `tagsMitRest`, Rest `tagsMehr`), Summe
     `tagsGekuerzt` in der Antwort. Die Zeile über dem Netz nennt fehlende Notizen, große Notizen, ungelesene und alle Gekürzten.
+
+## Manni ändert eine Notiz — nur als Karte (23.12.; Wächter `tests/manni-brain-wege.test.ts`)
+Inhaber 23.12.: „… Manni wirklich darauf zugreifen lassen, er dann auch Sachen ändern kann, wenn etwas wichtig ist.“ Die EINE Ausnahme von „nie Notizen überschreiben“:
+- **`notiz_aendern`** (ersetzt in EINER Notiz den Text unter EINER Überschrift oder EINE wörtliche Textstelle) und **`notiz_verknuepfen`** (fügt `[[Ziel]]` in den Abschnitt
+  „Verknüpft“ ein, legt ihn am Ende an) — lib/manni/notiz-aendern-werkzeug.ts, Vertrag `vorschlag`, Gruppe `wissen`, Bereich `brain-aendern` der Werkzeug-Wahl. Im Gespräch
+  legt das Werkzeug NUR die Karte (vorher/nachher gekürzt zur Anzeige, nur Text dieser Notiz; Eingabe `_stand` = sha256 der Datei vom Server); erst das Ja (`kontext.freigegebenVon`)
+  schreibt — atomar und nur, wenn die Datei noch GENAU so ist (sonst `konflikt`, „Karte veraltet“). Ans Modell gehen nur Kennung und feste Sätze.
+- **Rechnung rein** in `lib/brain/notiz-aendern.ts` (`aenderungPlanen`: nur der Rumpf, der YAML-Kopf bleibt Byte für Byte; Textstelle genau einmal, sonst Rückfrage; Abschnitt bis zur
+  nächsten Überschrift gleicher/höherer Ebene, neuer Text ohne solche Überschrift; leerer Text = nie). **Prüfungen** in lib/manni/vault.ts `aenderungVorbereiten`/`aenderungAnwenden`
+  (bei der Freigabe ALLES neu, nie gespeicherten `_`-Feldern trauen): Sicht wie die Brain-Leser (Privat = die Person, sonst Agenten-Sicht — nie `scope: privat` im Business),
+  nur Wurzel `make`, nur innerhalb von `vaultZiel()` (realpath), keine Symlinks, kein `..`/absoluter Pfad, nie Fundament/Quellen und nie Anweisungs-Notizen
+  (`AENDERN_GESPERRT_NAMEN`), große Notizen nur in Obsidian. Nie löschen, umbenennen, verschieben.
+- Notiz-Suche (`finde`) seit 23.12.: Pfad-Enden nur an einer Ordnergrenze (`…/X.md` — vorher traf „Log.md“ auch „Zoe_Log.md“), Namen in NFC.

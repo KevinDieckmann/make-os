@@ -34,6 +34,7 @@ import { VERTRIEB_ASSIST_WERKZEUGE } from '@/lib/manni/vertrieb-assist-werkzeuge
 import { KUNDENGEWINNUNG_WERKZEUGE } from '@/lib/manni/kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUGE } from '@/lib/manni/mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUGE } from '@/lib/manni/brain-auftraege';
+import { NOTIZ_AENDERN_WERKZEUGE } from '@/lib/manni/notiz-aendern-werkzeug';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_WERKZEUGE } from '@/lib/manni/termin-verknuepfen';
 import { BUCHUNGSANFRAGEN_WERKZEUGE } from '@/lib/manni/buchungsanfragen';
@@ -1264,6 +1265,7 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   ...MEHRKANAL_WERKZEUGE,
   // 19.12. spät: Auftrag für Claude und Lernsatz ins Brain (lib/manni/brain-auftraege.ts) — Karte; geschrieben erst auf das Ja, prüfen die Person selbst.
   ...BRAIN_AUFTRAG_WERKZEUGE,
+  ...NOTIZ_AENDERN_WERKZEUGE, // 23.12.: Brain-Notiz ändern/verknüpfen — nur als Karte (lib/manni/notiz-aendern-werkzeug.ts)
   // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen — beide prüfen Person und Haushalt selbst.
   beleg_mail_vorbereiten: { gruppe: MAIL_NEU_WERKZEUGE.beleg_mail_vorbereiten.gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE.beleg_mail_vorbereiten.lauf) },
   postfaecher_lage: { gruppe: MAIL_NEU_WERKZEUGE.postfaecher_lage.gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE.postfaecher_lage.lauf) },

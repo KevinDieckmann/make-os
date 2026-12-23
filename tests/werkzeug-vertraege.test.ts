@@ -41,7 +41,9 @@ import { LESEND_VOR_V3, FREMD_VOR_V3, GEKAPSELT_VOR_V3, KATEGORIE_VOR_V3 } from 
 /** Werkzeuge, die nach V3 dazukamen — ihre Einordnung steht in lib/werkzeuge/einordnung.ts; der Altbestand bleibt bit-gleich (Abschnitt b). */
 const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 18.12.: Vorgangs-Gedächtnis (frühere Gespräche nachlesen) und eigene Regeln in Worten (Karte zum Ja).
-  'fruehere_gespraeche', 'regel_anlegen', 'claude_auftrag', 'lernsatz_merken', 'claude_notiz', 'manni_woche', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
+  'fruehere_gespraeche', 'regel_anlegen', 'claude_auftrag', 'lernsatz_merken', 'claude_notiz',
+  // 23.12.: Brain-Notiz ändern/verknüpfen (Karte mit vorher/nachher und Stand, lib/manni/notiz-aendern-werkzeug.ts).
+  'notiz_aendern', 'notiz_verknuepfen', 'manni_woche', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
   // 13.12. Vision Control: Manni öffnet eine Ansicht auf der Bühne (nur Navigation).
   'ansicht_zeigen',
   // 13.12. Vision Control A2: Manni liest die Aufgaben-Lage und ändert eine Aufgabe.

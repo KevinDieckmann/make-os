@@ -29,6 +29,8 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   lies_notiz: 'liest eine Notiz',
   notiz_anlegen: 'bereitet ein Protokoll im Brain vor',
   notiz_ergaenzen: 'bereitet eine Ergänzung im Brain vor',
+  notiz_aendern: 'bereitet eine Änderung im Brain vor',
+  notiz_verknuepfen: 'bereitet eine Verknüpfung im Brain vor',
   fakt_merken: 'merkt sich etwas',
   frag_gedaechtnis: 'sieht im Gedächtnis nach',
   fruehere_gespraeche: 'liest frühere Gespräche',

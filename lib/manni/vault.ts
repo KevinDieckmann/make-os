@@ -562,9 +562,14 @@ export function obsidianLink(n: Pick<Notiz, 'id' | 'wurzel'>): string | null {
 
 /** Eine Notiz per Kennung oder Wikilink-Namen finden — nur, was die Sicht erlaubt (und, mit `pfade`, nur in diesen Präfixen). */
 function finde(b: Bestand, id: string, sicht: VaultSicht, pfade?: readonly string[], liste: readonly Notiz[] = b.notizen): Notiz | undefined {
-  const sauberId = id.replace(/^\[\[|\]\]$/g, '').split('|')[0].trim();
+  const sauberId = id.normalize('NFC').replace(/^\[\[|\]\]$/g, '').split('|')[0].trim();
   const klein = sauberId.toLowerCase();
-  const passt = (n: Notiz) => n.id === sauberId || n.id.toLowerCase().endsWith(klein) || n.titel.toLowerCase() === klein.replace(/\.md$/, '') || n.anzeige.toLowerCase() === klein;
+  // 23.12. (Prüfung der Brain-Wege): Pfad-Enden nur an einer Ordnergrenze (`/X.md`) — vorher fand „Log.md“ auch „Zoe_Log.md“. Namen in NFC
+  // (Dateinamen am Mac können zerlegte Umlaute tragen, das Modell schreibt sie zusammengesetzt).
+  const passt = (n: Notiz) => {
+    const nid = n.id.normalize('NFC');
+    return nid === sauberId || nid.toLowerCase() === klein || nid.toLowerCase().endsWith(`/${klein}`) || n.titel.normalize('NFC').toLowerCase() === klein.replace(/\.md$/, '') || n.anzeige.normalize('NFC').toLowerCase() === klein;
+  };
   // Wikilink-Namen: wie Obsidian — die erste passende Notiz, das Brain vor der Doku.
   return liste.find(n => passt(n) && darfSehen(n, sicht) && imPfad(n.id, pfade));
 }
@@ -937,6 +942,101 @@ export async function haengeAn(id: string, text: string, opt: { titel?: string; 
   } catch (err) {
     return { ok: false, fehler: err instanceof Error ? err.message.slice(0, 140) : 'nicht schreibbar' };
   }
+}
+
+// ── Ändern einer bestehenden Notiz (23.12.) ──────────────────────────────────────────────────────────────────────────────────
+// Inhaber 23.12.: „… Manni wirklich darauf zugreifen lassen, er dann auch Sachen ändern kann, wenn etwas wichtig ist.“ Die Ausnahme von „nie überschreiben“
+// ist eng: EINE Notiz, EIN Abschnitt bzw. EINE Textstelle bzw. EIN Wikilink, nur nach dem Ja einer Person (Karte, lib/manni/notiz-aendern-werkzeug.ts),
+// nur mit dem Stand vom Vorschlag (sonst veraltet), nur der Rumpf (der Kopf bleibt Byte für Byte). Nie löschen, nie umbenennen, nie verschieben, nie
+// außerhalb des konfigurierten Vaults (`vaultZiel`), nie über eine Verknüpfung (Symlink), nie Fundament/Quellen und nie die Notizen, die Manni als
+// ANWEISUNG liest (Identität, Vertraulichkeitsregeln, Lage, Lernsätze, AGENTS). Die Rechnung steht rein in lib/brain/notiz-aendern.ts.
+
+/** Bereiche (`bereichVon`), in denen nichts geändert wird — Regeln des Vaults: „Fundament und Quellen nie“. */
+export const AENDERN_GESPERRT_BEREICHE: readonly string[] = ['Fundament', 'Quellen'];
+/** Notizen, die Manni als Anweisung liest oder die eigene Schreibwege haben — nie über „ändern“. */
+export const AENDERN_GESPERRT_NAMEN: readonly string[] = [...IDENTITAET_NOTIZEN, '00_JARVIS_AGENT', 'Vertraulichkeitsregeln', 'AGENTS', 'KONSTITUTION', LAGE_NOTIZ, 'Manni_Lernen', 'Zoe_Log'];
+
+export type AenderungFehlerKlasse = 'eingabe' | 'grenze' | 'rechte' | 'nicht_gefunden' | 'konflikt' | 'sperre' | 'intern';
+export type AenderungVorbereitet =
+  | { ok: true; id: string; titel: string; stand: string; vorher: string; nachher: string; privat: boolean; ziel?: string }
+  | { ok: false; klasse: AenderungFehlerKlasse; fehler: string };
+
+/** Die Notiz, die geändert werden darf — frisch gelesen, geprüft gegen Sicht, Vault-Ziel, Sperren und Verknüpfungen. */
+async function aenderbareNotiz(id: string, sicht: VaultSicht): Promise<{ ok: true; n: Notiz } | { ok: false; klasse: AenderungFehlerKlasse; fehler: string }> {
+  if (!String(id ?? '').trim()) return { ok: false, klasse: 'eingabe', fehler: 'Welche Notiz? Nenne die Kennung aus dem Suchtreffer.' };
+  if (/(^|[\\/])\.\.([\\/]|$)/.test(id) || /^(\/|[a-zA-Z]:[\\/]|~)/.test(id.trim()) || /\0/.test(id)) return { ok: false, klasse: 'rechte', fehler: 'Abgelehnt: Pfade mit „..“, absolute Pfade und Pfade außerhalb des Brains werden nie geändert.' };
+  const { vaultZiel } = await import('@/lib/brain/vault-ziel');
+  const ziel = vaultZiel();
+  if (!ziel.ok) return { ok: false, klasse: 'sperre', fehler: `Nicht geändert: ${ziel.grund}` };
+  const b = await bestand(true);
+  const n = finde(b, id, sicht);
+  if (!n) return finde(b, id, sicht, undefined, b.grosse ?? [])
+    ? { ok: false, klasse: 'grenze', fehler: 'Die Notiz ist zu groß, um sie hier zu ändern — bitte in Obsidian.' }
+    : { ok: false, klasse: 'nicht_gefunden', fehler: `Keine Notiz „${id.slice(0, 120)}“ — oder nicht freigegeben.` };
+  if (n.wurzel !== 'make') return { ok: false, klasse: 'rechte', fehler: 'Geändert werden nur Notizen im Brain der Instanz (nicht die Doku).' };
+  if (AENDERN_GESPERRT_BEREICHE.includes(n.bereich) || AENDERN_GESPERRT_NAMEN.includes(n.titel)) return { ok: false, klasse: 'rechte', fehler: `Diese Notiz ändert Manni nie (${AENDERN_GESPERRT_BEREICHE.includes(n.bereich) ? `Bereich ${n.bereich}` : 'Anweisung an Manni bzw. eigener Schreibweg'}) — bitte selbst in Obsidian.` };
+  try {
+    const { realpath } = await import('node:fs/promises');
+    const s = await lstat(n.pfad);
+    if (s.isSymbolicLink() || !s.isFile()) return { ok: false, klasse: 'rechte', fehler: 'Abgelehnt: die Notiz ist eine Verknüpfung (Symlink) oder keine Datei.' };
+    const echt = await realpath(n.pfad);
+    const wurzel = await realpath(ziel.pfad).catch(() => ziel.pfad);
+    if (!echt.startsWith(wurzel + sep)) return { ok: false, klasse: 'rechte', fehler: 'Abgelehnt: die Notiz liegt nicht im konfigurierten Vault.' };
+  } catch { return { ok: false, klasse: 'nicht_gefunden', fehler: 'Die Notiz ist nicht (mehr) lesbar.' }; }
+  return { ok: true, n };
+}
+
+/** Kopf vorher/nachher gleich? (Der Plan rührt ihn nicht an — das prüft hier zusätzlich, dass kein neuer Kopf entsteht.) */
+const kopfGleich = (alt: string, neu: string) => JSON.stringify(leseKopf(alt).kopf) === JSON.stringify(leseKopf(neu).kopf);
+
+async function aenderungRechnen(id: string, wunsch: import('@/lib/brain/notiz-aendern').AenderungWunsch, sichtRoh: Sicht | VaultSicht):
+  Promise<{ ok: true; n: Notiz; inhalt: string; text: string; vorher: string; nachher: string; ziel?: string } | { ok: false; klasse: AenderungFehlerKlasse; fehler: string }> {
+  const sicht = await sichtAufloesen(sichtRoh);
+  const a = await aenderbareNotiz(id, sicht);
+  if (!a.ok) return a;
+  const { aenderungPlanen, zielSaeubern } = await import('@/lib/brain/notiz-aendern');
+  let w = wunsch;
+  let zielTitel: string | undefined;
+  if (w.art === 'verknuepfen') {
+    const roh = zielSaeubern(w.ziel);
+    const z = roh ? finde(await bestand(), roh, sicht) : undefined;
+    if (!z) return { ok: false, klasse: 'nicht_gefunden', fehler: `Eine Notiz „${String(w.ziel).slice(0, 120)}“ zum Verknüpfen gibt es nicht — oder sie ist nicht freigegeben.` };
+    if (z.id === a.n.id) return { ok: false, klasse: 'eingabe', fehler: 'Eine Notiz wird nicht mit sich selbst verknüpft.' };
+    zielTitel = z.titel.normalize('NFC');
+    w = { art: 'verknuepfen', ziel: zielTitel };
+  }
+  let inhalt: string;
+  try { inhalt = await readFile(a.n.pfad, 'utf8'); } catch { return { ok: false, klasse: 'nicht_gefunden', fehler: 'Die Notiz ist nicht (mehr) lesbar.' }; }
+  const p = aenderungPlanen(inhalt, w);
+  if (!p.ok) return { ok: false, klasse: p.grund === 'kopf' ? 'sperre' : p.grund === 'nicht_gefunden' ? 'nicht_gefunden' : 'eingabe', fehler: p.satz };
+  if (!kopfGleich(inhalt, p.text)) return { ok: false, klasse: 'rechte', fehler: 'Abgelehnt: die Änderung würde den Kopf der Notiz (scope, owner …) verändern.' };
+  return { ok: true, n: a.n, inhalt, text: p.text, vorher: p.vorher, nachher: p.nachher, ...(zielTitel ? { ziel: zielTitel } : {}) };
+}
+
+/** Vorbereiten (für die Karte): Notiz finden, Änderung rechnen, Stand festhalten. Schreibt nichts. */
+export async function aenderungVorbereiten(id: string, wunsch: import('@/lib/brain/notiz-aendern').AenderungWunsch, sichtRoh: Sicht | VaultSicht): Promise<AenderungVorbereitet> {
+  const r = await aenderungRechnen(id, wunsch, sichtRoh);
+  if (!r.ok) return r;
+  const { notizStand } = await import('@/lib/brain/notiz-aendern');
+  return { ok: true, id: r.n.id, titel: r.n.anzeige, stand: notizStand(r.inhalt), vorher: r.vorher, nachher: r.nachher, privat: r.n.scope === 'privat', ...(r.ziel ? { ziel: r.ziel } : {}) };
+}
+
+/** Anwenden (nach dem Ja): nur mit dem Stand vom Vorschlag — sonst `konflikt`, nichts geschrieben. Atomar. */
+export async function aenderungAnwenden(id: string, wunsch: import('@/lib/brain/notiz-aendern').AenderungWunsch, stand: string, sichtRoh: Sicht | VaultSicht):
+  Promise<{ ok: true; id: string } | { ok: false; klasse: AenderungFehlerKlasse; fehler: string }> {
+  if (!/^[a-f0-9]{64}$/.test(String(stand ?? ''))) return { ok: false, klasse: 'eingabe', fehler: 'Der Stand der Karte fehlt — bitte neu vorschlagen lassen.' };
+  const r = await aenderungRechnen(id, wunsch, sichtRoh);
+  if (!r.ok) return r;
+  const { notizStand } = await import('@/lib/brain/notiz-aendern');
+  if (notizStand(r.inhalt) !== stand) return { ok: false, klasse: 'konflikt', fehler: 'Die Notiz wurde seit dem Vorschlag geändert — die Karte ist veraltet, nichts überschrieben. Bitte neu vorschlagen lassen.' };
+  try {
+    const { atomarSchreiben } = await import('@/lib/store/atomar.mjs');
+    await atomarSchreiben(r.n.pfad, r.text);
+  } catch (err) {
+    return { ok: false, klasse: 'intern', fehler: err instanceof Error ? err.message.slice(0, 140) : 'nicht schreibbar' };
+  }
+  zwischenspeicher = null; anweisungSpeicher.clear();
+  return { ok: true, id: r.n.id };
 }
 
 // ── Listen-Notizen von Manni: Aufträge für Claude und Lernsätze (19.12.) ────────────────────────────────────────────────────

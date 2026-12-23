@@ -29,6 +29,7 @@ import { VERTRIEB_ASSIST_WERKZEUG_DEFS } from './vertrieb-assist-werkzeuge';
 import { KUNDENGEWINNUNG_DEFS } from './kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUG_DEFS } from './mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUG_DEFS } from './brain-auftraege';
+import { NOTIZ_AENDERN_WERKZEUG_DEFS } from './notiz-aendern-werkzeug';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
 import { EXTRAS_SCHEMA } from './aufgaben-extras';
 import { TERMIN_VERKNUEPFEN_DEFS } from './termin-verknuepfen';
@@ -615,6 +616,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(KUNDENGEWINNUNG_DEFS as unknown as WerkzeugDef[]), // 22.12. (Kundengewinnung 2.6)
     ...(FOLLOWUP_REGEL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: Follow-up-Regel (Karte, Lage, Abbrechen)
     ...(MEHRKANAL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (Karte)
+    ...(NOTIZ_AENDERN_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 23.12.: Brain-Notiz ändern/verknüpfen (Karte)
     ...(BRAIN_AUFTRAG_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Auftrag für Claude, Lernsatz (Karte)
     ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(TERMIN_VERKNUEPFEN_DEFS as unknown as WerkzeugDef[]), // Gegenprüfung 18.12. (Punkt 4)

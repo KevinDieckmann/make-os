@@ -45,6 +45,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: '„Zeig mir alles zu …“ öffnet Kontakt, Deal, letzte Mail und Angebot nebeneinander, mit einer Linie, die zeigt, was zusammengehört.', bereich: 'business', weg: '/os/manni' },
         { text: 'Morgen mit Manni: auf Wunsch kurz die Welt, dann euer Tag, die drei wichtigsten Kontakte und die offenen Freigaben.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Manni merkt sich, was ihr ihm sagt („merk dir …“), und kann eine Notiz für die Weiterentwicklung ablegen.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Manni kann Notizen im Brain korrigieren: „Ändere in der Notiz … den Abschnitt …“ oder „Trag im Brain bei … ein, dass …“. Er legt eine Karte mit vorher und nachher hin — geändert wird erst nach eurem Ja, und nie gelöscht.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Kampagnen-Reihen: Manni stellt Mails und Anrufe einer Reihe als eine Karte mit dem vollen Wortlaut hin. Stoppen und Zurücknehmen geht per Zuruf.', bereich: 'business', weg: '/os/markttraktion' },
         { text: 'Wochencheck für euch beide im Bereich Privat: Wünsche, Dank und Antworten stehen wörtlich auf der Karte.', bereich: 'privat', weg: '/os/familie' },
         { text: '„Woran Manni arbeitet“: Während Manni etwas erledigt, seht ihr jeden Schritt der Reihe nach — was er liest, öffnet und vorbereitet. Baut er einen Ablauf, erscheint er als kleiner Fluss. Am Ende steht „Das habe ich gemacht“.', bereich: 'alle', weg: '/os/manni' },

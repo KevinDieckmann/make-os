@@ -236,6 +236,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 19.12. spät (lib/manni/brain-auftraege.ts): Auftrag für Claude bzw. Lernsatz ins Brain — im Gespräch NUR eine Karte; angehängt erst auf das Ja.
   // Inhalt ist Text der Person über Software bzw. Mannis Verhalten (Prüfung gegen persönliche Daten im Werkzeug) → keine Kategorie.
   claude_auftrag: z('vorschlag', { kategorie: null }),
+  // 23.12.: liest die Notiz selbst (Vorher/Nachher an der Karte, nie an das Modell) und legt nur die Karte — geschrieben wird erst auf das Ja.
+  notiz_aendern: z('vorschlag'),
+  notiz_verknuepfen: z('vorschlag'),
   lernsatz_merken: z('vorschlag', { kategorie: null }),
   // 22.12. (MANNI_5X_PLAN A6): Notiz für Claude = Vorschlag in _inbox/ (intern: nach fremdem Text erst Karte) · Wochen-Rückblick (nur Zahlen).
   claude_notiz: z('intern', { kategorie: null }),
