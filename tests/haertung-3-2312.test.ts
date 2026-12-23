@@ -218,3 +218,12 @@ describe('Befund 8 · Aufgaben-Bezug über die CRM-Sicht; „wartet auf“ nur i
     expect('task' in extrasAnwenden(alle[0], ok.extras, sichtbar, '2026-12-23')).toBe(true);
   });
 });
+
+describe('Härtung 3 · Lücke beim Anlegen (create_task)', () => {
+  it('Bezug wird mit Person geprüft, „wartet auf“ nur im eigenen Bereich', async () => {
+    const { readFileSync } = await import('node:fs');
+    const s = readFileSync('lib/manni/werkzeuge.ts', 'utf8');
+    expect(s).toMatch(/bezugPruefen\(ex\.extras\.bezug, [^;]*, person \?\? undefined\)/);
+    expect(s).toMatch(/spaceVonAufgabe\(t\) === bereichNeu/);
+  });
+});

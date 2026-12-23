@@ -616,7 +616,7 @@ async function erstelleAufgabe(input: Record<string, unknown>, origin: string, p
   if (ex.extras.wiederholung === null) return fehlschlag('eingabe', 'Aufgabe nicht angelegt: wiederholung false gibt es nur beim Ändern (Serie beenden).');
   if (ex.extras.bezug) {
     const { bezugPruefen } = await import('@/lib/manni/aufgaben-werkzeuge');
-    const nein = await bezugPruefen(ex.extras.bezug, { space: input.space === 'privat' ? 'privat' : undefined } as Pick<import('@/types/tasks').Task, 'spaceId' | 'space'>);
+    const nein = await bezugPruefen(ex.extras.bezug, { space: input.space === 'privat' ? 'privat' : undefined } as Pick<import('@/types/tasks').Task, 'spaceId' | 'space'>, person ?? undefined);
     if (nein) return fehlschlag('eingabe', `Aufgabe nicht angelegt: ${nein}`);
   }
   let parentId: string | undefined;
@@ -638,7 +638,12 @@ async function erstelleAufgabe(input: Record<string, unknown>, origin: string, p
     let extra = '';
     if (hatExtras(input) && (ex.extras.wiederholung || ex.extras.wartetAuf) && typeof d.id === 'string' && person) {
       const [{ aufgabeManniAendern }, { extrasAnwenden }] = await Promise.all([import('@/lib/manni/aufgaben-werkzeuge'), import('@/lib/manni/aufgaben-extras')]);
-      const sichtbar = new Set((await ladeAufgabenSicht(person)).tasks.map(t => t.id));
+      // 23.12. (Härtung 3): „wartet auf“ nur auf Aufgaben desselben Bereichs wie die neue Aufgabe (wie beim Ändern).
+      const { spaceVonAufgabe } = await import('@/lib/make-one/space-regeln');
+      const alleSicht = (await ladeAufgabenSicht(person)).tasks;
+      const neu = alleSicht.find(t => t.id === d.id);
+      const bereichNeu = neu ? spaceVonAufgabe(neu) : (input.space === 'privat' ? 'privat' : 'business');
+      const sichtbar = new Set(alleSicht.filter(t => spaceVonAufgabe(t) === bereichNeu).map(t => t.id));
       const nur = { ...(ex.extras.wiederholung ? { wiederholung: ex.extras.wiederholung } : {}), ...(ex.extras.wartetAuf ? { wartetAuf: ex.extras.wartetAuf } : {}) };
       const e = await aufgabeManniAendern(d.id, t => { const x = extrasAnwenden(t, nur, sichtbar, localDay()); return 'fehler' in x ? { fehler: x.fehler, status: 400 } : { task: { ...x.task, updatedAt: new Date().toISOString() } }; }, { person, zoe: true });
       extra = e.ok ? ' Wiederholung bzw. „wartet auf“ gesetzt.' : ` Angelegt, aber Wiederholung/„wartet auf“ nicht gesetzt: ${e.fehler.slice(0, 160)}`;
