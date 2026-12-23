@@ -135,6 +135,9 @@ export const RUNDE_BEZUG = { art: 'prozess', id: 'manni-runde' } as const;
 export async function rundeMorgenlauf(heute = localDay()): Promise<number> {
   const { haushaltPersonen } = await import('@/lib/aufgaben/speicher');
   const { melde } = await import('@/lib/meldungen/melden');
+  // 23.12. (Härtung): Not-Aus/Budget/Instanz-Sperre zuerst — fail-closed wie der Vertriebs-Morgenlauf (lib/manni/ausloeser-server.ts).
+  const { sperreDerInstanz } = await import('./ausloeser-server');
+  if (await sperreDerInstanz().catch(() => 'unlesbar' as const)) return 0;
   let n = 0;
   for (const k of await haushaltPersonen().catch(() => [] as { speicher: string }[])) {
     try {
