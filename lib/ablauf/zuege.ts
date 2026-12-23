@@ -169,6 +169,8 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     // 23.12. (B4): nach einem guten Gespräch das Diktat auswerten — `gespraech_auswerten` mit text, Kontakt = aktueller Schritt (`ablaufBezugFuer`); daraus
     // entstehen dieselben Karten wie nach einem Termin (Fit, Segment, Notiz, Follow-up, Deal) — nichts direkt.
     manni('diktat', 'Diktat auswerten', 'Werte das Gespräch mit dem aktuellen Kontakt aus: '),
+    // 23.12.: vor dem Wählen das Blatt (anruf_vorbereiten): letzter Kontakt, Deal, letzter Einwand, Ziel, Eröffnung, zwei Fragen — nur lesen.
+    manni('vorbereiten', 'Anruf vorbereiten', 'Bereite mich auf den Anruf mit dem aktuellen Kontakt vor'),
     abschliessen('Power Hour abschließen'),
   ],
   'followup-runde': [
@@ -188,6 +190,7 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     zug('parken', 'Parken', { aktion: 'parken' }, { felder: [{ pfad: 'grund', wort: 'Grund', art: 'text', pflicht: true, max: 300 }, TAG_AB_HEUTE('wiedervorlage', 'Wiedervorlage am')] }),
     ueberspringen(),
     manni('stufe', 'Stufe ändern', 'Setz den aktuellen Deal auf die Stufe: '),
+    manni('haengt', 'Was hängt?', 'Welche Deals hängen?'),
     abschliessen('Review abschließen'),
   ],
   'qualifizierung-runde': [

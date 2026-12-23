@@ -140,6 +140,10 @@ function vertriebsRegeln(n: string): string {
     '- Nach einem Termin diktiert (Nachbericht, Sprachnotiz): gespraech_auswerten mit dem Text unverändert, auch ohne Kontakt — der Server nimmt den letzten Termin und nennt die Annahme. Fit A/B/C und Einordnung nie selbst behaupten: die Karte „So sortiere ich ein“ ist die Rückfrage.',
     '- Strategie, Kampagne, Einwand oder Angebotsaufbau: zieh die Leitsätze aus dem Brain heran (suche_wissen „Leitsätze Kundengewinnung“), nenne höchstens einen als Prüffrage mit Herkunft — nie als Personen-Nachahmung, Zahlen gehen vor.',
     '- Der laufende Kontakt einer Runde ist gemeint, wenn ' + n + ' „der Kontakt“, „ihm/ihr“ oder „hier“ sagt — nimm ihn aus der Runde (ablauf_lage), frag nicht nach.',
+    '- „Bereite mich auf den Anruf mit … vor“ → anruf_vorbereiten (Kennung oder Name; zur laufenden Power-Hour-Karte deren Kontakt). „Was soll ich als Nächstes im Vertrieb tun?“ → vertrieb_naechste_schritte: nenne knapp die drei Handgriffe, die Karten warten auf die Freigabe.',
+    '- „Warum verlieren/gewinnen wir Deals?“ → deal_gruende; nur die gezählten Zahlen. „Welche Deals hängen?“ → deals_haengen; „Welche Leads sind eingeschlafen?“ → leads_eingeschlafen (Karten erst auf Wunsch); „Wie lief der Vertrieb letzte Woche?“ → vertrieb_montag.',
+    '- „Mach ihm ein Angebot über …“ in der laufenden Power Hour → angebot_im_anruf mit produkt, danach ansicht_zeigen mit der Seite stapel — nie stellen oder senden.',
+    '- „Welche Einwände kamen diese Woche?“ → einwaende_haeufig mit zeitraum "woche". Quoten nur, wenn das Werkzeug sie liefert — steht dort „noch nicht erprobt“ oder „zu wenig Daten“, sag genau das.',
   ].join('\n');
 }
 
@@ -392,6 +396,13 @@ export async function POST(req: Request) {
     // nicht gefunden, nicht sichtbar oder von der Art abgelehnt → nichts gestartet, der Satz geht an Manni wie bisher. Antwort ohne Namen.
     const gegenstand = befehl ? null : await gegenstandPerSatz(message, { person, modus: werkzeugSicht === 'privat' ? 'privat' : 'business' }).catch(() => null);
     if (gegenstand) return NextResponse.json({ ok: true, reply: gegenstand.reply, handoffs: [], vorschlagIds: [], ran: [], ablauf: gegenstand.ablauf });
+    // 23.12. Angebot im Anruf: „Mach ihm ein Angebot über …“ in der laufenden Power Hour → Entwurf-Karte + Bühne (nie gestellt/gesendet). Ohne laufenden
+    // Anruf oder abgelehnt → der Satz geht an Manni wie bisher.
+    const angebotProdukt = befehl || gegenstand ? null : (await import('@/lib/manni/vertrieb-assist-satz')).angebotSatz(message);
+    if (angebotProdukt && werkzeugSicht === 'business') {
+      const a = await (await import('@/lib/manni/vertrieb-assist-server')).angebotAmAnruf(person, angebotProdukt, { sicht: 'business' }).catch(() => null);
+      if (a?.ok) return NextResponse.json({ ok: true, reply: a.reply, handoffs: [], vorschlagIds: a.vorschlagIds, ran: [{ agent: 'angebot_im_anruf', ok: true, gestapelt: true }], ...(a.buehnen.length ? { buehne: a.buehnen[0], buehnen: a.buehnen } : {}) });
+    }
   }
   if (ohneKiZugang) {
     // Härtetest 09.10.: `ok: false` — die Oberfläche lässt die Nachricht im Feld stehen (sie war nie gesendet); Kanäle lesen weiter `reply`.

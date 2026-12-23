@@ -13,6 +13,7 @@ import { werkzeugBereichImModus } from './modus';
 import { zusammenhangWunsch } from './zusammenhang';
 import { aktionenFuerSicht, OHNE_KATALOG } from './aktionen';
 import { liestAusVon } from './aktionen/liest-aus';
+import { VERTRIEB_ASSIST_FRAGEN } from './vertrieb-assist-satz';
 
 export const MANNI_GRENZE = 20;
 
@@ -136,6 +137,14 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // jeden Monat aus?“ ist eine Geld-Frage, „Mach die Aufgabe X monatlich“ ein Aufgaben-Extra.
   { id: 'aufgaben-extras', muster: W(...MIT_AUFGABE('wiederhol', 'jede[nr]? (woche|monat|tag|montag|dienstag|mittwoch|donnerstag|freitag)', 'w(ö|oe)chentlich', 'monatlich', 'abh(ä|ae)ngig', 'bezug zu[mr]? '), 'serie beenden', 'wartet auf', 'h(ä|ae)ng .{1,40} an (den|die|das) (kontakt|deal|mandat|firma)'),
     werkzeuge: ['aufgabe_aendern', 'aufgaben_lage', 'create_task', 'crm_suche', 'mandate_lage'] },
+  // 23.12. (Vertrieb 10/10): Vertrieb steuern — Anruf vorbereiten, nächste Schritte, Deal-Gründe, hängende Deals, eingeschlafene Leads, Montagsbericht,
+  // Angebot im Anruf. Eigener Bereich, damit die Werkzeuge erreichbar sind (die Liste „vertrieb“ ist voll); die Muster stehen auch in VERTRIEB_VORNE.
+  { id: 'vertrieb-steuern', muster: ODER(VERTRIEB_ASSIST_FRAGEN.haengen, VERTRIEB_ASSIST_FRAGEN.kalt, VERTRIEB_ASSIST_FRAGEN.montag,
+      W('(bereite?|vorbereit)\\S*\\s.{0,30}?(auf )?(den |das )?(anruf|telefonat|gespr(ä|ae)ch|call)\\S*\\s(mit|bei)\\s', '(anruf|telefonat|call)\\S*\\s(mit|bei)\\s.{1,60}?vorbereit', 'was sage ich (gleich |nachher )?(bei|zu)\\s',
+        'was soll ich (als n(ä|ae)chstes|jetzt|heute) (im )?(vertrieb|sales)', 'n(ä|ae)chste(n)? schritte? im (vertrieb|sales)', 'was bringt (jetzt|gerade|heute) am meisten', 'womit fange ich (heute )?(im )?(vertrieb|sales)',
+        'warum (verlieren|gewinnen) wir', 'verlustgr(ü|ue)nde', 'gewinngr(ü|ue)nde', 'woran scheiter', 'win[- ]?loss', 'deal-?gr(ü|ue)nde',
+        '(mach|schreib|erstell|bereite)\\w* (mal )?(ihm|ihr|ihnen) .{0,20}angebot')),
+    werkzeuge: ['vertrieb_naechste_schritte', 'anruf_vorbereiten', 'angebot_im_anruf', 'deals_haengen', 'leads_eingeschlafen', 'vertrieb_montag', 'deal_gruende', 'kontakt_akte', 'crm_vorschlag', 'sales_lage', 'pipeline'] },
   { id: 'vertrieb', muster: ODER(EINWAND, GEFAHR_FRAGE, PROGNOSE_FRAGE, LEAD_FIT_FRAGE, FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'anzurufen', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
       // 19.12. (Handy, Netzwerken unterwegs): „Ich habe gerade <Name> von <Firma> getroffen …“ nennt weder „Kontakt“ noch „Firma“ — ohne diese Wörter
       // bekam Manni die Kartei gar nicht (Wiedererkennung, Notiz, Einordnung, Follow-up als Karten). „Entscheidung getroffen“ u. Ä. zählt nicht.
@@ -425,6 +434,17 @@ const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   { muster: W('kennzahl', 'traktions'), werkzeug: 'kennzahlen' },
   // 22.12. (Befehls-Katalog): Entwurf für Beitrag, Newsletter oder Segment → die Karte (`crm_vorschlag`) sicher im Zug, auch wenn viele Bereiche treffen.
   { muster: W('beitr(ag|äge)', 'newsletter-?entwurf', 'segment'), werkzeug: 'crm_vorschlag' },
+  // 23.12. (Vertrieb 10/10): Anruf vorbereiten, nächste Schritte, Deal-Gründe, hängende Deals, eingeschlafene Leads, Montagsbericht, Angebot im Anruf,
+  // Einwand-Training — genannt rücken sie nach vorn (die Liste des Vertriebs ist voll).
+  { muster: W('(bereite?|vorbereit)\\S*\\s.{0,30}?(auf )?(den |das )?(anruf|telefonat|gespr(ä|ae)ch|call)\\S*\\s(mit|bei)\\s', '(anruf|telefonat|call)\\S*\\s(mit|bei)\\s.{1,60}?vorbereit', 'was sage ich (gleich |nachher )?(bei|zu)\\s'), werkzeug: 'anruf_vorbereiten' },
+  { muster: W('was soll ich (als n(ä|ae)chstes|jetzt|heute) (im )?(vertrieb|sales)', 'n(ä|ae)chste(n)? schritte? im (vertrieb|sales)', 'was bringt (jetzt|gerade|heute) am meisten', 'womit fange ich (heute )?(im )?(vertrieb|sales)'), werkzeug: 'vertrieb_naechste_schritte' },
+  { muster: W('warum (verlieren|gewinnen) wir', 'verlustgr(ü|ue)nde', 'gewinngr(ü|ue)nde', 'woran scheiter', 'win[- ]?loss', 'deal-?gr(ü|ue)nde'), werkzeug: 'deal_gruende' },
+  { muster: VERTRIEB_ASSIST_FRAGEN.haengen, werkzeug: 'deals_haengen' },
+  { muster: VERTRIEB_ASSIST_FRAGEN.kalt, werkzeug: 'leads_eingeschlafen' },
+  { muster: VERTRIEB_ASSIST_FRAGEN.montag, werkzeug: 'vertrieb_montag' },
+  { muster: /\bangebot\b.*\b(über|ueber|für|zu)\b/i, werkzeug: 'angebot_im_anruf' },
+  { muster: /\b(wie antworte ich|was (sage|antworte) ich)\b.*\b(einwand|zu teuer|kein budget|anbieter|unterlagen|später)\b|\bwelche antwort (wirkt|funktioniert)\b/i, werkzeug: 'einwand_antwort' },
+  { muster: /\bwelche einw(ä|ae)nde\b.*\b(diese|letzte) woche\b/i, werkzeug: 'einwaende_haeufig' },
 ];
 
 /**
@@ -451,7 +471,9 @@ export const ABLAUF_ART_WERKZEUGE: Readonly<Record<string, readonly string[]>> =
   'linkedin-runde': ['extern_oeffnen', 'netzwerk_status'],
   'empfehlung-runde': ['crm_vorschlag'],
   'wiedervorlage-runde': ['crm_vorschlag', 'kontakt_akte'],
-  'pipeline-review': ['deals_in_gefahr', 'prognose'],
+  'pipeline-review': ['deals_in_gefahr', 'prognose', 'deals_haengen'],
+  // 23.12.: in der Power Hour das Angebot per Stimme und die Anruf-Vorbereitung zur Karte.
+  'power-hour': ['angebot_im_anruf', 'anruf_vorbereiten', 'gespraech_auswerten'],
 };
 
 export const VERTRIEB_PLATZ = ['qualifizierung_lage', 'einwand_antwort', 'setze_kunde'] as const;

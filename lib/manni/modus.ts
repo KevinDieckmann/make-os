@@ -78,7 +78,7 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
     // 19.12. (offene Fäden): dazu Antwort ohne Reaktion, Zusage offen, Termin ohne Nachbereitung, Deal still, wartende Freigaben.
     runde: ['aufgabe', 'deal', 'followup', 'frist', 'antwort', 'versprechen', 'nachbereitung', 'deal_still', 'freigabe'],
     ticker: true, auftraege: true, festeLaeufe: true, regeln: true, cockpit: true,
-    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'marketing', 'event', 'crm-pflege', 'liquiplan', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting',
+    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'vertrieb-steuern', 'marketing', 'event', 'crm-pflege', 'liquiplan', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting',
       // 19.12.: neue Mail an einen Kontakt als Karte (lib/manni/mail-neu.ts) — nur Business.
       'mail-neu',
       // 19.12.: Kampagne aus Gesprächen (lib/manni/kampagne-aus-gespraechen-server.ts) — nur Business.

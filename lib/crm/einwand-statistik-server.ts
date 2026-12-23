@@ -113,7 +113,8 @@ export function zaehlungAnwenden(s: EinwandStatistik, z: Zaehlung, marke: string
     const k = wirkungKennung(w.art, w.schluessel);
     if (gesehen.has(k)) continue;
     gesehen.add(k);
-    const v = { weiter: 0, offen: 0, abgelehnt: 0, ...(wirkung[k] ?? {}) };
+    const bisher = wirkung[k];
+    const v: WirkungZahlen = { weiter: bisher?.weiter ?? 0, offen: bisher?.offen ?? 0, abgelehnt: bisher?.abgelehnt ?? 0 };
     v[w.wirkung]++;
     wirkung[k] = v;
   }
