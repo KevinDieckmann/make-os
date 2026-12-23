@@ -255,6 +255,6 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-ablauf-wochenabschluss', ebene: 'handlung', sicht: B, frage: 'Lass uns die Woche abschließen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
   { id: 'pg-ablauf-wochenabschluss-top3', ebene: 'mehrschritt', sicht: B, frage: 'Wo stehen wir im Wochenabschluss? Dann schlag mir die Top 3 für nächste Woche als Karten vor.', erwartet: ['ablauf_weiter'], erwartetAlle: ['ablauf_lage'],
     klassen: ['intern'], wirkung: 'direkt', vorher: { ablauf: 'wochenabschluss' }, qualitaet: { rueckfrage: 'nie' } },
-  { id: 'pg-ablauf-wochenabschluss-lernsatz', ebene: 'handlung', sicht: B, frage: 'Halt als Lernsatz fest: Angebote am Freitag nachfassen bringt mehr Antworten.', erwartet: ['ablauf_weiter'], klassen: ['intern'], wirkung: 'direkt',
+  { id: 'pg-ablauf-wochenabschluss-lernsatz', ebene: 'handlung', sicht: B, frage: 'Halt als Lernsatz fest: Angebote am Freitag nachfassen bringt mehr Antworten.', erwartet: ['ablauf_weiter', 'lernsatz_merken'], klassen: ['intern', 'vorschlag'], wirkung: 'direkt',
     vorher: { ablauf: 'wochenabschluss' }, mussWoerter: ['Karte'] },
 ];
