@@ -131,6 +131,7 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
 export const NICHT_PERSOENLICH: Readonly<Record<string, string>> = {
   'absichten--*': 'Absichtsprotokoll je Haushalt (technisch, kurzlebig)',
   'einwand-statistik--*': 'Zählung der Einwand-Arten je Haushalt und Monat (nur Zahlen, keine Person, keine Texte)',
+  'meeting-auswertung--*': 'Merker der Meeting-Automatik je Haushalt (Protokoll-Kennung, Zeit, Ergebnis-Art, Anzahl — keine Person, keine Texte)',
   'privat-index--*': 'Privat-Index je Haushalt (Rücklage, Schwellen, Verlauf — nur Zahlen des Haushalts, kein Bestand eines Kontos)',
   'planung-neustart--*': 'Lauf-Protokoll „Neu anfangen“ je Haushalt (archivierte Ziele/Meilensteine des Haushalts, kein Bestand eines Kontos)',
   'brevo-gewonnen--*': 'Karten gewonnener Brevo-Deals je Haushalt (Firma, Ansprechpartner Dritter) — Art. 15/17 der Kontakte über person-weitere, kein Bestand eines Kontos',
@@ -792,6 +793,17 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
       let n = 0;
       await updateJson<Obj>(frN, cur => { if (!cur || !Array.isArray((cur as { regeln?: unknown }).regeln)) return cur as unknown as Obj; const r = f.regelnOhnePerson(cur as unknown as import('@/lib/crm/followup-regel').RegelBestand, speicher); n = r.n; return n ? (r.neu as unknown as Obj) : cur; });
       if (n) await protokolliere(frN, [{ liste: 'regeln', op: 'geloescht', id: 'konto' }], { art: 'system' });
+      return n;
+    });
+    // Meeting-Protokolle (23.12., Meeting-Automatik): das Protokoll bleibt (Haushalt), „von“ der Person fällt weg — ohne „von“ wertet Manni es nie im Hintergrund aus.
+    await nurWenn('meetings', async () => {
+      let n = 0;
+      await updateJson<Obj>('meetings', cur => {
+        const ms = (cur as { meetings?: { von?: string }[] } | null)?.meetings;
+        if (!Array.isArray(ms) || !ms.some(m => m?.von === speicher)) return cur as unknown as Obj;
+        return { ...(cur as unknown as Obj), meetings: ms.map(m => { if (m?.von !== speicher) return m; n++; const { von: _v, ...rest } = m; return rest; }) } as unknown as Obj;
+      });
+      if (n) await protokolliere('meetings', [{ liste: 'meetings', op: 'geaendert', id: 'konto', felder: ['von'] }], { art: 'system' });
       return n;
     });
     // Social: Kommentare/DMs, Reel-Werkstatt, Stand der Läufe (30.10., Datenprüfung der Nacht — bis dahin blieb der Speichername dort stehen):

@@ -1205,6 +1205,13 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'keine Personendaten (Marken sind nicht auf eine Person rückführbar ohne den Pepper und die Gesprächs-Kennung)',
     loeschfrist: 'Monate älter als 24 Monate fallen beim nächsten Schreiben weg (Zahlen und Marken)',
   }),
+  // Meeting-Automatik (23.12., lib/manni/meeting-automatik.ts): welche Protokolle Manni schon im Hintergrund ausgewertet hat — nur Protokoll-Kennung,
+  // Zeitpunkt, Ergebnis-Art, Anzahl Karten. Kein Wortlaut, keine Namen, keine Kontakt-Kennungen.
+  mit(K('meeting-auswertung--*', 'Meeting-Automatik des Haushalts: Merker je Protokoll-Kennung (mt-…), wann Manni es im Hintergrund ausgewertet hat, mit Ergebnis-Art (Karten · nichts · übersprungen · Fehler) und Anzahl der Karten — keine Inhalte, keine Personendaten; die Karten selbst liegen im Freigabe-Stapel.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. f DSGVO (eigene Vertriebsarbeit nachbereiten) — nur technische Merker',
+    art15: 'keine Personendaten',
+    loeschfrist: 'Einträge älter als 30 Tage fallen beim nächsten Schreiben weg',
+  }),
   K('event-vorlagen--*', 'Vorlagen eigener Abende je Haushalt: Abweichungen von den Vorgaben (Name, Beschreibung, Uhrzeit, Plätze, Soll-Mischung, Ablauf, Checkliste, Budget-Posten ohne Beträge) und eigene Kopien — keine Personendaten.'),
   K('traktion-verlauf', 'Markttraktion-Kennzahlen je Tag (nur Zahlen).'),
   // Brevo (13.11., Paket A, lib/brevo/): MAKE OS holt aus Brevo NUR Summen je Tag — keine Kontakte, keine Namen, keine Inhalte.
@@ -1377,6 +1384,8 @@ const IN_BUSINESS: readonly string[] = [
   'followup-regeln--*',
   // Einwand-Bibliothek (22.12., Kundengewinnung 2.6 · D): nur Kategorien und Zahlen je Monat.
   'einwand-statistik--*',
+  // Meeting-Automatik (23.12.): Merker je Protokoll-Kennung, nur Zahlen.
+  'meeting-auswertung--*',
   // Buchhaltung (02.11.): Regeln der Business-Gesellschaften — die übrigen liegen getrennt in buchungs-regeln-privat--* (lib/finanzen/buchhaltung/server.ts)
   'buchungs-regeln--*',
   // Kartei-Pflicht und Markttraktion (die Kartei selbst steht unter GEMISCHT — Entscheidungsfrage 2 im Plan)

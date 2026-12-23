@@ -33,6 +33,9 @@ export interface Meeting {
   entscheidungen?: string[];
   aufgaben?: Punkt[];
   angelegt: string;
+  /** 23.12. (Meeting-Automatik): Speichername der Person, die das Protokoll gespeichert hat — setzt NUR der Server (Sitzung), nie aus dem Körper.
+   *  Nur Protokolle MIT `von` wertet Manni im Hintergrund aus (für genau diese Person); Altbestand ohne `von` nie. */
+  von?: string;
 }
 interface Datei { meetings: Meeting[] }
 
@@ -76,21 +79,21 @@ export async function POST(req: Request) {
   let body: Partial<Meeting>;
   try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   const m = sauber(body, 0);
+  const person = personStreng(req);
   if (!m) return NextResponse.json({ ok: false, error: 'Weder Titel noch Zusammenfassung.' }, { status: 400 });
 
   const next = await updateJson<Datei>('meetings', current => {
     const f = current ?? { meetings: [] };
     f.meetings = Array.isArray(f.meetings) ? f.meetings : [];
     const i = f.meetings.findIndex(x => x.id === m.id);
-    if (i >= 0) f.meetings[i] = { ...f.meetings[i], ...m };
-    else f.meetings.push(m);
+    if (i >= 0) { const von = f.meetings[i].von ?? person ?? undefined; f.meetings[i] = { ...f.meetings[i], ...m, ...(von ? { von } : {}) }; }
+    else f.meetings.push({ ...m, ...(person ? { von: person } : {}) });
     f.meetings.sort((a, b) => (b.datum ?? '').localeCompare(a.datum ?? ''));
     f.meetings = f.meetings.slice(0, GRENZE);
     return f;
   });
   // 19.12. (Gespräch → Kontakt): hängt am Termin ein Kontakt der Markttraktion, bekommt die Person EINE neutrale Meldung „Protokoll liegt bereit“ —
   // ausgewertet wird nichts (kein Modell), erst wenn sie Manni darum bittet. Wirft nie; ohne Person (Dienstweg) passiert nichts.
-  const person = personStreng(req);
   if (person) await (await import('@/lib/manni/gespraech-auswerten-server')).auswertungAnbieten(person, m).catch(() => false);
   return NextResponse.json({ ok: true, id: m.id, anzahl: next.meetings.length });
 }

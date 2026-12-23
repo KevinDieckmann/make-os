@@ -114,6 +114,9 @@ export async function POST(req: Request) {
   // Manni-Auslöser (22.12.): Termin-Push, Angebot → Follow-up-Regel-Karte, Antwort → Deal-Karte, Website-Lead → Antwort-Karte. Ohne Modell, nur Karten/Meldungen,
   // fail-closed (Not-Aus, Budget, unlesbar), nur Business (laufInArt, LAEUFE_NUR_BUSINESS), höchstens alle 5 Minuten (lib/manni/ausloeser-server.ts).
   if (laufInArt('manni-ausloeser')) void import('@/lib/manni/ausloeser-server').then(m => m.manniAusloeserImTakt()).catch(() => {});
+  // Meeting-Automatik (23.12.): gespeicherte Protokolle an eigenen Business-Terminen über gespraech_auswerten im Hintergrund auswerten → Karten im Stapel,
+  // nichts gesendet; Hintergrund-KI je Person, fail-closed, idempotent je Protokoll, höchstens alle 15 Minuten (lib/manni/meeting-automatik-server.ts).
+  if (laufInArt('meeting-auswertung')) void import('@/lib/manni/meeting-automatik-server').then(m => m.meetingAuswertungImTakt()).catch(() => {});
   // Instanz-Art (27.11., lib/instanz/laeufe.ts): jeder Lauf oben nur in den Arten, zu denen er gehört.
   if (laufInArt('business-tagesstand')) void businessTagesstand();
   // Agenten (Härtetest 09.10.): verwaiste Läufe („läuft“ ohne Prozess nach einem Neustart, „wartet“ auf einen aufgegebenen Auftrag) enden

@@ -164,9 +164,14 @@ async function extrahieren(teile: readonly string[], o: { person: string; heute:
 interface Karte { was: string; ok: boolean; id?: string; text: string }
 
 /** EINE Karte über den vorhandenen Werkzeug-Aufrufweg — mit der Marke „fremd gelesen“ (Angebote dann nur zu Listenpreisen). */
-async function karte(was: string, eingabe: Eingabe, person: string, origin: string): Promise<Karte> {
+/** 23.12.: im Hintergrund (Meeting-Automatik) gelten die Regeln eines Laufs — Business-frei hält Karten zurück. */
+const LAUF_IM_GESPRAECH = { quelle: 'gespraech' as const };
+const LAUF_IM_HINTERGRUND = { quelle: 'lauf' as const, hintergrund: true };
+type KartenLauf = typeof LAUF_IM_GESPRAECH | typeof LAUF_IM_HINTERGRUND;
+
+async function karte(was: string, eingabe: Eingabe, person: string, origin: string, lauf: KartenLauf = LAUF_IM_GESPRAECH): Promise<Karte> {
   const { fuehreAus } = await import('./ausfuehren');
-  const l = await fuehreAus('crm_vorschlag', eingabe, origin, { person, sicht: 'business', bereich: 'business', quelle: 'gespraech', fremdGelesen: true, zoe: { fremdGelesen: true } });
+  const l = await fuehreAus('crm_vorschlag', eingabe, origin, { person, sicht: 'business', bereich: 'business', ...lauf, fremdGelesen: true, zoe: { fremdGelesen: true } });
   return { was, ok: !!l.vorschlagId, ...(l.vorschlagId ? { id: l.vorschlagId } : {}), text: kurz(l.text.split(' Liegt als Vorschlag')[0], 500) };
 }
 
@@ -186,7 +191,7 @@ async function letzterEigenerTermin(person: string, heute: string): Promise<Retu
   } catch { return null; }
 }
 
-async function einsortieren(o: { s: CrmSicht; x: GespraechExtrakt; kontakt: Kontakt; segmente: SegmentInfo[]; person: string; origin: string; anlass: string; karten: Karte[]; hinweise: string[] }): Promise<void> {
+async function einsortieren(o: { s: CrmSicht; x: GespraechExtrakt; kontakt: Kontakt; segmente: SegmentInfo[]; person: string; origin: string; anlass: string; karten: Karte[]; hinweise: string[]; lauf?: KartenLauf }): Promise<void> {
   const { s, x, kontakt: k } = o;
   const [{ fitAus, nachfassPlan, nachfassVorlage, tageZwischen }, { fitStrecke }, { werktagePlus }, { tagePlus }, { leads }, { labelsVon }] = await Promise.all([
     import('@/lib/crm/fit'), import('@/lib/crm/stellschrauben'), import('@/lib/aufgaben/feiertage'), import('@/lib/zeit'), import('@/lib/crm/leads'), import('@/lib/crm/mehrfach'),
@@ -210,7 +215,7 @@ async function einsortieren(o: { s: CrmSicht; x: GespraechExtrakt; kontakt: Kont
       ? { art: 'mail', tage: Math.max(1, tageZwischen(s.heute, p.tag)), betreff: v.betreff, text: v.text }
       : { art: 'anruf', tage: Math.max(1, tageZwischen(s.heute, p.tag)), text: `Nachfassen nach Fit ${fit.stufe}` });
     const { fuehreAus } = await import('./ausfuehren');
-    const l = await fuehreAus('followup_regel_vorbereiten', { kontakt: k.id, stufen }, o.origin, { person: o.person, sicht: 'business', bereich: 'business', quelle: 'gespraech', fremdGelesen: true, zoe: { fremdGelesen: true } });
+    const l = await fuehreAus('followup_regel_vorbereiten', { kontakt: k.id, stufen }, o.origin, { person: o.person, sicht: 'business', bereich: 'business', ...(o.lauf ?? LAUF_IM_GESPRAECH), fremdGelesen: true, zoe: { fremdGelesen: true } });
     if (l.vorschlagId) { regelKarte = true; o.karten.push({ was: `Follow-up-Regel Fit ${fit.stufe} (Text aus der Vorlage)`, ok: true, id: l.vorschlagId, text: kurz(l.text.split(' Liegt als Vorschlag')[0], 500) }); }
     else o.hinweise.push('Die Follow-up-Regel ließ sich nicht vorbereiten (z. B. kein eigenes Business-Postfach oder keine Berechtigung) — die Nachfass-Schritte stehen als Follow-ups in der Einordnung.');
   }
@@ -221,7 +226,7 @@ async function einsortieren(o: { s: CrmSicht; x: GespraechExtrakt; kontakt: Kont
   });
   o.hinweise.push(...r.hinweise);
   if (plan.pflege) o.hinweise.push('Fit C: in die Pflege — eine laufende Pflege-Kampagne ordnet kampagne_zuordnen zu (Karte); Newsletter nur mit bestätigtem Double-Opt-in.');
-  if (r.schritte.length) o.karten.push(await karte(`So sortiere ich ein (Fit ${fit.stufe})`, { art: 'einsortieren', kontakt: k.id, schritte: r.schritte, begruendung: `${o.anlass} — Fit ${fit.stufe}: ${fit.grund}` }, o.person, o.origin));
+  if (r.schritte.length) o.karten.push(await karte(`So sortiere ich ein (Fit ${fit.stufe})`, { art: 'einsortieren', kontakt: k.id, schritte: r.schritte, begruendung: `${o.anlass} — Fit ${fit.stufe}: ${fit.grund}` }, o.person, o.origin, o.lauf));
 }
 
 // ── Das Werkzeug ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -243,10 +248,15 @@ async function liste(s: CrmSicht): Promise<WerkzeugRueckgabe> {
   return antwort(`GESPRÄCHE ZUM AUSWERTEN · ${zeilen.length} Protokolle (letzte ${GESPRAECH_GRENZEN.listeTage} Tage) · nichts ausgewertet · auswerten: gespraech_auswerten mit meeting=<Kennung> (dazu kontakt bzw. deal, wo der Bezug fehlt oder mehrdeutig ist)`, zeilen.join('\n'));
 }
 
-async function auswerten(input: Eingabe, origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+/** 23.12. (Meeting-Automatik): nur intern gesetzt — nie aus einer Eingabe des Modells. Quelle ist dann NUR das Protokoll, der Bezug NUR der Termin. */
+interface AutoLauf { meetingId: string; ergebnis?: { karten: number; einwaende: string[] } }
+
+async function auswerten(input: Eingabe, origin: string, person?: string, kontext?: WerkzeugKontext, auto?: AutoLauf): Promise<WerkzeugRueckgabe> {
   if ((kontext?.sicht ?? kontext?.bereich) !== 'business') return fehlschlag('rechte', GESPRAECH_NUR_BUSINESS);
   const { laufImKontext } = await import('@/lib/datenschutz/ki-lauf');
-  if (!person || laufImKontext() === 'hintergrund') return fehlschlag('rechte', GESPRAECH_KEINE_PERSON);
+  if (!person || (!auto && laufImKontext() === 'hintergrund')) return fehlschlag('rechte', GESPRAECH_KEINE_PERSON);
+  if (auto) input = { meeting: auto.meetingId, mail: false };
+  const kl: KartenLauf = auto ? LAUF_IM_HINTERGRUND : LAUF_IM_GESPRAECH;
   const s = await crmSicht(person);
   if (!s) return fehlschlag('rechte', GESPRAECH_KEINE_PERSON);
   const { werkzeugSperreFuer } = await import('@/lib/datenschutz/ki-werkzeuge');
@@ -316,6 +326,7 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
         const { createHash } = await import('node:crypto');
         const kennung = createHash('sha256').update(`${b.kontakt?.id ?? b.deal?.id ?? '-'}|${a.teile.join('\n')}`).digest('hex').slice(0, 32);
         await einwaendeZaehlen({ quelle: 'gespraech', kennung, einwaende: arten, heute: s.heute });
+        if (auto) auto.ergebnis = { karten: 0, einwaende: arten };
       }
     } catch { /* Zählen ist Beiwerk — die Auswertung geht weiter */ }
   }
@@ -326,16 +337,16 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
   const karten: Karte[] = [];
   const hinweise: string[] = [];
   const notiz = notizText(x, datum);
-  if (b.kontakt) karten.push(await karte('Notiz an den Kontakt', { art: 'aktivitaet', kontakt: b.kontakt.id, aktivitaet_art: 'gespraech', text: notiz.text, ...(datum ? { wann: datum } : {}), begruendung: anlass }, person, origin));
+  if (b.kontakt) karten.push(await karte('Notiz an den Kontakt', { art: 'aktivitaet', kontakt: b.kontakt.id, aktivitaet_art: 'gespraech', text: notiz.text, ...(datum ? { wann: datum } : {}), begruendung: anlass }, person, origin, kl));
   else hinweise.push('Keine Notiz vorbereitet: sie braucht einen Kontakt (nur ein Deal ist bekannt).');
   if (notiz.ausgelassen) hinweise.push(`${notiz.ausgelassen} Punkte passten nicht mehr in die Notiz.`);
 
   const { followup, aufgaben, mehr } = schritteAufteilen(x.unsereSchritte);
   if (followup) {
     const t = followupTag(followup, s.heute);
-    karten.push(await karte(`Follow-up${t.angenommen ? ' (Datum angenommen)' : ''}`, { art: 'followup', ...bez, text: followup.text, faellig: t.tag, followup_art: 'sonstig', begruendung: `${anlass}${t.angenommen ? ` — Angenommen: Datum ${t.tag} (im Gespräch wurde keines genannt)` : ''}` }, person, origin));
+    karten.push(await karte(`Follow-up${t.angenommen ? ' (Datum angenommen)' : ''}`, { art: 'followup', ...bez, text: followup.text, faellig: t.tag, followup_art: 'sonstig', begruendung: `${anlass}${t.angenommen ? ` — Angenommen: Datum ${t.tag} (im Gespräch wurde keines genannt)` : ''}` }, person, origin, kl));
   }
-  for (const auf of aufgaben) karten.push(await karte('Aufgabe', { art: 'aufgabe', ...bez, titel: auf.text, ...(auf.datum ? { faellig: auf.datum } : {}), text: `Aus dem Gespräch${datum ? ` vom ${datum}` : ''}.`, begruendung: anlass }, person, origin));
+  for (const auf of aufgaben) karten.push(await karte('Aufgabe', { art: 'aufgabe', ...bez, titel: auf.text, ...(auf.datum ? { faellig: auf.datum } : {}), text: `Aus dem Gespräch${datum ? ` vom ${datum}` : ''}.`, begruendung: anlass }, person, origin, kl));
   if (mehr) hinweise.push(`${mehr} weitere eigene Schritte stehen nur in der Notiz.`);
 
   // 22.12.: Wo steht der Deal? EINE Karte — am eindeutigen offenen Deal (genannt/Termin, sonst am Kontakt, sonst an seiner Firma) ändern, ohne Deal
@@ -345,14 +356,14 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
     const deal = wahl.art === 'aendern' ? s.crm.chancen.find(c => c.id === wahl.id) : undefined;
     const dk = dealKarte(x, { wahl, deal, kontaktId: b.kontakt?.id, heute: s.heute, anlass });
     if (dk && dk.ok) {
-      karten.push(await karte(dk.was, dk.eingabe, person, origin));
+      karten.push(await karte(dk.was, dk.eingabe, person, origin, kl));
       if (wahl.art === 'aendern' && !b.deal) b.annahmen.push(`Deal ${wahl.id} (einziger offener am ${deal?.kontaktIds.includes(b.kontakt?.id ?? '') ? 'Kontakt' : 'Firma'})`);
     } else if (dk) hinweise.push(dk.hinweis);
   }
 
   // 22.12. (Paket 2.2): Fit A/B/C → EINE Karte „So sortiere ich ein“ (+ Follow-up-Regel mit Vorlagen-Text). Nur mit besprochenen Kernfragen und Kontakt.
   if (b.kontakt && x.kernfragen && Object.keys(x.kernfragen).length) {
-    try { await einsortieren({ s, x, kontakt: b.kontakt, segmente: segmentInfos, person, origin, anlass, karten, hinweise }); }
+    try { await einsortieren({ s, x, kontakt: b.kontakt, segmente: segmentInfos, person, origin, anlass, karten, hinweise, lauf: kl }); }
     catch (err) { console.warn('[manni/gespraech-auswerten] einsortieren', err instanceof Error ? err.message.slice(0, 120) : err); hinweise.push('Die Einordnung nach Fit kam nicht zustande — die übrigen Karten liegen bereit.'); }
   }
 
@@ -367,17 +378,18 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
         ki: { lauf: 'gespraech', person, kategorien: ['crm'] },
       });
       const mail = r.ok ? mailSaeubern(extractJson<Record<string, unknown>>(r.text)) : null;
-      if (mail) karten.push(await karte('Mail-Entwurf (Text zum Kopieren)', { art: 'nachricht_entwurf', kontakt: b.kontakt.id, kanal: 'mail', betreff: mail.betreff, text: mail.text, begruendung: anlass }, person, origin));
+      if (mail) karten.push(await karte('Mail-Entwurf (Text zum Kopieren)', { art: 'nachricht_entwurf', kontakt: b.kontakt.id, kanal: 'mail', betreff: mail.betreff, text: mail.text, begruendung: anlass }, person, origin, kl));
       else hinweise.push('Der Mail-Entwurf kam nicht zustande — die übrigen Karten liegen bereit.');
     }
   }
 
   if (x.angebotsWunsch) {
-    if (x.produkte.length) karten.push(await karte('Angebots-Entwurf (Listenpreise)', { art: 'angebot_entwurf', ...bez, positionen: x.produkte.map(id => ({ produkt: id })), begruendung: anlass }, person, origin));
+    if (x.produkte.length) karten.push(await karte('Angebots-Entwurf (Listenpreise)', { art: 'angebot_entwurf', ...bez, positionen: x.produkte.map(id => ({ produkt: id })), begruendung: anlass }, person, origin, kl));
     else hinweise.push('Ein Angebot wurde gewünscht, aber kein Produkt der Produktliste war eindeutig gemeint — frag die Person, welches Produkt (dann crm_vorschlag mit angebot_entwurf).');
   }
 
   const gut = karten.filter(k => k.ok), nicht = karten.filter(k => !k.ok);
+  if (auto) auto.ergebnis = { karten: gut.length, einwaende: auto.ergebnis?.einwaende ?? [] };
   let ablauf = '';
   try { if (await (await import('@/lib/ablauf/server')).ablaufLaeuftFuer(person, 'business')) ablauf = ' · Es läuft ein Ablauf: er steht unverändert an seinem Schritt — danach dort weitermachen (ablauf_weiter), die Auswertung ändert ihn nicht.'; } catch { /* nur ein Hinweis */ }
   const kopf = [
@@ -403,6 +415,20 @@ const sicher = (f: typeof auswerten): typeof auswerten => async (i, o, p, k) => 
   catch (e) { console.error('[manni/gespraech-auswerten]', e instanceof Error ? e.message : e); return fehlschlag('voruebergehend', 'Fehlgeschlagen: Das Gespräch ließ sich gerade nicht auswerten — nichts gespeichert, nichts vorbereitet.'); }
 };
 export const gespraechAuswerten = sicher(auswerten);
+
+/**
+ * 23.12. (Meeting-Automatik): EIN gespeichertes Protokoll der Person im Hintergrund auswerten — derselbe Weg wie im Gespräch, nur: Quelle allein das
+ * Protokoll, Bezug allein der Termin (mehrdeutig/ohne → nichts), keine Mail-Vorlage, Karten mit den Regeln eines Laufs (Business-frei hält zurück).
+ * Läuft unter `imHintergrund` — das KI-Tor sperrt bei ausgeschalteter Hintergrund-KI und pseudonymisiert. Nichts wird gesendet oder eingetragen.
+ */
+export async function gespraechImHintergrundAuswerten(person: string, meetingId: string, origin: string): Promise<{ ok: boolean; karten: number; einwaende: string[]; meldung: string; klasse?: string }> {
+  const auto: AutoLauf = { meetingId };
+  const { imHintergrund } = await import('@/lib/datenschutz/ki-lauf');
+  const r = await imHintergrund(() => sicher((i, o, p, k) => auswerten(i, o, p, k, auto))({}, origin, person, { sicht: 'business', bereich: 'business' } as WerkzeugKontext));
+  const t = r as { ok?: boolean; klasse?: string; meldung?: string };
+  const meldung = typeof r === 'string' ? r : (t.meldung ?? '');
+  return { ok: t.ok !== false, karten: auto.ergebnis?.karten ?? 0, einwaende: auto.ergebnis?.einwaende ?? [], meldung: kurz(meldung, 300), ...(t.klasse ? { klasse: t.klasse } : {}) };
+}
 
 // ── Die Glocke: „Protokoll liegt bereit“ (ohne Modell, ohne Inhalt) ─────────────────────────────────────────────────────────────────────
 

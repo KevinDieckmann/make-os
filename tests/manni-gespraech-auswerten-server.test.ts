@@ -318,6 +318,44 @@ describe('Quellen und Bezug', () => {
   });
 });
 
+describe('Meeting-Automatik (23.12.): gespeichertes Protokoll im Hintergrund', () => {
+  it('Protokoll am Termin → Karten im Stapel, keine Mail-Vorlage; Lauf-Regeln an den Karten; nichts geschrieben', async () => {
+    const { gespraechImHintergrundAuswerten } = await import('@/lib/manni/gespraech-auswerten-server');
+    const r = await gespraechImHintergrundAuswerten('anna', 'mt-eins', 'http://test');
+    expect(r).toMatchObject({ ok: true });
+    expect(r.karten).toBeGreaterThanOrEqual(2);
+    expect(aufrufe.map(a => a.zweck)).not.toContain('gespraech-auswerten-mail');
+    const karten = await offene();
+    expect(karten.length).toBe(r.karten);
+    expect(karten.every(k => k.person === 'anna')).toBe(true);
+    expect(JSON.stringify(karten)).not.toContain(BOESE);
+    expect(meldungen).toHaveLength(0);
+  });
+  it('mehrere Kontakte am Termin, Art. 18, fremder Haushalt, ohne Person → keine Karte, kein Modellaufruf; eine Eingabe des Modells zählt nicht', async () => {
+    const { gespraechImHintergrundAuswerten } = await import('@/lib/manni/gespraech-auswerten-server');
+    expect(await gespraechImHintergrundAuswerten('anna', 'mt-zwei', 'http://test')).toMatchObject({ ok: false, karten: 0, klasse: 'eingabe' });
+    expect(await gespraechImHintergrundAuswerten('anna', 'mt-art18', 'http://test')).toMatchObject({ ok: false, karten: 0 });
+    expect(await gespraechImHintergrundAuswerten('gast', 'mt-eins', 'http://test')).toMatchObject({ ok: false, karten: 0 });
+    expect(aufrufe).toHaveLength(0);
+    expect(await offene()).toHaveLength(0);
+    // Im Hintergrund ohne Automatik (z. B. ein Agentenlauf ruft das Werkzeug) bleibt es gesperrt.
+    const { imHintergrund } = await import('@/lib/datenschutz/ki-lauf');
+    expect(klasse(await imHintergrund(() => lauf({ meeting: 'mt-eins' }, 'anna', 'business')))).toBe('rechte');
+  });
+  it('die Route vermerkt die speichernde Person (von) — nur aus der Sitzung, nie aus dem Körper', async () => {
+    const { POST } = await import('@/app/api/state/meetings/route');
+    const senden = (body: Record<string, unknown>, wer?: string) => POST(new Request('http://test/api/state/meetings', { method: 'POST', headers: { 'content-type': 'application/json', ...(wer ? { 'x-make-user': wer } : {}) }, body: JSON.stringify(body) }));
+    const r = await senden({ id: 'mt-von', titel: 'Mit Person', datum: gestern, terminId: 't-eins', transcript: TRANSKRIPT, von: 'gast' }, 'anna');
+    expect(r.status).toBe(200);
+    const lesen = async () => ((await db.loadJson<{ meetings: { id: string; von?: string }[] }>('meetings'))?.meetings ?? []).find(m => m.id === 'mt-von');
+    expect((await lesen())?.von).toBe('anna');
+    const { DELETE } = await import('@/app/api/state/meetings/route');
+    await DELETE(new Request('http://test/api/state/meetings?id=mt-von', { method: 'DELETE', headers: { 'x-make-user': 'anna' } }));
+    expect(await lesen()).toBeUndefined();
+    meldungen.length = 0;
+  });
+});
+
 describe('Grenzen und Ausfall: Meldung statt Absturz, nie gekürzt', () => {
   it('Text über 20.000 Zeichen → Grenze; zu wenig Text → Eingabe', async () => {
     const r = await lauf({ text: 'Wort '.repeat(5000), kontakt: 'c-erika1' }, 'anna', 'business');
