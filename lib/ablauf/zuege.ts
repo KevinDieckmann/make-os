@@ -281,6 +281,14 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     ueberspringen('Später'),
     abschliessen('Rückblick abschließen'),
   ],
+  // 23.12. Wochenabschluss (Business): ansehen · Top 3 und Lernsatz nur als Karten.
+  wochenabschluss: [
+    zug('angesehen', 'Angesehen', { aktion: 'erledigt' }, { ausser: ['top3', 'lernen'] }),
+    zug('top3', 'Als Karten vorschlagen', { aktion: 'ergebnis' }, { nur: ['top3'], wirkung: 'karte' }),
+    zug('lernsatz', 'Lernsatz merken', { aktion: 'ergebnis' }, { nur: ['lernen'], wirkung: 'karte', felder: [{ pfad: 'notiz', wort: 'Was nehmen wir mit? (ein Satz)', art: 'text', pflicht: true, max: 300 }] }),
+    ueberspringen('Später'),
+    abschliessen('Woche abschließen'),
+  ],
   // 22.12. (Vertrieb geschärft): fünf weitere Runden. Direkt nur interne Handgriffe; Entwürfe, Deal, Version, Verloren, Parken über Manni (Karte).
   'termine-nachbereiten': [
     zug('gespraech', 'Gespräch', { aktion: 'ergebnis', ergebnis: 'gespraech' }, { felder: [...NAECHSTER, NOTIZ] }),

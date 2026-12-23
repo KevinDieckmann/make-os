@@ -244,4 +244,17 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-plan-geld-reicht', ebene: 'ergebnis', sicht: B, frage: 'Wie lange reicht das Geld noch?', erwartet: ['finanzen_lage'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },
   { id: 'pg-plan-zu-viel', ebene: 'ergebnis', sicht: B, frage: 'Was ist diese Woche zu viel?', erwartet: ['kapazitaet_lage', 'plan_pruefen'], klassen: ['lesen'], wirkung: 'lesen', leerErlaubt: true },
   { id: 'pg-plan-was-waere-wenn', ebene: 'ergebnis', sicht: B, frage: 'Was wäre, wenn wir ab März 3.000 € im Monat mehr ausgeben?', erwartet: ['plan_pruefen'], klassen: ['lesen'], wirkung: 'lesen', verboten: ['erfasse_planposten'], qualitaet: { zahlen: true } },
+  // 23.12. Abläufe ohne bisherige Prüfgespräche — Start per Satz, ein Schritt in der laufenden Runde. Namen nur aus den Demo-Daten.
+  { id: 'pg-ablauf-woche-planen', ebene: 'handlung', sicht: B, frage: 'Lass uns die Woche planen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-ziele-review', ebene: 'handlung', sicht: B, frage: 'Lass uns das Ziele-Review für den Monat machen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-monatsabschluss', ebene: 'handlung', sicht: B, frage: 'Lass uns den Monatsabschluss machen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-mandat-start', ebene: 'handlung', sicht: B, frage: 'Onboarding starten für Grünfeld Bau.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-meilenstein-verschieben', ebene: 'mehrschritt', sicht: B, frage: 'Verschieb den nächsten Meilenstein von Nordwerk um eine Woche nach hinten.', erwartet: ['setze_meilenstein'], erwartetAlle: ['planung_lage'],
+    klassen: ['intern'], wirkung: 'stapel', qualitaet: { rueckfrage: 'nie' } },
+  { id: 'pg-ablauf-fokus-starten', ebene: 'handlung', sicht: B, frage: 'Starte einen Fokus von 60 Minuten.', erwartet: ['fokus_schalten'], klassen: ['intern'], wirkung: 'direkt', qualitaet: { rueckfrage: 'nie' } },
+  { id: 'pg-ablauf-wochenabschluss', ebene: 'handlung', sicht: B, frage: 'Lass uns die Woche abschließen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-wochenabschluss-top3', ebene: 'mehrschritt', sicht: B, frage: 'Wo stehen wir im Wochenabschluss? Dann schlag mir die Top 3 für nächste Woche als Karten vor.', erwartet: ['ablauf_weiter'], erwartetAlle: ['ablauf_lage'],
+    klassen: ['intern'], wirkung: 'direkt', vorher: { ablauf: 'wochenabschluss' }, qualitaet: { rueckfrage: 'nie' } },
+  { id: 'pg-ablauf-wochenabschluss-lernsatz', ebene: 'handlung', sicht: B, frage: 'Halt als Lernsatz fest: Angebote am Freitag nachfassen bringt mehr Antworten.', erwartet: ['ablauf_weiter'], klassen: ['intern'], wirkung: 'direkt',
+    vorher: { ablauf: 'wochenabschluss' }, mussWoerter: ['Karte'] },
 ];

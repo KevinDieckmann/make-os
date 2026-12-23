@@ -311,7 +311,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12. (Vision Control F1): geführte Abläufe (lib/ablauf) — starten, weiter, Lage. Läuft schon einer, kommen sie über `WahlEingabe.ablauf` sicher mit.
   // A1 (18.12.): Vertriebs-Runden als Ablauf — „Wer ist heute dran?“, „Geh mit mir die Follow-ups durch“, „Lass uns die Pipeline durchgehen“, „Qualifiziere die
   // neuen Leads mit mir“ (Arten followup-runde · pipeline-review · qualifizierung-runde).
-  { id: 'ablauf', muster: W('power ?hour', 'forderungs-?lauf', 'mahnlauf', 'rechnungs-?lauf', 'monatsabschluss (machen|durchgehen|starten)', 'ablauf starten', 'nächste karte', 'naechste karte', 'nächster schritt', 'naechster schritt', 'überspring', 'ueberspring', 'wo stehen wir',
+  { id: 'ablauf', muster: W('power ?hour', 'forderungs-?lauf', 'mahnlauf', 'rechnungs-?lauf', 'monatsabschluss (machen|durchgehen|starten)', 'wochen-?abschluss', 'woche abschlie(ss|ß)en', 'ablauf starten', 'nächste karte', 'naechste karte', 'nächster schritt', 'naechster schritt', 'überspring', 'ueberspring', 'wo stehen wir',
       'wer ist (heute |gerade |jetzt )?dran', 'follow[- ]?ups? (mit mir )?durch', 'durchgehen', 'durchgeh', 'geh(en)? mit mir', 'pipeline[- ]?review', 'qualifiziere', 'qualifizierungsrunde', 'runde starten', 'nächster deal', 'naechster deal', 'nächster lead', 'naechster lead', 'follow[- ]?up-?runde', 'im laufenden (ablauf|follow|deal|lead|review)',
       // 18.12. (A7): Privat-Abläufe (tages-check-in · wochen-rueckblick-privat).
       'check-?in', 'abendrunde', 'tagesrückblick', 'tagesrueckblick', 'wochen-?rückblick', 'wochen-?rueckblick', 'rückblick', 'rueckblick',

@@ -33,6 +33,7 @@ export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string
     { art: 'rechnungs-lauf', satz: 'Rechnungs-Lauf starten', namen: ['rechnungs lauf', 'rechnungslauf', 'rechnungen schreiben', 'rechnungen stellen'] },
     { art: 'monatsabschluss', satz: 'Monatsabschluss starten', namen: ['monatsabschluss', 'monats abschluss'] },
     { art: 'woche-planen', satz: 'Woche planen', namen: ['wochenplanung', 'woche planen', 'die woche planen'] },
+    { art: 'wochenabschluss', satz: 'Wochenabschluss', namen: ['wochenabschluss', 'wochen abschluss', 'woche abschliessen', 'die woche abschliessen'] },
     { art: 'ziele-review', satz: 'Ziele-Review starten', namen: ['ziele review', 'zielereview', 'ziel review', 'ziele durchgehen'] },
     { art: 'fristen-durchgang', satz: 'Fristen durchgehen', namen: ['fristen durchgang', 'fristendurchgang', 'fristen durchgehen', 'fristen'] },
     { art: 'freigaben-durchgang', satz: 'Freigaben durchgehen', namen: ['freigaben durchgang', 'freigabendurchgang', 'freigaben durchgehen', 'freigaben'] },

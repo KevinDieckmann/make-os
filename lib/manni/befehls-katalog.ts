@@ -304,6 +304,8 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
   // ── Auswertung ────────────────────────────────────────────────────────────────────────────────────────────────────────────
   { id: 'wochenbilanz', gruppe: 'auswertung', satz: 'Wie war die Vertriebswoche?', varianten: ['Wochenbilanz Vertrieb', 'Was hat der Vertrieb diese Woche geschafft?'],
     werkzeuge: ['vertrieb_woche', 'sales_lage'], wirkung: 'lesen', modus: B },
+  { id: 'wochenabschluss', gruppe: 'auswertung', satz: 'Wochenabschluss', varianten: ['Lass uns die Woche abschließen', 'Woche abschließen'],
+    werkzeuge: ['ablauf_starten'], runde: 'wochenabschluss', wirkung: 'runde', modus: B },
   { id: 'einwaende-haeufig', gruppe: 'auswertung', satz: 'Welche Einwände hören wir am häufigsten?', varianten: ['Was sind die häufigsten Einwände im Vertrieb?'],
     werkzeuge: ['gespraeche_muster', 'einwand_antwort'], wirkung: 'lesen', modus: B },
   { id: 'kennzahlen', gruppe: 'auswertung', satz: 'Wie steht der Traktions-Index?', varianten: ['Zeig mir die Kennzahlen der Markttraktion'],

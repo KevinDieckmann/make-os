@@ -96,7 +96,7 @@ describe('Züge je Art: nichts Erfundenes', () => {
     expect(ohneKommentare(lies('lib/ablauf/arten/ziele-review.ts'))).toContain('if (!k.freigegebenVon)');
     const karten = Object.entries(ABLAUF_ZUEGE).flatMap(([art, z]) => z.filter(direkt).filter(k => k.wirkung === 'karte').map(k => `${art}:${k.id}`)).sort();
     expect(karten).toEqual(['forderungs-lauf:bezahlt', 'forderungs-lauf:mahnen', 'rechnungs-lauf:stellen', 'woche-planen:block', 'woche-planen:fokus', 'woche-privat:block', 'woche-privat:fokus',
-      'ziele-review-privat:fortschritt', 'ziele-review:fortschritt']);
+      'wochenabschluss:lernsatz', 'wochenabschluss:top3', 'ziele-review-privat:fortschritt', 'ziele-review:fortschritt']);
   });
 
   it('nach Gespräch · Termin · Rückruf ist der nächste Schritt mit Datum Pflicht (wie der Server)', () => {

@@ -40,6 +40,7 @@ export const NACH_ABLAUF: Readonly<Record<string, readonly string[]>> = {
   'morgen-privat': ['freigaben-durchgang-privat', 'inbox-durchgang-privat'],
   'inbox-durchgang': ['freigaben-durchgang', 'followup-runde'],
   'woche-planen': ['freigaben-durchgang'],
+  wochenabschluss: ['freigaben-durchgang'],
   // Finanzen: nach dem Stellen die überfälligen Forderungen; nach dem Monat beides.
   'rechnungs-lauf': ['forderungs-lauf'],
   monatsabschluss: ['rechnungs-lauf', 'forderungs-lauf'],
