@@ -4,16 +4,16 @@
 //   Tag        heute als Berliner Tag (`berlinerTag`, = lib/zeit.ts `localDay`), ± Tage (`tagPlus`)
 //   Wandzeit   Berliner Wandzeit ↔ Zeitpunkt (`wandzeit`, `ausWandzeit`, `wandAus`, `tagVon`) — Kern in lib/kalender/zeit.ts
 //   Woche      ISO-Kalenderwoche (`kalenderwoche` Zahl, `isoWoche` mit Jahr), Montag der Woche (`montagVon`), Wochentag 1–7
-//   Feiertage  NRW (Gauß, bewegliche + feste inkl. Fronleichnam/Allerheiligen) — Rechnung in lib/aufgaben/feiertage.ts,
+//   Feiertage  Land der Instanz (`MAKE_OS_BUNDESLAND`, Vorgabe NRW; Gauß, bewegliche + feste je Land) — Rechnung in lib/aufgaben/feiertage.ts,
 //              hier die Tür; `feiertageIm`, `feiertagsHinweis` für Kalender, freie Zeit, Buchung, Heute
 //   Werktag    Mo–Fr ohne Feiertag NRW (`istWerktag`, `werktagAbOder`, `werktagePlus`)
 // Alles über UTC-Mittag bzw. Europe/Berlin — nie über die Zone der Maschine. Tests: tests/kalender-kern.test.ts.
 
-import { feiertageNRW, feiertag, type Feiertag } from '@/lib/aufgaben/feiertage';
+import { feiertageNRW, feiertag, landKurzname, type Feiertag } from '@/lib/aufgaben/feiertage';
 
 export { ZONE, wandzeit, ausWandzeit, wandAus, tagVon, tagPlus, minutenVon } from '@/lib/kalender/zeit';
 export { localDay as berlinerTag } from '@/lib/zeit';
-export { ostersonntag, feiertageNRW, feiertag, istFeiertag, istWochenende, istWerktag, werktagAbOder, werktagePlus, type Feiertag, type FeiertagLand } from '@/lib/aufgaben/feiertage';
+export { ostersonntag, feiertageNRW, feiertageFuer, feiertag, istFeiertag, istWochenende, istWerktag, werktagAbOder, werktagePlus, landDerInstanz, landKurzname, type Feiertag, type FeiertagLand, type Bundesland } from '@/lib/aufgaben/feiertage';
 
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const mittag = (tag: string) => new Date(`${tag}T12:00:00Z`);
@@ -39,7 +39,7 @@ export function isoWoche(tag: string): { kw: number; jahr: number } {
 /** ISO-8601-Kalenderwoche (nur die Nummer). */
 export const kalenderwoche = (tag: string): number => isoWoche(tag).kw;
 
-/** Alle Feiertage NRW im Zeitraum [von, bis) — Berliner Tage, nach Datum; höchstens über 5 Jahre. */
+/** Alle Feiertage im Land der Instanz (Vorgabe NRW) im Zeitraum [von, bis) — Berliner Tage, nach Datum; höchstens über 5 Jahre. */
 export function feiertageIm(von: string, bis: string): Feiertag[] {
   if (!TAG.test(von) || !TAG.test(bis) || bis <= von) return [];
   const j0 = Number(von.slice(0, 4)), j1 = Math.min(Number(bis.slice(0, 4)), j0 + 5);
@@ -49,12 +49,12 @@ export function feiertageIm(von: string, bis: string): Feiertag[] {
 }
 
 /**
- * Hinweis für freie-Zeit-Suche, Buchungsseite (K4) und Heute: „Feiertag in NRW: Tag der Deutschen Einheit“ — oder
+ * Hinweis für freie-Zeit-Suche, Buchungsseite (K4) und Heute: „Feiertag in NRW: Tag der Deutschen Einheit“ (Land der Instanz) — oder
  * undefined. Bewusst ein Hinweis, keine Sperre: ob an einem Feiertag gearbeitet wird, entscheidet der Mensch.
  */
 export function feiertagsHinweis(tag: string): string | undefined {
   const name = TAG.test(tag) ? feiertag(tag) : undefined;
-  return name ? `Feiertag in NRW: ${name}` : undefined;
+  return name ? `Feiertag in ${landKurzname()}: ${name}` : undefined;
 }
 
 /**

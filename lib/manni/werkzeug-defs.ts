@@ -384,7 +384,7 @@ function eigeneDefs(o: DefOptionen): WerkzeugDef[] {
     },
     {
       name: 'setze_meilenstein',
-      description: 'Setzt Fortschritt, erledigt oder das Datum an einem Meilenstein („setz F&F auf 80%", „Infiltration abhaken", „schieb den Launch auf März nächsten Jahres") — und ordnet ihn ein: ziel (Ziel, auf das er einzahlt) und wartet_auf (Meilensteine, die zuerst fertig sein müssen: „der Launch wartet auf den Vertrag“). titel = Teil des Meilenstein-Namens. Daten im nächsten Jahr sind ausdrücklich erlaubt.',
+      description: 'Setzt Fortschritt, erledigt oder das Datum an einem Meilenstein („setz den Prototyp auf 80%", „Pilotkunde gewonnen abhaken", „schieb den Launch auf März nächsten Jahres") — und ordnet ihn ein: ziel (Ziel, auf das er einzahlt) und wartet_auf (Meilensteine, die zuerst fertig sein müssen: „der Launch wartet auf den Vertrag“). titel = Teil des Meilenstein-Namens. Daten im nächsten Jahr sind ausdrücklich erlaubt.',
       input_schema: obj({
         titel: { type: 'string', minLength: 1 }, fortschritt: { type: 'number', minimum: 0, maximum: 100, description: '0–100' }, erledigt: { type: 'boolean' },
         faellig: { type: 'string', description: 'Neues Datum YYYY-MM-DD (verschieben) — auch im nächsten Jahr' },
@@ -486,7 +486,7 @@ function eigeneDefs(o: DefOptionen): WerkzeugDef[] {
     },
     {
       name: 'notiere_kontakt',
-      description: 'Hält fest, was mit einer Person war — Verlauf, Notiz und nächster Schritt in EINEM Aufruf („habe X angerufen / angeschrieben / getroffen / Antwort erhalten“). Beispiel „Hab mit Marc telefoniert, will Angebot bis Freitag“ → art anruf, ergebnis gespraech, bedarf „Angebot“, naechster_schritt „Angebot schicken“, faellig = Datum dieses Freitags. Setzt letzten Kontakt, Stufe (nur vorwärts) und Wiedervorlage nach denselben Regeln wie die Power Hour. Versendet nichts.',
+      description: 'Hält fest, was mit einer Person war — Verlauf, Notiz und nächster Schritt in EINEM Aufruf („habe X angerufen / angeschrieben / getroffen / Antwort erhalten“). Beispiel „Hab mit Herrn Muster telefoniert, will Angebot bis Freitag“ → art anruf, ergebnis gespraech, bedarf „Angebot“, naechster_schritt „Angebot schicken“, faellig = Datum dieses Freitags. Setzt letzten Kontakt, Stufe (nur vorwärts) und Wiedervorlage nach denselben Regeln wie die Power Hour. Versendet nichts.',
       input_schema: obj({
         kontakt: { type: 'string', minLength: 1, maxLength: 160, description: 'Name, Firma oder ID' },
         art: { type: 'string', enum: ['mail', 'linkedin', 'anruf', 'antwort', 'termin', 'gespraech', 'notiz'], description: 'Wie: anruf (Telefon), gespraech (persönlich/Video), termin (Termin fand statt oder ist vereinbart), mail, linkedin, antwort (die Person hat sich gemeldet), notiz' },

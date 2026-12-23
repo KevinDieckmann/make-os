@@ -5,7 +5,8 @@ process.env.MAKE_OS_BAU ||= `${Date.now().toString(36)}-${Math.random().toString
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  env: { NEXT_PUBLIC_MAKE_BAU: process.env.MAKE_OS_BAU },
+  // Bundesland der Instanz für die Feiertage im Browser (lib/aufgaben/feiertage.ts; leer = NRW). Der Server liest MAKE_OS_BUNDESLAND zur Laufzeit.
+  env: { NEXT_PUBLIC_MAKE_BAU: process.env.MAKE_OS_BAU, NEXT_PUBLIC_MAKE_OS_BUNDESLAND: process.env.MAKE_OS_BUNDESLAND || '' },
   // 25.09.: start.sh baut den schnellen Produktionsmodus nach .next-prod —
   // getrennt vom Entwicklungsmodus (.next), damit beide sich nie stören.
   distDir: process.env.MAKE_OS_DIST || '.next',

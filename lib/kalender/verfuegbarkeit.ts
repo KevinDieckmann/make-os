@@ -1,7 +1,7 @@
 // ─── Kalender — Verfügbarkeit laden (Server, 29.09., K1) ────────────────────
 // `verfuegbarkeitFuer(person, von, bis)`: die EINE Lesefunktion für „wann ist jemand da?“
 // — freie-Zeit-Suche und Buchungsseite (K4), Heute, Glocke, Manni (K6). Rechnung rein in
-// lib/kalender/verfuegbarkeit-regeln.ts (Abwesend, Arbeitsort, Wochenvorlage, Feiertage NRW).
+// lib/kalender/verfuegbarkeit-regeln.ts (Abwesend, Arbeitsort, Wochenvorlage, Feiertage des Landes der Instanz — `MAKE_OS_BUNDESLAND`, Vorgabe NRW).
 // Termine aus iCloud (frischer Stand, sonst der letzte), Bezüge/Sicherung aus `kalender-bezug`,
 // Wochenvorlage aus `routinen.bloecke`. Nur lesen. Ohne iCloud und ohne Google: der zuletzt vom Mac gelieferte Stand (`calendar-cache`,
 // Nachprüfung 18.10., N7 — dieselbe Quelle, die GET /api/kalender dann zeigt; vorher war die Terminliste leer, „zählt als belegt“ wirkte nicht

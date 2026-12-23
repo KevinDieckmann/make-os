@@ -17,6 +17,7 @@ import { ladeAufgaben, ladeAufgabenSicht } from '@/lib/aufgaben/speicher';
 import { elternAusText } from '@/lib/aufgaben/ebenen';
 import type { Op as EinkaufOp } from '@/lib/ernaehrung/modell';
 import { localDay, tagePlus } from '@/lib/zeit';
+import { landKurzname } from '@/lib/aufgaben/feiertage';
 import { termineFuerManni } from '@/lib/kalender/manni-sicht-server';
 import { GEHOERT_ZU_PRIVAT, finanzOrtAus, finanzOrtName, gehoertZuPrivat, istGesellschaft } from '@/lib/einheiten';
 import type { FaktArt } from './gedaechtnis';
@@ -142,7 +143,7 @@ async function freieZeit(input: Record<string, unknown>, _o?: unknown, person?: 
   const { freieZeitFuer } = await import('@/lib/kalender/freie-zeit');
   // Business-freie Zeiten (08.10., Lücke 7) bietet `freieZeitFuer` nie an — K1 rechnet sie als belegt.
   const r = await freieZeitFuer({ personen, dauerMin, tage, grenze: 40, ...(von ? { von } : {}) });
-  if (!r.vorschlaege.length) return `Keine gemeinsame freie Zeit von ${dauerMin} Min. für ${personen.join(' + ')} zwischen ${r.von} und ${r.bis} (Arbeitszeit aus der Wochenvorlage, Feiertage NRW, Abwesenheiten, Business-freie Zeiten).`;
+  if (!r.vorschlaege.length) return `Keine gemeinsame freie Zeit von ${dauerMin} Min. für ${personen.join(' + ')} zwischen ${r.von} und ${r.bis} (Arbeitszeit aus der Wochenvorlage, Feiertage ${landKurzname()}, Abwesenheiten, Business-freie Zeiten).`;
   const zeilen = r.vorschlaege.slice(0, 12).map(v => `- ${WT[new Date(`${v.tag}T12:00:00Z`).getUTCDay()]} ${v.tag} ${v.start.slice(11, 16)}–${v.ende.slice(11, 16)}${v.feiertag ? ` (Feiertag ${v.feiertag})` : ''}`);
   return `Freie Zeit (${dauerMin} Min.) für ${personen.join(' + ')} von ${r.von} bis ${r.bis} — ${r.vorschlaege.length} Möglichkeiten, die ersten ${zeilen.length}:\n${zeilen.join('\n')}\nNur ein Vorschlag: einen Termin legt erst ein Klick im Kalender an.`;
 }
