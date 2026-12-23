@@ -445,6 +445,7 @@ async function kiAufruf(opts: AskOptions, sender: Sender, nichtsGezeigt: () => b
   const [{ kiTor, pseudonymFuerLauf }, { kiProtokollieren }] = await Promise.all([import('./datenschutz/ki-tor'), import('./datenschutz/ki-protokoll')]);
   const webGewuenscht = (opts.tools ?? []).some(istWebSuche);
   const tor = await kiTor(opts.ki, webGewuenscht);
+  opts = await hintergrundModell(opts, tor.lauf);
   const modell = String(opts.model ?? MODEL);
   const spur = await spurFuer(opts);
   const protokoll = (ergebnis: 'ok' | 'fehler' | 'gesperrt', extra: { grund?: string; pseudonym?: number; websuche?: boolean; tokenEin?: number; tokenAus?: number; anbieter?: AnbieterId; region?: string; stufe?: import('./ki/anbieter').DatenschutzStufe } = {}) =>
@@ -486,6 +487,18 @@ async function kiAufruf(opts: AskOptions, sender: Sender, nichtsGezeigt: () => b
  * ist der Aufruf gesperrt — nie still auf einen schwächer geschützten Weg. Leeres Guthaben bei Anthropic gilt als Ausfall (die nächste
  * Wahl nur, wenn sie mindestens so streng ist); seit 18.12. ebenso ein Ausfall WÄHREND des Aufrufs (Guthaben, Störung, Schlüssel).
  */
+/**
+ * 23.12. (Kosten-Paket, Punkt 7): Hintergrund-Läufe (Takt, niemand fragt gerade) ohne eigene Modellwahl nehmen die schnelle Stufe (Haiku 5.5).
+ * Wer ausdrücklich ein Modell wählt, behält es. Rückweg je Instanz: `MAKE_OS_HINTERGRUND_MODELL=gespraech`.
+ */
+export function hintergrundModellNoetig(lauf: string | undefined, gewaehlt: string | undefined, umgebung = process.env.MAKE_OS_HINTERGRUND_MODELL): boolean {
+  return lauf === 'hintergrund' && !gewaehlt && (umgebung ?? '').trim().toLowerCase() !== 'gespraech';
+}
+async function hintergrundModell(opts: AskOptions, lauf: string | undefined): Promise<AskOptions> {
+  if (!hintergrundModellNoetig(lauf, opts.model ? String(opts.model) : undefined)) return opts;
+  return { ...opts, model: (await import('./agent-config')).MODEL_BY_TIER.schnell };
+}
+
 async function askTextUeberTor(opts: AskOptions, sender: Sender, nichtsGezeigt: () => boolean): Promise<AskResult> {
   const [{ anbieterTor }, { pseudonymFuerLauf }, { kiProtokollieren }, { anbieterEingerichtet }] = await Promise.all([import('./ki/tor'), import('./datenschutz/ki-tor'), import('./datenschutz/ki-protokoll'), import('./ki/konfig')]);
   if (!hasAnthropicKey() && !anbieterEingerichtet('anthropic-vertex-eu')) return { ok: false, status: 0, text: '', error: 'no-key', offline: 'kein-zugang' };
@@ -497,6 +510,7 @@ async function askTextUeberTor(opts: AskOptions, sender: Sender, nichtsGezeigt: 
   let tor = await anbieterTor({ faehigkeit: 'text', ki: opts.ki, webGewuenscht, ausgefallen: pausiert });
   if (!tor.ok && tor.grund === 'anbieter-ausgefallen' && gestoert.length) tor = await anbieterTor({ faehigkeit: 'text', ki: opts.ki, webGewuenscht, ausgefallen: leer ? ['anthropic'] : [] });
   const kategorien = opts.ki?.kategorien?.length ? opts.ki.kategorien : ['allgemein' as const];
+  opts = await hintergrundModell(opts, tor.lauf);
   const modell = String(opts.model ?? MODEL);
   const spur = await spurFuer(opts);
   const protokoll = (ergebnis: 'ok' | 'fehler' | 'gesperrt', extra: { grund?: string; pseudonym?: number; websuche?: boolean; tokenEin?: number; tokenAus?: number; anbieter?: AnbieterId; region?: string; stufe?: import('./ki/anbieter').DatenschutzStufe } = {}) =>
