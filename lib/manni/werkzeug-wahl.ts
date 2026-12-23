@@ -504,6 +504,8 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
       : id === 'finanzen' && /kontostand/i.test(e.text) ? ['setze_kontostand']
       // 23.12. (Planen per Stimme): Liquidität → finanzen_lage + liquiplan_lage vorn; „Passt der Plan …?“ / Was-wäre-wenn → plan_pruefen vorn.
       : (id === 'finanzen' || id === 'planung') && PLAN_FRAGE.test(e.text) ? ['plan_pruefen']
+      // 23.12. (Prüfrunde): „Starte einen Fokus … für das Angebot an X“ zog vier Bereiche — fokus_schalten fiel über die Grenze. Fokus-Satz → vorn.
+      : id === 'planung' && /fokus\s*(starten|beenden|stoppen|an\b|aus\b|von\s+\d)|(starte|beende|stopp\w*)\s+(einen|den|meinen)?\s*fokus/i.test(e.text) ? ['fokus_schalten']
       : id === 'finanzen' && /liquidit|reicht .{0,20}geld|geld .{0,20}reicht/i.test(e.text) ? ['finanzen_lage', 'liquiplan_lage'] : [];
     vorneAlle.push(...vorne);
     let werkzeuge: readonly string[] = b.werkzeuge;

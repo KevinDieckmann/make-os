@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ANFORDERN_JE_ZUG, NEU_JE_ANFORDERUNG, anforderungPruefen, bereichAnfordernDef } from '@/lib/manni/bereich-anfordern';
-import { MANNI_BEREICHE } from '@/lib/manni/werkzeug-wahl';
+import { MANNI_BEREICHE, manniWerkzeugWahl } from '@/lib/manni/werkzeug-wahl';
 import { werkzeugBereichImModus } from '@/lib/manni/modus';
 import { vertragVon } from '@/lib/werkzeuge/register';
 
@@ -52,5 +52,13 @@ describe('Bereich anfordern — Verdrahtung', () => {
     expect(r).toMatch(/darf: n => verfuegbar\.has\(n\)/);
     expect(r).toMatch(/werkzeugBereichImModus\(id, buehnenModus\)/);
     expect(lies('lib/agenten/schleife.ts')).toMatch(/tools: mitWerkzeugen \? \[\.\.\.e\.tools\]/);
+  });
+});
+
+describe('Fokus-Satz mit vielen Bereichen (Prüfrunde 23.12.)', () => {
+  it('„Starte einen Fokus … für das Angebot an …“ bietet fokus_schalten an', () => {
+    const alle = new Set(MANNI_BEREICHE.flatMap(b => b.werkzeuge).concat(['an_head', 'head_fragen', 'suche_arbeit', 'lies_notiz', 'create_task', 'meine_aufgaben', 'freie_zeit', 'ansicht_zeigen', 'aktion_vorbereiten']));
+    const w = manniWerkzeugWahl({ text: 'Starte einen Fokus von 60 Minuten für das Angebot an Atlas Software.', verfuegbar: alle, modus: 'business' });
+    expect(w.namen).toContain('fokus_schalten');
   });
 });
