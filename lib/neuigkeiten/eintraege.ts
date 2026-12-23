@@ -47,6 +47,13 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Manni merkt sich, was ihr ihm sagt („merk dir …“), und kann eine Notiz für die Weiterentwicklung ablegen.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Kampagnen-Reihen: Manni stellt Mails und Anrufe einer Reihe als eine Karte mit dem vollen Wortlaut hin. Stoppen und Zurücknehmen geht per Zuruf.', bereich: 'business', weg: '/os/markttraktion' },
         { text: 'Wochencheck für euch beide im Bereich Privat: Wünsche, Dank und Antworten stehen wörtlich auf der Karte.', bereich: 'privat', weg: '/os/familie' },
+        { text: '„Woran Manni arbeitet“: Während Manni etwas erledigt, seht ihr jeden Schritt der Reihe nach — was er liest, öffnet und vorbereitet. Baut er einen Ablauf, erscheint er als kleiner Fluss. Am Ende steht „Das habe ich gemacht“.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Anruf vorbereiten: „Bereite mich auf den Anruf mit … vor“ zeigt letzten Kontakt, offenen Deal, letzten Einwand, Ziel, Eröffnung und zwei Fragen. In der Power Hour gibt es dafür einen Knopf.', bereich: 'business', weg: '/os/manni' },
+        { text: '„Was soll ich als Nächstes im Vertrieb tun?“ nennt die drei wichtigsten Handgriffe, jeder mit fertiger Karte zur Freigabe.', bereich: 'business', weg: '/os/manni' },
+        { text: 'In der Power Hour reicht „Mach ihm ein Angebot über …“ — der Entwurf liegt sofort als Karte bereit. Ein kurzer Satz nach dem Anruf genügt, damit Manni das Gespräch auswertet.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Neu im Vertrieb: hängende Deals, eingeschlafene Leads, Gründe für Gewinn und Verlust, ein Vertriebsbericht am Montag und ein Vertriebs-Block im Morgen-Briefing.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Einwand-Training: „Wie antworte ich auf ‚zu teuer‘?“ nennt, welche Antwort bisher am besten gewirkt hat. Gespeicherte Besprechungs-Protokolle wertet Manni selbst aus und legt die Karten hin.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Nach einem gewonnenen Deal erinnert Manni daran, nach einer Empfehlung zu fragen. Bleibt ein Angebot fünf Tage ohne Antwort, liegt eine Nachfass-Karte bereit.', bereich: 'business', weg: '/os/markttraktion' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Am Handy steht das Gespräch mit Manni im Mittelpunkt: Eingabe und Mikrofon unten fest, Ergebnisse kommen als Blatt von unten.', bereich: 'alle', weg: '/os/manni' },

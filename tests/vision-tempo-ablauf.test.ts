@@ -116,7 +116,7 @@ describe('Züge am aktuellen Schritt', () => {
   const karten = [s('k1', 'laeuft', { ziel: { seite: 'kontakt', kennung: 'c-eins' } }), s('k2', 'offen'), s(ABSCHLUSS_SCHRITT, 'offen')];
 
   it('Power Hour: an einer Karte die Ergebnisse der Seite, am Ende nur der Abschluss', () => {
-    expect(worte('power-hour', karten)).toEqual(['Nicht erreicht', 'Mailbox', 'Gespräch', 'Termin', 'Rückruf', 'Kein Bedarf', 'Überspringen', 'Sperre', 'Angebot', 'Deal anlegen', 'Diktat auswerten']);
+    expect(worte('power-hour', karten)).toEqual(['Nicht erreicht', 'Mailbox', 'Gespräch', 'Termin', 'Rückruf', 'Kein Bedarf', 'Überspringen', 'Sperre', 'Angebot', 'Deal anlegen', 'Diktat auswerten', 'Anruf vorbereiten']);
     const ende = [s('k1', 'fertig'), s('k2', 'uebersprungen'), s(ABSCHLUSS_SCHRITT, 'laeuft')];
     expect(zuegeFuer(ablauf('power-hour', ende, 2))).toMatchObject({ lage: 'abschluss', schritt: ABSCHLUSS_SCHRITT });
     expect(worte('power-hour', ende, 2)).toEqual(['Power Hour abschließen']);
@@ -133,7 +133,7 @@ describe('Züge am aktuellen Schritt', () => {
 
   it('Follow-up-Runde, Pipeline-Review, Qualifizierung: die Züge der Art', () => {
     expect(worte('followup-runde', karten)).toEqual(['Erledigt', 'Erledigt · Gespräch', 'Verschieben', 'Überspringen', 'Nachfass-Text', 'Extern öffnen', 'Sperre']);
-    expect(worte('pipeline-review', karten)).toEqual(['Nächster Schritt', 'Parken', 'Überspringen', 'Stufe ändern']);
+    expect(worte('pipeline-review', karten)).toEqual(['Nächster Schritt', 'Parken', 'Überspringen', 'Stufe ändern', 'Was hängt?']);
     expect(worte('qualifizierung-runde', karten)).toEqual(['Geprüft', 'Übernehmen', 'Parken', 'Überspringen', 'Antworten festhalten', 'Raus (kein Fit)']);
   });
 

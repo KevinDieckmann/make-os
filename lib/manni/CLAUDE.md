@@ -920,3 +920,16 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   `einwand-statistik--<h>` NUR Art · Schlüssel des ähnlichsten Satzes der eigenen Bibliothek (sonst `frei`) · Ausgang, dazu Tageszahlen (`tage`) — beides optional im Monat.
   `einwand_antwort` hängt „WAS BISHER WIRKTE“ an, `einwaende_haeufig` mit `zeitraum: 'woche'` zählt seit Montag. Gemessen erst ab `WIRKUNG_MINDEST` Gesprächen je Antwort;
   ohne Daten steht „noch nicht erprobt“ — nie eine geschätzte Quote.
+
+## Vertrieb steuern · „Woran Manni arbeitet“ (23.12. spät; Wächter `tests/vertrieb-hebel.test.ts`, `tests/manni-vertrieb-assists.test.ts`, `tests/manni-arbeit-ansicht.test.ts`)
+- **Bereich `vertrieb-steuern`** in `lib/manni/werkzeug-wahl.ts` (im Business-Modus freigegeben in `lib/manni/modus.ts`): `vertrieb_naechste_schritte`,
+  `anruf_vorbereiten`, `angebot_im_anruf`, `deals_haengen`, `leads_eingeschlafen`, `vertrieb_montag`, `deal_gruende`. Die Liste „vertrieb“ ist voll (20) —
+  neue Vertriebs-Werkzeuge hier oder als eigener Bereich, genannt zusätzlich in `VERTRIEB_VORNE`.
+- **Regeln rein:** `lib/crm/anruf-vorbereitung.ts`, `naechste-aktion.ts`, `deal-gruende.ts`, `vertrieb-nachlauf.ts`, `vertrieb-assist.ts` (Konstanten je Feature an
+  EINER Stelle). Server: `lib/manni/vertrieb-hebel-server.ts`, `vertrieb-nachlauf-server.ts` (Takt: Empfehlung nach Gewinn, Gewinngrund, Angebot ohne Antwort),
+  `vertrieb-assist-server.ts`. Alles endet als Karte im Stapel — nie stellen, nie senden.
+- **„Mach ihm ein Angebot über …“** in der laufenden Power Hour läuft ohne Modell (`angebotSatz` → `angebotAmAnruf` in `app/api/kimmi/route.ts`); ohne laufenden Anruf geht
+  der Satz an Manni wie bisher.
+- **Arbeitsplan** (`lib/manni/arbeit-plan.ts`, `arbeit-prozess.ts`, `components/os/manni/ArbeitsPlan.tsx`): entsteht nur im Browser aus dem Strom (`werkzeug`, `buehne`,
+  `ran`, Karten). Schritttexte nur aus `werkzeugWort` und festen Sätzen — nie Eingaben, Ergebnisse oder Text Dritter. Ablauf-Bild nur aus festen Feldern (Art, Kanal, Tag,
+  Uhrzeit), unklare Form → kein Bild. Neues Ablauf-Werkzeug → in `arbeit-prozess.ts` eintragen.
