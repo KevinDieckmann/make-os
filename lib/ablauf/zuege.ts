@@ -141,15 +141,18 @@ const MORGEN: readonly ZugKnopf[] = [
 ];
 const WOCHE_PLANEN: readonly ZugKnopf[] = [
   zug('angesehen', 'Angesehen', { aktion: 'ergebnis' }, { nur: ['bilanz'] }),
-  zug('block', 'Als Termin vorschlagen', { aktion: 'ergebnis' }, { ausser: ['bilanz', 'top3'], wirkung: 'karte' }),
+  // 23.12.: der Plan-Check (Zeit · Geld · Umsatz, lib/manni/plan-pruefen.ts) legt seine Karten selbst — eigener Knopf, nie „Als Termin vorschlagen“.
+  zug('plancheck', 'Plan prüfen', { aktion: 'ergebnis' }, { nur: ['plancheck'], wirkung: 'karte' }),
+  zug('block', 'Als Termin vorschlagen', { aktion: 'ergebnis' }, { ausser: ['bilanz', 'plancheck', 'top3'], wirkung: 'karte' }),
   zug('ohne-fokus', 'Weiter ohne Fokus-Satz', { aktion: 'ergebnis' }, { nur: ['top3'] }),
   zug('fokus', 'Fokus der Woche', { aktion: 'ergebnis' }, { nur: ['top3'], wirkung: 'karte', felder: [{ pfad: 'notiz', wort: 'Fokus der Woche in einem Satz', art: 'text', pflicht: true, max: 300 }] }),
   ueberspringen(),
   abschliessen('Woche abschließen'),
 ];
 const ZIELE_REVIEW: readonly ZugKnopf[] = [
-  zug('angesehen', 'Angesehen', { aktion: 'ergebnis' }),
-  zug('fortschritt', 'Fortschritt', { aktion: 'ergebnis' }, { wirkung: 'karte', felder: [{ pfad: 'fortschritt', wort: 'Fortschritt in Prozent', art: 'zahl', pflicht: true, min: 0, max: 100 }] }),
+  zug('angesehen', 'Angesehen', { aktion: 'ergebnis' }, { ausser: ['plancheck'] }),
+  zug('fortschritt', 'Fortschritt', { aktion: 'ergebnis' }, { ausser: ['plancheck'], wirkung: 'karte', felder: [{ pfad: 'fortschritt', wort: 'Fortschritt in Prozent', art: 'zahl', pflicht: true, min: 0, max: 100 }] }),
+  zug('plancheck', 'Plan prüfen', { aktion: 'ergebnis' }, { nur: ['plancheck'], wirkung: 'karte' }),
   ueberspringen(),
   abschliessen('Review abschließen'),
 ];
@@ -163,6 +166,9 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     // Bezug = Kontakt und Deal des aktuellen Schritts aus `ablaufBezugFuer`). Nie direkt: Preis/Produkte und Deal-Wert gehören in die Karte zum Prüfen.
     manni('angebot', 'Angebot', 'Mach für den aktuellen Kontakt ein Angebot über: '),
     manni('deal', 'Deal anlegen', 'Leg für den aktuellen Kontakt einen Deal an: '),
+    // 23.12. (B4): nach einem guten Gespräch das Diktat auswerten — `gespraech_auswerten` mit text, Kontakt = aktueller Schritt (`ablaufBezugFuer`); daraus
+    // entstehen dieselben Karten wie nach einem Termin (Fit, Segment, Notiz, Follow-up, Deal) — nichts direkt.
+    manni('diktat', 'Diktat auswerten', 'Werte das Gespräch mit dem aktuellen Kontakt aus: '),
     abschliessen('Power Hour abschließen'),
   ],
   'followup-runde': [
@@ -286,6 +292,8 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     zug('angesehen', 'Angesehen', { aktion: 'erledigt' }, { ausser: ['top3', 'lernen'] }),
     zug('top3', 'Als Karten vorschlagen', { aktion: 'ergebnis' }, { nur: ['top3'], wirkung: 'karte' }),
     zug('lernsatz', 'Lernsatz merken', { aktion: 'ergebnis' }, { nur: ['lernen'], wirkung: 'karte', felder: [{ pfad: 'notiz', wort: 'Was nehmen wir mit? (ein Satz)', art: 'text', pflicht: true, max: 300 }] }),
+    // 23.12. (B5): Ausblick — Power Hour Di/Do als Kalender-Karten (die Art legt IMMER Karten, eingetragen erst auf das Ja).
+    zug('powerhour', 'Power Hour Di/Do blocken', { aktion: 'ergebnis' }, { nur: ['ausblick'], wirkung: 'karte' }),
     ueberspringen('Später'),
     abschliessen('Woche abschließen'),
   ],
