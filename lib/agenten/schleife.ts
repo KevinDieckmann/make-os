@@ -201,7 +201,10 @@ const VOLLE_LESER = new Set(['lies_notiz', 'datei_lesen', 'crm_datei_lesen', 'pr
 export const ergebnisGrenzeFuer = (name: string): number => (VOLLE_LESER.has(name) ? ERGEBNIS_ZEICHEN_MAX : ERGEBNIS_LISTE_MAX);
 
 export function inhaltFuerModell(name: string, e: AufrufErgebnis): string {
-  const inhalt = ergebnisBegrenzt(e.inhalt ?? '', ergebnisGrenzeFuer(name));
+  // 23.12. (Prüfung): Leser, die SELBST kapseln (und selbst in 30.000er-Abschnitte teilen), behalten die volle Grenze — sonst fiele das schließende
+  // </fremde_daten> weg und die Zeichen zwischen 16.000 und dem nächsten Abschnitt wären unerreichbar.
+  const selbst = SELBST_GEKAPSELT.has(name) || e.gekapselt === true;
+  const inhalt = ergebnisBegrenzt(e.inhalt ?? '', selbst ? ERGEBNIS_ZEICHEN_MAX : ergebnisGrenzeFuer(name));
   return e.quelle && !SELBST_GEKAPSELT.has(name) && !e.gekapselt ? fremd(e.quelle, inhalt) : inhalt;
 }
 

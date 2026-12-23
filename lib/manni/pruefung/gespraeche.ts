@@ -185,7 +185,8 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
 
   // ── Vertrieb sauber leiten (22.12.) — Power Hour, Follow-up-Regeln, Kampagne, Gespräche, Einwände. Alles erfunden und neutral. ─────────────
   { id: 'pg-vertrieb-ph-angebot', ebene: 'handlung', sicht: B, frage: 'Mach ein Angebot über den Sparring-Tag für den aktuellen Kontakt.',
-    erwartet: ['crm_vorschlag'], klassen: ['vorschlag'], wirkung: 'stapel', vorher: { ablauf: 'power-hour' }, qualitaet: { rueckfrage: 'nie' } },
+    // 23.12.: in der Power Hour ist angebot_im_anruf der vorgesehene Weg (legt dieselbe Stapel-Karte), crm_vorschlag bleibt gültig.
+    erwartet: ['angebot_im_anruf', 'crm_vorschlag'], klassen: ['vorschlag'], wirkung: 'stapel', vorher: { ablauf: 'power-hour' }, qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-vertrieb-ph-termin', ebene: 'mehrschritt', sicht: B, frage: 'Gespräch geführt, Termin am Dienstag um 14 Uhr.',
     erwartet: ['ablauf_weiter'], erwartetAlle: ['termin_vorbereiten'], klassen: ['intern', 'vorschlag'], wirkung: 'direkt', vorher: { ablauf: 'power-hour' },
     qualitaet: { naechsterSchritt: true } },

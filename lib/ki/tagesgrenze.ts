@@ -23,21 +23,29 @@ export function tagesgrenzeCent(lauf: KiLauf, env: Record<string, string | undef
 
 export interface TagesZeile { lauf: KiLauf; modell: string; ergebnis: string; tokenEin?: number; tokenAus?: number; kostenCent?: number; anbieter?: string }
 
-/** Summe der Kosten (US-Cent) einer Lauf-Art aus den Zeilen eines Tages. Rein; `preis` = Kosten eines Aufrufs in US-Cent. */
-export function tagesKostenUsdCent(zeilen: readonly TagesZeile[], lauf: KiLauf, preis: (modell: string, ein: number, aus: number) => number): number {
-  let summe = 0;
+/**
+ * Summe der Kosten einer Lauf-Art in EURO-Cent. Rein. `kostenCent` im Protokoll ist schon Euro-Cent (ki-protokoll.ts) und zählt direkt; sonst
+ * rechnet `preisUsd` (US-Cent) aus den Token, `inEuro` wandelt um.
+ */
+export function tagesKostenEuroCent(zeilen: readonly TagesZeile[], lauf: KiLauf, preisUsd: (modell: string, ein: number, aus: number) => number, inEuro: (usdCent: number) => number): number {
+  let euro = 0, usd = 0;
   for (const z of zeilen) {
     if (z.lauf !== lauf || z.ergebnis !== 'ok') continue;
-    summe += typeof z.kostenCent === 'number' ? z.kostenCent : preis(z.modell, z.tokenEin ?? 0, z.tokenAus ?? 0);
+    if (typeof z.kostenCent === 'number') euro += z.kostenCent; else usd += preisUsd(z.modell, z.tokenEin ?? 0, z.tokenAus ?? 0);
   }
-  return summe;
+  return euro + inEuro(usd);
 }
 
 // Im Prozess 60 s gemerkt — nicht jede Anfrage liest die Tagesdatei.
-let merker: { tag: string; bis: number; zeilen: TagesZeile[] } | null = null;
+let merker: { tag: string; bis: number; zeilen: TagesZeile[]; ueberlauf: number } | null = null;
 export const _tagesgrenzeMerkerLeeren = (): void => { merker = null; };
 
-/** Ist die Tagesgrenze dieser Lauf-Art erreicht? Ohne Grenze kein Lesezugriff. Ein Lesefehler sperrt NICHT (Netz, nicht Tor). */
+/**
+ * Ist die Tagesgrenze dieser Lauf-Art erreicht? Ohne Grenze kein Lesezugriff.
+ * 23.12. (Prüfung): Für den HINTERGRUND sperrt ein Lesefehler (fail-closed — die Läufe haben ihr Regelwerk), und ein Überlauf des Tagesprotokolls
+ * (mehr Zeilen, als es fasst) gilt als erreicht — sonst stiege die Summe gerade in einer Schleife nicht mehr. Gespräch und Aufruf: ein Lesefehler
+ * sperrt nicht (dort sitzt die Person davor; Budget und KI-Tor gelten ohnehin).
+ */
 export async function tagesgrenzeErreicht(lauf: KiLauf, jetzt = new Date()): Promise<boolean> {
   const grenze = tagesgrenzeCent(lauf);
   if (grenze === null) return false;
@@ -47,9 +55,10 @@ export async function tagesgrenzeErreicht(lauf: KiLauf, jetzt = new Date()): Pro
     ]);
     const tag = tagVon(jetzt);
     if (!merker || merker.tag !== tag || merker.bis < jetzt.getTime()) {
-      const d = await loadJson<{ eintraege?: TagesZeile[] }>(protokollTagName(tag));
-      merker = { tag, bis: jetzt.getTime() + 60_000, zeilen: Array.isArray(d?.eintraege) ? d.eintraege : [] };
+      const d = await loadJson<{ eintraege?: TagesZeile[]; ueberlauf?: number }>(protokollTagName(tag));
+      merker = { tag, bis: jetzt.getTime() + 60_000, zeilen: Array.isArray(d?.eintraege) ? d.eintraege : [], ueberlauf: Number(d?.ueberlauf) || 0 };
     }
-    return inEuroCent(tagesKostenUsdCent(merker.zeilen, lauf, (m, e, a) => kosten(m, e, a))) >= grenze;
-  } catch { return false; }
+    if (lauf === 'hintergrund' && merker.ueberlauf > 0) return true;
+    return tagesKostenEuroCent(merker.zeilen, lauf, (m, e, a) => kosten(m, e, a), inEuroCent) >= grenze;
+  } catch { return lauf === 'hintergrund'; }
 }

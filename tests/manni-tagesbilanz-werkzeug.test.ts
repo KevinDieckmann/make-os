@@ -32,6 +32,12 @@ describe('Werkzeug tagesbilanz_lesen (23.12.)', () => {
       { slug: 'fremd-ghi', titel: 'Fremd', dauerMin: 30, person: 'b', aktiv: true },
     ], 'a', 'https://beispiel.test');
     expect(z).toEqual(['- Erstgespräch (30 Min.): https://beispiel.test/buchen/erst-abc']);
+    expect(buchungslinkZeilen([{ slug: 'x', titel: 'X', dauerMin: 30, person: 'a', aktiv: true }], 'a', null)).toBeNull();
+    const bereich = buchungslinkZeilen([
+      { slug: 'b', titel: 'Firma', dauerMin: 30, person: 'a', aktiv: true, zielKalender: 'Arbeit' },
+      { slug: 'p', titel: 'Privat', dauerMin: 30, person: 'a', aktiv: true, zielKalender: 'Zuhause' },
+    ], 'a', 'https://beispiel.test', 'business', k => (k === 'Arbeit' ? 'business' : 'privat'));
+    expect(bereich).toEqual(['- Firma (30 Min.): https://beispiel.test/buchen/b']);
     const verfuegbar = new Set(['buchungslinks_lesen', 'mail_neu_vorbereiten']);
     expect(manniWerkzeugWahl({ text: 'Schreib ihm eine Mail mit meinem Buchungslink', frueher: [], bezug: null, verfuegbar, ablauf: false }).namen).toContain('buchungslinks_lesen');
   });

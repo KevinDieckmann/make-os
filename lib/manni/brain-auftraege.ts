@@ -260,16 +260,31 @@ async function tagesbilanzWerkzeug(_input: Record<string, unknown>, _origin: str
   return erfolg(tagesbilanzText(b));
 }
 
-/** Die eigenen aktiven Seiten einer Person als Zeilen (rein). Nur Titel, Dauer und Link — nie Buchungen, Gäste oder Ort. */
-export function buchungslinkZeilen(seiten: readonly { slug: string; titel: string; dauerMin: number; person: string; aktiv: boolean }[], person: string, adresse: string | null): string[] {
-  return seiten.filter(x => x.aktiv && x.person === person).map(x => `- ${x.titel} (${x.dauerMin} Min.): ${adresse ?? ''}/buchen/${x.slug}`);
+/**
+ * Die eigenen aktiven Seiten einer Person als Zeilen (rein). Nur Titel, Dauer und Link — nie Buchungen, Gäste oder Ort.
+ * 23.12. (Prüfung): nur Seiten des Bereichs (`bereichVon` = Bereich des Zielkalenders); ohne öffentliche Adresse KEIN Link (ein relativer Pfad wäre in
+ * einer Mail an Dritte tot) — dann `null`, der Aufrufer sagt es.
+ */
+export function buchungslinkZeilen(
+  seiten: readonly { slug: string; titel: string; dauerMin: number; person: string; aktiv: boolean; zielKalender?: string }[],
+  person: string, adresse: string | null, bereich?: 'privat' | 'business', bereichVon?: (kalender: string) => 'privat' | 'business',
+): string[] | null {
+  if (!adresse) return null;
+  return seiten
+    .filter(x => x.aktiv && x.person === person && (!bereich || !bereichVon || bereichVon(x.zielKalender ?? '') === bereich))
+    .map(x => `- ${x.titel} (${x.dauerMin} Min.): ${adresse}/buchen/${x.slug}`);
 }
 
-async function buchungslinksWerkzeug(_input: Record<string, unknown>, _origin: string, person?: string): Promise<WerkzeugRueckgabe> {
+async function buchungslinksWerkzeug(_input: Record<string, unknown>, _origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
-  const [{ ladeBuchungBestand }, { aussenAdresse }] = await Promise.all([import('@/lib/kalender/buchung-speicher'), import('@/lib/innen')]);
-  const z = buchungslinkZeilen((await ladeBuchungBestand()).seiten, person, aussenAdresse());
-  if (!z.length) return erfolg('Du hast keine aktive Buchungsseite. Anlegen im Kalender unter „Automationen & Head“ › Buchungsseiten.');
+  const bereich = bereichVon(kontext) ?? undefined;
+  const [{ ladeBuchungBestand }, { aussenAdresse }, { spaceVonKalender }, einst] = await Promise.all([
+    import('@/lib/kalender/buchung-speicher'), import('@/lib/innen'), import('@/lib/kalender/space'),
+    import('@/lib/kalender/einstellungen').then(m => m.ladeEinstellungen()).catch(() => null),
+  ]);
+  const z = buchungslinkZeilen((await ladeBuchungBestand()).seiten, person, aussenAdresse(), bereich ?? undefined, k => spaceVonKalender(einst, k));
+  if (z === null) return erfolg('Die öffentliche Adresse dieser Instanz ist nicht eingerichtet — ein Buchungslink würde beim Empfänger nicht funktionieren. Setz keinen Link in den Entwurf und sag das der Person.');
+  if (!z.length) return erfolg('Du hast in diesem Bereich keine aktive Buchungsseite. Anlegen im Kalender unter „Automationen & Head“ › Buchungsseiten.');
   return erfolg(['Deine aktiven Buchungsseiten (Link kann in einen Mail-Entwurf):', ...z].join('\n'));
 }
 
