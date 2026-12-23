@@ -44,6 +44,7 @@ import { PROJEKT_REGISTER } from '@/lib/manni/projekt-werkzeuge';
 import { INBOX_REGISTER } from '@/lib/manni/inbox-werkzeuge';
 import { LIEFERUNG_REGISTER } from '@/lib/manni/lieferung-werkzeuge';
 import { VERTRIEB_HILFE_REGISTER } from '@/lib/manni/vertrieb-hilfe-werkzeuge';
+import { VERTRIEB_HEBEL_REGISTER } from '@/lib/manni/vertrieb-hebel-werkzeuge';
 import { SPORT_REGISTER } from './sport-werkzeuge';
 import { PRIVAT_A7_REGISTER } from './privat-werkzeuge';
 import { MARKETING_A3_REGISTER } from './marketing-werkzeuge';
@@ -473,6 +474,7 @@ export const REGISTER: Record<string, Eintrag> = {
   ...HEUTE_REGISTER, ...PROJEKT_REGISTER, ...INBOX_REGISTER, // A5b (18.12.)
   ...LIEFERUNG_REGISTER,
   ...VERTRIEB_HILFE_REGISTER, // 19.12.: einwand_antwort · termin_brief (nur lesen)
+  ...VERTRIEB_HEBEL_REGISTER, // 23.12.: anruf_vorbereiten · deal_gruende (lesen) · vertrieb_naechste_schritte (Karten)
   // Trainingsplan (09.10.): lesen frei, VORSCHLAGEN nur über den Stapel — gespeichert wird erst nach Freigabe der Person.
   ...SPORT_REGISTER,
   // Modus Privat (18.12., A7): lesen und interne Handgriffe, frei (wie journal_eintrag/einkauf_setzen).

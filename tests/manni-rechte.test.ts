@@ -76,6 +76,8 @@ const FREI = [
     // 22.12. (Abdeckung): offene Buchungsanfragen lesen · Visitenkarte aus dem Chat-Foto lesen — beide legen nichts an.
     'buchungsanfragen_lage', 'visitenkarte_lesen',
     'plan_pruefen',
+    // 23.12. Vertriebs-Hebel: Anruf-Vorbereitung, Deal-Gründe (lesen) · nächste Schritte (nur Karten — gewirkt wird erst mit dem Ja).
+    'anruf_vorbereiten', 'deal_gruende', 'vertrieb_naechste_schritte',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [

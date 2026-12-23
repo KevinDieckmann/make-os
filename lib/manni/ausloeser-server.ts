@@ -276,9 +276,13 @@ export async function manniAusloeserImTakt(jetzt: Date = new Date(), o: { sofort
 
     await terminPush(personen, jetzt, b).catch(e => console.warn('[manni/ausloeser] termin', e instanceof Error ? e.message.slice(0, 160) : e));
 
+    const marken = await stapelMarken();
+    // 23.12. (Manni führt den Vertrieb): Empfehlung nach Gewinn, Gewinngrund, Angebot ohne Antwort — eigener Takt (stündlich), dieselben Leitplanken.
+    await (await import('./vertrieb-nachlauf-server')).vertriebNachlaufImTakt(personen, rueckfall, marken, jetzt)
+      .catch(e => console.warn('[manni/ausloeser] nachlauf', e instanceof Error ? e.message.slice(0, 160) : e));
+
     const ereignisse = await ereignisseFrisch(jetzt);
     if (!ereignisse.length) return b;
-    const marken = await stapelMarken();
     let n = 0;
     for (const e of ereignisse) {
       if (n >= AUSLOESER.kartenJeLauf) break;

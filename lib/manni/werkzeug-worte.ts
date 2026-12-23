@@ -158,6 +158,9 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   datenqualitaet: 'prüft die Datenqualität',
   heads_lage: 'liest die Vorschläge der Heads',
   einwand_antwort: 'ordnet einen Einwand ein',
+  anruf_vorbereiten: 'bereitet den Anruf vor',
+  vertrieb_naechste_schritte: 'sucht die nächsten Schritte im Vertrieb',
+  deal_gruende: 'zählt die Gründe gewonnener und verlorener Deals',
   vertrieb_woche: 'liest den Vertriebs-Wochenbericht',
   brevo_lage: 'liest den Stand des Versands',
   // ── Privat ──

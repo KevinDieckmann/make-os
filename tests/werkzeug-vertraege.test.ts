@@ -85,6 +85,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'termin_verknuepfen',
   // 19.12. Vertrieb mit Manni (lib/manni/vertrieb-hilfe-werkzeuge.ts): Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
   'einwand_antwort', 'termin_brief',
+  // 23.12. Vertriebs-Hebel (lib/manni/vertrieb-hebel-werkzeuge.ts): Anruf-Vorbereitung, Deal-Gründe (lesen) · nächste Schritte (nur Karten).
+  'anruf_vorbereiten', 'deal_gruende', 'vertrieb_naechste_schritte',
   // 19.12. Neue Mail an einen Kontakt (lib/manni/mail-neu.ts): legt nur eine Karte — gesendet wird allein per Klick aus der eigenen Sitzung.
   'mail_neu_vorbereiten',
   // 19.12. Kampagne aus Gesprächen (lib/manni/kampagne-aus-gespraechen-server.ts): Muster lesen (gekapselt) · Kampagne als Karte (frei nur per Klick aus der Sitzung).

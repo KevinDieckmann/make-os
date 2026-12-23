@@ -248,6 +248,11 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // Zahlen, Tage, feste Arten aus Kartei und Kalender (Gruppe markttraktion = crm; die Kalender-Sperre prüft das Werkzeug selbst).
   einwand_antwort: z('lesen', { kategorie: null }),
   termin_brief: z('lesen'),
+  // 23.12. (lib/manni/vertrieb-hebel-werkzeuge.ts): Anruf-Vorbereitung und Deal-Gründe liefern nur Kennungen, Zahlen, Tage, Arten und Vorlagen (kein Text
+  // Dritter); „nächste Schritte“ legt nur Karten (Prüfwege von crm_vorschlag bzw. followup_regel_vorbereiten).
+  anruf_vorbereiten: z('lesen'),
+  deal_gruende: z('lesen'),
+  vertrieb_naechste_schritte: z('vorschlag'),
   // ── Heads (Paket 4a, 09.10.) ────────────────────────────────────────────────────────────────────────────────────────────
   // an_head reiht nur ein (Thread + Warteschlange) — keine feste Kategorie: der Head läuft mit SEINEN aktiven Kategorien durch das KI-Tor.
   an_head: z('intern', { kategorie: null }),
