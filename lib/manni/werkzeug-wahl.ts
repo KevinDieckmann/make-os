@@ -79,13 +79,23 @@ export const EINWAND_HAEUFIG_FRAGE = W('h(ä|ae)ufigst(e|en)? einw', 'einw(ä|a)
 export const LEAD_FIT_FRAGE = W('wie gut passt', 'passt .{1,60} zu uns', 'welche[nr]? fit', `lead-?fit${E}`, 'fit (a|b|c)\\b');
 // 22.12. (Manni bedient die Kundengewinnung): „Das Follow-up … ist erledigt“ / „Hak das Follow-up … ab“ — und die Karten der Kundengewinnung
 // (Lead als SQL/abgeben/übernehmen/raus, Fund von Hand/verwerfen, Abendlauf, Positionierung/ICP/Ton, Follow-up absagen).
-export const FOLLOWUP_ERLEDIGT_FRAGE = W('follow-?up.{0,60}(ist |sind )?erledigt', 'hak(e|t)? (das |den |die )?follow-?up', 'follow-?up.{0,60}abhaken');
-export const KG_KARTE_FRAGE = W('lead.{0,60}(als )?sql', 'lead.{0,60}(\\bab\\b|abgeben)', '(übernimm|uebernimm|übernehme).{0,40}lead', 'lead.{0,60}raus', 'lead.{0,60}kein fit', `fund${E}.{0,40}von hand`, 'von hand.{0,40}fund', 'verwirf.{0,40}fund', 'fund.{0,40}verwerf', 'abendlauf', 'firmensuche.{0,40}(jetzt|einmal) laufen', 'positionierung', `icp${E}`, 'säulen', 'saeulen', 'follow-?up.{0,60}\\bab\\b(?!hak)', 'sag.{0,60}follow-?up.{0,20}ab', 'follow-?up.{0,60}fällt weg');
+// 23.12. (Prüfung): nur mit einer Verbform der Handlung (hak … ab, gib … ab, ist erledigt, erledige) und nie in einer Lesefrage — „Welche Follow-ups
+// stehen ab Montag an?“, „Welche Leads kamen ab Montag?“, „Welche Follow-ups sind nicht erledigt?“ ziehen kein schreibendes Werkzeug nach vorn.
+// `KEINE_LESEFRAGE` steht vor jeder Alternative: kein Fragewort (bzw. „zeig“/„liste“/„gibt es“) irgendwo davor im Satz.
+const KEINE_LESEFRAGE = '(?<!^[\\s\\S]*(?<![\\p{L}])(?:welche[nrsm]?|wer|was|wie|wieviele?|wann|wo|zeig\\p{L}*|liste\\p{L}*|gibt es)(?![\\p{L}])[\\s\\S]*)';
+const HANDLUNG = (...alt: string[]) => W(...alt.map(a => `${KEINE_LESEFRAGE}${a}`));
+export const FOLLOWUP_ERLEDIGT_FRAGE = HANDLUNG('follow-?up.{0,60}(ist|sind) erledigt', 'hak(e|t)? (das |den |die )?follow-?up', 'follow-?up.{0,60}abhaken', 'erledige.{0,40}follow-?up');
+export const KG_KARTE_FRAGE = HANDLUNG('lead.{0,60}(als )?sql', 'gib.{0,60}lead.{0,60}(?<![\\p{L}])ab(?![\\p{L}])', 'lead.{0,60}abgeben', '(übernimm|uebernimm|übernehme).{0,40}lead', 'lead.{0,60}raus', 'lead.{0,60}kein fit', `fund${E}.{0,40}von hand`, 'von hand.{0,40}fund', 'verwirf.{0,40}fund', 'fund.{0,40}verwerf', 'abendlauf', 'firmensuche.{0,40}(jetzt|einmal) laufen', 'positionierung', `icp${E}`,
+  '(marketing|positionierung|content).{0,60}s(ä|ae)ulen', 's(ä|ae)ulen.{0,60}(marketing|positionierung|content)', 'sag.{0,60}follow-?up.{0,20}ab', 'follow-?up.{0,60}(sagen|setzen) wir ab', 'follow-?up.{0,60}fällt weg');
 // 23.12. (Planen per Stimme): „schaffen/packen wir“ nur mit Umsatz-, Monats-, Quartals- oder Zielbezug — „Schaffen wir das zeitlich?“ ist Planung, nicht Prognose.
 export const PROGNOSE_FRAGE = W('(schaffen|packen) wir .{0,30}(monat|quartal|umsatz|ziel|zahl|vertrieb)', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel', 'umsatzprognose', 'voraussichtlich rein', 'quartal .{0,40}rein');
 
 /** 23.12. (Planen per Stimme): die Prüfung „Plan gegen Zeit, Geld und To-dos“ samt Was-wäre-wenn (plan_pruefen). */
 export const PLAN_FRAGE = W('passt (der|unser|mein|die) plan', 'plan (prüfen|pruefen|checken)', 'pr(ü|ue)fe? (den|unseren|meinen) plan', 'was w(ä|ae)re,? wenn', 'szenario', 'k(ö|oe)nnen wir uns .{0,40}leisten', 'neue stelle', 'mehr ausgeben', 'geht .{0,30}(finanziell|zeitlich) auf');
+
+/** Ein Aufgaben-Wort (Aufgabe, To-do, Serie, Task) höchstens 40 Zeichen vor oder nach dem Muster. */
+const AUFGABE_WORT = '(aufgabe|to-?dos?|serie|task)';
+const MIT_AUFGABE = (...m: string[]) => m.flatMap(x => [`${AUFGABE_WORT}.{0,40}(?<![\\p{L}\\p{N}])(?:${x})`, `(?:${x}).{0,40}(?<![\\p{L}\\p{N}])${AUFGABE_WORT}`]);
 
 export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // Vision Control (13.12.): das Lagebild der Firma — je Bereich das wichtigste Lese-Werkzeug, damit Manni alles in EINER Runde parallel holt.
@@ -112,7 +122,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'visitenkarte', muster: W('visitenkarte', 'visiten-?karte', 'business ?card'),
     werkzeuge: ['visitenkarte_lesen', 'crm_suche', 'besuche_lage', 'kontakt_akte'] },
   // 22.12. (Abdeckung): Wiederholung, „wartet auf“, Bezug zur Markttraktion an einer Aufgabe (aufgabe_aendern/create_task mit den neuen Feldern).
-  { id: 'aufgaben-extras', muster: W('wiederhol', 'jede[nr]? (woche|monat|tag|montag|dienstag|mittwoch|donnerstag|freitag)', 'w(ö|oe)chentlich', 'monatlich', 'serie beenden', 'wartet auf', 'abh(ä|ae)ngig', 'h(ä|ae)ng .{1,40} an (den|die|das) (kontakt|deal|mandat|firma)', 'bezug zu[mr]? '),
+  // 23.12. (Prüfung): Rhythmus-, Abhängigkeits- und Bezugs-Wörter nur zusammen mit einem Aufgaben-Wort (≤ 40 Zeichen, beide Richtungen) — „Was geben wir
+  // jeden Monat aus?“ ist eine Geld-Frage, „Mach die Aufgabe X monatlich“ ein Aufgaben-Extra.
+  { id: 'aufgaben-extras', muster: W(...MIT_AUFGABE('wiederhol', 'jede[nr]? (woche|monat|tag|montag|dienstag|mittwoch|donnerstag|freitag)', 'w(ö|oe)chentlich', 'monatlich', 'abh(ä|ae)ngig', 'bezug zu[mr]? '), 'serie beenden', 'wartet auf', 'h(ä|ae)ng .{1,40} an (den|die|das) (kontakt|deal|mandat|firma)'),
     werkzeuge: ['aufgabe_aendern', 'aufgaben_lage', 'create_task', 'crm_suche', 'mandate_lage'] },
   { id: 'vertrieb', muster: ODER(EINWAND, GEFAHR_FRAGE, PROGNOSE_FRAGE, LEAD_FIT_FRAGE, FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'anzurufen', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
       // 19.12. (Handy, Netzwerken unterwegs): „Ich habe gerade <Name> von <Firma> getroffen …“ nennt weder „Kontakt“ noch „Firma“ — ohne diese Wörter
@@ -155,7 +167,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       // 19.12. (Abdeckung P3 Finanzen): Buchhaltung, Storno, Beleg, Steuern — buchhaltung_lage liefert die Kennungen für die Finanz-Aktionen.
       'buchung', 'buchhalt', 'storn', 'beleg', 'quittung', 'steuer', 'kategorisier',
       // 23.12. (Planen per Stimme): „Reicht das Geld?“, „Können wir uns … leisten?“, „Was wäre, wenn wir mehr ausgeben?“ — Szenario über plan_pruefen.
-      'reicht (das|unser) geld', 'geld reicht', 'wie lange reicht', `leisten${E}`, 'mehr ausgeben', '(jemanden|mitarbeiter(in)?|wen) einstellen', 'neue stelle', 'stelle (schaffen|besetzen)', 'was w(ä|ae)re,? wenn', 'szenario', 'passt (der|unser|mein) plan'),
+      'reicht (das|unser) geld', 'geld reicht', 'wie lange reicht', `leisten${E}`, 'mehr ausgeben', '(jemanden|mitarbeiter(in)?|wen) einstellen', 'neue stelle', 'stelle (schaffen|besetzen)', 'was w(ä|ae)re,? wenn', 'szenario', 'passt (der|unser|mein) plan',
+      // 23.12. (Prüfung): „Was geben wir jeden Monat aus?“, „Was kostet uns das monatlich?“ — Geld-Fragen ohne die Wörter oben.
+      `kostet${E}`, 'ausgaben', 'ausgeben', 'geben wir .{0,40}aus(?![\\p{L}])'),
     // 18.12.: rechnungen_lage zuerst (Kennungen für stellen/mahnen/bezahlt), mandate_lage für den Rechnungsentwurf aus einem Mandat.
     // 18.12. (A2): finanzen_lage direkt danach — Kasse, Liquidität, Forderungen, Fälligkeiten, Monatsstand in EINEM Aufruf, alles gerechnet.
     werkzeuge: ['rechnungen_lage', 'finanzen_lage', 'business_index', 'mandate_lage', 'setze_kontostand', 'buchhaltung_lage', 'erfasse_rechnung', 'erfasse_zahlung', 'erfasse_planposten', 'monatsabschluss_erfassen', 'setze_ziele', 'gesellschaften_lesen', 'plan_pruefen'] },

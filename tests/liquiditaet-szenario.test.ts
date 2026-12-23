@@ -1,7 +1,7 @@
 // Szenarien der Liquidität: unsichere Einnahmen UND die Ausgaben, die an ihnen
 // hängen (USt-Zahllast aus geplantem Umsatz), fallen im schlechten Fall weg.
 import { describe, it, expect } from 'vitest';
-import { vorschau, szenarioGruppen, SZENARIO_LABEL, type Planposten } from '../lib/make-one/liquiditaet';
+import { vorschau, szenarioGruppen, SZENARIO_LABEL, alsGedacht, istGedacht, type Planposten, type Merkposten } from '../lib/make-one/liquiditaet';
 
 const firmen = [{ id: 'kdv', name: 'KD Ventures', kontostand: 10000, stand: '2026-09-24' }];
 const posten: Planposten[] = [
@@ -33,5 +33,29 @@ describe('Szenarien zusammenfassen (Abnahme 14.10., B11)', () => {
   });
   it('schlecht = realistisch, gut anders → zwei Kacheln', () => {
     expect(szenarioGruppen(drei(posten)).map(g => g.szenarien)).toEqual([['schlecht', 'real'], ['gut']]);
+  });
+});
+
+describe('Gedachte Posten (Was-wäre-wenn, Prüfung 23.12.) schalten den Fixkosten-Rückfall nicht ab', () => {
+  const fix: Merkposten[] = [{ id: 'm1', titel: 'Fixkosten: Büro', betrag: -1000, art: 'fix', notiz: 'monatlich', firmaId: 'kdv' }];
+  const lauf = (p: Planposten[]) => vorschau(firmen, [], [], fix, '2026-09-24', 12, false, p, 'real', undefined, true);
+  const gedacht = () => alsGedacht<Planposten>({ id: 'was-waere-wenn-1', titel: 'Was wäre wenn', betrag: -500, rhythmus: 'einmalig', ab: '2026-10-01', sicher: true });
+
+  it('ohne gedachte Posten bit-gleich wie bisher (Rückfall ohne Planposten, kein Rückfall mit echten)', () => {
+    const ohne = lauf([]);
+    expect(ohne.wochen.at(-1)!.stand).toBe(10000 - 3 * 1000);
+    const echt = lauf([posten[2]]);
+    expect(echt.wochen.at(-1)!.stand).toBe(10000 - 380);
+    expect(istGedacht(posten[2])).toBe(false);
+  });
+
+  it('nur gedachte Posten: Fixkosten bleiben drin, der Posten kommt dazu', () => {
+    const g = gedacht();
+    expect(istGedacht(g)).toBe(true);
+    expect(lauf([g]).wochen.at(-1)!.stand).toBe(10000 - 3 * 1000 - 500);
+  });
+
+  it('echte + gedachte Posten: wie mit echten allein, plus der gedachte (kein Doppelabzug, kein Rückfall)', () => {
+    expect(lauf([posten[2], gedacht()]).wochen.at(-1)!.stand).toBe(10000 - 380 - 500);
   });
 });

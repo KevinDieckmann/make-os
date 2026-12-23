@@ -150,6 +150,15 @@ export interface Planposten {
   leistungsmonat?: string;
 }
 
+/**
+ * Gedachte Posten (23.12., Manni `plan_pruefen` Was-wäre-wenn): nur im Speicher einer Rechnung, nie gespeichert. Sie zählen in der Vorschau wie
+ * Planposten, schalten aber den Fixkosten-Rückfall NICHT ab — der hängt allein an den echten Planposten des Bestands. Merker über die
+ * Objekt-Identität (kein Feld, das je in einen Bestand geraten könnte); Filter wie `nurBusiness` behalten die Objekte.
+ */
+const GEDACHT = new WeakSet<object>();
+export function alsGedacht<T extends Planposten>(p: T): T { GEDACHT.add(p); return p; }
+export const istGedacht = (p: Planposten): boolean => GEDACHT.has(p);
+
 /** Die Kategorien, in denen bei uns gedacht wird. */
 export const KATEGORIEN: { id: string; label: string; farbe: string; art: 'ein' | 'aus' }[] = [
   { id: 'mandat', label: 'Mandate & Honorare', farbe: '#58D9CD', art: 'ein' },
@@ -399,6 +408,8 @@ export function vorschau(
     .reduce((s, f) => s + (f.kontostand ?? 0), 0);
   const fix = monatlicheLast(merkposten);
   const fixSumme = fix.reduce((s, f) => s + f.betrag, 0);
+  // Fixkosten-Rückfall nur nach den ECHTEN Planposten — gedachte (Was-wäre-wenn) schalten ihn nie ab; ohne gedachte bit-gleich wie bisher.
+  const echtePlanposten = planposten.some(p => !GEDACHT.has(p));
 
   const heuteD = new Date(`${heute}T00:00:00`);
   const wochen: Woche[] = [];
@@ -471,7 +482,7 @@ export function vorschau(
 
     // Fixkosten aus den Merkposten — nur, solange es keine eigenen Planposten
     // gibt. Sonst würde dasselbe Geld zweimal abgezogen.
-    if (fixSumme && i % 4 === 0 && !planposten.length) {
+    if (fixSumme && i % 4 === 0 && !echtePlanposten) {
       bewegungen.push({ datum: vonISO, text: `Fixkosten (${fix.map(f => f.text).join(', ')})`.slice(0, 60), betrag: -fixSumme, art: 'fix', sicher: true });
     }
 

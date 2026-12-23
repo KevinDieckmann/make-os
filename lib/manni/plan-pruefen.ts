@@ -23,6 +23,7 @@ import { localDay } from '@/lib/zeit';
 import { fremd } from '@/lib/anthropic';
 import { planBild, liquiditaetBild, type Ampel, type PlanTeil, type AntwortBild } from '@/lib/manni/antwort-bild';
 import { stufeVon } from '@/lib/kapazitaet/modell';
+import { alsGedacht } from '@/lib/make-one/liquiditaet';
 
 export const PLAN_PRUEFEN_WERKZEUG = 'plan_pruefen';
 const GRUPPE = 'meilensteine';
@@ -80,12 +81,19 @@ export function planEingabe(i: Record<string, unknown>): PlanEingabe | { fehler:
   return { horizont, ziel, zusatz, stunden };
 }
 
-/** Rein (getestet): Zusatzposten als Planposten der Liquiditätsvorschau — feste Kennungen, ohne Titel aus der Eingabe, nie gespeichert. */
-export function zusatzAlsPlanposten(zusatz: readonly ZusatzPosten[]): import('@/lib/make-one/liquiditaet').Planposten[] {
-  return zusatz.map((z, i) => ({
-    id: `was-waere-wenn-${i + 1}`, titel: 'Was wäre wenn', betrag: r2(z.betrag), rhythmus: z.rhythmus === 'einmal' ? 'einmalig' : 'monatlich',
-    ab: `${z.ab}-01`, ...(z.bis ? { bis: monatsEnde(z.bis) } : {}), sicher: true,
-  }));
+/**
+ * Rein (getestet): Zusatzposten als Planposten der Liquiditätsvorschau — feste Kennungen, ohne Titel aus der Eingabe, nie gespeichert.
+ * `ab` ist der Monatserste, aber nie vor `heute`: die Vorschau beginnt heute, ein Zahltag davor (laufender Monat) zählte sonst nicht —
+ * ein einmaliger Posten fiele ganz weg, ein monatlicher verlöre den laufenden Monat (Prüfung 23.12.).
+ */
+export function zusatzAlsPlanposten(zusatz: readonly ZusatzPosten[], heute: string): import('@/lib/make-one/liquiditaet').Planposten[] {
+  return zusatz.map((z, i) => {
+    const erster = `${z.ab}-01`;
+    return alsGedacht({
+      id: `was-waere-wenn-${i + 1}`, titel: 'Was wäre wenn', betrag: r2(z.betrag), rhythmus: z.rhythmus === 'einmal' ? 'einmalig' as const : 'monatlich' as const,
+      ab: erster < heute ? heute : erster, ...(z.bis ? { bis: monatsEnde(z.bis) } : {}), sicher: true,
+    });
+  });
 }
 
 // ── Prüfung (rein) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -150,7 +158,8 @@ export function planPruefung(e: { sicht: 'privat' | 'business'; heute: string; e
     const t = ueber.length ? { ampel: 'rot' as const, grund: 'zeit_ueber', wert: ueber.length }
       : nicht.length ? { ampel: 'rot' as const, grund: 'zeit_nicht_machbar', wert: nicht.length }
       : leer ? { ampel: 'gelb' as const, grund: 'zeit_leer', wert: null }
-      : eng.length || engP.length ? { ampel: 'gelb' as const, grund: 'zeit_eng', wert: eng.length }
+      : eng.length ? { ampel: 'gelb' as const, grund: 'zeit_eng', wert: eng.length }
+      : engP.length ? { ampel: 'gelb' as const, grund: 'zeit_eng_posten', wert: engP.length }
       : { ampel: 'gruen' as const, grund: 'zeit_passt', wert: wochen.length };
     teile.push({ teil: 'zeit', ...t });
     z.push(`ZEIT — ${AMPEL_WORT[t.ampel]}: ${ueber.length} Woche(n) zu viel, ${eng.length} eng, ${nicht.length} Posten nicht machbar, ${engP.length} eng${eingabe.stunden ? ` (mit +${eingabe.stunden.proWoche} h je Woche ab ${eingabe.stunden.ab}${eingabe.stunden.bis ? ` bis ${eingabe.stunden.bis}` : ''}, nur gedacht)` : ''}.`);
@@ -167,9 +176,11 @@ export function planPruefung(e: { sicht: 'privat' | 'business'; heute: string; e
     const eng = g.staende.find(w => w.stand < 0);
     const engPlan = g.mitPlan?.find(w => w.stand < 0) ?? null;
     const kw = (tag: string) => kalenderwocheVon(tag);
+    // Die Ampel schaut auf den tieferen der beiden Verläufe (mit Was-wäre-wenn), nicht nur auf den heutigen Plan.
+    const tiefAlle = g.mitPlan ? g.mitPlan.reduce((m, w) => Math.min(m, w.stand), tief) : tief;
     const t = eng ? { ampel: 'rot' as const, grund: 'geld_engpass', wert: kw(eng.von) }
       : engPlan ? { ampel: 'rot' as const, grund: 'geld_engpass', wert: kw(engPlan.von) }
-      : { ampel: (tief < g.start * 0.25 ? 'gelb' : 'gruen') as Ampel, grund: 'geld_tiefpunkt', wert: r2(g.mitPlan ? Math.min(tief, ...g.mitPlan.map(w => w.stand)) : tief) };
+      : { ampel: (tiefAlle < g.start * 0.25 ? 'gelb' : 'gruen') as Ampel, grund: 'geld_tiefpunkt', wert: r2(tiefAlle) };
     teile.push({ teil: 'geld', ...t });
     z.push(`GELD — ${AMPEL_WORT[t.ampel]}: Kasse heute ${eur(g.start)} · tiefster Stand in 12 Wochen ${eur(tief)} · ${eng ? `unter null ab der Woche ${eng.von} (KW ${kw(eng.von)})` : 'kein Engpass in 12 Wochen'} (Liquidität Business, realistisch).`);
     if (eng) vorschlaege.push({ art: 'engpass', woche: eng.von });
@@ -182,9 +193,11 @@ export function planPruefung(e: { sicht: 'privat' | 'business'; heute: string; e
     }
   } else if (g.art === 'privat') {
     const luftMit = g.luft === null ? null : r2(g.luft + g.zusatzMonat);
+    // Einmalige Ausgabe: mehr als eine Monatsluft → gelb; ein Jahr Luft oder mehr (bzw. keine Luft) → rot.
+    const einmalLast = g.zusatzEinmal < 0 ? -g.zusatzEinmal : 0;
     const t = g.luft === null ? { ampel: 'gelb' as const, grund: 'geld_ohne_daten', wert: null }
-      : (luftMit as number) < 0 ? { ampel: 'rot' as const, grund: 'geld_luft', wert: luftMit }
-      : g.zusatzMonat || g.zusatzEinmal ? { ampel: ((luftMit as number) < g.luft ? 'gelb' : 'gruen') as Ampel, grund: 'geld_luft', wert: luftMit }
+      : (luftMit as number) < 0 || (einmalLast > 0 && (g.luft <= 0 || einmalLast >= 12 * g.luft)) ? { ampel: 'rot' as const, grund: 'geld_luft', wert: luftMit }
+      : g.zusatzMonat || g.zusatzEinmal ? { ampel: ((luftMit as number) < g.luft || einmalLast > g.luft ? 'gelb' : 'gruen') as Ampel, grund: 'geld_luft', wert: luftMit }
       : { ampel: g.ampel ?? 'gelb', grund: 'geld_luft', wert: g.luft };
     teile.push({ teil: 'geld', ...t });
     z.push(g.luft === null
@@ -290,7 +303,7 @@ async function geldLesen(person: string, sicht: 'privat' | 'business', heute: st
       // Was-wäre-wenn = Liquiplan des Haushalts: nur mit privatem Finanzzugang (Konto „nur Business“ → klarer Satz, nichts gerechnet).
       if (!privatZugang) szenario = 'ohne_zugang';
       else {
-        const mit = (await ladeFinanzbild(null, heute, { zusatzPlanposten: zusatzAlsPlanposten(eingabe.zusatz) })).bild.business.liquiditaet_12_wochen;
+        const mit = (await ladeFinanzbild(null, heute, { zusatzPlanposten: zusatzAlsPlanposten(eingabe.zusatz, heute) })).bild.business.liquiditaet_12_wochen;
         if (mit && mit.ab) { mitPlan = wochen(mit); szenario = 'ok'; }
       }
     }

@@ -12,7 +12,7 @@
 // „Marketing aufsetzen · Schritt n von 3 · <Schritt> ›“ — die Felder erst nach dem Klick. Darüber die Lage aus dem, was schon geladen ist
 // (diese Woche geplant · zur Freigabe · Anfragen · Segmente), nur Kacheln mit einer Zahl über null (`marketingStartLage`, rein).
 
-import { localDay } from '@/lib/zeit';
+import { localDay, tagVon } from '@/lib/zeit';
 import { useMemo, useState } from 'react';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Chip, Liste, Zeile, Hinweis, Lage, feld, LEUCHT, type LageEintrag } from '../../ui';
@@ -31,7 +31,7 @@ export function marketingStartLage(stand: { beitraege?: readonly Beitrag[]; segm
   const beitraege = (stand.beitraege ?? []).filter(b => !b.geloeschtAm && !b.archiviertAm);
   const woche = beitraege.filter(b => b.datum && b.datum >= heute && b.datum <= bisTag && (b.status === 'geplant' || b.status === 'entwurf')).length;
   const freigabe = beitraege.filter(b => b.freigabe?.status === 'offen').length;
-  const anfragen = beitraege.reduce((n, b) => n + b.wirkung.filter(w => w.art === 'anfrage' && w.am.slice(0, 10) >= seit).length, 0);
+  const anfragen = beitraege.reduce((n, b) => n + b.wirkung.filter(w => w.art === 'anfrage' && tagVon(w.am) >= seit).length, 0);
   const segmente = (stand.segmente ?? []).filter(x => !x.geloeschtAm && !x.archiviertAm).length;
   const liste: LageEintrag[] = [
     { id: 'woche', wert: String(woche), label: 'diese Woche geplant', unter: 'Beiträge im Redaktionsplan' },

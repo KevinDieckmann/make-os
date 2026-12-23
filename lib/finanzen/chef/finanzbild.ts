@@ -256,7 +256,7 @@ export function baueFinanzbild(e: Eingaben) {
       liquiditaet_12_wochen: v ? {
         start: r2(v.start), tiefpunkt: r2(v.tiefpunkt.stand), tiefpunkt_woche: v.tiefpunkt.label,
         engpass_woche: v.engpass?.label ?? null, eingaenge: r2(v.summeEin), ausgaenge: r2(v.summeAus), davon_unsicher: r2(v.unsicher),
-        // 23.12. (Manni, Antwortbild „Liquidität“): die Wochenstände selbst — additiv, nur Zahlen; `ab` = Montag der ersten Woche.
+        // 23.12. (Manni, Antwortbild „Liquidität“): die Wochenstände selbst — additiv, nur Zahlen; `ab` = erster Tag der ersten Woche (die Vorschau-Wochen beginnen heute, nicht am Montag).
         ab: v.wochen[0]?.von ?? null, staende: v.wochen.map(w => r2(w.stand)),
       } : null,
       forderungen: { offen_summe: r2(gestellt.reduce((s, r) => s + r.betrag, 0)), anzahl: gestellt.length, ueberfaellig },

@@ -49,6 +49,7 @@ export const PLAN_TEIL_WORT: Readonly<Record<PlanTeil, string>> = { zeit: 'Zeit'
 export const PLAN_GRUND: Readonly<Record<string, { teil: PlanTeil; wort: string; einheit: 'wochen' | 'euro' | 'anzahl' | 'kw' | 'ohne' }>> = {
   zeit_passt: { teil: 'zeit', wort: 'Wochen, alle passen', einheit: 'wochen' },
   zeit_eng: { teil: 'zeit', wort: 'Wochen eng', einheit: 'wochen' },
+  zeit_eng_posten: { teil: 'zeit', wort: 'Posten eng', einheit: 'anzahl' },
   zeit_ueber: { teil: 'zeit', wort: 'Wochen zu viel', einheit: 'wochen' },
   zeit_nicht_machbar: { teil: 'zeit', wort: 'Posten nicht machbar', einheit: 'anzahl' },
   zeit_leer: { teil: 'zeit', wort: 'nichts geplant', einheit: 'ohne' },

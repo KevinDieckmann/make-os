@@ -9,6 +9,9 @@ import { readFileSync } from 'node:fs';
 import { manniWerkzeugWahl, MANNI_BEREICHE, MANNI_KERN, MANNI_BUEHNE } from '@/lib/manni/werkzeug-wahl';
 import { WERKZEUG_WORTE } from '@/lib/manni/werkzeug-worte';
 import { planEingabe, planPruefung, zusatzAlsPlanposten, mitStunden, type PlanEingabe } from '@/lib/manni/plan-pruefen';
+import { vorschau, zahltage, istGedacht } from '@/lib/make-one/liquiditaet';
+import { FOLLOWUP_ERLEDIGT_FRAGE, KG_KARTE_FRAGE } from '@/lib/manni/werkzeug-wahl';
+import { marketingStartLage } from '@/components/os/crm/marketing/Start';
 import { antwortBildAus, liquiditaetBild, lastBild, planBild, wegBild, bildZiel } from '@/lib/manni/antwort-bild';
 import { wegZeilen, produktivZeilen } from '@/lib/manni/planung-werkzeuge';
 import { PRUEF_GESPRAECHE } from '@/lib/manni/pruefung/gespraeche';
@@ -94,8 +97,24 @@ describe('plan_pruefen — rein', () => {
   });
 
   it('Zusatzposten: feste Kennungen, kein Titel aus der Eingabe', () => {
-    const p = zusatzAlsPlanposten([{ betrag: -3000, rhythmus: 'monatlich', ab: '2027-03', bis: '2027-05' }]);
+    const p = zusatzAlsPlanposten([{ betrag: -3000, rhythmus: 'monatlich', ab: '2027-03', bis: '2027-05' }], '2026-12-23');
     expect(p[0]).toMatchObject({ id: 'was-waere-wenn-1', titel: 'Was wäre wenn', betrag: -3000, rhythmus: 'monatlich', ab: '2027-03-01', bis: '2027-05-31' });
+    expect(istGedacht(p[0])).toBe(true);
+  });
+
+  it('Befund 1: laufender Monat → ab = heute (nie vor der Vorschau); einmalig diesen Monat 20.000 € Ausgabe senkt den Tiefpunkt', () => {
+    const heute = '2026-12-23';
+    const [einmal, monat] = zusatzAlsPlanposten([{ betrag: -20000, rhythmus: 'einmal', ab: '2026-12' }, { betrag: -1000, rhythmus: 'monatlich', ab: '2026-12' }], heute);
+    expect(einmal.ab).toBe(heute);
+    expect(monat.ab).toBe(heute);
+    const firmen = [{ id: 'kdv', name: 'Beispiel', kontostand: 50000, stand: heute }];
+    const ohne = vorschau(firmen, [], [], [], heute, 12, false, [], 'real', undefined, true);
+    const mit = vorschau(firmen, [], [], [], heute, 12, false, [einmal], 'real', undefined, true);
+    expect(ohne.tiefpunkt.stand).toBe(50000);
+    expect(mit.tiefpunkt.stand).toBe(30000);
+    // Der monatliche zahlt im laufenden Monat schon (12 Wochen ab 23.12. → Dezember, Januar, Februar, März).
+    expect(vorschau(firmen, [], [], [], heute, 12, false, [monat], 'real', undefined, true).wochen.at(-1)!.stand).toBe(50000 - 3000);
+    expect(zahltage(monat, heute, '2026-12-31')).toEqual([heute]);
   });
 
   it('hypothetische Stunden stufen die Woche neu ein', () => {
@@ -143,6 +162,78 @@ describe('plan_pruefen — rein', () => {
     expect(r.text).not.toMatch(/Liquidität Business|Kasse heute/);
     expect(r.teile.find(t => t.teil === 'geld')).toMatchObject({ ampel: 'rot', grund: 'geld_luft', wert: -100 });
     expect(r.bild?.art).toBe('plan');
+  });
+});
+
+describe('plan_pruefen — Ampeln (Prüfung 23.12.)', () => {
+  const geldPrivat = (luft: number, zusatzEinmal: number, zusatzMonat = 0) => planPruefung({ sicht: 'privat', heute: '2026-12-23',
+    eingabe: E({ zusatz: [{ betrag: zusatzEinmal || zusatzMonat, rhythmus: zusatzEinmal ? 'einmal' : 'monatlich', ab: '2027-01' }] }), zeit: ZEIT,
+    geld: { art: 'privat', luft, ampel: 'gruen', zusatzMonat, zusatzEinmal }, meilensteine: [] }).teile.find(t => t.teil === 'geld')!;
+
+  it('Befund 3: Privat — einmalige Ausgabe über eine Monatsluft gelb, ab einem Jahr Luft (oder ohne Luft) rot, darunter grün', () => {
+    expect(geldPrivat(500, -200).ampel).toBe('gruen');
+    expect(geldPrivat(500, -800).ampel).toBe('gelb');
+    expect(geldPrivat(500, -6000).ampel).toBe('rot');
+    expect(geldPrivat(0, -100).ampel).toBe('rot');
+    expect(geldPrivat(500, 800).ampel).toBe('gruen');
+  });
+
+  it('Befund 4: Business — die Ampel schaut auch auf den Was-wäre-wenn-Verlauf (unter 25 % → gelb)', () => {
+    const r = planPruefung({ sicht: 'business', heute: '2026-12-23', eingabe: E({ zusatz: [{ betrag: -3000, rhythmus: 'monatlich', ab: '2027-01' }] }), zeit: ZEIT,
+      geld: { art: 'business', start: 10000, staende: [{ von: '2026-12-23', stand: 9000 }, { von: '2026-12-30', stand: 8000 }], mitPlan: [{ von: '2026-12-23', stand: 9000 }, { von: '2026-12-30', stand: 1000 }], szenario: 'ok' }, meilensteine: [] });
+    expect(r.teile.find(t => t.teil === 'geld')).toMatchObject({ ampel: 'gelb', grund: 'geld_tiefpunkt', wert: 1000 });
+    const ohne = planPruefung({ sicht: 'business', heute: '2026-12-23', eingabe: E(), zeit: ZEIT,
+      geld: { art: 'business', start: 10000, staende: [{ von: '2026-12-23', stand: 9000 }, { von: '2026-12-30', stand: 8000 }], mitPlan: null, szenario: null }, meilensteine: [] });
+    expect(ohne.teile.find(t => t.teil === 'geld')).toMatchObject({ ampel: 'gruen', wert: 8000 });
+  });
+
+  it('Befund 7: zeit_eng zählt Wochen, nur eng gemeldete Posten → zeit_eng_posten mit deren Zahl', () => {
+    const wochen = [{ woche: '2026-12-21', belastbar: 30, bedarf: 20, stufe: 'gut' }];
+    const r = planPruefung({ sicht: 'business', heute: '2026-12-23', eingabe: E({ horizont: 'woche' }), zeit: { wochen, posten: [{ art: 'aufgabe', id: 'a-1', status: 'eng' }, { art: 'aufgabe', id: 'a-2', status: 'eng' }] },
+      geld: { art: 'ohne_daten' }, meilensteine: [] });
+    expect(r.teile[0]).toMatchObject({ ampel: 'gelb', grund: 'zeit_eng_posten', wert: 2 });
+    expect(antwortBildAus(r.bild)).not.toBeNull();
+    const w = planPruefung({ sicht: 'business', heute: '2026-12-23', eingabe: E({ horizont: 'woche' }), zeit: { wochen: [{ ...wochen[0], stufe: 'eng' }], posten: [] }, geld: { art: 'ohne_daten' }, meilensteine: [] });
+    expect(w.teile[0]).toMatchObject({ grund: 'zeit_eng', wert: 1 });
+  });
+});
+
+describe('Werkzeug-Wahl — Prüfung 23.12. (Befunde 5 und 6)', () => {
+  it('Befund 5: Geld-Fragen mit „jeden Monat“/„monatlich“ sind kein Aufgaben-Extra; mit Aufgaben-Wort schon', () => {
+    for (const s of ['Was geben wir jeden Monat aus?', 'Was kostet uns das monatlich?']) {
+      const r = manniWerkzeugWahl({ text: s, verfuegbar: alle, modus: 'business' });
+      expect(r.bereiche, s).not.toContain('aufgaben-extras');
+      expect(r.bereiche[0], s).toBe('finanzen');
+      expect(r.namen, s).toContain('finanzen_lage');
+    }
+    for (const s of ['Mach die Aufgabe X monatlich', 'Wiederhole das To-do jede Woche', 'Die Aufgabe ist abhängig von Y']) {
+      expect(manniWerkzeugWahl({ text: s, verfuegbar: alle, modus: 'business' }).bereiche, s).toContain('aufgaben-extras');
+    }
+  });
+
+  it('Befund 6: Lesefragen ziehen kein schreibendes Werkzeug nach vorn; Handlungen weiter', () => {
+    for (const s of ['Welche Follow-ups stehen ab Montag an?', 'Welche Leads kamen ab Montag?', 'Welche Follow-ups sind nicht erledigt?', 'Zeig mir die Follow-ups, die erledigt sind', 'Was sind unsere Säulen?']) {
+      expect(FOLLOWUP_ERLEDIGT_FRAGE.test(s), s).toBe(false);
+      expect(KG_KARTE_FRAGE.test(s), s).toBe(false);
+      const n = wahl(s);
+      expect(n.indexOf('followup_erledigen'), s).toBe(-1);
+    }
+    expect(FOLLOWUP_ERLEDIGT_FRAGE.test('Hak das Follow-up für Firma X ab')).toBe(true);
+    expect(FOLLOWUP_ERLEDIGT_FRAGE.test('Das Follow-up mit Firma X ist erledigt')).toBe(true);
+    expect(FOLLOWUP_ERLEDIGT_FRAGE.test('Erledige das Follow-up mit Firma X')).toBe(true);
+    expect(KG_KARTE_FRAGE.test('Gib den Lead an Person Y ab')).toBe(true);
+    expect(KG_KARTE_FRAGE.test('Schärf die Marketing-Säulen')).toBe(true);
+    expect(KG_KARTE_FRAGE.test('Säulen ohne Bezug')).toBe(false);
+    expect(wahl('Hak das Follow-up für Firma X ab')).toContain('followup_erledigen');
+    expect(wahl('Gib den Lead an Person Y ab')).toContain('crm_vorschlag');
+  });
+});
+
+describe('Marketing-Start — Anfragen nach Berliner Tag (Befund 8)', () => {
+  it('eine Anfrage am 22.12. um 23:30 Uhr UTC zählt zum 23.12. (Berlin)', () => {
+    const b = { id: 'b1', titel: 'Erfundener Beitrag', kanal: 'linkedin', status: 'veroeffentlicht', wirkung: [{ art: 'anfrage', am: '2026-12-22T23:30:00.000Z' }] } as never;
+    const lage = marketingStartLage({ beitraege: [b] }, '2026-12-23', '2026-12-29', '2026-12-23');
+    expect(lage.find(e => e.id === 'anfragen')?.wert).toBe('1');
   });
 });
 
