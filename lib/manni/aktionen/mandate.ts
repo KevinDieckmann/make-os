@@ -20,7 +20,9 @@ export const AKTIONEN_MANDATE: readonly AktionDef[] = [
     },
     pflicht: ['id', 'ende'],
     pruefen: f => (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/.test(String(f.id ?? '')) ? 'id als Kennung des Mandats aus mandate_lage — nie ein Name.' : !ISO.test(String(f.ende ?? '')) ? 'ende als Datum JJJJ-MM-TT.' : null),
-    anfrage: f => ({ aktion: 'mandat-beenden', mandatId: String(f.id), ende: String(f.ende), nurBusiness: true }),
+    // 23.12. (Härtung 3): Stand des Mandats beim Vorbereiten aus GET /api/crm/liquiplan festgehalten; die Route prüft ihn (geändert → 409).
+    stand: { liste: 'mandate', feld: 'stand', idFeld: 'id' },
+    anfrage: (f, _k, stand) => ({ aktion: 'mandat-beenden', mandatId: String(f.id), ende: String(f.ende), nurBusiness: true, ...(stand ? { stand } : {}) }),
     vorschau: f => `Mandat ${String(f.id)} zum ${ISO.test(String(f.ende ?? '')) ? tagDe(String(f.ende)) : String(f.ende)} beenden und die geplanten Einnahmen im Liquiditätsplan an das Ende angleichen`,
     zeigen: f => WEG.mandat(String(f.id)),
   },

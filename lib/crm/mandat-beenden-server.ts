@@ -13,7 +13,7 @@
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import type { Wer } from '@/lib/store/aenderungsprotokoll';
 import type { Planposten } from '@/lib/make-one/liquiditaet';
-import { absichtAbschliessen, absichtBeginnen, laeuftGerade, mitVorgang, type Absicht } from '@/lib/store/absichten';
+import { absichtAbschliessen, absichtBeginnen, absichtenLaden, istOffen, laeuftGerade, mitVorgang, TestAbbruch, type Absicht } from '@/lib/store/absichten';
 import { ladeCrm, aendereCrm, wendeCrmAn, type CrmAnwendung } from './speicher';
 import { karteiHaushalt } from './sperrliste';
 import { beendenHinweise, mandatLiquiLage, mandatPosten, postenAngleichen, postenVomMandat } from './kunden';
@@ -84,20 +84,50 @@ export async function mandatBeenden(o: { mandatId: string; ende: string; heute: 
   const h0 = beendenHinweise(m, o.ende, o.heute);
   if (h0.fehler) return { ok: false, status: 400, fehler: h0.fehler };
   const h = await karteiHaushalt();
-  const { absicht } = await absichtBeginnen(h, {
+  const { absicht, neu } = await absichtBeginnen(h, {
     art: ABSICHT_MANDAT_BEENDEN, schluessel: o.mandatId, schritte: BEENDEN_SCHRITTE, person: o.person,
     daten: { mandatId: o.mandatId, ende: o.ende, heute: o.heute, person: o.person, ...(o.wer ? { wer: o.wer } : {}) } satisfies BeendenDaten as unknown as Record<string, unknown>,
   });
   if (laeuftGerade(absicht.id)) return { ok: false, status: 409, fehler: 'Das Beenden läuft gerade — bitte gleich noch einmal nachsehen.' };
+  // 23.12. (Härtung 3): eine OFFENE Absicht mit anderem Ende oder von einer anderen Person wird nie still mit DEREN Daten fortgesetzt —
+  // sonst führte dieser Aufruf ein Ende aus, das die Person hier nicht gewählt hat. Nichts ausgeführt.
+  if (!neu && !gleicheAbsicht(absicht, o)) return { ok: false, status: 409, fehler: ANDERES_BEENDEN_OFFEN };
   const schon = m.status === 'beendet' && (m.ende ?? '').slice(0, 10) === o.ende;
   try {
     const r = await ausfuehren(h, absicht);
     await absichtAbschliessen(h, absicht.id, 'fertig', ['mandatId']);
     return { ok: true, mandatId: o.mandatId, ende: o.ende, hinweise: h0.hinweise, posten: r.posten, ...(r.letzteZahlung ? { letzteZahlung: r.letzteZahlung } : {}), ...(schon ? { schon: true as const } : {}) };
   } catch (e) {
-    // Die Absicht bleibt offen (die Wiederaufnahme versucht es erneut); ein abgelehntes Mandat (Regeln) meldet den Grund.
+    // Abbruch NACH dem Mandat (Schritt „mandat“ abgehakt) bzw. Test-Abbruch: die Absicht bleibt offen, die Wiederaufnahme gleicht die Posten nach.
+    // 23.12. (Härtung 3): fachlich abgelehnt (das Mandat wurde nicht geändert — Regeln von `wendeCrmAn`, Sperre …) → Absicht VERWERFEN, sonst
+    // setzte die Wiederaufnahme ein abgelehntes Ende später doch noch durch.
+    if (!(e instanceof TestAbbruch)) {
+      const jetzt = (await absichtenLaden(h)).find(a => a.id === absicht.id);
+      if (jetzt && istOffen(jetzt) && !jetzt.schritte.find(s => s.name === 'mandat')?.erledigt) await absichtAbschliessen(h, absicht.id, 'verworfen');
+    }
     return { ok: false, status: 409, fehler: e instanceof Error ? e.message.slice(0, 300) : 'Mandat nicht beendet.' };
   }
+}
+
+/** 23.12. (Härtung 3): Text, wenn für dieses Mandat schon ein ANDERES Beenden (anderes Ende/andere Person) offen ist. */
+export const ANDERES_BEENDEN_OFFEN = 'Ein anderes Beenden dieses Mandats ist noch offen (anderes Ende-Datum oder andere Person) — nichts ausgeführt. Erst den offenen Vorgang abschließen bzw. die Karte ablehnen.';
+
+const gleicheAbsicht = (a: Absicht, o: { ende: string; person: string }) => {
+  const D = a.daten as Partial<BeendenDaten>;
+  return D.ende === o.ende && D.person === o.person;
+};
+
+/**
+ * 23.12. (Härtung 3): die Karte „Mandat beenden“ wurde abgelehnt — eine offene Absicht zu genau diesem Mandat, Ende und dieser Person verwerfen,
+ * solange das Mandat selbst noch NICHT geändert wurde (Schritt „mandat“ offen) und sie gerade nicht läuft. Ist das Mandat schon beendet, bleibt sie
+ * (die Wiederaufnahme gleicht nur noch die Posten an — das Ablehnen der Karte nimmt kein geschehenes Ende zurück). Liefert, ob verworfen wurde.
+ */
+export async function mandatBeendenVerwerfen(o: { mandatId: string; ende: string; person: string }): Promise<boolean> {
+  const h = await karteiHaushalt();
+  const a = (await absichtenLaden(h)).find(x => x.art === ABSICHT_MANDAT_BEENDEN && x.schluessel === o.mandatId && istOffen(x));
+  if (!a || laeuftGerade(a.id) || !gleicheAbsicht(a, o) || a.schritte.find(s => s.name === 'mandat')?.erledigt) return false;
+  await absichtAbschliessen(h, a.id, 'verworfen');
+  return true;
 }
 
 /** Wiederaufnahme: Daten fehlen → verworfen; sonst die offenen Schritte nachholen. */

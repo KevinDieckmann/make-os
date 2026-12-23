@@ -23,7 +23,7 @@ const fundeLaeufe: unknown[] = [];
 vi.mock('@/lib/funde/lauf', () => ({ fundeLauf: async (o: unknown) => { fundeLaeufe.push(o); return { ok: true }; } }));
 
 import { CRM_STAPEL_ART, crmVorschlag } from '@/lib/manni/crm-vorschlag';
-import { KG_KARTEN_NUR_BUSINESS, KG_NUR_SITZUNG } from '@/lib/manni/kundengewinnung-karten';
+import { KG_KARTEN_NUR_BUSINESS, KG_NUR_SITZUNG, KG_LEAD_NUR_SITZUNG, KG_SITZUNG_ARTEN, kgNurSitzungText } from '@/lib/manni/kundengewinnung-karten';
 import { KUNDENGEWINNUNG_WERKZEUGE, KG_NUR_BUSINESS } from '@/lib/manni/kundengewinnung-werkzeuge';
 import type { Vorschlag } from '@/lib/manni/stapel';
 import { HAUS, kontenSaeen } from './fixtures/agenten-kern';
@@ -108,6 +108,40 @@ describe('Lead außerhalb der Runde — nur Karte', () => {
     // Nach dem Klick: der Lead ist raus (derselbe Schreibweg wie Route und „Lead parken“).
     expect(await CRM_STAPEL_ART.freigeben(v, 'person-a', { sitzung: true })).toMatchObject({ ok: true });
     expect(JSON.stringify(await db.loadJson('crm'))).toMatch(/kein_fit/);
+  });
+});
+
+describe('Härtung 3 (23.12.) — Lead-Karten nur aus der Sitzung und mit Stand', () => {
+  it('Befund 1: abgeben · übernehmen · raus nur per Klick aus der Sitzung (wie VON_HAND der Lead-Route)', async () => {
+    for (const a of ['lead_abgeben', 'lead_uebernehmen', 'lead_raus']) {
+      expect(KG_SITZUNG_ARTEN.has(a), a).toBe(true);
+      expect(kgNurSitzungText(a), a).toBe(KG_LEAD_NUR_SITZUNG);
+    }
+    expect(kgNurSitzungText('fund_hand')).toBe(KG_NUR_SITZUNG);
+    await vorschlag({ art: 'lead_uebernehmen', lead: 'c-carla-0001' });
+    const v = await karte('lead_uebernehmen');
+    const r = await CRM_STAPEL_ART.freigeben(v, 'person-a', {});
+    expect(r).toMatchObject({ ok: false, status: 403, fehler: KG_LEAD_NUR_SITZUNG });
+    expect((await offen()).some(x => x.id === v.id)).toBe(true);
+  });
+  it('Befund 6: Lead seit dem Vorbereiten geändert → 409, nichts übernommen', async () => {
+    await vorschlag({ art: 'lead_abgeben', lead: 'c-carla-0001', an: 'person-b' });
+    const v = await karte('lead_abgeben');
+    expect(typeof v.eingabe._stand).toBe('string');
+    const k = (await db.loadJson<{ kontakte: Record<string, unknown>[] }>('kontakte'))!;
+    await db.saveJson('kontakte', { kontakte: k.kontakte.map(x => (x.id === 'c-carla-0001' ? { ...x, besitzer: 'person-a' } : x)) });
+    const r = await CRM_STAPEL_ART.freigeben(v, 'person-a', { sitzung: true });
+    expect(r).toMatchObject({ ok: false, status: 409 });
+    expect(JSON.stringify(r)).toMatch(/hat sich geändert/);
+    const nachher = (await db.loadJson<{ kontakte: Record<string, unknown>[] }>('kontakte'))!.kontakte.find(x => x.id === 'c-carla-0001')!;
+    expect(nachher.besitzer).toBe('person-a');
+  });
+  it('Befund 7: Marketing-Karte zeigt volle Texte und Säulen mit Beschreibung', async () => {
+    const lang = 'Erfundene Positionierung ' + 'mit sehr viel Text '.repeat(60);
+    await vorschlag({ art: 'marketing_einstellung', positionierung: lang.trim(), saeulen: [{ name: 'Umsetzung', beschreibung: 'Erfundene Beschreibung der Säule' }] });
+    const v = await karte('marketing_einstellung');
+    expect(v.nachher).toContain(lang.trim());
+    expect(v.nachher).toContain('Umsetzung („Erfundene Beschreibung der Säule“)');
   });
 });
 

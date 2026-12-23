@@ -20,6 +20,7 @@ import { brauchtGeldZeile, geldZeile, GELD_ROUTEN } from './aktion-geld';
 import { GELD_NUR_BUSINESS, GELD_SATZ_AKTIONEN, geldAufloesen, type GeldLesen } from './geld-satz';
 import { localDay } from '@/lib/zeit';
 import { BAU_KOPF, bauKennung } from '@/lib/bau/kennung';
+import { BUCHUNG_KARTEN } from './aktionen/buchung';
 
 export const AKTION_WERKZEUG = 'aktion_vorbereiten';
 const KEINE_PERSON = 'Keine Person — Aktionen bereitet Manni nur für eine angemeldete Person vor.';
@@ -298,6 +299,15 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     if (!s.ok) return fehlschlag('eingabe', s.fehler);
     stand = s.stand;
   }
+  // 23.12. (Härtung 3): Buchungsanfrage — JETZT lesen (nur Business-Seiten, offen bzw. verfallen), Zeit/Seite/Status an die Karte, Status als Stand
+  // (beim Klick erneut geprüft); beim Annehmen mit Einladung an eine nicht bestätigte Adresse sagt die Karte es ausdrücklich.
+  let buchungZeile = '';
+  if (BUCHUNG_KARTEN.has(p.def.id)) {
+    const b = await (await import('./buchungsanfragen')).buchungFuerKarte(person, p.def.id, p.felder);
+    if (!b.ok) return fehlschlag(b.klasse, b.fehler);
+    stand = b.stand;
+    buchungZeile = ` — ${b.zeile}`;
+  }
   // 18.12. (Bank-Härtung): Geld/Außenwirkung auf Rechnung oder Angebot → Betrag, Empfänger, Nummer, Fälligkeit an die Karte — aus demselben
   // Datensatz (mit Stand: dessen Stand gilt beim Ja). Nicht lesbar → keine Karte.
   let geld = '';
@@ -317,7 +327,7 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   const { lege } = await import('@/lib/manni/stapel');
   // Karte: Was (Titel) · Wofür · Betrag aus dem Bestand · Link (nur über WEG).
   const ziel = p.def.zeigen?.(p.felder, kennung);
-  const nachher = `${eintragTitel ? `„${eintragTitel}“: ` : ''}${p.def.vorschau(p.felder)}${geld}${wofuer ? ` — ${wofuer}` : ''}${ziel && GELD_SATZ_AKTIONEN.has(p.def.id) ? ` · ${ziel}` : ''}`;
+  const nachher = `${eintragTitel ? `„${eintragTitel}“: ` : ''}${p.def.vorschau(p.felder)}${geld}${buchungZeile}${wofuer ? ` — ${wofuer}` : ''}${ziel && GELD_SATZ_AKTIONEN.has(p.def.id) ? ` · ${ziel}` : ''}`;
   const anlass = typeof input.begruendung === 'string' && input.begruendung.trim() ? input.begruendung.trim().slice(0, 400) : undefined;
   // Rechte-Prüfung 13.12.: im Gespräch stand schon Text Dritter (Mail, Web, Notiz …) — die Karte sagt es sichtbar, und eine Aktion nach außen
   // bzw. mit Geld nimmt dann kein Ja per Wort an (`jaPerWort`), nur den Klick auf genau diese Karte.
@@ -390,6 +400,12 @@ export const MANNI_STAPEL_ART: StapelArtFreigabe = {
       const jetzt = await standLesen(p.def, p.felder, person).catch(() => null);
       if (!jetzt?.ok || jetzt.stand !== stand) { await loslassen(v.id); return { ok: false, status: 409, fehler: 'Der Datensatz hat sich seit dem Vorbereiten geändert — Betrag oder Empfänger stimmen evtl. nicht mehr. Nichts ausgeführt; bitte neu vorbereiten.' }; }
     }
+    // 23.12. (Härtung 3): Buchungsanfrage beim Klick neu lesen — noch auf einer Business-Seite, Status/Zeit wie beim Vorbereiten (sonst 409/404).
+    // Ohne Sitzung lehnt aktionAusfuehren ohnehin ab (403) — dann wird hier nichts gelesen.
+    if (BUCHUNG_KARTEN.has(p.def.id) && opt?.sitzung === true) {
+      const b = await (await import('./buchungsanfragen')).buchungFuerKarte(person, p.def.id, p.felder, stand ?? '').catch(() => null);
+      if (!b || !b.ok) { await loslassen(v.id); return { ok: false, status: b ? (b.status === 503 ? 409 : b.status) : 409, fehler: b ? b.fehler : 'Buchungsanfrage gerade nicht lesbar — nichts ausgeführt.' }; }
+    }
     try { r = await aktionAusfuehren(p.def, p.felder, kennung, person, opt?.sitzung === true, stand); }
     catch (e) { await loslassen(v.id); throw e; }
     if (abgelehnt(r)) { await loslassen(v.id); return { ok: false, status: statusAus(r.status >= 400 ? r.status : 409), fehler: fehlerText(r) }; }
@@ -424,6 +440,15 @@ export const MANNI_STAPEL_ART: StapelArtFreigabe = {
     const { notiere } = await import('@/lib/manni/protokoll');
     await notiere({ werkzeug: AKTION_WERKZEUG, gruppe: 'manni', risiko: 'freigabe', eingabe: { aktion: p.def.id }, ergebnis: text, ok: true, quelle: 'stapel', person, ruecknahme: null });
     return { ok: true, text };
+  },
+  // 23.12. (Härtung 3): „Mandat beenden“ abgelehnt → eine offene Absicht zu GENAU diesem Mandat, Ende und dieser Person verwerfen (nur solange das
+  // Mandat selbst noch nicht geändert ist) — sonst setzte die Wiederaufnahme ein abgelehntes Ende später doch noch durch. Andere Aktionen: nichts.
+  nachAblehnen: async (v, person) => {
+    if (v.bezug?.art !== 'manni' || v.werkzeug !== AKTION_WERKZEUG || v.eingabe.aktion !== 'mandat_beenden') return;
+    if (v.person && v.person !== person) return;
+    const f = (v.eingabe.felder ?? {}) as Record<string, unknown>;
+    if (typeof f.id !== 'string' || typeof f.ende !== 'string') return;
+    await (await import('@/lib/crm/mandat-beenden-server')).mandatBeendenVerwerfen({ mandatId: f.id, ende: f.ende, person });
   },
 };
 

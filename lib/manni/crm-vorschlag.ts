@@ -28,7 +28,7 @@ import { BEIDE, TEAM } from '@/lib/crm/team-liste';
 import { GESELLSCHAFTEN } from '@/lib/einheiten';
 import { innen, type InnenAntwort } from './innen';
 import { brauchtFreigabe, fehlschlag, istWerkzeugErgebnis, type WerkzeugErgebnis, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
-import { KG_TITEL, KG_SITZUNG_ARTEN, KG_NUR_SITZUNG, KG_KARTEN_NUR_BUSINESS, istKgKartenArt, kgPlanen, kgAusfuehren } from './kundengewinnung-karten';
+import { KG_TITEL, KG_SITZUNG_ARTEN, kgNurSitzungText, KG_KARTEN_NUR_BUSINESS, istKgKartenArt, kgPlanen, kgAusfuehren } from './kundengewinnung-karten';
 
 /** Kennungen des CRM-Teams der Instanz (lib/crm/team-liste.ts) — nie feste Namen im Code (09.10., „neutral-rest-2“). */
 const teamIds = (): string[] => TEAM.map(t => t.id);
@@ -1137,8 +1137,9 @@ export const CRM_STAPEL_ART: StapelArtFreigabe = {
     const v = a.v;
     // 19.12. (P1): Archiv/Papierkorb nur per Klick aus der eigenen Sitzung (Rechteklasse `loeschen` an der Karte) — der Vorschlag bleibt offen.
     if (ABLAGE_ARTEN.has(String(v.eingabe.art) as VorschlagArt) && opt?.sitzung !== true) { await loslassen(v.id); return { ok: false, status: 403, fehler: ABLAGE_NUR_SITZUNG }; }
-    // 22.12.: Homepage-Funde nimmt die Route nur als Klick einer Person an — ohne Sitzung (Kanal, Dienstweg) bleibt die Karte offen.
-    if (KG_SITZUNG_ARTEN.has(String(v.eingabe.art)) && opt?.sitzung !== true) { await loslassen(v.id); return { ok: false, status: 403, fehler: KG_NUR_SITZUNG }; }
+    // 22.12.: Homepage-Funde nimmt die Route nur als Klick einer Person an — ohne Sitzung (Kanal, Dienstweg) bleibt die Karte offen. 23.12.: ebenso
+    // Lead abgeben · übernehmen · raus (`VON_HAND` der Lead-Route).
+    if (KG_SITZUNG_ARTEN.has(String(v.eingabe.art)) && opt?.sitzung !== true) { await loslassen(v.id); return { ok: false, status: 403, fehler: kgNurSitzungText(String(v.eingabe.art)) }; }
     // „Ändern & freigeben“ gibt es für CRM-Vorschläge nicht — übernommen wird genau, was vorbereitet und geprüft wurde. Einzige Ausnahme (22.10. spät):
     // „Häkchen je Feld“ — dann nur die gewählten der vorbereiteten Felder (nie ein neuer Wert, lib/manni/crm-felder-wahl.ts).
     let eingabe = v.eingabe;

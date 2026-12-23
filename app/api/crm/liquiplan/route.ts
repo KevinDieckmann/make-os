@@ -3,7 +3,7 @@
 // automatisch geschrieben: Einige Eingänge (einzelne Kunden) stehen schon von Hand
 // im Plan, und doppelt gezählt ist schlimmer als gar nicht. Deshalb:
 // GET  → je Mandat der Posten, den es erzeugen würde, und ob er schon da ist
-// POST { mandatId, aktion: 'anlegen' | 'verknuepfen' | 'beenden' | 'mandat-beenden', postenId?, ende?, nurBusiness? } — „beenden“ gleicht die Posten an das Ende des beendeten Mandats an.
+// POST { mandatId, aktion: 'anlegen' | 'verknuepfen' | 'beenden' | 'mandat-beenden', postenId?, ende?, nurBusiness?, stand? (Pflicht bei mandat-beenden) } — „beenden“ gleicht die Posten an das Ende des beendeten Mandats an.
 // 18.10. (Nachprüfung N4/N14): EIN Zahlplan mit der Monatsrechnung (lib/crm/mandat-laufzeit.ts) — angebrochene Monate als einmalige Posten
 // `lp-mandat-<id>~JJJJ-MM`, die vollen Monate ein Monatsposten; Lage und Angleichen rein in lib/crm/kunden.ts (`mandatLiquiLage`, `postenAngleichen`).
 // 19.10. (P3): Zusatzmodule bringen eigene Posten `lp-mandat-<id>~z-<Modul>…` (lib/crm/mandat-zusatz.ts) — „Plan angleichen“ (`anlegen`) kennt sie;
@@ -25,6 +25,8 @@ import { kontoSicht } from '@/lib/zugang/konto-sicht-server';
 import { privatAusblenden } from '@/lib/zugang/konto-sicht';
 import { bereichVonFirma, bereichVonGesellschaft } from '@/lib/einheiten';
 import { firmenFinanzenGesperrt, nurOperativ } from '@/lib/zugang/operativ';
+import { bauPruefen } from '@/lib/bau/pruefen';
+import { standVon } from '@/lib/crm/crm-stand';
 
 // 31.10. (Kreislauf-Rest): Mandate der Selbstständigkeit (Privat) stehen mit ihren Posten im Liquiplan — ein Konto „nur Business“ bekommt sie hier
 // NIE (serverseitig, nicht nur ausgeblendet): weder das Mandat noch seine Posten noch freie Posten einer Privat-Firma; Schreiben darauf → 403.
@@ -53,7 +55,8 @@ export async function GET(req: Request) {
     mandate: crm.mandate.map(m => {
       const l = mandatLiquiLage(m, posten, heute, crm.leistungen, anrechnung);
       return {
-        id: m.id, kunde: m.kunde, titel: m.titel, status: m.status, gesellschaft: m.gesellschaft, vorschlag: planpostenAus(m, heute, crm.leistungen), soll: l.soll,
+        // 23.12. (Härtung 3): `stand` = Fingerabdruck des gespeicherten Mandats (wie GET /api/crm/bestand) — „Mandat beenden“ hält ihn fest.
+        id: m.id, stand: standVon(m), kunde: m.kunde, titel: m.titel, status: m.status, gesellschaft: m.gesellschaft, vorschlag: planpostenAus(m, heute, crm.leistungen), soll: l.soll,
         vorhanden: l.vorhanden, lage: l.lage, ...(l.grund ? { grund: l.grund } : {}), ...(l.letzteZahlung ? { letzteZahlung: l.letzteZahlung } : {}),
       };
     }),
@@ -66,7 +69,9 @@ export async function POST(req: Request) {
   if (await firmenFinanzenGesperrt(req)) return nurOperativ(); // operative Konten: keine Firmenfinanzen/kein Management (05.11.)
   const z = await imHaushaltDesInhabers(req);
   if (!z) return NextResponse.json({ ok: false, fehler: 'Nur im Haushalt des Inhabers.' }, { status: 403 });
-  let b: { mandatId?: string; aktion?: string; postenId?: string; ende?: unknown; nurBusiness?: unknown };
+  const alterBau = bauPruefen(req); // 23.12. (Härtung 3): alter Tab nach dem Hochladen — wie die anderen Schreibwege der Markttraktion
+  if (alterBau) return alterBau;
+  let b: { mandatId?: string; aktion?: string; postenId?: string; ende?: unknown; nurBusiness?: unknown; stand?: unknown };
   try { b = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein JSON.' }, { status: 400 }); }
   const crm = await ladeCrm();
   const m = crm.mandate.find(x => x.id === b.mandatId);
@@ -98,6 +103,11 @@ export async function POST(req: Request) {
   if (b.aktion === 'mandat-beenden') {
     // 22.12. (Manni-Abdeckung): Ende setzen UND Posten angleichen in EINEM Vorgang (Absichtsprotokoll, Art `mandat-beenden`). `nurBusiness` (Manni im
     // Business) lehnt ein Mandat einer Privat-Einheit ab — zusätzlich zur Rolle „nur Business“ oben.
+    // 23.12. (Härtung 3): nur von Hand (Sitzung bzw. Manni-Karte per Klick wie ein Klick) — nie über den Dienstweg; und nur auf den Stand, den die
+    // Person beim Vorbereiten gesehen hat (geändert → 409, nichts ausgeführt).
+    if (z.dienst) return NextResponse.json({ ok: false, fehler: 'Das geht nur von Hand, nicht über den Dienstweg.' }, { status: 403 });
+    if (typeof b.stand !== 'string' || !b.stand) return NextResponse.json({ ok: false, fehler: 'Ohne Stand des Mandats wird nichts beendet — bitte neu vorbereiten.' }, { status: 409 });
+    if (b.stand !== standVon(m)) return NextResponse.json({ ok: false, fehler: 'Das Mandat hat sich seit dem Vorbereiten geändert — nichts beendet; bitte neu vorbereiten.' }, { status: 409 });
     const ende = typeof b.ende === 'string' ? b.ende.trim() : '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ende)) return NextResponse.json({ ok: false, fehler: 'ende als Datum JJJJ-MM-TT.' }, { status: 400 });
     const r = await mandatBeenden({

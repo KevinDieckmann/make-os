@@ -11,6 +11,11 @@ import { WEG } from '@/lib/wege';
 
 /** Kennung einer Buchung — dieselbe Form wie in der Route (`ID` in app/api/kalender/buchung/route.ts). */
 export const BUCHUNG_ID = /^[a-z]{1,4}-[a-z0-9-]{8,80}$/;
+/** 23.12. (Härtung 3): die Aktionen auf eine Buchungsanfrage — beim Vorbereiten UND beim Klick liest der Server die Anfrage (nur Business-Seiten,
+ *  Status als Stand; lib/manni/buchungsanfragen.ts `buchungFuerKarte`). */
+export const BUCHUNG_KARTEN: ReadonlySet<string> = new Set(['buchungsanfrage_annehmen', 'buchungsanfrage_ablehnen', 'buchungsanfrage_uebernehmen']);
+/** Satz an der Karte, wenn die Einladung an eine nicht bestätigte Adresse gehen soll. */
+export const ADRESSE_UNBESTAETIGT_SATZ = 'ACHTUNG: Die Einladung geht an eine NICHT bestätigte Adresse, die jemand im öffentlichen Formular eingetragen hat';
 const idPruefen = (f: Readonly<Record<string, unknown>>) => (BUCHUNG_ID.test(String(f.id ?? '')) ? null : 'id als Kennung der Buchungsanfrage aus buchungsanfragen_lage (die Kennung in [ ]) — nie ein Name.');
 
 export const AKTIONEN_BUCHUNG: readonly AktionDef[] = [
@@ -31,7 +36,7 @@ export const AKTIONEN_BUCHUNG: readonly AktionDef[] = [
       ...(f.einladen === true ? { einladen: true, einladungBestaetigt: true, ...(f.adresseUnbestaetigt === true ? { adresseUnbestaetigt: true } : {}) } : {}),
       ...(f.trotzKonflikt === true ? { trotzKonflikt: true } : {}),
     }),
-    vorschau: f => `Terminanfrage ${String(f.id)} annehmen — Kontakt, fester Termin und CRM-Eintrag${f.einladen === true ? ', Einladung an den Gast' : ', ohne Einladung'}${f.trotzKonflikt === true ? ' (trotz belegtem Platz)' : ''}`,
+    vorschau: f => `Terminanfrage ${String(f.id)} annehmen — Kontakt, fester Termin und CRM-Eintrag${f.einladen === true ? ', Einladung an den Gast' : ', ohne Einladung'}${f.trotzKonflikt === true ? ' (trotz belegtem Platz)' : ''}${f.einladen === true && f.adresseUnbestaetigt === true ? ` — ${ADRESSE_UNBESTAETIGT_SATZ}` : ''}`,
     zeigen: () => WEG.kalender(),
   },
   {

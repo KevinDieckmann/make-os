@@ -424,7 +424,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   'crm/kennungen-umzug': r('POST', MT, 'Kennungen umziehen — Inhaber oder volles Mitglied des Haushalts (02.11., `darfSteuern`).'),
   'crm/kontakt-frage': r('GET,POST', MT, 'Frage an einen Kontakt (KI).'),
   'crm/lead': r('GET,POST', MT, 'Leads.'),
-  'crm/liquiplan': r('GET,POST', MT, 'Mandat → Liquiditätsplan (Schnittstelle Markttraktion ↔ Finanzen).'),
+  'crm/liquiplan': r('GET,POST', MT, 'Mandat → Liquiditätsplan (Schnittstelle Markttraktion ↔ Finanzen). POST mit Bau-Kennung; `mandat-beenden` nur von Hand (Dienstweg 403) und mit dem Stand des Mandats (409).'),
   'crm/mandat-wahl': r('GET', MT, 'Mandatswahl.'),
   'crm/marketing': r('GET,POST', MT, 'Marketing.'),
   'crm/netzwerk': r('GET,POST', MT, 'Netzwerk im CRM.'),

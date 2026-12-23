@@ -13,6 +13,7 @@ import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { WerkzeugKontext } from '@/lib/manni/werkzeuge';
 import { fremd } from '@/lib/anthropic';
 import { WEG } from '@/lib/wege';
+import { ADRESSE_UNBESTAETIGT_SATZ } from '@/lib/manni/aktionen/buchung';
 
 export const BUCHUNGSANFRAGEN_WERKZEUG = 'buchungsanfragen_lage';
 /** Gruppe `kalender` (Kategorie kalender) — die Anfragen kommen über die Buchungsseiten des Kalenders. */
@@ -58,29 +59,88 @@ export function buchungsanfragenText(buchungen: readonly AnfrageKurz[], seiten: 
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
+type Gelesen = { ok: true; seiten: SeiteKurz[]; buchungen: AnfrageKurz[] } | { ok: false; klasse: 'rechte' | 'voruebergehend'; fehler: string };
+
+/**
+ * Seiten und Anfragen NUR der Business-Buchungsseiten — gelesen wie ein Klick der Person über die Route (Zugang des Kalenders, ohne Token-/Link-Hashes).
+ * EINE Stelle für das Lese-Werkzeug UND die Karten (23.12., Härtung 3): eine private Buchungsseite erscheint nie, auch nicht beim Vorbereiten/Klick.
+ */
+async function businessAnfragenLesen(person: string): Promise<Gelesen> {
+  const { GET } = await import('@/app/api/kalender/buchung/route') as unknown as { GET: Handler };
+  const res = await GET(new Request('http://intern/api/kalender/buchung', { headers: { 'x-make-user': person } }), { params: Promise.resolve({}) });
+  if (res.status === 401 || res.status === 403) return { ok: false, klasse: 'rechte', fehler: 'Buchungsseiten sind für dieses Konto nicht freigegeben.' };
+  if (res.status >= 400) return { ok: false, klasse: 'voruebergehend', fehler: `Buchungsanfragen gerade nicht lesbar (${res.status}).` };
+  const json = await res.json().catch(() => ({})) as { seiten?: unknown; buchungen?: unknown };
+  const seiten = (Array.isArray(json.seiten) ? json.seiten : []).filter((s): s is SeiteKurz => !!s && typeof (s as SeiteKurz).id === 'string');
+  // Nur Seiten, deren Zielkalender im Business liegt — eine private Buchungsseite erscheint hier nie.
+  const [{ ladeEinstellungen }, { spaceVonKalender }] = await Promise.all([import('@/lib/kalender/einstellungen'), import('@/lib/kalender/space')]);
+  const e = await ladeEinstellungen();
+  const business = new Set(seiten.filter(s => spaceVonKalender(e, String(s.zielKalender ?? '')) === 'business').map(s => s.id));
+  const buchungen = (Array.isArray(json.buchungen) ? json.buchungen : [])
+    .filter((b): b is AnfrageKurz => !!b && typeof (b as AnfrageKurz).id === 'string' && typeof (b as AnfrageKurz).start === 'string' && business.has((b as AnfrageKurz).seiteId));
+  return { ok: true, seiten: seiten.filter(s => business.has(s.id)), buchungen };
+}
+
 async function lage(_input: Record<string, unknown>, _origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', 'Keine Person — Buchungsanfragen liest Manni nur für eine angemeldete Person.');
   if (kontext?.sicht === 'privat') return fehlschlag('rechte', 'Buchungsanfragen sind Inbound-Leads — die liest Manni nur im Bereich Business.');
   const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
   if (!(await personImHaushaltDesInhabers(person).catch(() => false))) return fehlschlag('rechte', 'Nur im Haushalt des Inhabers.');
   try {
-    // Wie ein Klick der Person: dieselbe Route (Zugang des Kalenders, ohne Token-/Link-Hashes).
-    const { GET } = await import('@/app/api/kalender/buchung/route') as unknown as { GET: Handler };
-    const res = await GET(new Request('http://intern/api/kalender/buchung', { headers: { 'x-make-user': person } }), { params: Promise.resolve({}) });
-    if (res.status === 401 || res.status === 403) return fehlschlag('rechte', 'Buchungsseiten sind für dieses Konto nicht freigegeben.');
-    if (res.status >= 400) return fehlschlag('voruebergehend', `Buchungsanfragen gerade nicht lesbar (${res.status}).`);
-    const json = await res.json().catch(() => ({})) as { seiten?: unknown; buchungen?: unknown };
-    const seiten = (Array.isArray(json.seiten) ? json.seiten : []).filter((s): s is SeiteKurz => !!s && typeof (s as SeiteKurz).id === 'string');
-    // Nur Seiten, deren Zielkalender im Business liegt — eine private Buchungsseite erscheint hier nie.
-    const [{ ladeEinstellungen }, { spaceVonKalender }] = await Promise.all([import('@/lib/kalender/einstellungen'), import('@/lib/kalender/space')]);
-    const e = await ladeEinstellungen();
-    const business = new Set(seiten.filter(s => spaceVonKalender(e, String(s.zielKalender ?? '')) === 'business').map(s => s.id));
-    const buchungen = (Array.isArray(json.buchungen) ? json.buchungen : [])
-      .filter((b): b is AnfrageKurz => !!b && typeof (b as AnfrageKurz).id === 'string' && typeof (b as AnfrageKurz).start === 'string' && business.has((b as AnfrageKurz).seiteId));
-    return erfolg(buchungsanfragenText(buchungen, seiten.filter(s => business.has(s.id))));
+    const g = await businessAnfragenLesen(person);
+    if (!g.ok) return fehlschlag(g.klasse, g.fehler);
+    return erfolg(buchungsanfragenText(g.buchungen, g.seiten));
   } catch (err) {
     return fehlschlag('voruebergehend', `Buchungsanfragen gerade nicht lesbar: ${err instanceof Error ? err.message.slice(0, 120) : 'Fehler'}`);
   }
+}
+
+// ── Karten auf eine Anfrage (23.12., Härtung 3) ─────────────────────────────────────────────────────────────────────────────────────────
+
+/** Nicht (mehr) da — dieselbe Antwort für unbekannt, private Seite, fremder Haushalt. */
+export const BUCHUNG_NICHT_DA = 'Diese Buchungsanfrage gibt es auf keiner Business-Buchungsseite (mehr) — prüf die Kennung mit buchungsanfragen_lage.';
+/** Beim Klick: der Status hat sich seit dem Vorbereiten geändert. */
+export const BUCHUNG_GEAENDERT = 'Die Buchungsanfrage hat sich seit dem Vorbereiten geändert (Status oder Zeit) — nichts ausgeführt; bitte neu vorbereiten.';
+
+const istOffeneAnfrage = (b: Pick<AnfrageKurz, 'status'>) => b.status === 'angefragt' || b.status === 'vorlaeufig';
+
+/** Rein (getestet): der Stand einer Anfrage für die Karte — Status + Zeit (geändert → 409 beim Klick). */
+export const buchungStand = (b: Pick<AnfrageKurz, 'status' | 'start' | 'ende'> & { verfallen?: boolean; kontaktId?: string }) =>
+  `${b.status}${b.verfallen ? '+verfallen' : ''}${b.kontaktId ? '+kontakt' : ''}|${b.start}|${b.ende}`;
+
+/**
+ * Rein (getestet): passt die Aktion zum Zustand der Anfrage? Annehmen/ablehnen nur offene Anfragen; übernehmen nur verfallene ohne Kontakt.
+ * Dazu die Zeile für die Karte: Tag + Uhrzeit, Seite (Titel + Kennung — nie Slug oder Link), Status, Adresse bestätigt ja/nein; beim Annehmen MIT
+ * Einladung an eine nicht bestätigte Adresse der ausdrückliche Satz (`ADRESSE_UNBESTAETIGT_SATZ`). Kein Name, keine Firma, kein Anliegen (Text Dritter).
+ */
+export function buchungKarte(aktion: string, f: Readonly<Record<string, unknown>>, b: AnfrageKurz, seite: SeiteKurz | undefined): { ok: true; zeile: string; stand: string } | { ok: false; fehler: string } {
+  if (aktion === 'buchungsanfrage_uebernehmen') {
+    if (!(b.status === 'abgelaufen' && b.verfallen && !b.kontaktId)) return { ok: false, fehler: 'Übernehmen geht nur für eine verfallene Anfrage, die noch nicht im CRM ist.' };
+  } else if (!istOffeneAnfrage(b)) return { ok: false, fehler: `Die Anfrage ist nicht mehr offen (Status: ${b.status}) — annehmen oder ablehnen geht nur bei offenen Anfragen.` };
+  const bestaetigt = !!b.emailBestaetigtAm;
+  const status = b.status === 'vorlaeufig' ? 'vorläufig' : b.status === 'angefragt' ? 'angefragt' : 'verfallen';
+  const teile = [`Termin ${wann(b)}`, `Seite „${kurz(seite?.titel, 60) || 'Buchungsseite'}“ (${b.seiteId})`, `Status ${status}`, `Adresse ${bestaetigt ? 'bestätigt' : 'NICHT bestätigt'}`];
+  if (aktion === 'buchungsanfrage_annehmen' && f.einladen === true && !bestaetigt) {
+    teile.push(f.adresseUnbestaetigt === true ? ADRESSE_UNBESTAETIGT_SATZ : 'Die Adresse ist nicht bestätigt — ohne „adresseUnbestaetigt“ lädt der Server den Gast NICHT ein');
+  }
+  return { ok: true, zeile: teile.join(' · '), stand: buchungStand(b) };
+}
+
+/**
+ * Die Anfrage einer Karte lesen (beim Vorbereiten UND beim Klick): nur Business-Seiten, nur der Haushalt der Person; mit `stand` (beim Klick) muss
+ * der Zustand noch derselbe sein wie beim Vorbereiten.
+ */
+export async function buchungFuerKarte(person: string, aktion: string, f: Readonly<Record<string, unknown>>, stand?: string): Promise<{ ok: true; zeile: string; stand: string } | { ok: false; status: 403 | 404 | 409 | 503; klasse: 'rechte' | 'nicht_gefunden' | 'konflikt' | 'voruebergehend'; fehler: string }> {
+  let g: Gelesen;
+  try { g = await businessAnfragenLesen(person); }
+  catch { return { ok: false, status: 503, klasse: 'voruebergehend', fehler: 'Buchungsanfragen gerade nicht lesbar.' }; }
+  if (!g.ok) return { ok: false, status: g.klasse === 'rechte' ? 403 : 503, klasse: g.klasse, fehler: g.fehler };
+  const b = g.buchungen.find(x => x.id === f.id);
+  if (!b) return { ok: false, status: 404, klasse: 'nicht_gefunden', fehler: BUCHUNG_NICHT_DA };
+  const k = buchungKarte(aktion, f, b, g.seiten.find(s => s.id === b.seiteId));
+  if (!k.ok) return { ok: false, status: 409, klasse: 'konflikt', fehler: stand ? BUCHUNG_GEAENDERT : k.fehler };
+  if (stand !== undefined && k.stand !== stand) return { ok: false, status: 409, klasse: 'konflikt', fehler: BUCHUNG_GEAENDERT };
+  return k;
 }
 
 export const BUCHUNGSANFRAGEN_WERKZEUGE: Record<string, { gruppe: string; lauf: typeof lage }> = {

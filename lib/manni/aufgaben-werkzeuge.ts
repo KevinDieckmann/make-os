@@ -341,8 +341,11 @@ async function aufgabeAendern(i: Record<string, unknown>, _o: string, person?: s
   const { extrasLesen, extrasAnwenden } = await import('@/lib/manni/aufgaben-extras');
   const ex = extrasLesen(i, f.task.id);
   if (!ex.ok) return fehlschlag('eingabe', `Nicht ausgeführt: ${ex.fehler}`);
-  if (ex.extras.bezug) { const nein = await bezugPruefen(ex.extras.bezug, f.task); if (nein) return fehlschlag('eingabe', `Nicht ausgeführt: ${nein}`); }
-  const sichtbar = new Set(stand.tasks.map(t => t.id));
+  if (ex.extras.bezug) { const nein = await bezugPruefen(ex.extras.bezug, f.task, person); if (nein) return fehlschlag('eingabe', `Nicht ausgeführt: ${nein}`); }
+  // 23.12. (Härtung 3): „wartet auf“ nur auf Aufgaben, die die Person sieht UND die im selben Bereich liegen wie diese Aufgabe (Privat nie an Business).
+  const { spaceVonAufgabe } = await import('@/lib/make-one/space-regeln');
+  const eigenerBereich = spaceVonAufgabe(f.task);
+  const sichtbar = new Set(stand.tasks.filter(t => spaceVonAufgabe(t) === eigenerBereich).map(t => t.id));
   const heute = localDay();
   const r = await aufgabeManniAendern(f.task.id, (t, state) => {
     if (!hatGrund) {
@@ -385,17 +388,49 @@ async function aufgabeAendern(i: Record<string, unknown>, _o: string, person?: s
 /**
  * Bezug zur Markttraktion prüfen (22.12.): nur an einer Business-Aufgabe, nur auf lebende Einträge; eine Person mit Art.-18-Einschränkung nie
  * (`kontakteFuerVerarbeitung` lässt sie weg). Antwort ohne Namen.
+ * 23.12. (Härtung 3): mit `person` über die CRM-Sicht DIESER Person (`crmSicht`: nur Haushalt des Inhabers, ohne Papierkorb, Art. 18 ausgeblendet); ohne
+ * Person (Altaufrufer) über dieselben Rohdaten-Regeln. Zusätzlich: ein Mandat/Deal einer Privat-Einheit nie, ein Mandat/Deal an einem eingeschränkten
+ * Kontakt nie, eine Firma, deren Personen ALLE eingeschränkt sind, auch nicht — der Bezug würde sie sonst über die Aufgabe wieder sichtbar machen.
  */
-export async function bezugPruefen(b: AufgabeBezug, t: Pick<Task, 'spaceId' | 'space'>): Promise<string | null> {
+export async function bezugPruefen(b: AufgabeBezug, t: Pick<Task, 'spaceId' | 'space'>, person?: string): Promise<string | null> {
   const { bereichVonSpace } = await import('@/lib/aufgaben/struktur');
   if (bereichVonSpace(t.spaceId ?? (t.space === 'privat' ? 'privat' : undefined)) === 'privat') return 'eine Privat-Aufgabe bekommt keinen Bezug zur Markttraktion.';
-  const [{ kontakteFuerVerarbeitung }, { ladeCrm }] = await Promise.all([import('@/lib/crm/verarbeitung'), import('@/lib/crm/speicher')]);
-  if (b.kontaktId && !(await kontakteFuerVerarbeitung()).some(k => k.id === b.kontaktId)) return 'den Kontakt gibt es nicht oder er ist eingeschränkt (Art. 18) — kein Bezug gesetzt.';
-  if (b.firmaId || b.mandatId || b.dealId) {
-    const crm = await ladeCrm();
-    if (b.firmaId && !crm.firmen.some(x => x.id === b.firmaId)) return 'die Firma gibt es nicht (Kennung aus crm_suche).';
-    if (b.mandatId && !crm.mandate.some(x => x.id === b.mandatId)) return 'das Mandat gibt es nicht (Kennung aus mandate_lage).';
-    if (b.dealId && !crm.chancen.some(x => x.id === b.dealId)) return 'den Deal gibt es nicht (Kennung aus pipeline).';
+  let crm: import('@/lib/crm/typen').CrmBestand;
+  let sichtbar: (id: string) => boolean;
+  let eingeschraenkt: ReadonlySet<string>;
+  if (person) {
+    const { crmSicht } = await import('@/lib/manni/crm-sicht');
+    const s = await crmSicht(person);
+    if (!s) return 'die Markttraktion gibt es nur für Personen im Haushalt des Inhabers — kein Bezug gesetzt.';
+    crm = s.crm; eingeschraenkt = s.eingeschraenkt;
+    const ids = new Set(s.kontakte.map(k => k.id));
+    sichtbar = id => ids.has(id);
+  } else {
+    const [{ kontakteFuerVerarbeitung }, { ladeCrm }, { karteiFuerPruefung }] = await Promise.all([import('@/lib/crm/verarbeitung'), import('@/lib/crm/speicher'), import('@/lib/manni/crm-sicht')]);
+    const [frei, c, roh] = await Promise.all([kontakteFuerVerarbeitung(), ladeCrm(), karteiFuerPruefung()]);
+    crm = c; eingeschraenkt = new Set(roh.filter(k => k.eingeschraenkt).map(k => k.id));
+    const ids = new Set(frei.map(k => k.id));
+    sichtbar = id => ids.has(id);
+  }
+  if (b.kontaktId && !sichtbar(b.kontaktId)) return 'den Kontakt gibt es nicht oder er ist eingeschränkt (Art. 18) — kein Bezug gesetzt.';
+  const { bereichVonGesellschaft } = await import('@/lib/einheiten');
+  const anGesperrtem = (ids: readonly string[] | undefined) => (ids ?? []).some(id => eingeschraenkt.has(id));
+  if (b.firmaId) {
+    const f = crm.firmen.find(x => x.id === b.firmaId);
+    if (!f) return 'die Firma gibt es nicht (Kennung aus crm_suche).';
+  }
+  if (b.mandatId) {
+    const m = crm.mandate.find(x => x.id === b.mandatId);
+    if (!m) return 'das Mandat gibt es nicht (Kennung aus mandate_lage).';
+    if (bereichVonGesellschaft(m.gesellschaft) === 'privat') return 'das Mandat gehört zu einer Privat-Einheit — kein Bezug zur Markttraktion.';
+    if (anGesperrtem(m.kontaktIds)) return 'das Mandat hängt an einem eingeschränkten Kontakt (Art. 18) — kein Bezug gesetzt.';
+  }
+  if (b.dealId) {
+    const d = crm.chancen.find(x => x.id === b.dealId);
+    if (!d) return 'den Deal gibt es nicht (Kennung aus pipeline).';
+    const g = (d as { gesellschaft?: string }).gesellschaft;
+    if (g && bereichVonGesellschaft(g) === 'privat') return 'der Deal gehört zu einer Privat-Einheit — kein Bezug zur Markttraktion.';
+    if (anGesperrtem(d.kontaktIds)) return 'der Deal hängt an einem eingeschränkten Kontakt (Art. 18) — kein Bezug gesetzt.';
   }
   return null;
 }
