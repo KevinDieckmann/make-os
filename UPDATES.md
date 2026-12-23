@@ -4,6 +4,35 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## Upload 23.12.2026 abends — Manni planen, Mails, Klarheit, Stimme Conrad (Zweig `manni`; Was ist neu `u-2026-12-23` mit `u-2026-12-22` und `u-2026-12-21`)
+Inhalt: alles seit dem Online-Stand 35ad526ef — Planen per Stimme („Passt der Plan?“, Was-wäre-wenn), Mails öffnen und lesen, 2–4 zusammengehörende Dinge
+nebeneinander, Antwort-Bilder, Morgen mit Manni, Telegram gleichwertig, Mannis Gedächtnis („merk dir“, Notiz für Claude), Kampagnen-Reihen und Prospects mit
+Wortlaut-Karten und Stand-Prüfung, Familie-Wochencheck (Privat), Handy mit dem Gespräch im Mittelpunkt, Klarheit (Heute, Pipeline, Mandate, Marketing),
+Brain als Sonnensystem, Stimme Conrad (Abschnitt darunter), zweites Nachfassen bei leerer Modell-Antwort. Keine Änderung an Dockerfile, Compose oder Caddy.
+**Gates (Mac, 23.12.):** Update-Probe 35ad526ef → Upload-Stand **VERLUSTFREI: ja**, 0 Abweichungen, Rückweg liest alle Bestände (Bericht im Scratch
+`update-probe-2312.md`) · Prüfgespräche echt 92, schwache Fälle nachgeprüft (Testdaten, nicht Manni) · Angriffe 20/20 · tsc/Lint/vitest: siehe „Prüfstand 23.12.“ unten.
+**Schritte heute Abend (nur auf Kevins Wort, Befehle zum Kopieren — der Server-Zugang läuft über Kevins Terminal):**
+1. **Platz und Sicherung beider Instanzen** (letzte Zeilen enden auf `: ok`, Platte danach < 85 %):
+   `ssh make@2.28.108.162 'df -h / && docker image prune -af --filter until=48h && bash /srv/make-os/app/deploy/sicherung.sh'`
+   `ssh make@2.28.108.162 'cd /srv/make-os/app && MAKE_OS_BASIS=/srv/make-os/privat MAKE_OS_APP=/srv/make-os/app MAKE_OS_SICHERUNG_DIENST=privat MAKE_OS_SICHERUNG_PUB=/srv/make-os/sicherung.pub MAKE_OS_SICHERUNG_PASSWORT=/srv/make-os/.sicherung-passwort bash deploy/sicherung.sh'`
+2. **Push** (vorher prüfen, dass `origin/main` noch 35ad526ef ist; Rückweg-Marke `vor-update-2312` = 35ad526ef):
+   `GIT_SSH_COMMAND="ssh -o HostName=140.82.121.3 -o HostKeyAlias=github.com" git fetch origin && git rev-parse --short origin/main`
+   `GIT_SSH_COMMAND="ssh -o HostName=140.82.121.3 -o HostKeyAlias=github.com" git push origin main entwicklung vor-update-2312`
+3. **Lauf abwarten** (~5–10 Min.): https://github.com/KevinDieckmann/make-os/actions — Prüfen (tsc, vitest, lint) grün, dann Ausrollen.
+4. **Erst der Vertrag, dann die Stimme** (sonst ginge Text an Microsoft ohne bestätigten AVV): Einstellungen › Datenschutz › Empfänger → „Microsoft Azure Speech“
+   zurückholen, DPA von Microsoft ablegen, AVV bestätigen.
+5. **Stimme Conrad einschalten (einmal, macht Kevin):** portal.azure.com → „Ressource erstellen“ → **Speech** · Region **Germany West Central** · Tarif **Free F0** →
+   „Schlüssel und Endpunkt“ → Schlüssel 1 kopieren (nie in den Chat). Dann auf den Server, verdeckt abgefragt, und die App neu starten:
+   `ssh -t make@2.28.108.162 'read -rs -p "Schlüssel: " K && echo && cd /srv/make-os/app && (grep -q "^MAKE_OS_STIMME_AZURE_KEY=" .env || echo "MAKE_OS_STIMME_AZURE_KEY=$K" >> .env) && grep -c "^MAKE_OS_STIMME_AZURE_KEY=" .env && docker compose up -d'` → `1`.
+6. **Prüfen:** https://2-28-108-162.sslip.io anmelden → Hinweis „Was ist neu“ · Vision Control (Business): „Passt der Plan für Januar?“ · „Zeig mir die Mails seit Montag“ ·
+   Gesprächsmodus mit Mikrofon (Manni antwortet mit Conrad) · Handy: „Mit Manni sprechen“ · Privat umschalten · Telegram an Manni eine Frage.
+   Speicher: `ssh make@2.28.108.162 'free -m && docker stats --no-stream'`.
+**Rückweg:** `git push -f origin vor-update-2312:main` nur nach Rücksprache (Daten bleiben lesbar, Probe „Rückweg“ ✓). Stimme allein aus: Zeile `MAKE_OS_STIMME_AZURE_KEY`
+aus der `.env`, `docker compose up -d` — dann spricht wieder das Gerät.
+
+### Prüfstand 23.12. (Mac, Zweig `manni`)
+- (wird nach der Gesamtprüfung ergänzt)
+
 ## Nachtrag 21.12.2026 — Mannis Stimme „Conrad“ (Zweig `manni`, Was ist neu `u-2026-12-21`; NOCH NICHT online)
 
 Was es ist: Manni liest im Bereich Business mit der Microsoft-Stimme `de-DE-ConradNeural` vor (Azure Speech, Region Germany West Central). Nur der vorzulesende
