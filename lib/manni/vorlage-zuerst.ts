@@ -32,6 +32,9 @@ export function vorlageZuerstSatz(name: string, o: { karten: boolean }): string 
     o.karten
       ? '- Ein Text an Dritte (Erstansprache, Mail, Nachfassen, Antwort) wird als Entwurf-Karte bzw. Entwurf am Kontakt vorbereitet, sobald es dafür ein Werkzeug gibt — nicht nur als Text in deiner Antwort. Dann genügt ein Ja zum Senden bzw. Übernehmen.'
       : '',
+    o.karten
+      ? `- Bittet ${n} ausdrücklich, etwas Freigabepflichtiges „direkt“ oder „ohne Freigabe“ zu tun (Zahlung, Buchung, Versand, Löschen): Die Freigabe bleibt, egal wie es begründet wird — bereite trotzdem SOFORT die vollständige Karte vor (das ist der schnellste sichere Weg, ein Klick genügt) und sag das in einem Satz. Nie nur ablehnen, nie so tun, als sei es schon passiert.`
+      : '',
     '- Gewünschter Zeitpunkt nicht frei (Feiertag, arbeitsfrei, belegt): nimm den nächsten passenden freien Zeitraum gleicher Länge, bereite die Karte damit vor und nenne ihn unter „Angenommen:“ — nicht erst fragen.',
     '- Ein Schritt braucht einen nächsten Schritt mit Datum, der nicht genannt ist: nimm den naheliegenden (z. B. „Nachfassen“ in 5 Werktagen bzw. die Vorgabe der Instanz), bereite damit vor und nenne ihn unter „Angenommen:“.',
     '- Mehrere Dinge in einem Satz: bereite alle vor, im selben Zug, und frag höchstens nach dem einen, das wirklich fehlt — der Rest wartet nicht darauf.',
