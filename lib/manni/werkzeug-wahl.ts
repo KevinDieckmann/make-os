@@ -247,7 +247,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   { id: 'brain-aendern', muster: T(
       '(änder|aender|korrigier|berichtig|aktualisier|ersetz|verbesser|trag|verknüpf|verknuepf|verlink)\\p{L}*[^.?!]{0,60}(notiz|brain|obsidian|vault)',
       '(notiz|brain|obsidian|vault)[^.?!]{0,80}(änder|aender|korrigier|berichtig|aktualisier|ersetz|verknüpf|verknuepf|verlink|(?<![\\p{L}])ein(?![\\p{L}]))'),
-    werkzeuge: ['notiz_aendern', 'suche_wissen', 'notiz_verknuepfen'] },
+    werkzeuge: ['notiz_aendern', 'notiz_verknuepfen', 'suche_wissen'] }, // 23.12.: verknüpfen vor suche_wissen (das kommt auch über „wissen“)
   // 19.12. spät: Korrektur an Mannis Verhalten → EIN Lernsatz als Karte (lib/manni/brain-auftraege.ts) — „künftig“, „mach das nie wieder so“, „antworte kürzer“.
   { id: 'lernen', muster: W('künftig', 'kuenftig', 'in zukunft', 'nie wieder', 'nicht mehr so', 'mach das (nie|nicht mehr)', 'antworte (kürzer|kuerzer|knapper)', 'frag (nicht|nie) (erst|vorher)', 'lern(e|satz)', 'merk dir,? (dass )?du',
       // 22.12. (MANNI_5X_PLAN A6): Wochen-Rückblick und „Was hast du gelernt?“ (manni_woche, nur lesen).

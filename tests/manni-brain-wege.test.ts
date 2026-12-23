@@ -280,3 +280,13 @@ describe('Werkzeug-Wahl bietet notiz_aendern an', () => {
     expect(manniWerkzeugWahl({ text: 'Verknüpf im Brain die Notiz Beispiel-Prozess mit Überblick.', verfuegbar: alle, modus: 'business' }).namen).toContain('notiz_verknuepfen');
   });
 });
+
+describe('Werkzeug-Wahl: Verknüpfen fällt nicht hinten heraus (23.12., echtes Modell)', () => {
+  it('„Verknüpf im Brain die Notiz … mit …“ bietet notiz_verknuepfen an', async () => {
+    const { manniWerkzeugWahl } = await import('@/lib/manni/werkzeug-wahl');
+    const alle = { has: () => true } as unknown as ReadonlySet<string>;
+    const r = manniWerkzeugWahl({ text: 'Verknüpf im Brain die Notiz „Leitfaden für Angebote“ mit der Notiz zur Positionierung.', modus: 'business', verfuegbar: alle,
+      frueher: ['Was steht im Brain zum Vertrieb?', 'Trag in dieser Notiz ein, dass wir Angebote innerhalb von 24 Stunden schicken.'] } as never);
+    expect(r.namen).toContain('notiz_verknuepfen');
+  });
+});

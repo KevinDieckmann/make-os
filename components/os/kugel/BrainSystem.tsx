@@ -179,7 +179,7 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
     // Namen der Bahnen am rechten Rand ihrer Ellipse — jedes 4. Bild (die CSS-Überblendung glättet); gestapelt ohne Überlappung und
     // immer innerhalb der Fläche (oben bleibt die Suche frei, unten die Live-Liste und der Zoom).
     if (s.takt === 0) {
-      const hoehen = schilderStapeln(rechts, { hoehe: rahmen.height, abstand: 30, oben: 72, unten: 24 });
+      const hoehen = schilderStapeln(rechts, { hoehe: rahmen.height, abstand: 30, oben: 72, unten: 260 }); // 23.12.: unten liegen Live-Liste und Zoom
       for (const r of rechts) {
         const knopf = schilder.current.get(r.key);
         if (!knopf) continue;
@@ -463,7 +463,7 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
         </div>
 
         {/* Unten links: was gerade im Brain passiert. */}
-        <div style={{ position: 'absolute', right: 12, bottom: 68, zIndex: 3, width: 'min(360px, 70%)', display: 'grid', gap: 6 }}>
+        <div style={{ position: 'absolute', right: 12, bottom: 68, zIndex: 3, width: 'min(320px, 38%)', display: 'grid', gap: 6 }}>
           {fokus && (
             <div role="status" style={{ ...glas, padding: '10px 14px', fontSize: 14, color: FARBE.ink }}>
               <span style={{ color: farbe.get(fokus.key), fontWeight: 700 }}>{fokus.name}</span> · {fokus.ids.length} Einträge
@@ -472,11 +472,11 @@ export function BrainSystem({ punkte, aktiv, modus, oeffnen, fragen, hoehe }: Br
           )}
           <div style={{ ...glas, padding: '8px 6px' }}>
             <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: FARBE.inkLeise, padding: '0 8px 4px' }}>Gerade im Brain</div>
-            {aktiv.length ? aktiv.slice(0, 4).map(a => {
+            {aktiv.length ? aktiv.slice(0, 3).map(a => {
               const p = nachId.get(a.id);
               if (!p) return null;
               return (
-                <button key={a.id} type="button" onClick={() => waehle(a.id)} style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 8px', border: 'none', background: 'transparent', color: FARBE.ink, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer', borderRadius: 10, textAlign: 'left' }}>
+                <button key={a.id} type="button" onClick={() => waehle(a.id)} style={{ display: 'flex', width: '100%', boxSizing: 'border-box', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 8px', border: 'none', background: 'transparent', color: FARBE.ink, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer', borderRadius: 10, textAlign: 'left' }}>
                   <span style={{ width: 7, height: 7, borderRadius: 999, background: akzent, flex: 'none' }} />
                   <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ereignisName(a.ereignis)} · {p.titel}</span>
                   <span style={{ color: FARBE.inkLeise, whiteSpace: 'nowrap' }}>{vorWann(a.am, Date.now())}</span>
