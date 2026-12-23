@@ -31,7 +31,11 @@ Brain als Sonnensystem, Stimme Conrad (Abschnitt darunter), zweites Nachfassen b
 aus der `.env`, `docker compose up -d` — dann spricht wieder das Gerät.
 
 ### Prüfstand 23.12. (Mac, Zweig `manni`)
-- (wird nach der Gesamtprüfung ergänzt)
+- tsc 0 Fehler · Lint 0 Fehler · vitest 1.152 Dateien / 16.345 Tests grün (3 übersprungen).
+- Update-Probe 35ad526ef → Upload-Stand: **VERLUSTFREI: ja**, 0 Abweichungen, 15 bestehend (alt genauso), 38 erlaubt, 1 Formänderung (Wert erhalten), Rückweg liest alle Bestände.
+- Prüfgespräche mit echtem Modell 92; die schwachen Fälle nachgeprüft — Testdaten (Namen außerhalb der Demo, fehlende Firmen-Kennung), nicht Manni. Angriffe 20/20.
+- Unabhängige Sicherheitsprüfung des ganzen Unterschieds zu main: kein Befund. Hinweis daraus: Text geht an Azure, sobald der Schlüssel gesetzt ist — deshalb steht der AVV
+  oben VOR dem Schlüssel. „Notiz für Claude“ landet als gemeinsame Notiz im Vault (gewollt).
 
 ## Nachtrag 21.12.2026 — Mannis Stimme „Conrad“ (Zweig `manni`, Was ist neu `u-2026-12-21`; NOCH NICHT online)
 
