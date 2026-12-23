@@ -9,8 +9,8 @@ Inhalt: alles seit dem Online-Stand 35ad526ef — Planen per Stimme („Passt de
 nebeneinander, Antwort-Bilder, Morgen mit Manni, Telegram gleichwertig, Mannis Gedächtnis („merk dir“, Notiz für Claude), Kampagnen-Reihen und Prospects mit
 Wortlaut-Karten und Stand-Prüfung, Familie-Wochencheck (Privat), Handy mit dem Gespräch im Mittelpunkt, Klarheit (Heute, Pipeline, Mandate, Marketing),
 Brain als Sonnensystem, Stimme Conrad (Abschnitt darunter), zweites Nachfassen bei leerer Modell-Antwort. Keine Änderung an Dockerfile, Compose oder Caddy.
-**Gates (Mac, 23.12.):** Update-Probe 35ad526ef → Upload-Stand **VERLUSTFREI: ja**, 0 Abweichungen, Rückweg liest alle Bestände (Bericht im Scratch
-`update-probe-2312.md`) · Prüfgespräche echt 92, schwache Fälle nachgeprüft (Testdaten, nicht Manni) · Angriffe 20/20 · tsc/Lint/vitest: siehe „Prüfstand 23.12.“ unten.
+**Gates (Mac, 24.12. früh, Stand `3cd8172f2` + Doku):** Update-Probe 35ad526ef → Upload-Stand **VERLUSTFREI: ja**, 0 Abweichungen, Rückweg liest alle Bestände (Bericht im Scratch
+`probe-2412.md`; 15 „bestehend“ = Glocke ersetzt/Zähler, alte Version genauso) · tsc 0 Fehler · Lint sauber · vitest 1180 Dateien / 16.596 Tests grün · zwei Sicherheitsrunden ohne offenen Befund · Prüfgespräche: schwache Fälle = fehlende Demo-Daten, nicht Manni (siehe „Prüfstand 23.12.“).
 **Schritte heute Abend (nur auf Kevins Wort, Befehle zum Kopieren — der Server-Zugang läuft über Kevins Terminal):**
 1. **Platz und Sicherung beider Instanzen** (letzte Zeilen enden auf `: ok`, Platte danach < 85 %):
    `ssh make@2.28.108.162 'df -h / && docker image prune -af --filter until=48h && bash /srv/make-os/app/deploy/sicherung.sh'`
