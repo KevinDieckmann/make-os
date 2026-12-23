@@ -11,7 +11,7 @@
 //   · Person = Eigentümer des Bezugs im Haushalt (Postfach, Deal-Besitzer, Kontakt-Zuständige, Steller des Angebots; Rückfall Haupt-Inhaber).
 //   · Idempotent: feste Kennungen je Bezug (`einmalig`), Termin-Meldung an ihrem Link erkannt; die Ereignisse werden nur gelesen (kein Cursor).
 
-import { AUSLOESER, AUSLOESER_TITEL, ANTWORT_SCHRITT, LEAD_ANTWORT, angebotStufen, ausloeserKennung, ereignisFrisch, istWebsiteLead, terminImFenster, terminVorMinAus, zustaendigAus, type AusloeserArt } from './ausloeser-regeln';
+import { AUSLOESER, AUSLOESER_TITEL, ANTWORT_SCHRITT, antwortKanal, LEAD_ANTWORT, angebotStufen, ausloeserKennung, ereignisFrisch, istWebsiteLead, terminImFenster, terminVorMinAus, zustaendigAus, type AusloeserArt } from './ausloeser-regeln';
 import type { Ereignis } from '@/lib/ereignisse/typen';
 import type { Vorschlag } from './stapel';
 import type { CrmSicht } from './crm-sicht';
@@ -165,23 +165,31 @@ async function angebotGestellt(e: Ereignis, personen: ReadonlySet<string>, rueck
 // 22.12. (Kundengewinnung 2.6 · C, additiv): der Ausschnitt der Antwort (eigene Spiegel der Person, Sicht Business) — nur zum Einordnen per Regel,
 // nie gespeichert, nie in Karten/Meldungen. Je Lauf und Person einmal gelesen.
 const ausschnitte = new WeakMap<AusloeserBericht, Map<string, Promise<Map<string, string>>>>();
-async function antwortAusschnitt(person: string, gespraech: string | undefined, b: AusloeserBericht): Promise<string | null> {
-  if (!gespraech) return null;
+async function antwortAusschnitt(person: string, gespraech: string | undefined, b: AusloeserBericht, waKontakt?: string): Promise<string | null> {
+  // 23.12.: WhatsApp-Ereignisse tragen kein Gespräch (nur Kennungen) — dann das jüngste eingehende WhatsApp-Gespräch dieses Kontakts.
+  if (!gespraech && !waKontakt) return null;
+  const schluessel = gespraech ?? `wa-kontakt:${waKontakt}`;
   let je = ausschnitte.get(b);
   if (!je) { je = new Map(); ausschnitte.set(b, je); }
   let karte = je.get(person);
   if (!karte) {
     karte = import('@/lib/inbox/strom-server').then(async m => {
       const st = await m.stromFuer(person, { space: 'business' });
-      return new Map(st.gespraeche.filter(g => !g.vonUns && g.fach !== 'geblockt' && !g.zuordnung?.sperre).map(g => [g.id, g.ausschnitt ?? ''] as [string, string]));
+      const frei = st.gespraeche.filter(g => !g.vonUns && g.fach !== 'geblockt' && !g.zuordnung?.sperre);
+      const tabelle = new Map(frei.map(g => [g.id, g.ausschnitt ?? ''] as [string, string]));
+      for (const g of [...frei].filter(g => g.quelle === 'whatsapp' && g.zuordnung?.kontaktId).sort((x, y) => (x.am < y.am ? -1 : 1))) tabelle.set(`wa-kontakt:${g.zuordnung!.kontaktId}`, g.ausschnitt ?? '');
+      return tabelle;
     }).catch(() => new Map<string, string>());
     je.set(person, karte);
   }
-  return (await karte).get(gespraech) ?? null;
+  return (await karte).get(schluessel) ?? null;
 }
 
-async function antwortKam(e: Ereignis, personen: ReadonlySet<string>, heute: string, marken: Awaited<ReturnType<typeof stapelMarken>>, b: AusloeserBericht): Promise<void> {
-  const person = e.person;
+async function antwortKam(e: Ereignis, personen: ReadonlySet<string>, rueckfall: string | null, heute: string, marken: Awaited<ReturnType<typeof stapelMarken>>, b: AusloeserBericht): Promise<void> {
+  const kanal = antwortKanal(e.art);
+  if (!kanal) return;
+  // Mail: die Person des Postfachs. WhatsApp (Nummer = Instanz): die freigegebenen Personen der Nummer, sonst der Inhaber.
+  const person = e.person ?? (e.art === 'neue-whatsapp' ? zustaendigAus(e.personen ?? [], personen, rueckfall) : null);
   const kontaktId = e.bezug.kontaktId;
   if (!person || !personen.has(person) || !kontaktId) return;
   const { crmSicht } = await import('./crm-sicht');
@@ -189,7 +197,7 @@ async function antwortKam(e: Ereignis, personen: ReadonlySet<string>, heute: str
   if (!s || !kontaktFrei(s, kontaktId)) return;
   // 22.12. (2.6 · C/D): einordnen per Regel (ohne Modell) und nur Kategorien zählen — Abmeldung → Karte „Werbesperre“ (nur Klick),
   // Interesse ohne offenen Deal → Karte „Deal anlegen“. Mit offenem Deal bleibt es bei der Karte unten (unverändert).
-  const text = await antwortAusschnitt(person, e.bezug.gespraech, b);
+  const text = await antwortAusschnitt(person, e.bezug.gespraech, b, e.art === 'neue-whatsapp' ? kontaktId : undefined);
   const einordnung = text ? (await import('@/lib/crm/antwort-einordnung')).antwortEinordnen(text) : null;
   if (einordnung) {
     const { einwaendeZaehlen } = await import('@/lib/crm/einwand-statistik-server');
@@ -216,7 +224,7 @@ async function antwortKam(e: Ereignis, personen: ReadonlySet<string>, heute: str
     const einmaligInt = ausloeserKennung('antwort', 'interesse', kontaktId, tagVon(e.am));
     if (marken.einmalig.has(einmaligInt)) return;
     if (await crmKarteLegen(person, { art: 'deal_anlegen', kontakt: kontaktId, naechster_schritt: ANTWORT_SCHRITT, faellig: heute },
-      `kontakt:${kontaktId}`, einmaligInt, `Auslöser: Antwort als Interesse eingeordnet (Regel, ohne Modell). Antwort entwerfen: mail_antwort_vorbereiten${e.bezug.gespraech ? ` (Gespräch ${e.bezug.gespraech})` : ''}.`)) {
+      `kontakt:${kontaktId}`, einmaligInt, `Auslöser: ${kanal.name} als Interesse eingeordnet (Regel, ohne Modell). Antwort entwerfen: ${kanal.entwurf}${e.bezug.gespraech ? ` (Gespräch ${e.bezug.gespraech})` : ''}.`)) {
       marken.einmalig.add(einmaligInt);
       b.karten.antwort += 1;
     }
@@ -225,7 +233,7 @@ async function antwortKam(e: Ereignis, personen: ReadonlySet<string>, heute: str
   if (!deal) return;
   const einmalig = ausloeserKennung('antwort', deal.id, tagVon(e.am));
   if (marken.einmalig.has(einmalig)) return;
-  const anlass = `Auslöser: neue Mail eines Kontakts mit offenem Deal${angebot ? ' und offenem Angebot' : ''}. Antwort entwerfen: mail_antwort_vorbereiten${e.bezug.gespraech ? ` (Gespräch ${e.bezug.gespraech})` : ''}.`;
+  const anlass = `Auslöser: neue ${kanal.name} eines Kontakts mit offenem Deal${angebot ? ' und offenem Angebot' : ''}. Antwort entwerfen: ${kanal.entwurf}${e.bezug.gespraech ? ` (Gespräch ${e.bezug.gespraech})` : ''}.`;
   if (await crmKarteLegen(person, { art: 'deal_aendern', deal: deal.id, naechster_schritt: ANTWORT_SCHRITT, faellig: heute }, `deal:${deal.id}`, einmalig, anlass)) {
     marken.einmalig.add(einmalig);
     b.karten.antwort += 1;
@@ -289,7 +297,7 @@ export async function manniAusloeserImTakt(jetzt: Date = new Date(), o: { sofort
       const vorher = b.karten.angebot + b.karten.antwort + b.karten.lead;
       try {
         if (e.art === 'angebot-gestellt') await angebotGestellt(e, personen, rueckfall, marken, b);
-        else if (e.art === 'neue-mail') await antwortKam(e, personen, heute, marken, b);
+        else if (antwortKanal(e.art)) await antwortKam(e, personen, rueckfall, heute, marken, b);
         else if (istWebsiteLead(e)) await neuerLead(e, personen, rueckfall, marken, b);
       } catch (err) {
         console.warn('[manni/ausloeser]', e.art, err instanceof Error ? err.message.slice(0, 160) : err);

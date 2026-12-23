@@ -233,7 +233,7 @@ const V08: KgVorlage = {
         S.mensch('a6', 'Wie weiter?', 'Reaktivieren (ja) — oder neu parken bzw. kein Fit (nein)?', ZUSTAENDIG, { zweige: { nein: 'a6p' }, frist: 5 }),
         S.parken('a6p', 'Neu parken', 90, 'spaeter', { zweige: { ja: 'ep' } }),
         S.qualifizieren('a7', 'Lead aktivieren', 'kontaktiert'),
-        S.wartenEreignis('a8', 'Reaktion abwarten', 'neue-mail', 14, { zweige: { abgelaufen: 'a8e' } }),
+        S.wartenEreignis('a8', 'Reaktion abwarten', 'neue-mail', 14, { auch: ['neue-whatsapp'], zweige: { abgelaufen: 'a8e' } }),
         { id: 'a8e', titel: 'Noch einmal entscheiden', baustein: 'lauf.erneut-ab', feld: { erneut: { ab: 'kg-v08:a6', hoechstens: 1 } } },
         S.uebergabe('ez', 'Reaktion da — weiter in „Mail eines Leads“', 'kg-v03'),
         S.ziel('ep', 'Neu geparkt'),

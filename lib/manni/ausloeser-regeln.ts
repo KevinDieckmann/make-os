@@ -80,6 +80,15 @@ export function angebotStufen(basis: string): { tage: number; art: 'mail' | 'anr
 /** Antwort kam: der nächste Schritt am Deal. */
 export const ANTWORT_SCHRITT = 'Antwort bearbeiten';
 
+/** 23.12. (Kevin: „alles aus der WhatsApp-Inbox geht rein und wird bei Manni sortiert“): Antworten kommen per Mail ODER WhatsApp — dieselbe
+ *  Einordnung, nur Name und Entwurfs-Werkzeug je Kanal. Rein. */
+export const ANTWORT_ARTEN = ['neue-mail', 'neue-whatsapp'] as const;
+export function antwortKanal(art: string): { name: string; entwurf: string } | null {
+  if (art === 'neue-mail') return { name: 'Mail', entwurf: 'mail_antwort_vorbereiten' };
+  if (art === 'neue-whatsapp') return { name: 'WhatsApp-Nachricht', entwurf: 'kanal_nachricht_vorbereiten (kanal whatsapp)' };
+  return null;
+}
+
 /**
  * Vorlage V02 der Kundengewinnung (lib/prozesse/kundengewinnung/welle2.ts, „Erste Antwort entwerfen“) — der Gruß ohne Platzhalter, weil die Karte
  * „Text zum Kopieren“ nichts einsetzt. Nur Mail; WhatsApp/Telefon der V02 bleiben dem Prozess.

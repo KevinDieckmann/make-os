@@ -289,3 +289,21 @@ describe('Nichts verlässt das System', () => {
     }
   });
 });
+
+describe('WhatsApp-Antworten zählen wie Mail-Antworten (23.12.)', () => {
+  it('antwortKanal kennt Mail und WhatsApp, sonst nichts', async () => {
+    const { antwortKanal, ANTWORT_ARTEN } = await import('@/lib/manni/ausloeser-regeln');
+    expect(antwortKanal('neue-mail')?.entwurf).toBe('mail_antwort_vorbereiten');
+    expect(antwortKanal('neue-whatsapp')?.entwurf).toContain('kanal_nachricht_vorbereiten');
+    expect(antwortKanal('neuer-lead')).toBeNull();
+    expect([...ANTWORT_ARTEN]).toEqual(['neue-mail', 'neue-whatsapp']);
+  });
+  it('der Auslöser wertet beide Arten aus, die Warte-Schritte der Kundengewinnung warten auf beide', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('lib/manni/ausloeser-server.ts', 'utf8')).toMatch(/else if \(antwortKanal\(e\.art\)\) await antwortKam/);
+    for (const [datei, id] of [['welle1', 'a8'], ['welle2', 'a2'], ['welle3', 'd4']]) {
+      const z = readFileSync(`lib/prozesse/kundengewinnung/${datei}.ts`, 'utf8').split('\n').find(l => l.includes(`S.wartenEreignis('${id}', 'Reaktion abwarten'`)) ?? '';
+      expect(z, datei).toContain("'neue-whatsapp'");
+    }
+  });
+});

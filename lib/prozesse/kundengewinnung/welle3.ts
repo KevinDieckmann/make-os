@@ -245,7 +245,7 @@ const V06A: KgTeil = {
         S.text('d3', 'Text zum Schritt', { art: 'nachricht_entwurf', kanal: 'mail' }),
       ] },
       { titel: 'Ergebnis', schritte: [
-        S.wartenEreignis('d4', 'Reaktion abwarten', 'neue-mail', 7, { zweige: { abgelaufen: 'd5' } }),
+        S.wartenEreignis('d4', 'Reaktion abwarten', 'neue-mail', 7, { auch: ['neue-whatsapp'], zweige: { abgelaufen: 'd5' } }),
         S.aufgabe('d5', 'Nächster Playbook-Schritt', { titel: 'Kampagne: nächster Schritt des Playbooks', fristTage: 2 }),
         S.kampagnenErgebnis('d6', 'Ergebnis setzen'),
         S.regel('d7', 'Chance?', [B.ist('lead.kampagnen-ergebnis', 'chance')], { zweige: { nein: 'e1' } }),
