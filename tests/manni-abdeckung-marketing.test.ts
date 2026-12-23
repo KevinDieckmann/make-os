@@ -62,6 +62,10 @@ const GUELTIG: Record<string, Record<string, unknown>> = {
   werkstatt_rendern: { id: 'wk-test' },
   community_antworten: { kanalId: 'kn-test', faden: 'km~kn-test~1', text: 'Danke dir!' },
   community_erledigt: { kanalId: 'kn-test', faden: 'km~kn-test~1' },
+  // 23.12. (Lücke 2, Kampagnen-Motor): Reihe setzen (mit Stand), Ziel stoppen, Vorab-Freigabe zurücknehmen — nur per Sitzung.
+  kampagne_reihe_setzen: { kampagneId: 'kp-test', schritte: JSON.stringify([{ kanal: 'anruf', tagAbstand: 0, leitfaden: 'Kurz nachfragen.' }]) },
+  kampagne_ziel_stoppen: { kampagneId: 'kp-test', zielArt: 'firma', zielId: 'f-test' },
+  kampagne_reihe_zuruecknehmen: { kampagneId: 'kp-test' },
 };
 
 describe('Katalog Marketing, Events, Übergabe', () => {

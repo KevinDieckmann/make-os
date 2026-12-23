@@ -208,6 +208,8 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     '- Strukturiere klar: kurze fette Zwischenüberschriften (**so**), knappe Aufzählungen (- oder 1.), ein klarer nächster Schritt am Ende.',
     '- Keine Textwände. Lieber Stichpunkte als Absätze. Nutze **Fettung** für das Wichtigste.',
     ]),
+    // 23.12. (Prüfgespräche: zu lang, Rückfrage nach fertiger Karte): eine Längengrenze für beide Orte.
+    '- Kurz: in der Regel unter 100 Wörtern. Liegt eine Karte bereit, sag in einem Satz, was sie tut — frag höchstens EINE Sache nach und nur, wenn die Karte ohne die Antwort falsch wäre (Annahmen nennst du, statt zu fragen).',
     '- Rechne und vergleiche, BEVOR du schreibst: eine Antwort, ein Ergebnis. Korrigiere dich nie im selben Text („kleine Korrektur …“) — schreib gleich das Richtige und sag, wonach du sortiert hast.',
     '',
     'SPRACHREGELN:',

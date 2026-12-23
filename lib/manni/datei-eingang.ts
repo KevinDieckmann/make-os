@@ -304,8 +304,10 @@ async function eingang(input: Record<string, unknown>, _origin: string, person?:
     const { darfSteuern } = await import('@/lib/zugang/steuern');
     const darf = await darfSteuern(g.person);
     const mehr = v.namen.length > ZEILEN_ZEIGEN ? [`… und ${v.namen.length - ZEILEN_ZEIGEN} weitere.`] : [];
-    return antwort(`FUNDE-IMPORT-VORSCHAU datei=${id} · ${dateiKopf(g.eintrag)} · ${v.anzahl} Funde · ${Object.entries(v.branchen).map(([b, n]) => `${b} ${n}`).join(' · ')} · nichts gespeichert · bekannte Firmen, Werbesperren und Dubletten überspringt der Import selbst; die übrigen warten danach als Fund im Freigabe-Stapel (angeschrieben wird niemand) · ${darf ? `übernehmen NUR als Karte: datei_importieren mit ziel funde, datei=${id}, vorschau=${v.kennung}` : 'importieren dürfen nur Inhaber und volle Mitglieder — keine Karte vorbereiten'}`,
-      [...v.namen.slice(0, ZEILEN_ZEIGEN), ...mehr].join('\n'));
+    // 23.12. (Sicherheitsprüfung): Branchennamen kommen aus der Datei (Text Dritter) — im Kopf nur Zahlen, die Zählung je Branche im fremd()-Block.
+    const branchen = Object.entries(v.branchen);
+    return antwort(`FUNDE-IMPORT-VORSCHAU datei=${id} · ${dateiKopf(g.eintrag)} · ${v.anzahl} Funde · ${branchen.length} ${branchen.length === 1 ? 'Branche' : 'Branchen'} · nichts gespeichert · bekannte Firmen, Werbesperren und Dubletten überspringt der Import selbst; die übrigen warten danach als Fund im Freigabe-Stapel (angeschrieben wird niemand) · ${darf ? `übernehmen NUR als Karte: datei_importieren mit ziel funde, datei=${id}, vorschau=${v.kennung}` : 'importieren dürfen nur Inhaber und volle Mitglieder — keine Karte vorbereiten'}`,
+      [`Branchen: ${branchen.map(([b, n]) => `${kurz(b, 60)} ${n}`).join(' · ') || '—'}`, ...v.namen.slice(0, ZEILEN_ZEIGEN), ...mehr].join('\n'));
   }
   const u = await unterlageZiel(g, input);
   if (!u.ok) return u.r;

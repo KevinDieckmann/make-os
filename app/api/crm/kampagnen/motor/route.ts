@@ -2,7 +2,8 @@
 // GET  ?kampagneId=…  → { ok, istInhaber, sequenz, neuJeTag, zahlen, schritte (Kennzahlen je Schritt), staende (ohne Namen der Verläufe), eintraege
 //                        (Mail-Stapel + Druckliste dieser Kampagne), einstellungen (Grenze, Fußzeile, Art.-14, Willkommen), eigenesRisiko, risikoPlaybook,
 //                        postfaecher (eigene Business-Postfächer der Sitzung) }
-// POST { aktion: 'sequenz', kampagneId, sequenz, neuJeTag? }    → Sequenz speichern (geprüft: Platzhalter 400, Grenzen 413)
+// POST { aktion: 'sequenz', kampagneId, sequenz, neuJeTag?, stand? } → Sequenz speichern (geprüft: Platzhalter 400, Grenzen 413; nur wer steuern darf; mit
+//                                                               `stand` = `reiheStand` aus GET: geändert → 409 `veraltet`, nichts gespeichert)
 //      { aktion: 'vorbereiten', kampagneId }                     → jetzt fortschreiben (Ziele starten, Entwürfe/Follow-ups erzeugen) — wie der Takt
 //      { aktion: 'entwurf', id, betreff, text }                   → einen Entwurf bearbeiten (danach erneut geprüft)
 //      { aktion: 'feinschliff', id }                              → Manni überarbeitet EINEN Entwurf (KI-Tor, Kategorie crm) — nur auf Klick, kein Versand
@@ -31,7 +32,7 @@ import { werAus } from '@/lib/store/aenderungsprotokoll';
 import { leseZugriff } from '@/lib/store/leseprotokoll';
 import { ladeCrm, aendereCrm } from '@/lib/crm/speicher';
 import { kennzahlenJeSchritt, sequenzPruefen, sequenzSaeubern, staendeZaehlen, beenden, standErsetzen, standMitKennung, laufendeZiele, schrittIndex, gleichesZiel, SEQUENZ_GRENZEN } from '@/lib/crm/sequenz';
-import { aenderePost, eigenesRisiko, eintraegeSetzen, entwurfAendern, ladePost, MotorFehler, reiheVorabFreigeben, reiheZuruecknehmen, reihenSchalterSetzen, risikoPlaybook, sequenzenFortschreiben, sequenzFollowupsAbsagen, stapelFreigeben } from '@/lib/crm/kampagnen-motor';
+import { aenderePost, eigenesRisiko, reiheStand, eintraegeSetzen, entwurfAendern, ladePost, MotorFehler, reiheVorabFreigeben, reiheZuruecknehmen, reihenSchalterSetzen, risikoPlaybook, sequenzenFortschreiben, sequenzFollowupsAbsagen, stapelFreigeben } from '@/lib/crm/kampagnen-motor';
 import { einstellungenPruefen, einstellungenSaeubern, postIdAusAntwort, ART14_VORGABE, TAGESGRENZE_MAX, WILLKOMMEN_VORGABE, KALT_HINWEIS, KALT_TAGESGRENZEN, kaltJeKampagneVon, kaltGesamtVon } from '@/lib/crm/kampagnen-post';
 import { namenVon } from '@/lib/zugang/konten';
 import type { KampagnenZiel } from '@/lib/crm/typen';
@@ -70,7 +71,7 @@ export async function GET(req: Request) {
   const reihe = r ? { von: name(r.von), am: r.am, automatik: r.automatik, stufen: Object.keys(r.stufen).length, ziele: Object.keys(r.ziele).length,
     ...(r.kalt ? { kalt: { seit: r.kalt.seit, von: name(r.kalt.von), hinweis: KALT_HINWEIS } } : {}), ...(r.herkunft ? { herkunft: r.herkunft } : {}), ...(r.zurueck ? { zurueck: { am: r.zurueck.am, von: name(r.zurueck.von) } } : {}) } : null;
   return NextResponse.json({
-    ok: true, istInhaber: inhaber, sequenz: k.sequenz ?? [], neuJeTag: k.neuJeTag ?? null, status: k.status,
+    ok: true, istInhaber: inhaber, sequenz: k.sequenz ?? [], neuJeTag: k.neuJeTag ?? null, reiheStand: reiheStand(k), status: k.status,
     zahlen: staendeZaehlen(k), schritte: kennzahlenJeSchritt(k),
     // Schritt als Index in der heutigen Sequenz (an der Kennung, M1 01.11.) — -1 = den Schritt gibt es nicht mehr (der Lauf beendet das Ziel).
     staende: (k.zielStaende ?? []).map(s => ({ art: s.art, id: s.id, schritt: schrittIndex(k, s), faelligAm: s.faelligAm, status: s.status, ...(s.grund ? { grund: s.grund } : {}) })),
@@ -97,24 +98,34 @@ export async function POST(req: Request) {
   try {
     switch (b.aktion) {
       case 'sequenz': {
+        // 23.12. (Sicherheitsprüfung): die Reihe bestimmt, was der Motor später schreibt — das ist Steuern (lib/zugang/steuern.ts), kein Entwurf; ein Konto
+        // „nur Business“ (Nur lesen + Entwürfe, lib/crm/nur-business.ts) bekommt 403.
+        if (!(await darfSteuern(z.person))) return fehler(NUR_STEUERN, 403);
         if (!kampagneId) return fehler('kampagneId fehlt.', 400);
+        if (b.stand !== undefined && typeof b.stand !== 'string') return fehler('stand ist Text.', 400);
         const f = sequenzPruefen(b.sequenz);
         const n = b.neuJeTag === undefined || b.neuJeTag === null ? null : Number(b.neuJeTag);
         if (n !== null && (!Number.isInteger(n) || n < 1 || n > SEQUENZ_GRENZEN.neuJeTag)) f.push({ status: 400, text: `Neue Ziele je Tag: 1 bis ${SEQUENZ_GRENZEN.neuJeTag}.` });
         if (f.length) return fehler(f.map(x => x.text).join(' '), f.some(x => x.status === 413) ? 413 : 400);
         const sequenz = sequenzSaeubern(b.sequenz);
-        let da = false, laufen = 0;
-        await aendereCrm(c => ({ ...c, kampagnen: c.kampagnen.map(k => {
-          if (k.id !== kampagneId) return k;
-          da = true;
-          laufen = laufendeZiele(k);
-          // M1 (01.11.): Altstand (Index) VOR der Änderung auf die Schritt-Kennung der bisherigen Sequenz übersetzen — so verschiebt ein eingefügter
-          // oder entfernter Schritt keinen laufenden Stand; ein entfernter Schritt beendet sein Ziel beim nächsten Lauf („Schritt gibt es nicht mehr“).
-          const { sequenz: _s, neuJeTag: _n, zielStaende, ...rest } = k;
-          const staende = (zielStaende ?? []).map(st => standMitKennung(k, st));
-          return { ...rest, ...(sequenz ? { sequenz } : {}), ...(n !== null ? { neuJeTag: n } : {}), ...(staende.length ? { zielStaende: staende } : {}), geaendert: new Date().toISOString(), geaendertVon: z.person };
-        }) }), wer);
+        let da = false, laufen = 0, veraltet = false;
+        await aendereCrm(c => {
+          // Mit `stand` (Manni-Karte): die Reihe muss noch die vom Vorbereiten sein — sonst nichts schreiben (409).
+          const alt = c.kampagnen.find(k => k.id === kampagneId);
+          if (alt && typeof b.stand === 'string' && reiheStand(alt) !== b.stand) { da = true; veraltet = true; return c; }
+          return { ...c, kampagnen: c.kampagnen.map(k => {
+            if (k.id !== kampagneId) return k;
+            da = true;
+            laufen = laufendeZiele(k);
+            // M1 (01.11.): Altstand (Index) VOR der Änderung auf die Schritt-Kennung der bisherigen Sequenz übersetzen — so verschiebt ein eingefügter
+            // oder entfernter Schritt keinen laufenden Stand; ein entfernter Schritt beendet sein Ziel beim nächsten Lauf („Schritt gibt es nicht mehr“).
+            const { sequenz: _s, neuJeTag: _n, zielStaende, ...rest } = k;
+            const staende = (zielStaende ?? []).map(st => standMitKennung(k, st));
+            return { ...rest, ...(sequenz ? { sequenz } : {}), ...(n !== null ? { neuJeTag: n } : {}), ...(staende.length ? { zielStaende: staende } : {}), geaendert: new Date().toISOString(), geaendertVon: z.person };
+          }) };
+        }, wer);
         if (!da) return fehler('Diese Kampagne gibt es nicht (mehr).', 404);
+        if (veraltet) return NextResponse.json({ ok: false, veraltet: true, fehler: 'Die Reihe wurde seit dem Vorbereiten geändert — nichts gespeichert. Bitte neu vorbereiten.' }, { status: 409 });
         return NextResponse.json({ ok: true, schritte: sequenz?.length ?? 0, laufen,
           text: laufen ? `Sequenz gespeichert. ${laufen === 1 ? 'Ein Ziel läuft' : `${laufen} Ziele laufen`} gerade — sie bleiben an ihrem Schritt; wer an einem entfernten Schritt steht, endet beim nächsten Lauf.` : 'Sequenz gespeichert.' });
       }
@@ -189,6 +200,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, geaendert: n });
       }
       case 'stoppen': {
+        // 23.12.: ein Ziel aus der Reihe nehmen ist Steuern — „nur Business“ 403 (wie reihe-zuruecknehmen).
+        if (!(await darfSteuern(z.person))) return fehler(NUR_STEUERN, 403);
         const ziel = b.ziel as KampagnenZiel | undefined;
         if (!kampagneId || !ziel || (ziel.art !== 'kontakt' && ziel.art !== 'firma') || typeof ziel.id !== 'string') return fehler('kampagneId und ziel.', 400);
         let da = false;

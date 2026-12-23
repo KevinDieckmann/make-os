@@ -46,6 +46,10 @@ export const WOCHENCHECK_WERTE = ['gesundheit', 'sport', 'routinen', 'beziehung'
 export const WOCHENCHECK_GESUNDHEIT = ['gesundheit', 'sport'] as const;
 /** Fragen des Monats-Check-ups — dieselben Kennungen wie `FRAGEN` in lib/familie/monats-check.ts. */
 export const MONATSCHECK_FRAGEN = ['gut', 'stress', 'danke', 'wunsch', 'thema'] as const;
+/** Beschriftung der Fragen an der Karte (kurz, neutral). */
+const MONATSCHECK_TITEL: Record<typeof MONATSCHECK_FRAGEN[number], string> = { gut: 'Lief gut', stress: 'Gestresst', danke: 'Danke', wunsch: 'Wunsch', thema: 'Reden über' };
+/** Text WÖRTLICH für die Karte — nur Leerraum zusammengefasst, nie gekürzt (die Feld-Grenze prüft schon `aktionPruefen`). */
+const wortlaut = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
 
 export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
   // ── Gesundheit › Erholung (PATCH /api/gesundheit/erholung, Stand des ganzen Bestands) ───────────────────────────────────────────
@@ -352,11 +356,12 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
       return falsch ? `${falsch}: ganze Zahl von 1 bis 5.` : null;
     },
     anfrage: f => ({ werte: mitWert({ beziehung: f.beziehung, routinen: f.routinen, gesundheit: f.gesundheit, sport: f.sport }), ...mitWert({ wunsch: f.wunsch, dank: f.dank }) }),
-    // Nie ein Gesundheitswert an der Karte — nur, DASS Gesundheit/Sport mitkommen.
+    // Nie ein Gesundheitswert an der Karte — nur, DASS Gesundheit/Sport mitkommen. Wunsch und Dank stehen WÖRTLICH (vollständig) an der Karte:
+    // sie kommen vom Modell und gehen der anderen Person zu — die Karte zeigt genau, was beim Ja gespeichert wird (Sicherheitsprüfung 23.12.).
     vorschau: f => [
       typeof f.beziehung === 'number' ? `Beziehung ${f.beziehung}` : '', typeof f.routinen === 'number' ? `Routinen ${f.routinen}` : '',
       f.gesundheit !== undefined || f.sport !== undefined ? 'dazu Gesundheit/Sport (Werte nur in deiner Ansicht)' : '',
-      f.wunsch ? 'mit Wunsch' : '', f.dank ? 'mit Dank' : '', 'ersetzt deinen Eintrag dieser Woche',
+      f.wunsch ? `Wunsch: „${wortlaut(f.wunsch)}“` : '', f.dank ? `Dank: „${wortlaut(f.dank)}“` : '', 'ersetzt deinen Eintrag dieser Woche',
     ].filter(Boolean).join(' · '),
     zeigen: () => WEG.familie('wir'),
   },
@@ -374,7 +379,11 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
     pflicht: [],
     pruefen: f => (MONATSCHECK_FRAGEN.some(k => typeof f[k] === 'string' && String(f[k]).trim()) ? null : 'Bitte mindestens eine Antwort in Worten der Person.'),
     anfrage: f => ({ antworten: mitWert({ gut: f.gut, stress: f.stress, danke: f.danke, wunsch: f.wunsch, thema: f.thema }) }),
-    vorschau: f => `${MONATSCHECK_FRAGEN.filter(k => typeof f[k] === 'string' && String(f[k]).trim()).length} Antworten · ersetzt deine Antworten dieses Monats`,
+    // Alle Antworten WÖRTLICH (vollständig) an der Karte — sie kommen vom Modell und sind für die andere Person sichtbar (Sicherheitsprüfung 23.12.).
+    vorschau: f => {
+      const da = MONATSCHECK_FRAGEN.filter(k => typeof f[k] === 'string' && String(f[k]).trim());
+      return [`${da.length} ${da.length === 1 ? 'Antwort' : 'Antworten'}`, ...da.map(k => `${MONATSCHECK_TITEL[k]}: „${wortlaut(f[k])}“`), 'ersetzt deine Antworten dieses Monats'].join(' · ');
+    },
     zeigen: () => WEG.familie('wir'),
   },
   // ── Menschen: Kontakte privat (Liste `menschen` der Familie — die Seite „Menschen“) ──────────────────────────────────────────

@@ -17,6 +17,7 @@
 // „auf eigenes Risiko freigegeben von … am …“. Ohne diesen Modus sperrt eine rote Ampel mit werblichen Wörtern den Versand (nicht nur Rückfrage).
 
 import { createHash, randomBytes } from 'node:crypto';
+import { fingerabdruck } from '@/lib/store/fingerabdruck';
 import { loadJson, updateJson } from '@/lib/store/local-db';
 import { protokolliere, type Wer } from '@/lib/store/aenderungsprotokoll';
 import { localDay, tagePlus, tagVon } from '@/lib/zeit';
@@ -1343,3 +1344,12 @@ export async function motorImTakt(jetzt = new Date(), o: { sofort?: boolean } = 
 }
 /** Nur für Tests. */
 export function _motorZuruecksetzen(): void { laeuft = false; zuletzt = 0; }
+
+/**
+ * 23.12. (Sicherheitsprüfung Manni-Karten): der Stand der REIHE einer Kampagne — Fingerabdruck aus Sequenz und „neue Ziele je Tag“. GET des Motors liefert
+ * ihn (`reiheStand`), POST `sequenz` mit `stand` prüft ihn in der Sperre (geändert → 409 „veraltet“, nichts geschrieben). Nur die Reihe zählt: laufende
+ * Ziele (Takt) ändern ihn nicht, sonst wäre jede Karte nach dem nächsten Lauf veraltet. Ohne `stand` (Oberfläche) wie bisher.
+ */
+export function reiheStand(k: { sequenz?: unknown; neuJeTag?: unknown }): string {
+  return fingerabdruck({ sequenz: k.sequenz ?? [], neuJeTag: k.neuJeTag ?? null });
+}

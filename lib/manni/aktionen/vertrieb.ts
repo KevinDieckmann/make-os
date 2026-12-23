@@ -13,6 +13,7 @@
 // Art.-18-Sicht und Stand); Deal „archivieren“ = Stufe geparkt/verloren (`deal_stufe`).
 import type { AktionDef } from './typen';
 import { WEG } from '@/lib/wege';
+import { adresseStehtImSatz } from '@/lib/manni/adresse-im-satz';
 
 const t = (v: unknown, n = 80) => String(v ?? '').slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
@@ -56,6 +57,38 @@ const prospectZeile = (f: Readonly<Record<string, unknown>>) => [f.company && `�
 /** Neue Kennung wie `prospectKennung` (lib/make-one/prospecting-data.ts): aus dem Namen + Zufallsteil der Karte — wiederholbar, nie aus der Zeit. */
 const neueProspectKennung = (name: unknown, kennung: string) => `p-${String(name ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'firma'}-${uuidAus(kennung).replace(/[^a-z0-9]/g, '').slice(0, 12)}`;
 
+/** Felder von `prospect_uebernehmen`, die NUR der Server aus dem Bestand der Zielliste setzt (Angaben des Modells fallen weg). */
+const PROSPECT_SYSTEM = 'Setzt das System aus der Zielliste — nicht angeben';
+const PROSPECT_AUS_BESTAND = ['company', 'domain', 'industry', 'size'] as const;
+/** Text WÖRTLICH für die Karte — Leerraum zusammengefasst, nie gekürzt (Feld-Grenzen prüft `aktionPruefen`). */
+const wort = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
+/** Antwort, wenn eine E-Mail genannt war, die nicht wörtlich in der Nachricht der Person steht. */
+export const PROSPECT_EMAIL_WEG = 'Die E-Mail habe ich weggelassen: übernommen wird eine Adresse nur, wenn du sie selbst in deine Nachricht schreibst.';
+
+/**
+ * Rein (23.12., Sicherheitsprüfung): die Felder für `prospect_uebernehmen` aus dem gelesenen Eintrag der Zielliste — Firmendaten NUR aus dem Bestand,
+ * die E-Mail nur, wenn sie wörtlich unter den Adressen der Nachricht der Person steht (`imSatz`; ohne Liste nie). Grenzen wie die Felder (sonst `null` = keine Karte).
+ */
+export function prospectFelder(felder: Readonly<Record<string, unknown>>, eintrag: Readonly<Record<string, unknown>>, imSatz: readonly string[] | null | undefined): { felder: Record<string, unknown>; emailWeg: boolean } | null {
+  const aus: Record<string, unknown> = { ...felder };
+  for (const k of PROSPECT_AUS_BESTAND) delete aus[k];
+  const grenze: Record<typeof PROSPECT_AUS_BESTAND[number], number> = { company: 200, domain: 300, industry: 200, size: 200 };
+  for (const k of PROSPECT_AUS_BESTAND) {
+    const v = eintrag[k];
+    if (typeof v !== 'string' || !v.trim()) continue;
+    if (v.length > grenze[k]) return null;
+    aus[k] = v;
+  }
+  if (typeof aus.company !== 'string' || !aus.company) return null;
+  let emailWeg = false;
+  if (typeof aus.email === 'string' && aus.email) {
+    const a = aus.email.trim().toLowerCase();
+    if (adresseStehtImSatz(a, imSatz)) aus.email = a;
+    else { delete aus.email; emailWeg = true; }
+  }
+  return { felder: aus, emailWeg };
+}
+
 const AKTIONEN_PROSPECTING: readonly AktionDef[] = [
   {
     id: 'zielliste_setzen', bereich: 'vertrieb', titel: 'Firma auf die Zielliste setzen',
@@ -92,25 +125,34 @@ const AKTIONEN_PROSPECTING: readonly AktionDef[] = [
     zeigen: () => WEG.prospecting(),
   },
   {
+    // 23.12. (Sicherheitsprüfung Manni-Karten): die Firmendaten kommen NUR aus dem Bestand der Zielliste — über die Kennung p-… beim Vorbereiten UND beim Ja
+    // gelesen (Stand des Eintrags; inzwischen geändert → 409, nichts geschrieben; lib/manni/aktion-werkzeug.ts). Was das Modell in company/domain/industry/size
+    // schreibt, fällt weg. Eine E-Mail nur, wenn sie WÖRTLICH in der Nachricht der Person dieses Zugs steht (lib/manni/adresse-im-satz.ts) — sonst ohne.
+    // Die Karte zeigt alles, was übernommen wird (Firma, Branche, Webseite, Größe, Ansprechpartner mit E-Mail und Position) vollständig.
     id: 'prospect_uebernehmen', bereich: 'vertrieb', titel: 'Eintrag der Zielliste in die Kartei übernehmen',
-    beschreibung: 'Übernimmt eine Firma der Zielliste in die Kartei (wie „In die Kartei“ im Prospecting) — mit vorname/nachname zusätzlich den Ansprechpartner über den Weg „Person anlegen“ (Herkunft Recherche). Firmendaten so, wie sie in der Zielliste stehen (funde_stand teil zielliste). Gibt es die Person schon, lehnt der Server ab. Keine Einwilligung, es geht nichts raus.',
+    beschreibung: 'Übernimmt eine Firma der Zielliste in die Kartei (wie „In die Kartei“ im Prospecting) — Kennung p-… aus funde_stand teil zielliste; die Firmendaten nimmt der Server aus der Zielliste. Mit vorname/nachname zusätzlich den Ansprechpartner über den Weg „Person anlegen“ (Herkunft Recherche); eine E-Mail nur, wenn die Person sie selbst in ihre Nachricht geschrieben hat. Gibt es die Person schon, lehnt der Server ab. Keine Einwilligung, es geht nichts raus.',
     route: '/api/crm/person', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'funde_stand',
     felder: {
-      company: { typ: 'text', max: 160, beschreibung: 'Name der Firma (wie in der Zielliste)' },
-      domain: { typ: 'text', max: 300, beschreibung: 'Webseite/Domain (optional)' },
-      industry: { typ: 'text', max: 160, beschreibung: 'Branche (optional)' },
-      size: { typ: 'text', max: 160, beschreibung: 'Größe (optional)' },
+      prospect: { typ: 'text', max: 82, beschreibung: 'Kennung des Eintrags der Zielliste (p-…)' },
       vorname: { typ: 'text', max: 80, beschreibung: 'Vorname des Ansprechpartners (optional)' },
       nachname: { typ: 'text', max: 80, beschreibung: 'Nachname des Ansprechpartners (optional)' },
-      email: { typ: 'text', max: 160, beschreibung: 'E-Mail des Ansprechpartners (optional, nur mit Namen)' },
+      email: { typ: 'text', max: 160, beschreibung: 'E-Mail des Ansprechpartners (optional, nur mit Namen und nur, wenn die Person sie selbst geschrieben hat)' },
       position: { typ: 'text', max: 120, beschreibung: 'Position des Ansprechpartners (optional, nur mit Namen)' },
+      company: { typ: 'text', max: 200, beschreibung: PROSPECT_SYSTEM },
+      domain: { typ: 'text', max: 300, beschreibung: PROSPECT_SYSTEM },
+      industry: { typ: 'text', max: 200, beschreibung: PROSPECT_SYSTEM },
+      size: { typ: 'text', max: 200, beschreibung: PROSPECT_SYSTEM },
     },
-    pflicht: ['company'],
-    pruefen: f => (!f.vorname && !f.nachname && (f.email || f.position) ? 'email/position gehören zu einem Ansprechpartner — nenne vorname oder nachname.' : null),
+    pflicht: ['prospect'],
+    pruefen: f => (!PROSPECT_ID.test(String(f.prospect)) ? 'prospect: Kennung p-… erwartet (funde_stand teil zielliste).' : !f.vorname && !f.nachname && (f.email || f.position) ? 'email/position gehören zu einem Ansprechpartner — nenne vorname oder nachname.' : null),
     anfrage: (f, kennung) => (f.vorname || f.nachname
       ? { aktion: 'anlegen', weg: 'prospecting', id: `c-${uuidAus(kennung)}`, person: { vorname: f.vorname ?? '', nachname: f.nachname ?? '', email: f.email ?? '', position: f.position ?? '', firma: f.company, ...(f.domain ? { webseite: f.domain } : {}), firmaZusatz: mitWert({ branche: f.industry, mitarbeiter: f.size }) } }
       : { aktion: 'firma', firma: mitWert({ name: f.company, webseite: f.domain, branche: f.industry, mitarbeiter: f.size }) }),
-    vorschau: f => [`Firma „${t(f.company, 100)}“ in die Kartei`, f.industry && t(f.industry, 60), f.domain && t(f.domain, 80), (f.vorname || f.nachname) && `mit Ansprechpartner ${`${t(f.vorname, 80)} ${t(f.nachname, 80)}`.trim()}${f.position ? ` (${t(f.position, 60)})` : ''}`, 'Herkunft Recherche — keine Einwilligung, es geht nichts raus'].filter(Boolean).join(' · '),
+    vorschau: f => [
+      `Firma „${wort(f.company)}“ in die Kartei (Zielliste ${wort(f.prospect)})`, f.industry && `Branche ${wort(f.industry)}`, f.domain && `Webseite ${wort(f.domain)}`, f.size && `Größe ${wort(f.size)}`,
+      (f.vorname || f.nachname) && `mit Ansprechpartner ${`${wort(f.vorname)} ${wort(f.nachname)}`.trim()}${f.position ? `, Position ${wort(f.position)}` : ''}${f.email ? `, E-Mail ${wort(f.email)}` : ', ohne E-Mail'}`,
+      'Herkunft Recherche — keine Einwilligung, es geht nichts raus',
+    ].filter(Boolean).join(' · '),
     zeigen: (f, kennung) => (f.vorname || f.nachname ? WEG.kontakt(`c-${uuidAus(kennung)}`) : WEG.firma()),
   },
 ];

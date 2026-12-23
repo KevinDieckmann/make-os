@@ -152,13 +152,16 @@ describe('Karten: Wochen-Check und Monats-Check-up eintragen', () => {
   });
 
   it('Karte ohne Gesundheitswert; ohne Sitzung kein Ja; mit Sitzung schreibt nur den eigenen Eintrag', async () => {
-    const r = await vorbereiten('anna', 'familie_wochencheck_eintragen', { beziehung: 5, routinen: 2, gesundheit: 1, sport: 1, wunsch: 'Ruhiger Abend' });
+    const r = await vorbereiten('anna', 'familie_wochencheck_eintragen', { beziehung: 5, routinen: 2, gesundheit: 1, sport: 1, wunsch: 'Ruhiger Abend', dank: 'Danke fürs Zuhören am Abend' });
     expect(meldungVon(r)).toMatch(/NICHT AUSGEFÜHRT/);
     const [k] = await offene();
     expect(k).toBeTruthy();
     expect(k.titel).toBe('Wochen-Check eintragen');
     expect(k.nachher).toMatch(/Beziehung 5 · Routinen 2 · dazu Gesundheit\/Sport/);
     expect(k.nachher).not.toMatch(/Gesundheit \d|Sport \d|1/);
+    // Sicherheitsprüfung 23.12.: Wunsch und Dank stehen WÖRTLICH an der Karte (das Modell schrieb sie, die andere Person liest sie).
+    expect(k.nachher).toContain('Wunsch: „Ruhiger Abend“');
+    expect(k.nachher).toContain('Dank: „Danke fürs Zuhören am Abend“');
     expect(meldungVon(r)).not.toMatch(/Gesundheit \d|Sport \d/);
     // Nichts geschrieben bis zum Ja.
     expect((await wcs.ladeCheck('haus')).wochen.find(w => w.woche === WOCHE)!.eintraege.find(e => e.person === 'anna')!.werte.beziehung).toBe(4);
@@ -166,22 +169,26 @@ describe('Karten: Wochen-Check und Monats-Check-up eintragen', () => {
     expect(await ja(k, 'bernd')).toMatchObject({ ok: false });
     expect(await ja(k, 'anna')).toMatchObject({ ok: true });
     const w = (await wcs.ladeCheck('haus')).wochen.find(x => x.woche === WOCHE)!;
-    expect(w.eintraege.find(e => e.person === 'anna')).toMatchObject({ werte: { beziehung: 5, routinen: 2, gesundheit: 1, sport: 1 }, wunsch: 'Ruhiger Abend' });
+    expect(w.eintraege.find(e => e.person === 'anna')).toMatchObject({ werte: { beziehung: 5, routinen: 2, gesundheit: 1, sport: 1 }, wunsch: 'Ruhiger Abend', dank: 'Danke fürs Zuhören am Abend' });
     expect(w.eintraege.find(e => e.person === 'bernd')).toMatchObject({ werte: { beziehung: 2, gesundheit: 4, sport: 5 } });
   });
 
   it('Monats-Check-up: Karte, Ja aus der Sitzung, nur eigene Antworten', async () => {
     expect((await vorbereiten('anna', 'familie_monatscheck_eintragen', {}) as { ok?: boolean }).ok).toBe(false);
-    const r = await vorbereiten('anna', 'familie_monatscheck_eintragen', { gut: 'Viel gelacht', danke: 'Fürs Kochen' });
+    const lang = 'Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen, Wir haben viel gelacht und waren oft draußen,';
+    const r = await vorbereiten('anna', 'familie_monatscheck_eintragen', { gut: lang, danke: 'Fürs Kochen' });
     expect(meldungVon(r)).toMatch(/NICHT AUSGEFÜHRT/);
     const [k] = await offene();
     expect(k.nachher).toMatch(/2 Antworten/);
+    // Sicherheitsprüfung 23.12.: alle Antworten WÖRTLICH und vollständig an der Karte.
+    expect(k.nachher).toContain(`Lief gut: „${lang}“`);
+    expect(k.nachher).toContain('Danke: „Fürs Kochen“');
     expect(await ja(k, 'anna', false)).toMatchObject({ ok: false });
     expect(await ja(k, 'anna')).toMatchObject({ ok: true });
     const { ladeMonatsCheck } = await import('@/lib/familie/monats-check-server');
     const alle = (await ladeMonatsCheck('haus')).monate.flatMap(m => m.eintraege);
     expect(alle).toHaveLength(1);
-    expect(alle[0]).toMatchObject({ person: 'anna', antworten: { gut: 'Viel gelacht', danke: 'Fürs Kochen' } });
+    expect(alle[0]).toMatchObject({ person: 'anna', antworten: { gut: lang, danke: 'Fürs Kochen' } });
   });
 
   it('Werkzeug-Wahl im Modus Privat: Wochen-Check-Sätze bekommen familie_lage', async () => {

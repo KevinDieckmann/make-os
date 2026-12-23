@@ -61,13 +61,16 @@ describe('Katalog Vertrieb', () => {
     const erwartet: Record<string, string> = {
       kontakt_anlegen: 'intern', firma_anlegen: 'intern', angebot_version: 'intern', angebot_gesendet: 'aussen', angebot_senden: 'aussen', angebot_anfordern: 'aussen',
       formular_link_anlegen: 'aussen', formular_link_aendern: 'aussen', formular_link_widerrufen: 'loeschen', netzwerk_erfassen: 'intern', netzwerk_danke: 'aussen', netzwerk_status: 'intern',
+      // 23.12. (Lücke 9, Prospecting): Zielliste pflegen, in die Kartei übernehmen — intern, aber nur per Sitzung; Löschen = `loeschen`.
+      zielliste_setzen: 'intern', zielliste_aendern: 'intern', zielliste_entfernen: 'loeschen', prospect_uebernehmen: 'intern',
     };
     expect(Object.fromEntries(AKTIONEN_VERTRIEB.map(a => [a.id, a.wirkung]))).toEqual(erwartet);
     for (const a of AKTIONEN_VERTRIEB) {
       expect(AKTION.get(a.id), a.id).toBe(a);
       expect(a.bereich, a.id).toBe('vertrieb');
       expect(AKTION_ROUTEN[a.route], a.id).toBeTypeOf('function');
-      expect(nurMitSitzung(a), a.id).toBe(a.wirkung !== 'intern');
+      // Außen/Geld/Löschen immer nur per Sitzung; intern nur, wenn die Aktion es ausdrücklich verlangt (`freigabe: 'sitzung'`, Prospecting).
+      expect(nurMitSitzung(a), a.id).toBe(a.wirkung !== 'intern' || a.freigabe === 'sitzung');
     }
   });
   it('Wahl-Listen laufen gleich mit dem Bestand (Lebensphase, Herkunft, Schritte der Erfassung)', async () => {

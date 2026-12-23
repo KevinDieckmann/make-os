@@ -19,7 +19,7 @@
 // landen; „Vertrag per eigenem Postfach senden“ — Adresse und Postfach wählt die Person im Dialog (der Weg über Brevo nimmt die Adresse der Akte).
 import type { AktionDef } from './typen';
 import { WEG } from '@/lib/wege';
-import { sequenzPruefen, SEQUENZ_GRENZEN } from '@/lib/crm/sequenz';
+import { sequenzPruefen, sequenzSaeubern, SEQUENZ_GRENZEN } from '@/lib/crm/sequenz';
 
 const t = (v: unknown, n = 80) => String(v ?? '').slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
@@ -102,13 +102,22 @@ export function reiheAusText(v: unknown): { ok: true; schritte: unknown[] } | { 
   const f = sequenzPruefen(roh);
   return f.length ? { ok: false, fehler: f.map(x => x.text).join(' ') } : { ok: true, schritte: roh };
 }
-const reiheZeile = (s: unknown[]) => s.map(x => { const o = x as Record<string, unknown>; return `Tag +${Number(o.tagAbstand) || 0} ${t(o.kanal, 12)}${o.betreff ? ` „${t(o.betreff, 60)}“` : ''}`; }).join(' → ');
+/**
+ * 23.12. (Sicherheitsprüfung): die Karte zeigt JEDEN Schritt so, wie er gespeichert wird (nach `sequenzSaeubern`) — Betreff, Mail-/Brief-Text und Leitfaden
+ * WÖRTLICH und vollständig: sie kommen vom Modell und werden später zu Mails an Dritte. Nie gekürzt (die Grenzen prüft `sequenzPruefen`, darüber keine Karte).
+ */
+const reiheZeile = (s: unknown[]) => (sequenzSaeubern(s) ?? []).map((o, i) => [
+  `Schritt ${i + 1} · Tag +${o.tagAbstand} · ${o.kanal}`, o.betreff ? `Betreff „${o.betreff}“` : '', o.text ? `Text „${o.text}“` : '', o.leitfaden ? `Leitfaden „${o.leitfaden}“` : '',
+].filter(Boolean).join(' · ')).join('\n');
 
 const AKTIONEN_KAMPAGNEN_MOTOR: readonly AktionDef[] = [
   {
     id: 'kampagne_reihe_setzen', bereich: 'marketing', titel: 'Reihe einer Kampagne setzen',
     beschreibung: 'Hängt an eine Kampagne eine Reihe (Sequenz) des Kampagnen-Motors bzw. ersetzt sie: Schritte mit Tag-Abstand und Kanal (mail mit betreff+text, anruf/linkedin/besuch/instagram mit leitfaden, brief mit text). Laufende Ziele bleiben an ihrem Schritt. Es geht NICHTS raus — Start bleibt kampagne_status aktiv, jede Mail danach als eigene Karte. Kennung aus kampagnen_lage.',
     route: '/api/crm/kampagnen/motor', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'kampagnen_lage',
+    // 23.12. (Sicherheitsprüfung): Stand der Reihe beim Vorbereiten (GET des Motors, `reiheStand`) — beim Ja mitgeschickt; inzwischen geändert → 409
+    // `veraltet`, nichts gespeichert. Unbekannte Kampagne → keine Karte.
+    abfrage: 'kampagneId={kampagneId}', standDokument: { pfad: 'reiheStand' },
     felder: {
       kampagneId: { typ: 'text', max: 64, beschreibung: 'Kennung der Kampagne (kp-…)' },
       schritte: { typ: 'text', max: REIHE_JSON_MAX, beschreibung: 'Die Schritte als JSON-Liste: [{"kanal":"mail","tagAbstand":0,"betreff":"…","text":"…"},{"kanal":"anruf","tagAbstand":3,"leitfaden":"…"}] — Platzhalter wie in der Oberfläche, höchstens 12 Schritte' },
@@ -121,8 +130,8 @@ const AKTIONEN_KAMPAGNEN_MOTOR: readonly AktionDef[] = [
       const r = reiheAusText(f.schritte);
       return r.ok ? null : r.fehler;
     },
-    anfrage: f => { const r = reiheAusText(f.schritte); return { aktion: 'sequenz', kampagneId: f.kampagneId, sequenz: r.ok ? r.schritte : [], ...(f.neuJeTag !== undefined ? { neuJeTag: f.neuJeTag } : {}) }; },
-    vorschau: f => { const r = reiheAusText(f.schritte); return `Reihe für Kampagne ${t(f.kampagneId, 64)}: ${r.ok ? `${r.schritte.length} Schritte — ${reiheZeile(r.schritte)}` : 'ungültig'}${f.neuJeTag !== undefined ? ` · ${f.neuJeTag} neue Ziele je Tag` : ''} · es geht nichts raus`; },
+    anfrage: (f, _k, stand) => { const r = reiheAusText(f.schritte); return { aktion: 'sequenz', kampagneId: f.kampagneId, sequenz: r.ok ? r.schritte : [], ...(f.neuJeTag !== undefined ? { neuJeTag: f.neuJeTag } : {}), ...(stand ? { stand } : {}) }; },
+    vorschau: f => { const r = reiheAusText(f.schritte); return `Reihe für Kampagne ${t(f.kampagneId, 64)}${f.neuJeTag !== undefined ? ` · ${f.neuJeTag} neue Ziele je Tag` : ''} · ersetzt die bisherige Reihe · es geht nichts raus — ${r.ok ? `${r.schritte.length} Schritte:\n${reiheZeile(r.schritte)}` : 'ungültig'}`; },
     zeigen: f => WEG.kampagne(String(f.kampagneId)),
   },
   {

@@ -186,6 +186,16 @@ async function standLesen(def: AktionDef, felder: Record<string, unknown>, perso
   return typeof s === 'string' && s ? { ok: true, stand: s, ...(titel ? { titel } : {}), eintrag: e } : { ok: false, fehler: 'Eintrag ohne Stand.' };
 }
 
+/**
+ * 23.12. (Sicherheitsprüfung Manni-Karten): `prospect_uebernehmen` — den Eintrag der Zielliste über seine Kennung p-… lesen, wie ein Klick der Person
+ * (GET /api/state/prospects, Kartei-Tor), mit seinem Stand. Beim Vorbereiten kommen die Firmendaten daraus, beim Ja wird der Stand verglichen.
+ */
+async function prospectLesen(person: string, id: unknown): Promise<{ ok: true; e: Record<string, unknown>; stand: string } | { ok: false; fehler: string }> {
+  const g = await eintragLesen('/api/state/prospects', 'state.prospects', id, person);
+  if (!g.ok) return g;
+  return typeof g.e.stand === 'string' && g.e.stand ? { ok: true, e: g.e, stand: g.e.stand } : { ok: false, fehler: 'Eintrag ohne Stand.' };
+}
+
 /** 19.12. (Abdeckung Finanzen): der Stand des GANZEN Bestands (`standDokument`), wie ihn die Oberfläche bekommt — oder ein Fehlersatz. */
 async function dokumentStandLesen(def: AktionDef, person: string, felder: Record<string, unknown> = {}): Promise<{ ok: true; stand: string } | { ok: false; fehler: string }> {
   if (!def.standDokument) return { ok: false, fehler: 'Kein Stand nötig.' };
@@ -230,7 +240,7 @@ export const AKTION_NUR_VOLLE_MITGLIEDER = 'Nicht vorbereitet: Die Firmen-Akte (
 
 const praefix = (id: string) => (id === 'ziel_anlegen' ? 'z' : id === 'meilenstein_anlegen' ? 'ms' : id === 'routine_anlegen' ? 'r' : id === 'kapazitaet_ausnahme' ? 'ka' : 'mk');
 
-async function vorbereiten(input: Record<string, unknown>, _origin: string, person?: string, kontext?: { zoe?: { fremdGelesen?: boolean }; sicht?: 'privat' | 'business' }): Promise<WerkzeugRueckgabe> {
+async function vorbereiten(input: Record<string, unknown>, _origin: string, person?: string, kontext?: { zoe?: { fremdGelesen?: boolean; adressen?: readonly string[] }; sicht?: 'privat' | 'business' }): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
   const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
   if (!(await personImHaushaltDesInhabers(person))) return fehlschlag('rechte', 'Nur im Haushalt des Inhabers.');
@@ -289,9 +299,25 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   // 19.12. (P5 Unternehmen): die Firmen-Akte (Schild, Register, Beschluss-Buch) bedienen nur volle Mitglieder im Haushalt der Inhaber — dieselbe Regel
   // wie Schild und Head of Recht (`rechtZugangFuer`: nie ein Konto „nur Business“, nie ein Team-Konto). Die Routen lehnen ohnehin ab; so entsteht gar keine Karte.
   if (p.def.bereich === 'unternehmen' && !(await (await import('@/lib/recht/server')).rechtZugangFuer(person).catch(() => null))) return fehlschlag('rechte', AKTION_NUR_VOLLE_MITGLIEDER);
+  // 23.12. (Sicherheitsprüfung): Zielliste → Kartei — Firmendaten NUR aus dem Bestand (Kennung p-…), E-Mail nur wörtlich aus der Nachricht der Person;
+  // der Stand des Eintrags kommt an die Karte und wird beim Ja verglichen (unten in `freigeben`).
+  let prospectStand: string | undefined;
+  if (p.def.id === 'prospect_uebernehmen') {
+    const g = await prospectLesen(person, p.felder.prospect);
+    if (!g.ok) return fehlschlag('nicht_gefunden', g.fehler);
+    const { prospectFelder, PROSPECT_EMAIL_WEG } = await import('./aktionen/vertrieb');
+    const f = prospectFelder(p.felder, g.e, kontext?.zoe?.adressen);
+    if (!f) return fehlschlag('eingabe', 'Der Eintrag der Zielliste hat keinen Firmennamen bzw. zu lange Angaben — erst in der Oberfläche prüfen.');
+    for (const k of Object.keys(p.felder)) delete p.felder[k];
+    Object.assign(p.felder, f.felder);
+    const nochmal = p.def.pruefen?.(p.felder);
+    if (nochmal) return fehlschlag('eingabe', nochmal);
+    prospectStand = g.stand;
+    if (f.emailWeg) wechsel = `${wechsel ? `${wechsel} ` : ''}${PROSPECT_EMAIL_WEG}`;
+  }
   const kennung = neueKennung(praefix(p.def.id));
   // Stand JETZT festhalten: geändert bis zum Ja → die Route antwortet 409, nie wird ein anderer Stand freigegeben.
-  let stand: string | undefined;
+  let stand: string | undefined = prospectStand;
   let eintragTitel: string | undefined;
   let eintrag: Record<string, unknown> | undefined;
   if (p.def.stand) {
@@ -405,6 +431,12 @@ export const MANNI_STAPEL_ART: StapelArtFreigabe = {
     if (stand && p.def.stand && brauchtGeldZeile(p.def)) {
       const jetzt = await standLesen(p.def, p.felder, person).catch(() => null);
       if (!jetzt?.ok || jetzt.stand !== stand) { await loslassen(v.id); return { ok: false, status: 409, fehler: 'Der Datensatz hat sich seit dem Vorbereiten geändert — Betrag oder Empfänger stimmen evtl. nicht mehr. Nichts ausgeführt; bitte neu vorbereiten.' }; }
+    }
+    // 23.12. (Sicherheitsprüfung): Zielliste → Kartei — den Eintrag JETZT erneut lesen; Stand anders als beim Vorbereiten (oder kein Stand) → 409, nichts
+    // geschrieben (die Firmendaten an der Karte wären sonst nicht mehr die der Zielliste). Ohne Sitzung lehnt aktionAusfuehren ohnehin ab (403).
+    if (p.def.id === 'prospect_uebernehmen' && opt?.sitzung === true) {
+      const jetzt = await prospectLesen(person, p.felder.prospect).catch(() => null);
+      if (!stand || !jetzt?.ok || jetzt.stand !== stand) { await loslassen(v.id); return { ok: false, status: 409, fehler: 'Der Eintrag der Zielliste hat sich seit dem Vorbereiten geändert (oder ist weg) — nichts übernommen. Bitte neu vorbereiten.' }; }
     }
     // 23.12. (Härtung 3): Buchungsanfrage beim Klick neu lesen — noch auf einer Business-Seite, Status/Zeit wie beim Vorbereiten (sonst 409/404).
     // Ohne Sitzung lehnt aktionAusfuehren ohnehin ab (403) — dann wird hier nichts gelesen.
