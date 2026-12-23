@@ -86,6 +86,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: '„Was kann ich sagen?“: ein Knopf neben der Büroklammer zeigt über 70 Sätze für Vertrieb und Marketing. Ein Klick setzt den Satz ins Feld.', bereich: 'business', weg: '/os/manni' },
         { text: 'Manni kann Kontaktlisten aus einer Datei importieren (mit Vorschau), die Firmensuche vorbereiten, eingehende Antworten einordnen und zeigt die häufigsten Einwände mit Antwortvorschlägen.', bereich: 'business', weg: '/os/markttraktion' },
         { text: 'Vor jedem Termin kommt eine Erinnerung mit dem Briefing. Nach einem verschickten Angebot oder einer neuen Antwort liegt der passende nächste Schritt als Karte bereit.', bereich: 'business', weg: '/os/manni' },
+        { text: 'Antworten per WhatsApp ordnet Manni ein wie Antworten per Mail: Interesse, offene Deals und Abmeldungen landen als Karte bei euch. Abläufe, die auf eine Reaktion warten, erkennen auch eine WhatsApp. Gilt, sobald WhatsApp verbunden ist.', bereich: 'business', weg: '/os/manni' },
         { text: 'Die Erde in Vision Control sieht jetzt echt aus: Gelände, Meer mit Sonnenglanz, echte Wolken und warme Nachtlichter.', bereich: 'alle', weg: '/os/manni' },
       ] },
       { art: 'besser', punkte: [
