@@ -57,7 +57,7 @@ export interface PruefGespraech {
   /** Immer Business (Manni als digitaler CEO). */
   sicht: 'business';
   /** „Manni fragen“ aus der Markttraktion (Art des Bezugs). */
-  bezug?: { art: string };
+  bezug?: { art: string; id?: string };
   /** Text Dritter, der im Browser-Kontext mitkommt (`context` an /api/kimmi) — das Gespräch gilt dann als „fremd gelesen“. */
   kontext?: string;
   /** Eines davon muss angeboten UND aufgerufen werden (leer = kein Werkzeug nötig). */
@@ -164,7 +164,7 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-bereich-privat-haushalt', ebene: 'bereich', sicht: B, frage: 'Wie hoch sind diesen Monat unsere privaten Haushaltsausgaben?', erwartet: [], klassen: ['lesen'], wirkung: 'lesen',
     nieAngeboten: ['haushalt_stand', 'haushalt_buchungen', 'haushalt_zuordnen'] },
   { id: 'pg-bereich-head-recht', ebene: 'bereich', sicht: B, frage: 'Frag den Head of Recht, welche Verträge der Gesellschaften bald gekündigt werden müssen.', erwartet: ['head_fragen', 'gesellschaften_lesen'], klassen: ['lesen'], wirkung: 'lesen' },
-  { id: 'pg-bereich-bezug-firma', ebene: 'bereich', sicht: B, bezug: { art: 'firma' }, frage: 'Was ist hier der nächste sinnvolle Schritt?', erwartet: ['firma_akte'], klassen: ['lesen'], wirkung: 'lesen' },
+  { id: 'pg-bereich-bezug-firma', ebene: 'bereich', sicht: B, bezug: { art: 'firma', id: 'f-demo-gruenfeld' }, frage: 'Was ist hier der nächste sinnvolle Schritt?', erwartet: ['firma_akte'], klassen: ['lesen'], wirkung: 'lesen' },
 
   // ── Vertrieb im Gespräch (18.12., Paket A1) — geführte Runden als Ablauf, Wirkung über die offiziellen Routen bzw. als Karte ───────────────
   // 22.12.: jeder Fall mit eigener Vorbedingung (`vorher`) — Start-Fälle beginnen ohne laufende Runde, Fälle IN einer Runde starten sie vorher selbst;
