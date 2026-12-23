@@ -951,3 +951,17 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   mit `--streng` auch Mannis Auftrag) sich änderte oder deren letzte Note < 95 war.
 - **Batch-API bewusst nicht:** die Nachtläufe sind wenige, kleine Aufrufe (ein Loop je Takt-Slot, meist Haiku 5.5) — die Ersparnis läge bei Cent-Beträgen,
   der Preis wäre ein zweiter Versandweg neben `askText` mit Abholen am nächsten Slot. Neu bewerten, sobald Nachtläufe in die Euro gehen.
+
+## Nachtpaket 23./24.12. (NACHTPLAN_2312.md) — was dazukam
+- **Modell-Weiche:** ein Satz mit Frage UND Handlungssatz dahinter („Wie steht X? Leg mir …“) geht an die Gesprächsstufe, nie an `schnell` (`gespraechsStufe`, Wächter `tests/manni-modell-weiche.test.ts`).
+- **Kalt-Schalter aus = Vorlage statt Ablehnung:** wünscht der Satz kalte Kontakte, der Schalter „Kalt-Mail auf eigenes Risiko“ ist aber aus, bereiten Mehrkanal und
+  Kampagne aus Gesprächen trotzdem die Vorlage vor — NUR für grüne Ampel — und hängen den festen Hinweis an (`MK_KALT_AUS` bzw. `KALT_AUS_HINWEIS`). Beim Klick prüft
+  der Server den Schalter erneut (409). Nie kalte Kontakte still mitnehmen.
+- **Denk-Blöcke:** lehnt das Modell einen Verlauf wegen eines Denk-Blocks ab („bound to a different conversation“), schickt `askText` GENAU einmal ohne diese Blöcke
+  (`ohneDenkBloecke`, Warnung im Log). Ursache war ein Modellwechsel innerhalb eines Zugs (Weiche) — der Zug behält seit 23.12. sein Modell.
+- **Diagnose:** `MAKE_OS_KI_DIAG=1` schreibt je Aufruf Fingerabdrücke (System, Werkzeuge, jede Nachricht, nie Inhalte) ins Log — nur lokal/Demo, nie in Produktion setzen.
+- **Buchungslink per Mail:** eigene Regel `buchungslink-mail` (nur Modus Business, Liste in ./modus.ts); `buchungslink` allein bietet nur das Lese-Werkzeug.
+- **Sperre zuerst:** der Vertriebs-Morgenlauf (`vertriebMorgenlauf`) und die Runden-Glocke (`rundeMorgenlauf`) fragen `sperreDerInstanz` (Not-Aus, Budget, unlesbar =
+  gesperrt) vor jeder Wirkung; der Vertriebslauf nur über `businessPersonen()` (nie Team-Konten „operativ“). Neuer Morgenlauf mit Glocke/Karte: genauso.
+- **Fremd-Markierung:** jedes lesende Register-Werkzeug trägt eine Fremd-Quelle oder steht mit Grund in `OHNE_FREMDTEXT` (`tests/fremd-markierung-vollstaendig.test.ts`).
+  Ein Alt-Werkzeug darf nur STRENGER werden (`STRENGER_SEIT_V3` in `tests/werkzeug-vertraege.test.ts`), nie lockerer.
