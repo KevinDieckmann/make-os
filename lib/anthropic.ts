@@ -655,7 +655,8 @@ async function askTextSenden(opts: AskOptions, ziel?: TextZiel, strom?: StromOpt
   if (imStrom) body.stream = true;
   // 23.12. (Diagnose, nur mit MAKE_OS_KI_DIAG=1): Fingerabdrücke von System, Werkzeugen und jeder Nachricht — nie Inhalte. Damit lässt sich
   // sehen, welcher Teil des Verlaufs sich zwischen zwei Runden ändert (Denk-Block „an ein anderes Gespräch gebunden“).
-  if (process.env.MAKE_OS_KI_DIAG === '1') {
+  // 24.12. (zweite Sicherheitsrunde): nie auf einer Instanz mit https-Adresse — dort bleibt der Schalter wirkungslos.
+  if (process.env.MAKE_OS_KI_DIAG === '1' && !String(process.env.MAKE_OS_ADRESSE ?? '').startsWith('https:')) {
     try {
       const { createHash } = await import('node:crypto');
       const h = (x: unknown) => createHash('sha256').update(JSON.stringify(x) ?? '').digest('hex').slice(0, 10);

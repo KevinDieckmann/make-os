@@ -16,3 +16,12 @@ describe('ohneDenkBloecke (23.12.)', () => {
     expect((r.messages[3] as { content: { type: string }[] }).content.map(b => b.type)).toEqual(['text']);
   });
 });
+
+describe('24.12.: KI-Diagnose nie in Produktion', () => {
+  it('wirkt nur ohne https-Adresse und wird von keinem Ausroll-Weg gesetzt', async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    expect(readFileSync('lib/anthropic.ts', 'utf8')).toMatch(/MAKE_OS_KI_DIAG === '1' && !String\(process\.env\.MAKE_OS_ADRESSE/);
+    const dateien = ['docker-compose.yml', 'Dockerfile', ...readdirSync('deploy').filter(n => !n.includes('.') || /\.(sh|yml|yaml|env|service|conf)$/.test(n)).map(n => `deploy/${n}`)];
+    for (const d of dateien) { let t = ''; try { t = readFileSync(d, 'utf8'); } catch { continue; } expect(t, d).not.toMatch(/MAKE_OS_KI_DIAG/); }
+  });
+});
