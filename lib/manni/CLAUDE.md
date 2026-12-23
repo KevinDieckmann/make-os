@@ -942,11 +942,11 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   Neues Handlungswort oder neuer heikler Bereich → dort eintragen, nie die Grenze lockern ohne Prüfgespräche vorher/nachher.
 - **Cache:** fester Werkzeug-Kern vorn mit eigener Marke (`werkzeugKern`), wechselnde Werkzeuge dahinter, zweite Marke am Ende des Verlaufs.
 - **Ergebnisse kürzen:** Listen-Ergebnisse gehen mit höchstens `ERGEBNIS_LISTE_MAX` (16.000 Zeichen) ans Modell, Volltext-Leser (`VOLLE_LESER`) mit 40.000 —
-  neuer Leser, der Volltext braucht (Notiz, Datei, Mailfaden), gehört in `VOLLE_LESER`. Lese-Werkzeuge in EINER Runde (Satz „LESEN:“ im Auftrag).
+  neuer Leser, der Volltext braucht (Notiz, Datei, Mailfaden), gehört in `VOLLE_LESER`. Selbst kapselnde Leser (`SELBST_GEKAPSELT`, `gekapselt: true`) behalten immer die volle Grenze — sonst bräche das Kürzen den Fremd-Rahmen (Wächter `tests/schleife-rahmen-geschlossen.test.ts`). Lese-Werkzeuge in EINER Runde (Satz „LESEN:“ im Auftrag).
 - **Hintergrund:** jeder Lauf `ki.lauf: 'hintergrund'` OHNE eigenes Modell bekommt die Stufe `schnell` (`hintergrundModellNoetig`); ein bewusst gesetztes
   Modell bleibt (Wissens-Loops wählen je Loop ihre Stufe). Aus: `MAKE_OS_HINTERGRUND_MODELL=gespraech`.
 - **Tagesgrenze je Lauf-Art** (`lib/ki/tagesgrenze.ts`): aus dem KI-Protokoll des Berliner Tages; Vorgabe NUR Hintergrund 3 €/Tag, `MAKE_OS_KI_TAG_<LAUF>_EURO`
-  (0/„aus“ = keine). Erreicht → `ki-gesperrt:tagesgrenze-<lauf>`, die Läufe nehmen ihr Regelwerk. Ein Lesefehler sperrt hier NICHT (Netz, kein Datenschutz-Tor).
+  (0/„aus“ = keine). Erreicht → `ki-gesperrt:tagesgrenze-<lauf>`, die Läufe nehmen ihr Regelwerk. Im Hintergrund sperren ein Lesefehler und ein Überlauf des Tagesprotokolls (fail-closed); bei Gespräch/Aufruf sperrt ein Lesefehler nicht. `kostenCent` im Protokoll ist Euro-Cent, Token-Preise US-Cent (`tagesKostenEuroCent`).
 - **Prüfgespräche sparen:** `scripts/manni-pruefung.mjs --merker m.json --nur-geaendert` lässt nur Fälle laufen, deren Fingerabdruck (Fall + angebotene Werkzeuge,
   mit `--streng` auch Mannis Auftrag) sich änderte oder deren letzte Note < 95 war.
 - **Batch-API bewusst nicht:** die Nachtläufe sind wenige, kleine Aufrufe (ein Loop je Takt-Slot, meist Haiku 5.5) — die Ersparnis läge bei Cent-Beträgen,
