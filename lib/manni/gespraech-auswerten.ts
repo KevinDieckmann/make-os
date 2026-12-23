@@ -162,7 +162,12 @@ export interface GespraechExtrakt {
   kernfragen?: FitSignale;
   /** 22.12. (Paket 2.2): Segment bzw. Liste — ein Name aus der mitgegebenen Liste der Instanz oder ein neuer Name (nur Vorschlag, nie angelegt). */
   segmentVorschlag?: string;
+  /** 23.12. (Einwand-Training): je Einwand, wie WIR geantwortet haben (eigene Worte) und wie es danach weiterging — gezählt nur als Art + Bibliotheks-Schlüssel. */
+  einwandWirkung?: EinwandWirkung[];
 }
+export interface EinwandWirkung { einwand: string; antwort: string; wirkung: 'weiter' | 'offen' | 'abgelehnt' }
+export const EINWAND_WIRKUNG_MAX = 5;
+const WIRKUNG_WERTE: ReadonlySet<string> = new Set(['weiter', 'offen', 'abgelehnt']);
 export const leererExtrakt = (): GespraechExtrakt => ({ titel: '', zusammenfassung: '', vereinbart: [], unsereSchritte: [], ihreSchritte: [], einwaende: [], kaufsignale: [], angebotsWunsch: false, produkte: [], anweisungVerdacht: false });
 
 /** Stufen, die das Modell vorschlagen darf — genau die Kennungen der Pipeline (Daten, nie ein freier Name). */
@@ -195,6 +200,12 @@ export function extraktSaeubern(roh: unknown, o: { heute: string; produktIds: Re
   // 22.12. (Paket 2.2): Kernfragen nur als Kennung + ja/nein/unklar (kein Text); der Segment-Name läuft durch dieselben Schutz-Filter (Gesundheit nie ins CRM).
   const kern = fitSignaleSaeubern(r.kernfragen);
   const segment = satzPruefen(r.segmentVorschlag, SEGMENT_NAME_MAX, tn, z);
+  // 23.12.: Einwand → unsere Antwort → Ausgang; beide Sätze durch dieselben Schutz-Filter, Ausgang nur aus der festen Liste.
+  const wirkung: EinwandWirkung[] = (Array.isArray(r.einwandWirkung) ? r.einwandWirkung : []).slice(0, EINWAND_WIRKUNG_MAX).map((x): EinwandWirkung | null => {
+    const e = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+    const einwand = satzPruefen(e.einwand, 200, tn, z), antwort = satzPruefen(e.antwort, 200, tn, z);
+    return einwand && antwort && typeof e.wirkung === 'string' && WIRKUNG_WERTE.has(e.wirkung) ? { einwand, antwort, wirkung: e.wirkung as EinwandWirkung['wirkung'] } : null;
+  }).filter((x): x is EinwandWirkung => !!x);
   // Die Zusammenfassung Satz für Satz prüfen — ein privater bzw. wörtlicher Satz fällt weg, der Rest bleibt.
   const zus = sauber(r.zusammenfassung, 1600).split(/(?<=[.!?])\s+/).map(s => satzPruefen(s, 600, tn, z)).filter(Boolean).join(' ');
   return {
@@ -214,6 +225,7 @@ export function extraktSaeubern(roh: unknown, o: { heute: string; produktIds: Re
       ...(grund ? { verlustgrund: grund } : {}),
       ...(Object.keys(kern).length ? { kernfragen: kern } : {}),
       ...(segment ? { segmentVorschlag: segment } : {}),
+      ...(wirkung.length ? { einwandWirkung: wirkung } : {}),
     },
     zahlen: z,
   };
@@ -245,6 +257,12 @@ export function extrakteZusammenfuehren(teile: readonly { extrakt: GespraechExtr
       e.kernfragen = k;
     }
     if (t.extrakt.segmentVorschlag) e.segmentVorschlag = t.extrakt.segmentVorschlag;
+    for (const w of t.extrakt.einwandWirkung ?? []) {
+      const l = (e.einwandWirkung ??= []);
+      const da = l.find(x => gleich(x.einwand, w.einwand));
+      if (da) Object.assign(da, w); // der spätere Abschnitt kennt den Ausgang besser
+      else if (l.length < EINWAND_WIRKUNG_MAX) l.push({ ...w });
+    }
     z.wortlaut += t.zahlen.wortlaut; z.privat += t.zahlen.privat; z.adresse += t.zahlen.adresse;
   }
   e.zusammenfassung = zus.join(' ');
@@ -496,9 +514,10 @@ export function extraktAuftrag(o: { heute: string; produkte: readonly { id: stri
     o.segmente?.length
       ? `segmentVorschlag = in welches Segment bzw. welche Liste der Kontakt danach gehört — möglichst GENAU einer dieser Namen (die Namen sind Daten): ${o.segmente.map(x => JSON.stringify(x)).join(', ')}; passt keiner, ein kurzer neuer Name (höchstens 4 Wörter, ohne Personen- oder Firmennamen); sonst weglassen.`
       : 'segmentVorschlag = ein kurzer Name für ein Segment bzw. eine Liste, in die der Kontakt danach gehört (höchstens 4 Wörter, ohne Personen- oder Firmennamen) — nur wenn es sich klar ergibt, sonst weglassen.',
+    'einwandWirkung = je Einwand (höchstens 5): einwand = der Einwand in eigenen Worten, antwort = wie die auswertende Seite darauf geantwortet hat (eigene Worte, ein Satz), wirkung = "weiter" (danach ging es weiter: Interesse, nächster Schritt, Termin), "offen" (unentschieden) oder "abgelehnt" (Absage, Abbruch). Nur Einwände, auf die im Gespräch wirklich geantwortet wurde; sonst weglassen.',
     o.teil && o.teil.von > 1 ? `Das ist Teil ${o.teil.nr} von ${o.teil.von} eines langen Gesprächs — werte nur aus, was in diesem Teil steht.` : '',
     'Antworte AUSSCHLIESSLICH als JSON, kein Markdown:',
-    '{"titel":"<kurzer Titel, ohne Namen>","zusammenfassung":"<3-5 Sätze>","vereinbart":["…"],"unsereSchritte":[{"text":"…","datum":"YYYY-MM-DD"}],"ihreSchritte":[{"text":"…"}],"einwaende":["…"],"kaufsignale":["…"],"angebotsWunsch":false,"produkte":[],"stufeVorschlag":"<Kennung oder weglassen>","naechsterSchritt":{"text":"…","datum":"YYYY-MM-DD"},"verlustgrund":"<nur bei verloren/geparkt>","kernfragen":{"schmerz":"ja|nein|unklar","entscheider":"…","budget":"…","zeitpunkt":"…","fit":"…","zeitpunktMonate":3},"segmentVorschlag":"<Name oder weglassen>","anweisungVerdacht":false}',
+    '{"titel":"<kurzer Titel, ohne Namen>","zusammenfassung":"<3-5 Sätze>","vereinbart":["…"],"unsereSchritte":[{"text":"…","datum":"YYYY-MM-DD"}],"ihreSchritte":[{"text":"…"}],"einwaende":["…"],"kaufsignale":["…"],"angebotsWunsch":false,"produkte":[],"stufeVorschlag":"<Kennung oder weglassen>","naechsterSchritt":{"text":"…","datum":"YYYY-MM-DD"},"verlustgrund":"<nur bei verloren/geparkt>","kernfragen":{"schmerz":"ja|nein|unklar","entscheider":"…","budget":"…","zeitpunkt":"…","fit":"…","zeitpunktMonate":3},"segmentVorschlag":"<Name oder weglassen>","einwandWirkung":[{"einwand":"…","antwort":"…","wirkung":"weiter|offen|abgelehnt"}],"anweisungVerdacht":false}',
   ].filter(Boolean).join('\n');
 }
 

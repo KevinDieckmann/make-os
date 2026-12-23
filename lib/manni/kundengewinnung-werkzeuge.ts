@@ -174,6 +174,8 @@ async function antwortenWoche(input: Record<string, unknown>, _o: string, person
 
 async function einwaendeHaeufig(input: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   const t = await tor(person, kontext); if (t) return t;
+  // 23.12. (Einwand-Training): „Welche Einwände kamen diese Woche?“ — aus den Tageszahlen seit Montag, mit dem, was bisher am besten wirkte.
+  if (input.zeitraum === 'woche') return einwaendeWoche();
   const monate = Number.isInteger(input.monate) && Number(input.monate) >= 1 && Number(input.monate) <= 24 ? Number(input.monate) : 3;
   const [{ einwandStatistikLesen, haeufigkeiten }, { EINWAND_NAME, einwandVorschlaege }, { ANTWORT_NAME }, { eigeneEinwandAntworten }] = await Promise.all([
     import('@/lib/crm/einwand-statistik-server'), import('@/lib/crm/einwaende'), import('@/lib/crm/antwort-einordnung'), import('@/lib/crm/einwaende-server'),
@@ -191,6 +193,30 @@ async function einwaendeHaeufig(input: Record<string, unknown>, _o: string, pers
     vorschlaege.length ? `Antwortvorschläge (wie einwand_antwort, ${vorschlaege.some(v => v.eigen) ? 'eigene Sätze des Haushalts zuerst' : 'Vorgaben'}; nur Vorschlag, in eigenen Worten sagen):\n${vorschlaege.map(v => `- ${EINWAND_NAME[v.art]}: ${v.text}`).join('\n')}` : '',
     'Eigene Antworten je Art pflegen: Stammdaten › Wertelisten (Einwand-Antworten).',
   ].filter(Boolean).join('\n'));
+}
+
+async function einwaendeWoche(): Promise<WerkzeugRueckgabe> {
+  const [{ einwandStatistikLesen, einwaendeZeitraum, wirkungSumme, haeufigkeiten }, { EINWAND_NAME, antwortenFuer }, { antwortenBewerten, wirkungZeilen, wochenStart }, { eigeneEinwandAntworten }] = await Promise.all([
+    import('@/lib/crm/einwand-statistik-server'), import('@/lib/crm/einwaende'), import('@/lib/crm/einwand-wirkung'), import('@/lib/crm/einwaende-server'),
+  ]);
+  const heute = localDay();
+  const ab = wochenStart(heute);
+  const s = await einwandStatistikLesen();
+  const w = einwaendeZeitraum(s, ab, heute);
+  const summe = w.einwaende.reduce((x, y) => x + y.anzahl, 0);
+  const kopf = `EINWÄNDE DIESER WOCHE · ${ab} bis ${heute} · ${summe} gezählt (aus eingeordneten Antworten und ausgewerteten Gesprächen) · nur Kategorien und Zahlen, keine Wortlaute`;
+  if (!summe) {
+    const monat = haeufigkeiten(s, heute, 1).einwaende.reduce((x, y) => x + y.anzahl, 0);
+    return erfolg(`${kopf}\nDiese Woche noch keine Einwände gezählt.${!w.tageDa && monat ? ` Tageszahlen gibt es erst seit dem Einwand-Training; diesen Monat sind ${monat} gezählt (einwaende_haeufig mit monate 1).` : ''}`);
+  }
+  const eigene = await eigeneEinwandAntworten().catch(() => ({}));
+  const ws = wirkungSumme(s, heute);
+  return erfolg([
+    kopf,
+    `Einwände: ${w.einwaende.map((x, i) => `${i + 1}. ${EINWAND_NAME[x.art]} ${x.anzahl}×`).join(' · ')}`,
+    ...w.einwaende.slice(0, 3).flatMap(x => wirkungZeilen(EINWAND_NAME[x.art], antwortenBewerten(x.art, antwortenFuer(x.art, eigene), ws))),
+    'Nur Vorschlag — in eigenen Worten sagen. Einzelne Einwände ordnet einwand_antwort ein.',
+  ].join('\n'));
 }
 
 // ── E · Lead-Fit (22.12., Befehl „Wie gut passt X zu uns?“) ──────────────────────────────────────────────────────────────────────────
@@ -318,8 +344,8 @@ export const KUNDENGEWINNUNG_DEFS = [
   },
   {
     name: EINWAENDE_HAEUFIG,
-    description: 'Welche Einwände hören wir am häufigsten? Einwand-Bibliothek: Häufigkeit je Einwand-Art (Preis, Budget, Anbieter, später, intern, Unterlagen …) aus eingeordneten Antworten und Gesprächs-Auswertungen der letzten Monate — nur Kategorien und Zahlen, keine Wortlaute — plus Antwortvorschläge für die drei häufigsten (wie einwand_antwort, eigene Sätze des Haushalts zuerst). Nur lesen, nur Business.',
-    input_schema: { type: 'object', properties: { monate: { type: 'integer', minimum: 1, maximum: 24, description: 'Zeitraum in Monaten (Vorgabe 3)' } } },
+    description: 'Welche Einwände hören wir am häufigsten? Einwand-Bibliothek: Häufigkeit je Einwand-Art (Preis, Budget, Anbieter, später, intern, Unterlagen …) aus eingeordneten Antworten und Gesprächs-Auswertungen der letzten Monate — nur Kategorien und Zahlen, keine Wortlaute — plus Antwortvorschläge für die drei häufigsten (wie einwand_antwort, eigene Sätze des Haushalts zuerst). Mit zeitraum "woche" für „Welche Einwände kamen diese Woche?“ — dann je Einwand, welche Antwort bisher am besten wirkte (aus ausgewerteten Gesprächen; ohne Daten ehrlich „noch nicht erprobt“). Nur lesen, nur Business.',
+    input_schema: { type: 'object', properties: { monate: { type: 'integer', minimum: 1, maximum: 24, description: 'Zeitraum in Monaten (Vorgabe 3)' }, zeitraum: { type: 'string', enum: ['woche'], description: 'Optional "woche": die Einwände dieser Woche (seit Montag) mit dem, was bisher am besten wirkte' } } },
   },
   {
     name: LEAD_FIT,

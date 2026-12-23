@@ -909,3 +909,14 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   `tageLesen` + `freieSpannen` (dieselbe Block-Suche wie der Wochenvorschlag, `waPhFenster`), Karte wie „Woche planen“ (`legeKalenderVorschlaege`); kein Fenster → keine Karte.
 - **Startsätze mit fester Eingabe:** `BEFEHL_ARTEN[…].eingabe` (z. B. `horizont` für „Monat/Quartal/Jahr planen“ → ziele-review) — nur Daten aus der Liste, nie aus dem Satz;
   `/api/kimmi` reicht sie an `ablaufStarten`.
+
+## Meeting-Protokolle von selbst · Einwand-Training (23.12.; Wächter `tests/manni-meeting-automatik.test.ts`, `tests/manni-einwand-training.test.ts`)
+- **Meeting-Automatik** (lib/manni/meeting-automatik.ts rein · meeting-automatik-server.ts, Takt `meeting-auswertung`, nur Business-Instanzen): ein gespeichertes Protokoll im
+  Bestand `meetings` (Feld `von` setzt NUR `POST /api/state/meetings` aus der Sitzung) wird für GENAU diese Person ausgewertet — `gespraechImHintergrundAuswerten` (dieselbe
+  Auswertung wie `gespraech_auswerten`, im Hintergrund, ohne Mail-Entwurf), Karten nur im Stapel, nichts gesendet. Idempotent je Protokoll (`meeting-auswertung--<h>`, nur
+  Kennungen), fail-closed (Instanz privat, Not-Aus, Budget), Hintergrund-KI/Bereich CRM der Person aus → nichts (ohne Marke), Art. 18/fremder Termin → keine Karte. Glocke
+  neutral nur mit Karten. Eine automatische Quelle (Meet/Zoom) gibt es nicht — Altprotokolle ohne `von` bleiben unberührt.
+- **Einwand-Training** (lib/crm/einwand-wirkung.ts rein): die Auswertung liefert je Einwand `einwandWirkung` (eigene Worte + Ausgang weiter/offen/abgelehnt); gezählt wird in
+  `einwand-statistik--<h>` NUR Art · Schlüssel des ähnlichsten Satzes der eigenen Bibliothek (sonst `frei`) · Ausgang, dazu Tageszahlen (`tage`) — beides optional im Monat.
+  `einwand_antwort` hängt „WAS BISHER WIRKTE“ an, `einwaende_haeufig` mit `zeitraum: 'woche'` zählt seit Montag. Gemessen erst ab `WIRKUNG_MINDEST` Gesprächen je Antwort;
+  ohne Daten steht „noch nicht erprobt“ — nie eine geschätzte Quote.

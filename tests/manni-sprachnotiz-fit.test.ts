@@ -88,6 +88,12 @@ describe('Nachfass-Strecke je Fit', () => {
     const w = fitStrecke({ stellschrauben: { fitCMailTage: 14 } } as never);
     expect(nachfassPlan('C', '2026-12-21', w, PLUS).schritte[0].tag).toBe('2027-01-04');
   });
+  it('23.12.: Strecke A 2 · B 5 · C 14 Tage lässt sich als Einstellung der Instanz setzen (Vorgabe bleibt unverändert)', () => {
+    const w = fitStrecke({ stellschrauben: { fitAAnrufWerktage: 2, fitBMailWerktage: 5, fitCMailTage: 14 } } as never);
+    expect(w).toMatchObject({ fitAAnrufWerktage: 2, fitBMailWerktage: 5, fitCMailTage: 14 });
+    expect(nachfassPlan('B', '2026-12-21', w, PLUS).schritte[0]).toMatchObject({ art: 'mail', wie: 'Mail nach 5 Werktagen' });
+    expect(nachfassPlan('C', '2026-12-21', w, PLUS).schritte[0]).toMatchObject({ art: 'mail', tag: '2027-01-04' });
+  });
   it('Vorlage ohne Preis, ohne Platzhalter, Du/Sie', () => {
     const v = nachfassVorlage('B', { anrede: 'Du', absender: 'Vorname' });
     expect(v.text).toMatch(/dir/); expect(v.text).not.toMatch(/€|\{\{/);

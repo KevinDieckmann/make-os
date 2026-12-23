@@ -229,6 +229,26 @@ async function einsortieren(o: { s: CrmSicht; x: GespraechExtrakt; kontakt: Kont
   if (r.schritte.length) o.karten.push(await karte(`So sortiere ich ein (Fit ${fit.stufe})`, { art: 'einsortieren', kontakt: k.id, schritte: r.schritte, begruendung: `${o.anlass} — Fit ${fit.stufe}: ${fit.grund}` }, o.person, o.origin, o.lauf));
 }
 
+// ── Einwand-Training (23.12.) ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Die Einwand-Wirkung des Gesprächs → zählbare Einträge (Art aus der Regel, Antwort als Schlüssel der eigenen Bibliothek). Fehler → leer. */
+async function einwandWirkungZaehlbar(x: GespraechExtrakt, arten: readonly string[]): Promise<import('@/lib/crm/einwand-wirkung').WirkungEintrag[]> {
+  if (!x.einwandWirkung?.length) return [];
+  try {
+    const [{ einwaendeErkennen, antwortenFuer }, { antwortZuordnen }, { eigeneEinwandAntworten }] = await Promise.all([
+      import('@/lib/crm/einwaende'), import('@/lib/crm/einwand-wirkung'), import('@/lib/crm/einwaende-server'),
+    ]);
+    const eigene = await eigeneEinwandAntworten().catch(() => ({}));
+    const raus: import('@/lib/crm/einwand-wirkung').WirkungEintrag[] = [];
+    for (const w of x.einwandWirkung) {
+      const art = einwaendeErkennen(w.einwand).einwaende[0]?.art;
+      if (!art || !arten.includes(art)) continue;
+      raus.push({ art, schluessel: antwortZuordnen(w.antwort, antwortenFuer(art, eigene)), wirkung: w.wirkung });
+    }
+    return raus;
+  } catch { return []; }
+}
+
 // ── Das Werkzeug ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 async function liste(s: CrmSicht): Promise<WerkzeugRueckgabe> {
@@ -325,7 +345,9 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
       if (arten.length) {
         const { createHash } = await import('node:crypto');
         const kennung = createHash('sha256').update(`${b.kontakt?.id ?? b.deal?.id ?? '-'}|${a.teile.join('\n')}`).digest('hex').slice(0, 32);
-        await einwaendeZaehlen({ quelle: 'gespraech', kennung, einwaende: arten, heute: s.heute });
+        // 23.12. (Einwand-Training): je Einwand die Antwort der eigenen Bibliothek (Schlüssel, sonst „frei“) und der Ausgang — nie der Satz selbst.
+        const wirkung = await einwandWirkungZaehlbar(x, arten);
+        await einwaendeZaehlen({ quelle: 'gespraech', kennung, einwaende: arten, heute: s.heute, ...(wirkung.length ? { wirkung } : {}) });
         if (auto) auto.ergebnis = { karten: 0, einwaende: arten };
       }
     } catch { /* Zählen ist Beiwerk — die Auswertung geht weiter */ }
