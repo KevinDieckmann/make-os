@@ -41,6 +41,12 @@ export const PRIVAT_GESUNDHEIT: ReadonlySet<string> = new Set([
 
 const dokument = (stand: string | undefined, ops: unknown[]) => ({ ...(stand ? { stand } : {}), ops });
 
+/** Bereiche des Wochen-Checks — dieselben Kennungen wie `BEREICHE` in lib/familie/wochen-check.ts; Gesundheit/Sport = Art. 9 (`WOCHENCHECK_GESUNDHEIT`). */
+export const WOCHENCHECK_WERTE = ['gesundheit', 'sport', 'routinen', 'beziehung'] as const;
+export const WOCHENCHECK_GESUNDHEIT = ['gesundheit', 'sport'] as const;
+/** Fragen des Monats-Check-ups — dieselben Kennungen wie `FRAGEN` in lib/familie/monats-check.ts. */
+export const MONATSCHECK_FRAGEN = ['gut', 'stress', 'danke', 'wunsch', 'thema'] as const;
+
 export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
   // ── Gesundheit › Erholung (PATCH /api/gesundheit/erholung, Stand des ganzen Bestands) ───────────────────────────────────────────
   {
@@ -322,6 +328,54 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
     anfrage: (f, kennung) => ({ ops: [{ liste: 'wuensche', op: 'upsert', eintrag: { id: kennung, text: f.text, kategorie: f.kategorie ?? 'alltag', status: 'offen', sichtbarkeit: f.nurIch === true ? 'nur-ich' : 'paar' } }] }),
     vorschau: f => `„${t(f.text, 120)}“${f.nurIch === true ? ' · nur für dich' : ''}`,
     zeigen: () => WEG.familie(),
+  },
+  // ── Wochen-Check und Monats-Check-up zu zweit (23.12.) — nur die EIGENEN Antworten, nie für die andere Person ───────────────────
+  // Die Routen nehmen die Person aus der Sitzung (es gibt kein „für“) und ersetzen den eigenen Eintrag des Zeitraums. Gesundheit/Sport (Art. 9) nur mit
+  // (a)+(b) — geprüft in lib/manni/privat-aufloesen.ts; die Karte nennt nie einen Gesundheitswert. Ja nur aus der eigenen Sitzung (`freigabe: 'sitzung'`).
+  {
+    id: 'familie_wochencheck_eintragen', bereich: 'privat', titel: 'Wochen-Check eintragen',
+    beschreibung: 'Trägt den EIGENEN Wochen-Check der laufenden Woche ein (Familie & Partnerschaft): je Bereich 1–5 — beziehung, routinen, optional gesundheit und sport (nur mit Einwilligung) —, dazu optional „Das wünsche ich mir nächste Woche“ und einen Dank. Ersetzt den eigenen Eintrag dieser Woche. Nur, was die Person selbst gesagt hat; nie für die andere Person.',
+    route: '/api/familie/wochen-check', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'familie_lage',
+    felder: {
+      beziehung: { typ: 'zahl', beschreibung: 'Beziehung 1–5 (optional)' },
+      routinen: { typ: 'zahl', beschreibung: 'Routinen 1–5 (optional)' },
+      gesundheit: { typ: 'zahl', beschreibung: 'Gesundheit 1–5 (optional, nur mit Einwilligung)' },
+      sport: { typ: 'zahl', beschreibung: 'Sport 1–5 (optional, nur mit Einwilligung)' },
+      wunsch: { typ: 'text', max: 300, beschreibung: 'Das wünsche ich mir nächste Woche (optional, in Worten der Person)' },
+      dank: { typ: 'text', max: 300, beschreibung: 'Dank an die andere Person (optional, in Worten der Person)' },
+    },
+    pflicht: [],
+    pruefen: f => {
+      const da = WOCHENCHECK_WERTE.filter(b => f[b] !== undefined);
+      if (!da.length) return 'Bitte mindestens einen Bereich mit 1–5 einschätzen.';
+      const falsch = da.find(b => !Number.isInteger(f[b]) || Number(f[b]) < 1 || Number(f[b]) > 5);
+      return falsch ? `${falsch}: ganze Zahl von 1 bis 5.` : null;
+    },
+    anfrage: f => ({ werte: mitWert({ beziehung: f.beziehung, routinen: f.routinen, gesundheit: f.gesundheit, sport: f.sport }), ...mitWert({ wunsch: f.wunsch, dank: f.dank }) }),
+    // Nie ein Gesundheitswert an der Karte — nur, DASS Gesundheit/Sport mitkommen.
+    vorschau: f => [
+      typeof f.beziehung === 'number' ? `Beziehung ${f.beziehung}` : '', typeof f.routinen === 'number' ? `Routinen ${f.routinen}` : '',
+      f.gesundheit !== undefined || f.sport !== undefined ? 'dazu Gesundheit/Sport (Werte nur in deiner Ansicht)' : '',
+      f.wunsch ? 'mit Wunsch' : '', f.dank ? 'mit Dank' : '', 'ersetzt deinen Eintrag dieser Woche',
+    ].filter(Boolean).join(' · '),
+    zeigen: () => WEG.familie('wir'),
+  },
+  {
+    id: 'familie_monatscheck_eintragen', bereich: 'privat', titel: 'Monats-Check-up eintragen',
+    beschreibung: 'Trägt die EIGENEN Antworten im Monats-Check-up „Wie geht es uns?“ des laufenden Monats ein: gut (was lief gut), stress (was hat gestresst), danke (wofür danke ich dir), wunsch, thema — je optional, mindestens eine. Ersetzt die eigenen Antworten dieses Monats. Nur in Worten der Person; nie für die andere Person.',
+    route: '/api/familie/monats-check', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'familie_lage',
+    felder: {
+      gut: { typ: 'text', max: 600, beschreibung: 'Was lief diesen Monat gut bei uns? (optional)' },
+      stress: { typ: 'text', max: 600, beschreibung: 'Was hat uns gestresst? (optional)' },
+      danke: { typ: 'text', max: 600, beschreibung: 'Wofür danke ich dir? (optional)' },
+      wunsch: { typ: 'text', max: 600, beschreibung: 'Was wünsche ich mir? (optional)' },
+      thema: { typ: 'text', max: 600, beschreibung: 'Worüber sollten wir reden? (optional)' },
+    },
+    pflicht: [],
+    pruefen: f => (MONATSCHECK_FRAGEN.some(k => typeof f[k] === 'string' && String(f[k]).trim()) ? null : 'Bitte mindestens eine Antwort in Worten der Person.'),
+    anfrage: f => ({ antworten: mitWert({ gut: f.gut, stress: f.stress, danke: f.danke, wunsch: f.wunsch, thema: f.thema }) }),
+    vorschau: f => `${MONATSCHECK_FRAGEN.filter(k => typeof f[k] === 'string' && String(f[k]).trim()).length} Antworten · ersetzt deine Antworten dieses Monats`,
+    zeigen: () => WEG.familie('wir'),
   },
   // ── Menschen: Kontakte privat (Liste `menschen` der Familie — die Seite „Menschen“) ──────────────────────────────────────────
   {

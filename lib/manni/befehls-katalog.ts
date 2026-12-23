@@ -13,7 +13,9 @@ export type BefehlsGruppe =
   | 'tag' | 'leads' | 'termine' | 'angebote' | 'nachfassen' | 'pipeline' | 'marketing' | 'netzwerk' | 'automatik' | 'auswertung' | 'mail'
   | 'zusammenhang' | 'gedaechtnis'
   // 23.12. (Planen per Stimme): Planung, Finanzen, Fokus — auch im Modus Privat (`modus: 'beide'` bzw. 'privat').
-  | 'planung' | 'finanzen' | 'fokus';
+  | 'planung' | 'finanzen' | 'fokus'
+  // 23.12.: Familie & Partnerschaft — nur Modus Privat.
+  | 'familie';
 
 /** Reihenfolge = Reihenfolge in der Oberfläche und im Export. */
 export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = [
@@ -37,6 +39,8 @@ export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = 
   { id: 'planung', titel: 'Planen & Meilensteine' },
   { id: 'finanzen', titel: 'Geld & Was-wäre-wenn' },
   { id: 'fokus', titel: 'Fokus & Produktivität' },
+  // 23.12. (Wochen-Check zu zweit)
+  { id: 'familie', titel: 'Familie & Partnerschaft' },
 ];
 
 /** Was ein Befehl bewirkt: nur lesen · eine Karte zum Ja (nichts wirkt ohne Klick) · eine geführte Runde. */
@@ -116,6 +120,13 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['lead_fit'], wirkung: 'lesen', modus: B },
   { id: 'funde-sichten', gruppe: 'leads', satz: 'Zeig mir die neuen Funde der Firmensuche', varianten: ['Welche Firmen hat die Suche gefunden?'],
     werkzeuge: ['funde_stand'], wirkung: 'lesen', modus: B },
+  // 23.12. (Lücke 9, Prospecting): Recherche-Datei übernehmen, Zielliste pflegen, Eintrag in die Kartei — alles als Karte.
+  { id: 'funde-import', gruppe: 'leads', satz: 'Importier die Recherche-Liste aus dem Anhang', varianten: ['Übernimm die Recherche-Datei in die Funde'],
+    werkzeuge: ['datei_eingang', 'datei_importieren', 'funde_stand'], wirkung: 'karte', modus: B },
+  { id: 'zielliste', gruppe: 'leads', satz: 'Setz die Beispiel GmbH auf die Zielliste', varianten: ['Zeig mir die Zielliste', 'Setz Muster auf der Zielliste auf qualifiziert'],
+    werkzeuge: ['aktion_vorbereiten', 'funde_stand'], wirkung: 'karte', modus: B },
+  { id: 'prospect-kartei', gruppe: 'leads', satz: 'Übernimm die Beispiel GmbH von der Zielliste in die Kartei', varianten: ['Leg Muster aus dem Prospecting als Firma an'],
+    werkzeuge: ['aktion_vorbereiten', 'funde_stand'], wirkung: 'karte', modus: B },
   // 22.12. (Manni bedient die Kundengewinnung wie die Oberfläche): Lead außerhalb der Runde, Homepage-Funde — alles als Karte (crm_vorschlag).
   { id: 'lead-sql', gruppe: 'leads', satz: 'Markier den Lead Beispiel GmbH als SQL', varianten: ['Mach aus dem Lead Muster einen Deal'],
     werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
@@ -236,6 +247,13 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
   { id: 'kampagnen-zahlen', gruppe: 'marketing', satz: 'Wie laufen unsere Kampagnen?', varianten: ['Zeig mir die Zahlen des letzten Newsletters', 'Wie läuft die Kampagne Agenturen?'],
     werkzeuge: ['kampagnen_lage', 'marketing_lage'], wirkung: 'lesen', modus: B },
+  // 23.12. (Lücke 2, Kampagnen-Motor): Reihe setzen, ein Ziel herausnehmen, Vorab-Freigabe zurücknehmen — jeweils als Karte, gesendet wird nichts.
+  { id: 'kampagne-reihe', gruppe: 'marketing', satz: 'Häng eine Mail-Reihe an die Kampagne Agenturen', varianten: ['Setz die Reihe der Kampagne Agenturen neu'],
+    werkzeuge: ['aktion_vorbereiten', 'kampagnen_lage'], wirkung: 'karte', modus: B },
+  { id: 'kampagne-ziel-raus', gruppe: 'marketing', satz: 'Nimm die Beispiel GmbH aus der Reihe der Kampagne Agenturen', varianten: ['Reihe stoppen für den Kontakt Muster'],
+    werkzeuge: ['aktion_vorbereiten', 'kampagnen_lage'], wirkung: 'karte', modus: B },
+  { id: 'reihe-zurueck', gruppe: 'marketing', satz: 'Nimm die Vorab-Freigabe der Reihe von Kampagne Agenturen zurück', varianten: ['Die Mail-Reihe der Kampagne Agenturen soll wieder auf Klick warten'],
+    werkzeuge: ['aktion_vorbereiten', 'kampagnen_lage'], wirkung: 'karte', modus: B },
   { id: 'segment', gruppe: 'marketing', satz: 'Bilde ein Segment aus allen Agenturen in Berlin', varianten: ['Leg ein Segment aller Kontakte aus dem Handwerk an'],
     werkzeuge: ['crm_vorschlag'], wirkung: 'karte', modus: B },
   { id: 'kampagne-gespraeche', gruppe: 'marketing', satz: 'Mach aus den letzten 50 Gesprächen eine Kampagne mit Sonderangebot',
@@ -401,6 +419,13 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['fokus_schalten'], wirkung: 'karte', modus: BEIDE },
   { id: 'fokus-beenden', gruppe: 'fokus', satz: 'Fokus beenden', varianten: ['Beende meinen Fokus'],
     werkzeuge: ['fokus_schalten'], wirkung: 'karte', modus: BEIDE },
+  // ── Familie & Partnerschaft (23.12., nur Privat) ─────────────────────────────────────────────────────────────────────────────────
+  { id: 'wochencheck-lesen', gruppe: 'familie', satz: 'Wie war unsere Woche?', varianten: ['Zeig mir unseren Wochen-Check'],
+    werkzeuge: ['familie_lage'], wirkung: 'lesen', modus: P },
+  { id: 'wochencheck-eintragen', gruppe: 'familie', satz: 'Trag meinen Wochen-Check ein: Beziehung 4, Routinen 3', varianten: ['Wochen-Check: Beziehung 5, ich wünsche mir einen ruhigen Abend'],
+    werkzeuge: ['aktion_vorbereiten', 'familie_lage'], wirkung: 'karte', modus: P },
+  { id: 'rhythmus-lesen', gruppe: 'familie', satz: 'Wie steht unser Rhythmus?', varianten: ['Was steht für uns als Paar an?'],
+    werkzeuge: ['familie_lage'], wirkung: 'lesen', modus: P },
 ];
 
 /** Die Befehle, die schon gehen (ohne `geplant`) — Oberfläche, Wächter, Export. */

@@ -196,7 +196,8 @@ function Kopf({ modus, geholt }: { modus: MissionModus; geholt: string | null })
       <Erklaert erklaerung="manni.weltBriefing" name="Morgen-Briefing">
         <span style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: VISION[modus].akzent }}>{BRIEFING_KOPF[modus]}</span>
       </Erklaert>
-      {geholt && <span style={{ fontSize: 12, color: FARBE.inkLeise, whiteSpace: 'nowrap' }}>Stand {tagUndZeit(geholt)} Uhr</span>}
+      {/* 23.12.: Der Zeitpunkt gilt nur für die Weltlage (Meldungen geholt), nicht für „Dein Tag“ — der kommt immer frisch. Älter als ein Tag → sichtbar „älter“. */}
+      {geholt && <span style={{ fontSize: 12, color: FARBE.inkLeise, whiteSpace: 'nowrap' }}>Weltlage {weltStandText(geholt)}</span>}
     </div>
   );
 }
@@ -322,4 +323,10 @@ function QuellenBearbeiten({ quellen, eigene, neuLaden }: { quellen: Quelle[]; e
       {meldung && <span role="status">{meldung}</span>}
     </div>
   );
+}
+
+/** Rein: „Stand 09:12 Uhr“ für heute geholte Meldungen, sonst „vom Sa., 12:32 Uhr · älter“ — nie ein alter Zeitpunkt, der wie der heutige aussieht. */
+export function weltStandText(geholt: string, jetzt: Date = new Date()): string {
+  const alter = jetzt.getTime() - new Date(geholt).getTime();
+  return alter > 24 * 3600 * 1000 ? `vom ${tagUndZeit(geholt)} Uhr · älter` : `Stand ${tagUndZeit(geholt)} Uhr`;
 }

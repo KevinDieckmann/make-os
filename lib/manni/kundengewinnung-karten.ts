@@ -80,7 +80,7 @@ const aus = (a: { status: number; json: Record<string, unknown> }, erfolg: strin
   (a.status >= 400 || a.json.ok === false ? { ok: false, status: statusVon(a.status), fehler: String(a.json.fehler ?? a.json.error ?? `Abgelehnt (${a.status}).`) } : { ok: true, text: erfolg });
 
 /** POST der Funde-Route im Prozess — wie ein Klick der Person (kein Dienstschlüssel; Rechte, Bau-Prüfung, Grenzen der Route). */
-async function fundeKlick(person: string, body: Eingabe): Promise<{ status: number; json: Record<string, unknown> }> {
+export async function fundeKlick(person: string, body: Eingabe): Promise<{ status: number; json: Record<string, unknown> }> {
   const { POST } = await import('@/app/api/crm/funde/route');
   const bau = bauKennung();
   const res = await POST(new Request('http://intern/api/crm/funde', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-user': person, ...(bau ? { [BAU_KOPF]: bau } : {}) }, body: JSON.stringify(body) }));

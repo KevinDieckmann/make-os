@@ -19,6 +19,7 @@
 // landen; „Vertrag per eigenem Postfach senden“ — Adresse und Postfach wählt die Person im Dialog (der Weg über Brevo nimmt die Adresse der Akte).
 import type { AktionDef } from './typen';
 import { WEG } from '@/lib/wege';
+import { sequenzPruefen, SEQUENZ_GRENZEN } from '@/lib/crm/sequenz';
 
 const t = (v: unknown, n = 80) => String(v ?? '').slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
@@ -83,6 +84,74 @@ const zielPruefen = (f: Readonly<Record<string, unknown>>): string | null => {
   return null;
 };
 const zielZeile = (f: Readonly<Record<string, unknown>>) => [f.titel && `„${t(f.titel, 80)}“`, f.gesellschaft && `Gesellschaft ${t(f.gesellschaft, 40)}`, (f.von || f.bis) && `${f.von ? t(f.von, 10) : '…'} bis ${f.bis ? t(f.bis, 10) : '…'}`, f.umsatz !== undefined && `${euro(f.umsatz)} netto`, f.dealWert !== undefined && `Ø Deal ${euro(f.dealWert)}`].filter(Boolean).join(' · ');
+
+// ── Kampagnen-Motor (23.12., Lücke 2): Reihe setzen, ein Ziel stoppen, Vorab-Freigabe zurücknehmen — POST /api/crm/kampagnen/motor ────────
+// Die Route nimmt NUR eine Sitzung (Dienstweg 403) → alle drei `freigabe: 'sitzung'` (nie Kanal, nie Dienstweg). Gesendet wird damit nichts:
+// Start bleibt `kampagne_status` aktiv + die Folge-Karten des Motors; „Reihe vorab freigeben“ ist bewusst KEINE eigene Aktion.
+/** Kennung einer Kampagne, wie der Motor sie annimmt (app/api/crm/kampagnen/motor/route.ts `KENNUNG`). */
+const MOTOR_KAMPAGNE = /^[a-z0-9][a-z0-9-]{1,63}$/;
+export const MOTOR_ZIEL_ARTEN = ['kontakt', 'firma'] as const;
+const MOTOR_ZIEL = /^[a-z0-9][a-z0-9-]{1,80}$/;
+/** Grenze des Felds `schritte` (JSON-Text): zwölf Schritte mit Mail-Text passen hinein; darüber lehnt die Prüfung ab — nie gekürzt. */
+export const REIHE_JSON_MAX = 60_000;
+/** Rein: die Schritte aus dem JSON-Text der Karte — oder ein Satz, warum nicht. Dieselbe Prüfung wie der Motor (`sequenzPruefen`). */
+export function reiheAusText(v: unknown): { ok: true; schritte: unknown[] } | { ok: false; fehler: string } {
+  let roh: unknown;
+  try { roh = JSON.parse(String(v ?? '')); } catch { return { ok: false, fehler: 'schritte: eine JSON-Liste wie [{"kanal":"mail","tagAbstand":0,"betreff":"…","text":"…"},{"kanal":"anruf","tagAbstand":3,"leitfaden":"…"}].' }; }
+  if (!Array.isArray(roh) || !roh.length) return { ok: false, fehler: 'schritte: mindestens ein Schritt — eine leere Reihe würde die bestehende löschen; das geht nur in der Oberfläche.' };
+  const f = sequenzPruefen(roh);
+  return f.length ? { ok: false, fehler: f.map(x => x.text).join(' ') } : { ok: true, schritte: roh };
+}
+const reiheZeile = (s: unknown[]) => s.map(x => { const o = x as Record<string, unknown>; return `Tag +${Number(o.tagAbstand) || 0} ${t(o.kanal, 12)}${o.betreff ? ` „${t(o.betreff, 60)}“` : ''}`; }).join(' → ');
+
+const AKTIONEN_KAMPAGNEN_MOTOR: readonly AktionDef[] = [
+  {
+    id: 'kampagne_reihe_setzen', bereich: 'marketing', titel: 'Reihe einer Kampagne setzen',
+    beschreibung: 'Hängt an eine Kampagne eine Reihe (Sequenz) des Kampagnen-Motors bzw. ersetzt sie: Schritte mit Tag-Abstand und Kanal (mail mit betreff+text, anruf/linkedin/besuch/instagram mit leitfaden, brief mit text). Laufende Ziele bleiben an ihrem Schritt. Es geht NICHTS raus — Start bleibt kampagne_status aktiv, jede Mail danach als eigene Karte. Kennung aus kampagnen_lage.',
+    route: '/api/crm/kampagnen/motor', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'kampagnen_lage',
+    felder: {
+      kampagneId: { typ: 'text', max: 64, beschreibung: 'Kennung der Kampagne (kp-…)' },
+      schritte: { typ: 'text', max: REIHE_JSON_MAX, beschreibung: 'Die Schritte als JSON-Liste: [{"kanal":"mail","tagAbstand":0,"betreff":"…","text":"…"},{"kanal":"anruf","tagAbstand":3,"leitfaden":"…"}] — Platzhalter wie in der Oberfläche, höchstens 12 Schritte' },
+      neuJeTag: { typ: 'zahl', beschreibung: 'Wie viele Ziele je Tag neu starten, 1 bis 200 (optional)' },
+    },
+    pflicht: ['kampagneId', 'schritte'],
+    pruefen: f => {
+      if (!MOTOR_KAMPAGNE.test(String(f.kampagneId))) return 'kampagneId: keine gültige Kennung.';
+      if (f.neuJeTag !== undefined && !ganz(f.neuJeTag, 1, SEQUENZ_GRENZEN.neuJeTag)) return `neuJeTag: ganze Zahl von 1 bis ${SEQUENZ_GRENZEN.neuJeTag}.`;
+      const r = reiheAusText(f.schritte);
+      return r.ok ? null : r.fehler;
+    },
+    anfrage: f => { const r = reiheAusText(f.schritte); return { aktion: 'sequenz', kampagneId: f.kampagneId, sequenz: r.ok ? r.schritte : [], ...(f.neuJeTag !== undefined ? { neuJeTag: f.neuJeTag } : {}) }; },
+    vorschau: f => { const r = reiheAusText(f.schritte); return `Reihe für Kampagne ${t(f.kampagneId, 64)}: ${r.ok ? `${r.schritte.length} Schritte — ${reiheZeile(r.schritte)}` : 'ungültig'}${f.neuJeTag !== undefined ? ` · ${f.neuJeTag} neue Ziele je Tag` : ''} · es geht nichts raus`; },
+    zeigen: f => WEG.kampagne(String(f.kampagneId)),
+  },
+  {
+    id: 'kampagne_ziel_stoppen', bereich: 'marketing', titel: 'Ziel aus der Reihe nehmen',
+    beschreibung: 'Beendet die Reihe einer Kampagne für EIN Ziel (Person c-… oder Firma) von Hand: offene Mail-Entwürfe werden verworfen, Follow-ups der Reihe abgesagt. Ziel-Kennungen liest kampagnen_lage mit kampagne (eine Kampagne).',
+    route: '/api/crm/kampagnen/motor', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'kampagnen_lage',
+    felder: {
+      kampagneId: { typ: 'text', max: 64, beschreibung: 'Kennung der Kampagne (kp-…)' },
+      zielArt: { typ: 'wahl', werte: MOTOR_ZIEL_ARTEN, beschreibung: 'kontakt (Person) oder firma' },
+      zielId: { typ: 'text', max: 81, beschreibung: 'Kennung des Ziels (c-… bzw. Firmen-Kennung) aus kampagnen_lage' },
+    },
+    pflicht: ['kampagneId', 'zielArt', 'zielId'],
+    pruefen: f => (!MOTOR_KAMPAGNE.test(String(f.kampagneId)) ? 'kampagneId: keine gültige Kennung.' : !MOTOR_ZIEL.test(String(f.zielId)) ? 'zielId: keine gültige Kennung.' : f.zielArt === 'kontakt' && !String(f.zielId).startsWith('c-') ? 'zielId: eine Person trägt die Kennung c-….' : null),
+    anfrage: f => ({ aktion: 'stoppen', kampagneId: f.kampagneId, ziel: { art: f.zielArt, id: f.zielId } }),
+    vorschau: f => `Reihe der Kampagne ${t(f.kampagneId, 64)} endet für ${f.zielArt === 'firma' ? 'Firma' : 'Person'} ${t(f.zielId, 81)} — offene Entwürfe verworfen, Follow-ups der Reihe abgesagt · es geht nichts raus`,
+    zeigen: f => WEG.kampagne(String(f.kampagneId)),
+  },
+  {
+    id: 'kampagne_reihe_zuruecknehmen', bereich: 'marketing', titel: 'Vorab-Freigabe der Reihe zurücknehmen',
+    beschreibung: 'Nimmt die Vorab-Freigabe der ganzen Mail-Reihe einer Kampagne zurück — neue Mails warten danach wieder auf einen Klick; schon freigegebene bleiben. Nur wer Marketing steuern darf. Kennung aus kampagnen_lage.',
+    route: '/api/crm/kampagnen/motor', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'kampagnen_lage',
+    felder: { kampagneId: { typ: 'text', max: 64, beschreibung: 'Kennung der Kampagne (kp-…)' } },
+    pflicht: ['kampagneId'],
+    pruefen: f => (MOTOR_KAMPAGNE.test(String(f.kampagneId)) ? null : 'kampagneId: keine gültige Kennung.'),
+    anfrage: f => ({ aktion: 'reihe-zuruecknehmen', kampagneId: f.kampagneId }),
+    vorschau: f => `Vorab-Freigabe der Reihe von Kampagne ${t(f.kampagneId, 64)} zurücknehmen — neue Mails warten wieder auf einen Klick, schon freigegebene bleiben`,
+    zeigen: f => WEG.kampagne(String(f.kampagneId)),
+  },
+];
 
 const mindestensEins = (f: Readonly<Record<string, unknown>>, ...namen: string[]) => (namen.some(n => f[n] !== undefined) ? null : `Nichts zu ändern — nenne mindestens eins von: ${namen.join(', ')}.`);
 
@@ -463,4 +532,5 @@ export const AKTIONEN_MARKETING: readonly AktionDef[] = [
     vorschau: f => `Gespräch ${t(f.faden, 60)} gilt als erledigt`,
     zeigen: () => WEG.marketing('social'),
   },
+  ...AKTIONEN_KAMPAGNEN_MOTOR,
 ];

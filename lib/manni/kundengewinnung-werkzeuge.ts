@@ -43,8 +43,37 @@ async function tor(person: string | undefined, kontext?: WerkzeugKontext): Promi
 
 // ── B · Funde ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** 23.12. (Lücke 9): so viele Einträge der Zielliste je Seite — darüber Seite 2 … (nie still gekürzt). */
+export const ZIELLISTE_SEITE = 100;
+
+/**
+ * Teil `zielliste` (23.12., Lücke 9): die Zielliste des Prospectings, gelesen wie ein Klick der Person (GET /api/state/prospects — ihr Zugang).
+ * Nur Firmendaten (Name, Branche, Region, Größe, Domain, Status, Score, Kartei-Bezug) — Namen stehen nur im `fremd()`-Block (sie können aus einer
+ * Recherche stammen = Text Dritter); die Kopfzeile trägt Zahlen.
+ */
+async function zielliste(i: Record<string, unknown>, person: string): Promise<WerkzeugRueckgabe> {
+  const { GET } = await import('@/app/api/state/prospects/route');
+  const res = await GET(new Request('http://intern/api/state/prospects', { headers: { 'x-make-user': person } }));
+  const j = await res.json().catch(() => ({})) as { state?: { prospects?: Record<string, unknown>[] } | null; fehler?: string };
+  if (res.status >= 400) return fehlschlag(klasseAusStatus(res.status), `Zielliste nicht lesbar: ${kurz(j.fehler ?? res.status, 200)}`);
+  const alle = j.state?.prospects ?? [];
+  const seiten = Math.max(1, Math.ceil(alle.length / ZIELLISTE_SEITE));
+  const seite = Number.isInteger(i.seite) && Number(i.seite) >= 1 ? Number(i.seite) : 1;
+  if (seite > seiten) return fehlschlag('eingabe', `seite: 1 bis ${seiten}.`);
+  const je: Record<string, number> = {};
+  for (const p of alle) je[String(p.status ?? 'neu')] = (je[String(p.status ?? 'neu')] ?? 0) + 1;
+  const zeilen = alle.slice((seite - 1) * ZIELLISTE_SEITE, seite * ZIELLISTE_SEITE).map(p => [
+    kurz(p.id, 82), kurz(p.company, 120), p.industry && `Branche ${kurz(p.industry, 60)}`, p.region && `Region ${kurz(p.region, 60)}`, p.size && `Größe ${kurz(p.size, 30)}`,
+    p.domain && kurz(p.domain, 80), `Status ${kurz(p.status, 20)}`, typeof p.score === 'number' && `Score ${p.score}`,
+    p.kartei && typeof p.kartei === 'object' && `in der Kartei ${kurz((p.kartei as Record<string, unknown>).firmaId, 66)}`,
+  ].filter(Boolean).join(' · '));
+  const kopf = `ZIELLISTE · ${alle.length} Einträge · ${Object.entries(je).map(([k, n]) => `${k} ${n}`).join(' · ') || 'leer'}${seiten > 1 ? ` · Seite ${seite} von ${seiten} (weiter mit funde_stand teil zielliste seite ${seite + 1})` : ''} · ändern: zielliste_setzen · zielliste_aendern · zielliste_entfernen · prospect_uebernehmen (je als Karte)`;
+  return erfolg(zeilen.length ? `${kopf}\n${fremd(KG_QUELLE, zeilen.join('\n'))}` : kopf);
+}
+
 async function fundeStand(_i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   const t = await tor(person, kontext); if (t) return t;
+  if (_i.teil === 'zielliste') return zielliste(_i, person!);
   const [{ ladeFunde }, { darfSteuern }] = await Promise.all([import('@/lib/funde/speicher'), import('@/lib/zugang/steuern')]);
   const b = await ladeFunde();
   const e = b.einstellungen;
@@ -262,8 +291,11 @@ export const KUNDENGEWINNUNG_REGISTER: Record<string, { gruppe: string; risiko: 
 export const KUNDENGEWINNUNG_DEFS = [
   {
     name: FUNDE_STAND,
-    description: 'Wie weit ist die Suche nach neuen Firmen (Homepage-Funde)? Liest: eingerichtet ja/nein, Stadt, Gebiete, Branchen, Funde je Abend, wie viele Funde im Stapel warten, übernommen, angeschrieben, verworfen sind, und den letzten Lauf (Gebiet, geholt, neu, vorbereitet). Nur Zahlen, keine Betriebsnamen. Nur lesen, nur Business.',
-    input_schema: { type: 'object', properties: {} },
+    description: 'Wie weit ist die Suche nach neuen Firmen (Homepage-Funde)? Liest: eingerichtet ja/nein, Stadt, Gebiete, Branchen, Funde je Abend, wie viele Funde im Stapel warten, übernommen, angeschrieben, verworfen sind, und den letzten Lauf (Gebiet, geholt, neu, vorbereitet) — nur Zahlen. Mit teil „zielliste“: die Zielliste des Prospectings (Kennung p-…, Firma, Branche, Region, Größe, Domain, Status, Score, ob schon in der Kartei) — nur Firmendaten, Namen als Daten; für zielliste_setzen/_aendern/_entfernen und prospect_uebernehmen. Nur lesen, nur Business.',
+    input_schema: { type: 'object', properties: {
+      teil: { type: 'string', enum: ['zielliste'], description: 'zielliste = die Zielliste des Prospectings statt des Funde-Stands' },
+      seite: { type: 'integer', minimum: 1, maximum: 1000, description: 'Seite der Zielliste (je 100 Einträge)' },
+    } },
   },
   {
     name: FUNDE_SUCHE,

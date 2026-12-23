@@ -495,9 +495,16 @@ async function kampagnenLage(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe
   const zeilen = l.map(k => {
     const z = kampagnenZahlen(k, s.heute);
     const sichtbar = k.kontaktIds.filter(id => !s.eingeschraenkt.has(id));
+    // 23.12. (Lücke 2): bei EINER Kampagne die Ziele der Reihe (Kampagnen-Motor) mit Kennung + Name — für kampagne_ziel_stoppen.
+    // Art.-18-Kontakte fehlen ganz (nur gezählt); Firmen-Namen aus der Kartei der Sicht.
+    const staende = k.zielStaende ?? [];
+    const zieleSichtbar = staende.filter(z => !(z.art === 'kontakt' && s.eingeschraenkt.has(z.id)));
+    const zieleZeile = l.length === 1 && staende.length
+      ? `\n  Reihe: ${k.sequenz?.length ?? 0} Schritte · Ziele ${staende.length}${staende.length > zieleSichtbar.length ? ` (${staende.length - zieleSichtbar.length} eingeschränkte ausgeblendet)` : ''}: ${zieleSichtbar.map(z => `${z.art}:${z.id} ${z.art === 'firma' ? (s.crm.firmen.find(f => f.id === z.id)?.name ?? '—') : s.name(z.id)} (${z.status})`).join(', ')}`
+      : '';
     return `- ${k.id} · ${k.name} · ${k.status} · Playbook ${k.playbook} · Kanal ${k.kanal}${k.start ? ` · ${k.start}–${k.ende ?? ''}` : ''} · Ziel ${k.ziel}`
       + `\n  ${z.personen} Personen · angesprochen ${z.angesprochen} · reagiert ${z.reagiert} · Gespräche ${z.gespraeche} · Deals ${z.chancen} · kein Interesse ${z.keinInteresse} · offen ${z.offen} · Schritte offen ${z.schritteOffen} (fällig ${z.schritteFaellig})`
-      + `${l.length === 1 ? `\n  Schritte: ${k.schritte.map(x => `Tag ${x.tag} ${x.text}${x.erledigt ? ' ✓' : ''}`).join(' | ')}\n  Personen: ${sichtbar.map(id => `${id} ${s.name(id)}`).join(', ')}` : ''}`;
+      + `${l.length === 1 ? `\n  Schritte: ${k.schritte.map(x => `Tag ${x.tag} ${x.text}${x.erledigt ? ' ✓' : ''}`).join(' | ')}\n  Personen: ${sichtbar.map(id => `${id} ${s.name(id)}`).join(', ')}` : ''}${zieleZeile}`;
   });
   const koerper = [block('Kampagnen', zeilen), `Playbooks: ${PLAYBOOKS.map(p => `${p.id} (${p.name})`).join(', ')}`].join('\n\n');
   return crmAntwort(`KAMPAGNEN · ${l.length}${ausgeblendetText(s.eingeschraenkt.size)} · versendet wird nichts`, koerper, i.teil, t => `kampagnen_lage mit teil: ${t}`);

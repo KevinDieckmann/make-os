@@ -12,13 +12,14 @@
 import type { Fehlerklasse } from '@/lib/werkzeuge/vertrag';
 import { klasseAusStatus } from '@/lib/werkzeuge/vertrag';
 import type { AktionDef } from './aktionen/typen';
-import { MENSCH_NOTIZ_MAX, PRIVAT_GESUNDHEIT, PRIVAT_SYSTEM_FELD } from './aktionen/privat';
+import { MENSCH_NOTIZ_MAX, PRIVAT_GESUNDHEIT, PRIVAT_SYSTEM_FELD, WOCHENCHECK_GESUNDHEIT } from './aktionen/privat';
 
 export type PrivatAufloesung =
   | { ok: true; felder: Record<string, unknown> }
   | { ok: false; klasse: Fehlerklasse; fehler: string };
 
 export const PRIVAT_OHNE_EINWILLIGUNG = 'Nicht vorbereitet: Gesundheitsangaben gehen nur mit der Einwilligung „An die KI geben“ an Manni (Einstellungen › Datenschutz › Gesundheit). Sag das ruhig und ohne Druck.';
+export const WOCHENCHECK_OHNE_EINWILLIGUNG = 'Nicht vorbereitet: Gesundheit und Sport im Wochen-Check gehen nur mit den Einwilligungen „Gesundheitsdaten verarbeiten“ und „An die KI geben“ (Einstellungen › Datenschutz › Gesundheit). Ohne sie trag nur Beziehung und Routinen ein — sag das ruhig und ohne Druck.';
 export const PRIVAT_KEIN_ZUGANG = 'Nicht vorbereitet: Dieses Konto hat keinen Privat-Bereich.';
 
 /** Felder, die NUR der Server setzt — aus der Eingabe des Modells werden sie immer entfernt. */
@@ -53,6 +54,12 @@ export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<strin
   const [{ kontoSicht }, { modusErlaubt }] = await Promise.all([import('@/lib/zugang/konto-sicht-server'), import('./modus')]);
   if (!modusErlaubt('privat', await kontoSicht(person).catch(() => null))) return nein('rechte', PRIVAT_KEIN_ZUGANG);
 
+  // 23.12.: Wochen-Check mit Gesundheit/Sport (Art. 9) nur mit (a) „verarbeiten“ UND (b) „An die KI geben“ — sonst keine Karte (die Route ließe die Werte
+  // ohne (a) still fallen; Manni sagt es lieber vorher klar).
+  if (def.id === 'familie_wochencheck_eintragen' && WOCHENCHECK_GESUNDHEIT.some(b => f[b] !== undefined)) {
+    const { gesundheitAnKi, gesundheitVerarbeitungErlaubt } = await import('@/lib/datenschutz/gesundheit-einwilligung');
+    if (!(await gesundheitVerarbeitungErlaubt(person)) || !(await gesundheitAnKi(person))) return nein('sperre', WOCHENCHECK_OHNE_EINWILLIGUNG);
+  }
   const gesundheit = PRIVAT_GESUNDHEIT.has(def.id) || (def.id === 'routine_privat_anlegen' && (f.kategorie === 'gesundheit' || f.kategorie === 'erholung'));
   if (gesundheit) {
     const { gesundheitAnKi } = await import('@/lib/datenschutz/gesundheit-einwilligung');

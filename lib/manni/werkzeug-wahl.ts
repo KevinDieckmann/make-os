@@ -71,7 +71,9 @@ export const GEFAHR_FRAGE = W('in gefahr', 'gefährdet', 'gefaehrdet', 'deal-?ge
  * 22.12. (Kundengewinnung 2.6): „Such mir Firmen wie X in Y“ / „Wie weit ist die Suche?“ → `funde_stand` (+ `funde_suche_vorbereiten` als Karte);
  * „Wer hat geantwortet?“, „Antworten der Woche“ → `antworten_woche`; „Welche Einwände hören wir am häufigsten?“ → `einwaende_haeufig`.
  */
-export const FUNDE_FRAGE = W('such(e)? (mir |uns )?(neue )?(firmen|betriebe|unternehmen|kunden)', 'finde? (mir |uns )?(neue )?(firmen|betriebe|unternehmen)', '(firmen|betriebe|unternehmen) wie', 'wie weit ist die suche', 'stand der suche', 'homepage-?funde', `funde${E}`, 'firmensuche', 'firmen-?suche', 'such(e)? (mir |uns )?(neue )?[\\p{L}-]*(betriebe|firmen|unternehmen)', 'welche firmen hat die suche', 'die suche gefunden');
+export const FUNDE_FRAGE = W('such(e)? (mir |uns )?(neue )?(firmen|betriebe|unternehmen|kunden)', 'finde? (mir |uns )?(neue )?(firmen|betriebe|unternehmen)', '(firmen|betriebe|unternehmen) wie', 'wie weit ist die suche', 'stand der suche', 'homepage-?funde', `funde${E}`, 'firmensuche', 'firmen-?suche', 'such(e)? (mir |uns )?(neue )?[\\p{L}-]*(betriebe|firmen|unternehmen)', 'welche firmen hat die suche', 'die suche gefunden',
+  // 23.12. (Lücke 9): Zielliste des Prospectings und Recherche-Datei.
+  'ziel-?liste', `prospect(s|ing)?${E}`, 'recherche-?(liste|datei)');
 export const ANTWORTEN_FRAGE = W('antworten der woche', 'wer hat (uns |mir )?geantwortet', 'wer hat (sich )?zur(ü|ue)ckgemeldet', 'antworten (auf|von|aus) (die |der |den |unsere[nmr]? )?(kampagne|mail|follow)', 'eingegangene antworten', 'neue antworten', 'r(ü|ue)ckmeldungen (der|dieser|diese) woche', 'wer hat auf unsere (mails?|nachrichten|angebote) geantwortet', 'welche antworten kamen', 'antworten (kamen|sind) (diese|in dieser) woche');
 export const EINWAND_HAEUFIG_FRAGE = W('h(ä|ae)ufigst(e|en)? einw', 'einw(ä|a)nde .{0,30}h(ä|ae)ufig', 'einwand-?bibliothek', 'welche einw(ä|a)nde (h(ö|oe)ren|bekommen|kriegen)');
 export const LEAD_FIT_FRAGE = W('wie gut passt', 'passt .{1,60} zu uns', 'welche[nr]? fit', `lead-?fit${E}`, 'fit (a|b|c)\\b');
@@ -131,7 +133,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       // 19.12. (Runde 2 „Schärfen“): „Schick den Vertrag raus“ in gebeugter Form, Zugang des Kunden, Übergabe an die Lieferung.
       'vertrags', 'kundenzugang', 'kunden-?portal', 'übergabe', 'uebergabe',
       // 19.12. (Runde 2, Paket PR): Playbooks, Event- und Vertragsvorlagen.
-      'playbook', 'vorlage'),
+      'playbook', 'vorlage',
+      // 23.12. (Lücke 2, Kampagnen-Motor): Reihe setzen, ein Ziel aus der Reihe nehmen, Vorab-Freigabe zurücknehmen (Kennungen aus kampagnen_lage).
+      'mail-?reihe', 'sequenz', 'vorab-?freigabe', 'reihe (stopp|anh|setz|zur(ü|ue)ck|beend)', 'aus der reihe', '(stopp|beend)\\w* (die |der )?reihe'),
     // 18.12. (A3): netzwerk_lage (Redaktionsplan, Kampagnen nur als Kennungen/Zahlen), kampagne_zuordnen (interner Handgriff).
     werkzeuge: ['marketing_lage', 'kampagnen_lage', 'netzwerk_lage', 'marketing_stand', 'kampagne_zuordnen', 'brevo_lage', 'kennzahlen', 'crm_vorschlag', 'qualifizierung_lage', 'entwurf_ansprache'] },
   // 18.12. (A3): Netzwerk-Pflege dazu (netzwerk_lage, netzwerk_erinnerung, event_notiz); Wörter netzwerk, lange nicht, kontaktpflege, melden bei.
@@ -167,7 +171,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 18.12. (A7): Liste/Plan/Gerichte lesen zuerst, dann draufsetzen bzw. eine Mahlzeit einplanen.
     werkzeuge: ['einkauf_lage', 'einkauf_setzen', 'essen_planen'] },
   // 18.12. (A7): Familie & Partnerschaft — nur im Modus Privat (lib/manni/modus.ts); „Partner“ meint hier die Partnerschaft.
-  { id: 'familie', muster: W('familie', 'wertsch(ä|ae)tz', 'w(u|ü)nsch', 'zielkarte', 'familienrunde', 'menschen', 'freund', 'kontakte? privat', 'thema f(ü|ue)r', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch'),
+  { id: 'familie', muster: W('familie', 'wertsch(ä|ae)tz', 'w(u|ü)nsch', 'zielkarte', 'familienrunde', 'menschen', 'freund', 'kontakte? privat', 'thema f(ü|ue)r', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch',
+      // 23.12.: Wochen-Check, Monats-Check-up und „Unser Rhythmus“ (familie_lage teil wochencheck · rhythmus; eintragen als Karte über aktion_vorbereiten).
+      'wochen-?check', 'monats-?check', 'check-?up', 'wie war unsere woche', 'wie geht es uns', 'unser(en)? rhythmus'),
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
   { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer',
       // 19.12. (Paket „Kette“): „Anruf am Dienstag um 14:30“, „Rückruf“, „Telefonat“ — der Termin als Karte (termin_vorbereiten mit kontakt) steht dann mit im Zug.

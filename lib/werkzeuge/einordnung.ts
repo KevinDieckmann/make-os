@@ -132,7 +132,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   prognose: z('lesen', MT),
   // 22.12. (Kundengewinnung 2.6, lib/manni/kundengewinnung-werkzeuge.ts): Funde-Stand und Einwand-Bibliothek nur Zahlen/eigene Sätze; Antworten der Woche
   // tragen Namen aus der Kartei → gekapselt; die Firmen-Suche stellt Einstellungen um und startet einen Lauf (OSM) — nur als Karte (Register: Freigabe).
-  funde_stand: z('lesen'),
+  // 23.12. (Lücke 9): Teil „zielliste“ trägt Firmennamen aus Recherchen (Text Dritter) → gekapselt; der Funde-Stand selbst bleibt Zahlen in der Kopfzeile.
+  funde_stand: z('lesen', { fremd: KG_FREMD, gekapselt: true }),
   funde_suche_vorbereiten: z('intern'),
   antworten_woche: z('lesen', { fremd: KG_FREMD, gekapselt: true }),
   einwaende_haeufig: z('lesen'),

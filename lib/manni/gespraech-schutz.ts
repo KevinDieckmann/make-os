@@ -52,6 +52,8 @@ export const WEB_AGENTEN = new Set(['research', 'content', 'prospect', 'prospect
 export const VERTRAULICHE_QUELLEN = new Set(['postfach', 'kontakte', 'crm', 'bank', 'notizen', 'gedaechtnis', 'projekt-unterlagen', 'aufgaben', 'arbeitsbestaende', 'markttraktion', 'crm-ablage', 'meeting',
   // 29.09. (#K1/#K4): Termine (Arzt, Reha, Mandanten) sind vertraulich.
   'kalender',
+  // 23.12.: Wunsch/Dank der anderen Person aus dem Wochen-Check (familie_lage) — Privates zu zweit, nie an einen Web-Dienst.
+  'familie-wochencheck',
   // 09.10. (Paket 4a): die Antwort eines Heads (head_fragen) trägt Daten seines Bereichs — Kartei, Finanzen, Termine.
   'agent',
   // 09.10.: Gesundheits-Unterlagen der Person (Arztbriefe, Laborwerte — Art. 9), nur der Gesundheits-Head liest sie.

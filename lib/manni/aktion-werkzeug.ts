@@ -72,6 +72,9 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   // (Umsatzziele, Leadkanäle), Übergabe im Team, Kunden-Link, Verträge, Newsletter über Brevo, Reel-Werkstatt, Community. Events und Gäste laufen
   // über '/api/crm/bestand' (oben). Planung, Kunden-Link, Verträge, Newsletter und Social nehmen nur eine Sitzung — keine Zeile in lib/manni/innen.ts.
   '/api/crm/kampagnen': () => import('@/app/api/crm/kampagnen/route'),
+  // 23.12. (Lücken 2 + 9): Kampagnen-Motor (Reihe setzen, Ziel stoppen, Vorab-Freigabe zurück) und Zielliste des Prospectings — nur per Sitzung.
+  '/api/crm/kampagnen/motor': () => import('@/app/api/crm/kampagnen/motor/route'),
+  '/api/state/prospects': () => import('@/app/api/state/prospects/route'),
   '/api/crm/planung': () => import('@/app/api/crm/planung/route'),
   '/api/crm/uebergabe': () => import('@/app/api/crm/uebergabe/route'),
   '/api/fulfillment/kunde': () => import('@/app/api/fulfillment/kunde/route'),
@@ -89,6 +92,9 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   '/api/familie': () => import('@/app/api/familie/route'),
   '/api/familie/zukunft': () => import('@/app/api/familie/zukunft/route'),
   '/api/familie/runde': () => import('@/app/api/familie/runde/route'),
+  // 23.12.: Wochen-Check und Monats-Check-up zu zweit — nur die eigenen Antworten (die Routen kennen kein „für“).
+  '/api/familie/wochen-check': () => import('@/app/api/familie/wochen-check/route'),
+  '/api/familie/monats-check': () => import('@/app/api/familie/monats-check/route'),
   '/api/haushalt': () => import('@/app/api/haushalt/route'),
   '/api/haushalt/sparziele': () => import('@/app/api/haushalt/sparziele/route'),
   '/api/haushalt/aktion': () => import('@/app/api/haushalt/aktion/route'),

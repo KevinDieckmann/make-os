@@ -36,6 +36,85 @@ export const LINK_ADRESSE_HINWEIS = 'Die Adresse des Links zeigt nur die Seite F
 const KONTAKT_ID = /^c-[a-z0-9-]{2,80}$/;
 const LINK_ID = /^fl-[a-z0-9-]{4,60}$/;
 
+// ── Prospecting (23.12., Lücke 9): Zielliste pflegen, einen Eintrag in die Kartei übernehmen ────────────────────────────────────────────
+// Zielliste = PATCH /api/state/prospects (Einzeländerung mit Stand je Zeile, 409 bei fremder Änderung) — derselbe Weg wie die Oberfläche
+// (components/os/ProspectingView.tsx). Übernehmen = POST /api/crm/person, GENAU der Körper der Oberfläche (mit Person `weg: 'prospecting'`,
+// sonst `aktion: 'firma'`); Dublette/Art. 18 → 409 der Route. Alle `freigabe: 'sitzung'` (nie Dienstweg/Kanal). Nicht hier: Senden, Web-Anreichern,
+// automatisches Übernehmen. Den Kartei-Vermerk am Prospect (`kartei`) setzt danach `zielliste_aendern` nicht von selbst — die Oberfläche zeigt die Firma.
+export const PROSPECT_STATUS = ['neu', 'qualifiziert', 'kontaktiert', 'verworfen'] as const;
+const PROSPECT_ID = /^p-[a-z0-9-]{1,80}$/;
+const PROSPECT_FELDER = {
+  domain: { typ: 'text', max: 200, beschreibung: 'Webseite/Domain (optional)' },
+  industry: { typ: 'text', max: 200, beschreibung: 'Branche (optional)' },
+  size: { typ: 'text', max: 200, beschreibung: 'Größe, z. B. „11–50“ (optional)' },
+  region: { typ: 'text', max: 200, beschreibung: 'Region/Stadt (optional)' },
+  status: { typ: 'wahl', werte: PROSPECT_STATUS, beschreibung: 'Status in der Zielliste (ohne Angabe: neu)' },
+  fit: { typ: 'text', max: 2000, beschreibung: 'Warum sie passt — in den Worten der Person (optional)' },
+  angle: { typ: 'text', max: 2000, beschreibung: 'Aufhänger für die Ansprache (optional)' },
+} as const;
+const prospectZeile = (f: Readonly<Record<string, unknown>>) => [f.company && `„${t(f.company, 100)}“`, f.industry && t(f.industry, 60), f.region && t(f.region, 60), f.size && t(f.size, 40), f.domain && t(f.domain, 80), f.status && `Status ${t(f.status, 20)}`].filter(Boolean).join(' · ');
+/** Neue Kennung wie `prospectKennung` (lib/make-one/prospecting-data.ts): aus dem Namen + Zufallsteil der Karte — wiederholbar, nie aus der Zeit. */
+const neueProspectKennung = (name: unknown, kennung: string) => `p-${String(name ?? '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'firma'}-${uuidAus(kennung).replace(/[^a-z0-9]/g, '').slice(0, 12)}`;
+
+const AKTIONEN_PROSPECTING: readonly AktionDef[] = [
+  {
+    id: 'zielliste_setzen', bereich: 'vertrieb', titel: 'Firma auf die Zielliste setzen',
+    beschreibung: 'Setzt eine NEUE Firma auf die Zielliste des Prospectings (Status „neu“, ohne Angabe). Nur Firmendaten, keine Personen. Steht sie schon dort (funde_stand teil zielliste), stattdessen zielliste_aendern. Angeschrieben wird niemand.',
+    route: '/api/state/prospects', methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'funde_stand',
+    felder: { company: { typ: 'text', max: 200, beschreibung: 'Name der Firma' }, ...PROSPECT_FELDER },
+    pflicht: ['company'],
+    anfrage: (f, kennung) => ({ ops: [{ op: 'upsert', eintrag: { id: neueProspectKennung(f.company, kennung), company: f.company, status: f.status ?? 'neu', ...mitWert({ domain: f.domain, industry: f.industry, size: f.size, region: f.region, fit: f.fit, angle: f.angle }), source: 'Manni', addedAt: new Date().toISOString() } }] }),
+    vorschau: f => `Neu auf der Zielliste: ${prospectZeile(f)} · nur Firmendaten, es geht nichts raus`,
+    zeigen: () => WEG.prospecting(),
+  },
+  {
+    id: 'zielliste_aendern', bereich: 'vertrieb', titel: 'Eintrag der Zielliste ändern',
+    beschreibung: 'Ändert einen Eintrag der Zielliste (Status, Branche, Fit, Aufhänger …) mit dem Stand vom Vorbereiten — inzwischen geändert → nichts gespeichert. Kennung p-… aus funde_stand teil zielliste.',
+    route: '/api/state/prospects', methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'funde_stand',
+    stand: { liste: 'state.prospects', feld: 'stand', idFeld: 'id' },
+    felder: { id: { typ: 'text', max: 82, beschreibung: 'Kennung des Eintrags (p-…)' }, company: { typ: 'text', max: 200, beschreibung: 'Neuer Name der Firma (optional)' }, ...PROSPECT_FELDER },
+    pflicht: ['id'],
+    pruefen: f => (!PROSPECT_ID.test(String(f.id)) ? 'id: Kennung p-… erwartet.' : ['company', ...Object.keys(PROSPECT_FELDER)].some(n => f[n] !== undefined) ? null : 'Nichts zu ändern — nenne mindestens ein Feld.'),
+    anfrage: (f, _k, stand) => ({ ops: [{ op: 'teil', id: f.id, felder: mitWert({ company: f.company, domain: f.domain, industry: f.industry, size: f.size, region: f.region, status: f.status, fit: f.fit, angle: f.angle }), ...(stand ? { stand } : {}) }] }),
+    vorschau: f => `Zielliste ${t(f.id, 82)}: ${prospectZeile(f) || '—'} · es geht nichts raus`,
+    zeigen: () => WEG.prospecting(),
+  },
+  {
+    id: 'zielliste_entfernen', bereich: 'vertrieb', titel: 'Eintrag von der Zielliste löschen',
+    beschreibung: 'Löscht einen Eintrag ganz von der Zielliste (endgültig). Wer ihn nur aussortieren will: zielliste_aendern mit status verworfen. Kennung p-… aus funde_stand teil zielliste.',
+    route: '/api/state/prospects', methode: 'PATCH', wirkung: 'loeschen', liestAus: 'funde_stand',
+    stand: { liste: 'state.prospects', feld: 'stand', idFeld: 'id' },
+    felder: { id: { typ: 'text', max: 82, beschreibung: 'Kennung des Eintrags (p-…)' } },
+    pflicht: ['id'],
+    pruefen: f => (PROSPECT_ID.test(String(f.id)) ? null : 'id: Kennung p-… erwartet.'),
+    anfrage: (f, _k, stand) => ({ ops: [{ op: 'delete', id: f.id, ...(stand ? { stand } : {}) }] }),
+    vorschau: f => `Eintrag ${t(f.id, 82)} wird von der Zielliste gelöscht (endgültig) — die Kartei bleibt unberührt`,
+    zeigen: () => WEG.prospecting(),
+  },
+  {
+    id: 'prospect_uebernehmen', bereich: 'vertrieb', titel: 'Eintrag der Zielliste in die Kartei übernehmen',
+    beschreibung: 'Übernimmt eine Firma der Zielliste in die Kartei (wie „In die Kartei“ im Prospecting) — mit vorname/nachname zusätzlich den Ansprechpartner über den Weg „Person anlegen“ (Herkunft Recherche). Firmendaten so, wie sie in der Zielliste stehen (funde_stand teil zielliste). Gibt es die Person schon, lehnt der Server ab. Keine Einwilligung, es geht nichts raus.',
+    route: '/api/crm/person', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'funde_stand',
+    felder: {
+      company: { typ: 'text', max: 160, beschreibung: 'Name der Firma (wie in der Zielliste)' },
+      domain: { typ: 'text', max: 300, beschreibung: 'Webseite/Domain (optional)' },
+      industry: { typ: 'text', max: 160, beschreibung: 'Branche (optional)' },
+      size: { typ: 'text', max: 160, beschreibung: 'Größe (optional)' },
+      vorname: { typ: 'text', max: 80, beschreibung: 'Vorname des Ansprechpartners (optional)' },
+      nachname: { typ: 'text', max: 80, beschreibung: 'Nachname des Ansprechpartners (optional)' },
+      email: { typ: 'text', max: 160, beschreibung: 'E-Mail des Ansprechpartners (optional, nur mit Namen)' },
+      position: { typ: 'text', max: 120, beschreibung: 'Position des Ansprechpartners (optional, nur mit Namen)' },
+    },
+    pflicht: ['company'],
+    pruefen: f => (!f.vorname && !f.nachname && (f.email || f.position) ? 'email/position gehören zu einem Ansprechpartner — nenne vorname oder nachname.' : null),
+    anfrage: (f, kennung) => (f.vorname || f.nachname
+      ? { aktion: 'anlegen', weg: 'prospecting', id: `c-${uuidAus(kennung)}`, person: { vorname: f.vorname ?? '', nachname: f.nachname ?? '', email: f.email ?? '', position: f.position ?? '', firma: f.company, ...(f.domain ? { webseite: f.domain } : {}), firmaZusatz: mitWert({ branche: f.industry, mitarbeiter: f.size }) } }
+      : { aktion: 'firma', firma: mitWert({ name: f.company, webseite: f.domain, branche: f.industry, mitarbeiter: f.size }) }),
+    vorschau: f => [`Firma „${t(f.company, 100)}“ in die Kartei`, f.industry && t(f.industry, 60), f.domain && t(f.domain, 80), (f.vorname || f.nachname) && `mit Ansprechpartner ${`${t(f.vorname, 80)} ${t(f.nachname, 80)}`.trim()}${f.position ? ` (${t(f.position, 60)})` : ''}`, 'Herkunft Recherche — keine Einwilligung, es geht nichts raus'].filter(Boolean).join(' · '),
+    zeigen: (f, kennung) => (f.vorname || f.nachname ? WEG.kontakt(`c-${uuidAus(kennung)}`) : WEG.firma()),
+  },
+];
+
 export const AKTIONEN_VERTRIEB: readonly AktionDef[] = [
   {
     // Der Weg der Kartei („+ Kontakt“, components/os/crm/daten.ts): Dublette (Mail, Nummer + Nachname) und Art. 18 lehnt die Route mit 409 ab,
@@ -300,4 +379,5 @@ export const AKTIONEN_VERTRIEB: readonly AktionDef[] = [
     vorschau: f => [`Person ${t(f.id, 82)}`, `LinkedIn: ${t(f.schritt, 20)}${f.schritt === 'antwort' ? ` (${t(f.art, 20)})` : ''}`, f.schritt === 'profil' && t(f.url, 120), f.schritt === 'geschrieben' && f.text && `„${t(f.text, 100)}“`, 'nur vermerkt — nichts geht an LinkedIn'].filter(Boolean).join(' · '),
     zeigen: f => WEG.kontakt(String(f.id)),
   },
+  ...AKTIONEN_PROSPECTING,
 ];

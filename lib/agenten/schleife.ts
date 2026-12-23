@@ -51,6 +51,11 @@ export interface AufrufErgebnis {
   ok: boolean;
   /** Fremd-Quelle (lib/manni/fremd.ts) — gesetzt nur, wenn das Ergebnis wirklich Text Dritter tragen kann. */
   quelle?: string | null;
+  /**
+   * 23.12.: das Ergebnis hat seinen Text Dritter in DIESEM Aufruf schon selbst in `fremd()` gekapselt (z. B. `familie_lage` teil „wochencheck“:
+   * nur Wunsch/Dank der anderen Person) — `quelle` setzt dann „fremd gelesen“, eingepackt wird nicht ein zweites Mal.
+   */
+  gekapselt?: boolean;
   /** Kategorien, die mit diesem Ergebnis in den nächsten Prompt gehen. */
   kategorien?: readonly KiKategorie[];
   gestapelt?: boolean;
@@ -186,7 +191,7 @@ export function ergebnisBegrenzt(inhalt: string, max = ERGEBNIS_ZEICHEN_MAX): st
 /** Das Ergebnis fürs Modell: gekapselt, wenn es Text Dritter trägt (außer der Leser kapselt selbst); über der Grenze sichtbar gekürzt. */
 export function inhaltFuerModell(name: string, e: AufrufErgebnis): string {
   const inhalt = ergebnisBegrenzt(e.inhalt ?? '');
-  return e.quelle && !SELBST_GEKAPSELT.has(name) ? fremd(e.quelle, inhalt) : inhalt;
+  return e.quelle && !SELBST_GEKAPSELT.has(name) && !e.gekapselt ? fremd(e.quelle, inhalt) : inhalt;
 }
 
 /** Ein Werkzeug, das wirft, beendet nie das ganze Gespräch — das Modell bekommt einen klaren Fehler und arbeitet weiter (Härtetest 09.10.). */

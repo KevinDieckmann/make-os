@@ -135,7 +135,7 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       // Zielkarten, Familienrunde, Haushalt (Budget, Sparziele, Fixkosten = Planwerte der eigenen Buchführung) — alles intern, NUR im Modus Privat.
       'erholung_einheit:intern', 'erholung_ziel:intern', 'erholung_fokus:intern', 'erholung_programm:intern', 'koerper_eintrag:intern', 'koerper_leitsatz:intern',
       'alltag_einstellen:intern', 'rezept_anlegen:intern', 'einkauf_abhaken:intern', 'routine_privat_anlegen:intern', 'familie_date:intern', 'familie_date_status:intern',
-      'familie_wertschaetzung:intern', 'familie_thema:intern', 'familie_wunsch:intern', 'mensch_anlegen:intern', 'mensch_notiz:intern', 'zielkarte_anlegen:intern',
+      'familie_wertschaetzung:intern', 'familie_thema:intern', 'familie_wunsch:intern', 'familie_wochencheck_eintragen:intern', 'familie_monatscheck_eintragen:intern', 'mensch_anlegen:intern', 'mensch_notiz:intern', 'zielkarte_anlegen:intern',
       'zielkarte_fortschritt:intern', 'familienrunde_festhalten:intern', 'haushalt_budget:intern', 'sparziel_anlegen:intern', 'sparziel_einzahlen:intern', 'fixkosten_markieren:intern',
       // 19.12. (Abdeckung P3 Finanzen, lib/manni/aktionen/finanzen.ts): Storno/Zurückziehen/Kontostand/Beleg = Geld (nur Klick aus der Sitzung).
       'rechnung_stornieren:geld', 'rechnung_zurueckziehen:geld', 'rechnung_kopieren:intern', 'rechnung_zuordnen:intern', 'buchung_zuordnen:intern', 'buchungsregel_lernen:intern',
@@ -184,6 +184,10 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       'vertragsvorlage_aendern:intern', 'vertragsvorlage_geprueft:intern', 'vertragsvorlage_archivieren:intern', 'vertragsart_anlegen:intern',
       // 22.12. (Abdeckung): Buchungsanfragen (Sitzung, nie Dienstweg — annehmen/ablehnen gehen nach außen) · Mandat beenden (Geld: Liquiplan).
       'buchungsanfrage_annehmen:aussen', 'buchungsanfrage_ablehnen:aussen', 'buchungsanfrage_uebernehmen:intern', 'mandat_beenden:geld',
+      // 23.12. (Lücken 2 + 9): Kampagnen-Motor (Reihe setzen, Ziel stoppen, Vorab-Freigabe zurück) und Prospecting (Zielliste, In die Kartei) —
+      // alle nur per Sitzung; endgültig von der Zielliste löschen = Wirkung `loeschen`.
+      'kampagne_reihe_setzen:intern', 'kampagne_ziel_stoppen:intern', 'kampagne_reihe_zuruecknehmen:intern',
+      'zielliste_setzen:intern', 'zielliste_aendern:intern', 'zielliste_entfernen:loeschen', 'prospect_uebernehmen:intern',
     ].sort());
   });
   it('nach außen und Geld nie über den Dienstweg', () => {

@@ -18,6 +18,9 @@
 // 19.12. (Paket P6, MANNI_ABDECKUNG.md): die Lese-Werkzeuge liefern zusätzlich die Kennungen für die neuen Privat-Aktionen des Katalogs
 // (lib/manni/aktionen/privat.ts, nur als Karte): `routinen_lage` teil „erholung“ (eigene Programme/Ziele), `einkauf_lage` mit Posten-Kennung,
 // `familie_lage` teil „listen“ (Date-Ideen, Themen, Wünsche), „menschen“ (Kontakte privat) und „zukunft“ (Zielkarten). Keine neuen Werkzeuge.
+// 23.12.: `familie_lage` teil „wochencheck“ (Wochen-Check zu zweit, Regeln unten bei `wochencheckTeil`) und „rhythmus“ (Unser Rhythmus); eintragen nur als
+// Karte (`familie_wochencheck_eintragen`, `familie_monatscheck_eintragen`, Ja nur aus der Sitzung). Gespräche zu zweit, Reden-Abschriften und die Familienrunde
+// gehen bewusst NICHT an Manni.
 // Geschrieben wird NUR über die offiziellen Routen (`innen()`, im Namen der Person). Antworten an das Modell: eigene Angaben des Haushalts, Kennungen,
 // Zahlen — kein Text Dritter (keine Mails, keine Notizen, keine Kontakt-Notizen). Keine Namen, Beträge oder Gesundheitsangaben im Code.
 
@@ -219,7 +222,88 @@ async function familieLaden(person: string) {
   return { haushalt: z.haushalt, sicht: familieFuerPerson(f, person) };
 }
 
-export const FAMILIE_TEILE = ['ueberblick', 'listen', 'menschen', 'zukunft'] as const;
+export const FAMILIE_TEILE = ['ueberblick', 'listen', 'menschen', 'zukunft', 'wochencheck', 'rhythmus'] as const;
+
+// ── Wochen-Check und „Unser Rhythmus“ (23.12.) — dieselben Regeln wie GET /api/familie/wochen-check bzw. /api/familie/rhythmus ──────────
+// Wochen-Check: EINE Filterstelle `checkFuerPerson` (lib/familie/wochen-check.ts) — die andere Person erst nach dem eigenen Eintrag. Für Manni enger
+// als die Oberfläche: eigene Gesundheit/Sport nur mit (b) `gesundheitAnKi`, die der anderen Person nur mit `gesundheitFuerManni` (ihr (b)+(c)+Teilen)
+// UND eigenem (b) — sonst fallen die Werte ganz weg (auch aus Makis Sätzen, die aus der gekürzten Sicht gerechnet werden). Wunsch/Dank der anderen
+// Person sind Text Dritter: nur in `fremd()`, das Ergebnis meldet `daten.fremd` (kimmi setzt dann „fremd gelesen“), `daten.gesundheit` = Werte
+// zu Gesundheit/Sport stehen wirklich drin (Kategorie gesundheit). Personen nie mit Namen.
+
+/** Ergebnis-Marken von `familie_lage` (lib/manni → app/api/kimmi): was wirklich in der Antwort steht. */
+export interface FamilieLageDaten { fremd?: true; gesundheit?: true }
+export const FAMILIE_FREMD_QUELLE = 'familie-wochencheck';
+
+async function wochencheckTeil(person: string, haushalt: string): Promise<WerkzeugRueckgabe> {
+  const [{ ladeCheck }, wc, { wocheVon }, { localDay }, ge, { fremd }, { mitgliederVon }] = await Promise.all([
+    import('@/lib/familie/wochen-check-server'), import('@/lib/familie/wochen-check'), import('@/lib/familie/spiele'), import('@/lib/zeit'),
+    import('@/lib/datenschutz/gesundheit-einwilligung'), import('@/lib/anthropic'), import('@/lib/familie/zukunft-server'),
+  ]);
+  const c = await ladeCheck(haushalt);
+  const eigenKi = await ge.gesundheitAnKi(person);
+  // Wer im Haushalt darf seine Gesundheitswerte an MEINEN Manni geben? Vorab gerechnet (die Filterstelle ist synchron).
+  const darf = new Map<string, boolean>();
+  for (const m of await mitgliederVon(haushalt)) if (m.person !== person) darf.set(m.person, eigenKi && (await ge.gesundheitFuerManni(m.person, person)));
+  const woche = wocheVon(localDay());
+  const ohneEigeneGesundheit = <T extends { person: string; werte?: import('@/lib/familie/wochen-check').Werte }>(e: T): T => {
+    if (e.person !== person || eigenKi || !e.werte) return e;
+    const { gesundheit: _g, sport: _s, ...rest } = e.werte;
+    return { ...e, werte: rest };
+  };
+  const wochen = wc.checkFuerPerson(c, person, p => darf.get(p) === true, 2).map(w => ({ ...w, eintraege: w.eintraege.map(ohneEigeneGesundheit) }));
+  const jetzt = wochen.find(w => w.woche === woche) ?? { woche, eintraege: [] };
+  const vor = wochen.filter(w => w.woche < woche).at(-1);
+  const eigen = jetzt.eintraege.find(e => e.person === person);
+  const andere = jetzt.eintraege.filter(e => e.person !== person);
+  const werteText = (w?: import('@/lib/familie/wochen-check').Werte) =>
+    wc.BEREICHE.filter(b => typeof w?.[b] === 'number').map(b => `${wc.BEREICH_NAME[b]} ${w![b]}`).join(' · ') || 'keine Werte';
+  let gesundheit = false;
+  const zaehltGesundheit = (w?: import('@/lib/familie/wochen-check').Werte) => { if (w && (typeof w.gesundheit === 'number' || typeof w.sport === 'number')) gesundheit = true; };
+  const zeilen: string[] = [`Wochen-Check ${woche} (Sicht der Person; jede Person schätzt 1–5 für sich ein, die andere Person erst nach dem eigenen Eintrag). Eintragen als Karte: aktion_vorbereiten familie_wochencheck_eintragen. Die Ansicht heißt „familie“.`];
+  if (eigen) { zaehltGesundheit(eigen.werte); zeilen.push(`Du: ${werteText(eigen.werte)}${eigen.wunsch ? ` · Wunsch: ${eigen.wunsch}` : ''}${eigen.dank ? ` · Dank: ${eigen.dank}` : ''}`); }
+  else zeilen.push('Du: noch nicht eingetragen.');
+  if (!eigenKi) zeilen.push('Gesundheit und Sport stehen hier nicht — dafür braucht es die Einwilligung „An die KI geben“ (Einstellungen › Datenschutz › Gesundheit).');
+  const fremdTeile: string[] = [];
+  for (const a of andere) {
+    if (a.verborgen) { zeilen.push('Die andere Person: hat eingetragen — sichtbar, sobald du eingetragen hast.'); continue; }
+    zaehltGesundheit(a.werte);
+    zeilen.push(`Die andere Person: ${werteText(a.werte)}${a.ohneGesundheit ? ' (Gesundheit/Sport nicht freigegeben)' : ''}${a.wunsch || a.dank ? ' · Wunsch/Dank im Datenblock' : ''}`);
+    if (a.wunsch) fremdTeile.push(`Wunsch der anderen Person: ${a.wunsch}`);
+    if (a.dank) fremdTeile.push(`Dank der anderen Person: ${a.dank}`);
+    if (!a.ohneGesundheit && a.werte && ('gesundheit' in a.werte || 'sport' in a.werte)) {
+      const { leseZugriffLauf } = await import('@/lib/store/leseprotokoll');
+      leseZugriffLauf({ art: 'zoe', person }, 'zoe:familie_lage', 'gesundheit', { betroffen: a.person, anzahl: 1 });
+    }
+  }
+  if (!andere.length) zeilen.push('Die andere Person: noch nicht eingetragen.');
+  if (vor) { const ev = vor.eintraege.find(e => e.person === person); if (ev) { zaehltGesundheit(ev.werte); zeilen.push(`Du letzte Woche (${vor.woche}): ${werteText(ev.werte)}`); } }
+  zeilen.push(`Maki sagt: ${wc.makiSaetze(jetzt, person, () => 'Die andere Person', vor).join(' ')}`);
+  if (fremdTeile.length) zeilen.push(fremd(FAMILIE_FREMD_QUELLE, fremdTeile.join('\n')));
+  const daten: FamilieLageDaten = { ...(fremdTeile.length ? { fremd: true as const } : {}), ...(gesundheit ? { gesundheit: true as const } : {}) };
+  return erfolg(zeilen.join('\n'), Object.keys(daten).length ? daten as Record<string, unknown> : undefined);
+}
+
+async function rhythmusTeil(person: string, haushalt: string, sicht: import('@/lib/familie/typen').Familie): Promise<WerkzeugRueckgabe> {
+  const [{ ladeCheck }, { ladeMonatsCheck }, { wocheVon }, { rhythmusBauen }, { localDay }, { WEG }] = await Promise.all([
+    import('@/lib/familie/wochen-check-server'), import('@/lib/familie/monats-check-server'), import('@/lib/familie/spiele'), import('@/lib/familie/rhythmus'),
+    import('@/lib/zeit'), import('@/lib/wege'),
+  ]);
+  const heute = localDay();
+  const woche = wocheVon(heute), monat = heute.slice(0, 7);
+  const [wcB, mc] = await Promise.all([ladeCheck(haushalt), ladeMonatsCheck(haushalt)]);
+  // Genau wie GET /api/familie/rhythmus: nur „hast du selbst schon geantwortet?“ — nie, ob die andere Person etwas versäumt hat.
+  const r = rhythmusBauen({
+    familie: sicht, person, heute, jetzt: new Date().toISOString(), wirLink: WEG.familie('wir'),
+    wochenCheckEigen: !!wcB.wochen.find(w => w.woche === woche)?.eintraege.some(e => e.person === person),
+    monatsCheckEigen: !!mc.monate.find(m => m.monat === monat)?.eintraege.some(e => e.person === person),
+  });
+  return erfolg([
+    `Unser Rhythmus (keine Punkte, keine Pflicht — offen heißt „wenn ihr mögt“): ${r.satz}`,
+    ...r.ebenen.filter(e => e.punkte.length).map(e => `${e.name}: ${e.punkte.map(p => `${p.titel}${p.wann ? ` (${p.wann})` : ''} · ${p.stand === 'getan' ? 'getan' : 'offen'}`).join(' · ')}`),
+    'Wochen-Check eintragen: aktion_vorbereiten familie_wochencheck_eintragen · Monats-Check-up: familie_monatscheck_eintragen.',
+  ].join('\n'));
+}
 /** So viel einer Notiz zeigt die Antwort — der Rest steht sichtbar als „… (+n Zeichen)“ daneben (nie still weggelassen). */
 const NOTIZ_ZEIGEN = 300;
 
@@ -264,6 +348,8 @@ async function familieLage(i: Record<string, unknown>, _o: string, person?: stri
   if (!(FAMILIE_TEILE as readonly string[]).includes(teil)) return fehlschlag('eingabe', `Nicht ausgeführt: teil ist einer von ${FAMILIE_TEILE.join(' · ')}.`);
   const geladen = await familieLaden(person!);
   if (!geladen) return fehlschlag('rechte', 'Nicht ausgeführt: Familie & Partnerschaft gibt es nur für Konten mit Haushalt.');
+  if (teil === 'wochencheck') return wochencheckTeil(person!, geladen.haushalt);
+  if (teil === 'rhythmus') return rhythmusTeil(person!, geladen.haushalt, geladen.sicht);
   if (teil !== 'ueberblick') return familieTeil(teil, person!, geladen);
   const s = geladen.sicht;
   const [{ localDay }, { wichtigeTage, naechstesGespraech, pflegeRhythmus }] = await Promise.all([import('@/lib/zeit'), import('@/lib/familie/logik')]);
@@ -348,7 +434,7 @@ export const PRIVAT_A7_REGISTER: Record<string, { gruppe: string; risiko: Risiko
   einkauf_lage: { gruppe: 'gesundheit', risiko: 'frei', vorschau: async () => ({ titel: 'Einkauf & Essensplan lesen', nachher: 'Liste, Plan, Gerichte' }) },
   essen_planen: { gruppe: 'gesundheit', risiko: 'frei', vorschau: async i => ({ titel: 'Mahlzeit planen', nachher: `${kurz(i.tag, 2)} ${kurz(i.mahlzeit, 12)} · ${kurz(i.wert, 80) || kurz(i.gericht, 64)}` }) },
   training_eintragen: { gruppe: 'gesundheit', risiko: 'frei', vorschau: async i => ({ titel: 'Training eintragen', nachher: `${kurz(i.sport, 40)} · ${kurz(i.dauerMin, 5)} Min.` }) },
-  familie_lage: { gruppe: 'familie', risiko: 'frei', vorschau: async () => ({ titel: 'Familie lesen', nachher: 'Vereinbarungen, Dates, wichtige Tage' }) },
+  familie_lage: { gruppe: 'familie', risiko: 'frei', vorschau: async () => ({ titel: 'Familie lesen', nachher: 'Vereinbarungen, Dates, wichtige Tage, Wochen-Check, Rhythmus' }) },
   familie_eintrag: { gruppe: 'familie', risiko: 'frei', vorschau: async i => ({ titel: i.art === 'vereinbarung_erledigt' ? 'Vereinbarung erledigt' : i.art === 'date_idee' ? 'Date-Idee anlegen' : 'Vereinbarung anlegen', nachher: kurz(i.text ?? i.titel ?? i.id, 80) }) },
 };
 
@@ -398,7 +484,7 @@ export const PRIVAT_A7_WERKZEUG_DEFS = [
   },
   {
     name: 'familie_lage',
-    description: 'Liest Familie & Partnerschaft in der Sicht der Person: offene Vereinbarungen (mit Kennung), geplante Dates, wichtige Tage der nächsten 30 Tage, nächstes Paar-Gespräch, Pflege-Rhythmus, Zahl offener Themen/Wünsche. Personen nur als „du“, „gemeinsam“, „die andere Person“. Private Einträge der anderen Person fehlen. Mit teil: „listen“ (Date-Ideen, offene Themen und Wünsche mit Kennung), „menschen“ (Kontakte privat der Seite Menschen: Name, Rolle, Geburtstag, letzter Kontakt, Notiz), „zukunft“ (Zielkarten). Ändern dann als Karte über aktion_vorbereiten: familie_date · familie_date_status · familie_thema · familie_wunsch · familie_wertschaetzung · mensch_anlegen · mensch_notiz · zielkarte_anlegen · zielkarte_fortschritt · familienrunde_festhalten.',
+    description: 'Liest Familie & Partnerschaft in der Sicht der Person: offene Vereinbarungen (mit Kennung), geplante Dates, wichtige Tage der nächsten 30 Tage, nächstes Paar-Gespräch, Pflege-Rhythmus, Zahl offener Themen/Wünsche. Personen nur als „du“, „gemeinsam“, „die andere Person“. Private Einträge der anderen Person fehlen. Mit teil: „listen“ (Date-Ideen, offene Themen und Wünsche mit Kennung), „menschen“ (Kontakte privat der Seite Menschen: Name, Rolle, Geburtstag, letzter Kontakt, Notiz), „zukunft“ (Zielkarten), „wochencheck“ (Wochen-Check zu zweit: eigene Einschätzung 1–5, die der anderen Person erst nach dem eigenen Eintrag, Makis Sätze — Gesundheit/Sport nur mit Einwilligung), „rhythmus“ (Unser Rhythmus: täglich · wöchentlich · monatlich · jährlich, getan/offen). Ändern dann als Karte über aktion_vorbereiten: familie_wochencheck_eintragen · familie_monatscheck_eintragen · familie_date · familie_date_status · familie_thema · familie_wunsch · familie_wertschaetzung · mensch_anlegen · mensch_notiz · zielkarte_anlegen · zielkarte_fortschritt · familienrunde_festhalten.',
     input_schema: { type: 'object', properties: { teil: { type: 'string', enum: [...FAMILIE_TEILE], description: 'Vorgabe ueberblick' } }, required: [], additionalProperties: false },
   },
   {

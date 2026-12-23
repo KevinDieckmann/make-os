@@ -87,6 +87,7 @@ import { willStrom } from '@/lib/http/sse';
 import { sseAntwort, type StromArbeit } from '@/lib/http/sse-antwort';
 import { erfolg, fehlschlag, vertragPasstZurSicht } from '@/lib/werkzeuge/vertrag';
 import { vertragVon } from '@/lib/werkzeuge/register';
+import { FAMILIE_FREMD_QUELLE, type FamilieLageDaten } from '@/lib/manni/privat-werkzeuge';
 import { ausgangVermerken, vertragsPruefung } from '@/lib/werkzeuge/huelle';
 
 /** Gesprächsmodus: Antworten werden vorgelesen (flüchtiger Teil des Auftrags). */
@@ -678,11 +679,15 @@ export async function POST(req: Request) {
             if (name === 'ablauf_lage') kats.push(...((await ablaufKategorien(person, werkzeugSicht)) as KiKategorie[]));
             // head_fragen: die Antwort trägt die Kategorien, mit denen der Head lief (Schalter, Einwilligung — nie mehr).
             if (name === 'head_fragen' && lauf.ok) kats.push(...(await headFrageKategorien(person, String(a.input?.head ?? '')).catch(() => [] as KiKategorie[])));
-            const quelle = FREMD_WERKZEUGE[name] ?? null;
+            // familie_lage (23.12.): Wochen-Check mit Wunsch/Dank der anderen Person → selbst gekapselt, „fremd gelesen“; Gesundheit/Sport nur, wenn sie
+            // wirklich drinstehen (das Werkzeug hat Einwilligung (b) bzw. `gesundheitFuerManni` schon geprüft).
+            const famDaten = name === 'familie_lage' && lauf.ok ? (lauf.ergebnis.daten as FamilieLageDaten | undefined) : undefined;
+            if (famDaten?.gesundheit) kats.push('gesundheit');
+            const quelle = FREMD_WERKZEUGE[name] ?? (famDaten?.fremd ? FAMILIE_FREMD_QUELLE : null);
             if (lauf.ok && lauf.ergebnis.daten) { const bd = (await import('@/lib/manni/antwort-bild')).bildAusDaten(lauf.ergebnis.daten); if (bd) bildKandidaten.push(bd); }
             if (name === 'extern_oeffnen' && lauf.ok) { const kn = externKnopfAus((lauf.ergebnis.daten as { extern?: unknown } | undefined)?.extern); if (kn) externKnoepfe.push(kn); }
             // Der Ausgang kommt typisiert aus der Hülle (V3) — ein Vorschlag im Stapel ist kein Fehlschlag, nie mehr ein Muster über den Text.
-            return { inhalt: lauf.text, ok: lauf.ok, ...(lauf.gestapelt ? { gestapelt: true } : {}), ...(lauf.vorschlagId ? { vorschlagId: lauf.vorschlagId } : {}), ...(quelle ? { quelle } : {}), kategorien: kats };
+            return { inhalt: lauf.text, ok: lauf.ok, ...(lauf.gestapelt ? { gestapelt: true } : {}), ...(lauf.vorschlagId ? { vorschlagId: lauf.vorschlagId } : {}), ...(quelle ? { quelle } : {}), ...(famDaten?.fremd ? { gekapselt: true } : {}), kategorien: kats };
           }
           // run_agent — Vertrag (V3): die Eingabe muss passen (Agent als Text, Auftrag als Text), sonst ein klarer Satz, nichts gestartet.
           const pr = vertragsPruefung('run_agent', a.input ?? {}, { sicht: werkzeugSicht });
