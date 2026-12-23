@@ -75,8 +75,8 @@ describe('Katalog (rein)', () => {
     expect(JSON.stringify(d)).not.toMatch(/GEHEIMER|titel/);
     expect(d.top3).toEqual(['t-1', 't-2', 't-3']);
     const s = wpSchritte(d);
-    expect(s.map(x => x.id)).toEqual([WP.bilanz, 'b1', WP.top3]);
-    expect(s[1]).toMatchObject({ zusatz: '2026-12-22 09:00 · 90 Min.', ziel: { seite: 'kalender-tag', kennung: '2026-12-22' } });
+    expect(s.map(x => x.id)).toEqual([WP.bilanz, WP.planCheck, 'b1', WP.top3]);
+    expect(s[2]).toMatchObject({ zusatz: '2026-12-22 09:00 · 90 Min.', ziel: { seite: 'kalender-tag', kennung: '2026-12-22' } });
   });
   it('Termine vorbereiten: nur eigene, nicht ganztägig, ab heute, mit Bezug — nur Kennungen', () => {
     const t = tvTermineAus([

@@ -1,21 +1,28 @@
 // ─── Ablauf-Art „Ziele-Review“ (18.12., Vision Control, Paket A5a) — Bereich Business; Privat in ./ziele-review-privat.ts ─────────────────────
-// Monat oder Quartal durchgehen: je offenem Ziel des Horizonts ein Schritt (Ziel auf der Bühne), dazu selbst gerechnet: Fortschritt, Termin, wie viele
+// Monat, Quartal oder Jahr durchgehen (Jahr seit 23.12. spät — „Lass uns das Jahr planen“): je offenem Ziel des Horizonts ein Schritt (Ziel auf der Bühne), dazu selbst gerechnet: Fortschritt, Termin, wie viele
 // Meilensteine offen/überfällig sind und welcher als nächster fällig ist (nur Kennungen).
 //   starten      liest die Ziele über die offizielle Route (`?space=` — Sicht, eigene Ziele, nur Business wie ein Klick) und friert NUR Kennung und
 //                Fortschritt beim Start ein.
 //   ergebnis     „angesehen“. Mit `fortschritt` (0–100, die Zahl der Person): eine Änderung am Ziel — wie `setze_ziele` IMMER erst auf ein Ja: die Karte
 //                (`ablauf_weiter`) liegt im Stapel, der Schritt wartet; das Ja schreibt über PATCH /api/state/ziele mit dem Stand (409 bei fremder Änderung).
+//   Plan-Check   (23.12. spät) vor dem Abschluss: Zeit · Geld · Umsatz · To-dos über `planCheckZug` (./woche-planen.ts — derselbe Lese-Weg wie
+//                `plan_pruefen`, Vorschläge als Karten über create_task/setze_meilenstein, nie direkt). Horizont: Monat → monat, Quartal/Jahr → quartal.
 //   ueberspringen · abschliessen (zählt, schreibt nichts).
 // Antworten an Manni: Kennungen und Zahlen — keine Ziel-Titel (die stehen auf der Bühne; lesen kann Manni sie über `planung_lage`).
 
 import { nichtsZuTun } from '../typen';
+import { PLAN_CHECK, planCheckZug } from './woche-planen';
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufBereich, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufStart, AblaufZug } from '../typen';
 
 export const ZIELE_REVIEW_ART = 'ziele-review';
-export const ZR = { maxZiele: 20, abschluss: 'abschluss', horizonte: ['monat', 'quartal'] as const } as const;
+export const ZR = { maxZiele: 20, abschluss: 'abschluss', planCheck: PLAN_CHECK, horizonte: ['monat', 'quartal', 'jahr'] as const } as const;
+export type ZrHorizont = (typeof ZR.horizonte)[number];
+const HORIZONT_NAME: Readonly<Record<ZrHorizont, string>> = { monat: 'Monat', quartal: 'Quartal', jahr: 'Jahr' };
+/** Rein (getestet): der Horizont des Plan-Checks — Geld schaut ohnehin 12 Wochen voraus, das Jahr prüft deshalb das Quartal. */
+export const zrPlanHorizont = (h: ZrHorizont): 'monat' | 'quartal' => (h === 'monat' ? 'monat' : 'quartal');
 
 export interface ZrZiel { id: string; fortschritt: number; neu?: number }
-export interface ZrDaten { horizont: 'monat' | 'quartal'; ziele: ZrZiel[] }
+export interface ZrDaten { horizont: ZrHorizont; ziele: ZrZiel[]; planKarten?: string[] }
 type ZielRoh = { id: string; fortschritt?: number; erledigt?: boolean; archiviertAm?: string; termin?: string; stand?: string } & Record<string, unknown>;
 type MsRoh = { id: string; zielId?: string; erledigt?: boolean; faellig?: string };
 
@@ -27,7 +34,11 @@ export const zrHatTeile = (zielId: string, ms: readonly MsRoh[], ziele: readonly
 
 export function zrDaten(a: Pick<Ablauf, 'daten'>): ZrDaten {
   const d = a.daten as Partial<ZrDaten>;
-  return { horizont: d.horizont === 'monat' ? 'monat' : 'quartal', ziele: Array.isArray(d.ziele) ? (d.ziele as ZrZiel[]).filter(z => z && typeof z.id === 'string') : [] };
+  return {
+    horizont: d.horizont === 'monat' || d.horizont === 'jahr' ? d.horizont : 'quartal',
+    ziele: Array.isArray(d.ziele) ? (d.ziele as ZrZiel[]).filter(z => z && typeof z.id === 'string') : [],
+    ...(Array.isArray(d.planKarten) ? { planKarten: (d.planKarten as unknown[]).filter((x): x is string => typeof x === 'string') } : {}),
+  };
 }
 
 /** Rein (getestet): die offenen Ziele eines Horizonts — Rang/Termin-Reihenfolge wie geliefert, höchstens `ZR.maxZiele`. */
@@ -52,15 +63,19 @@ async function lesen(person: string, bereich: AblaufBereich) {
 function bauen(bereich: AblaufBereich, art: string, titel: string, beschreibung: string): AblaufArt {
   async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAnfang>> {
     const h = start.eingabe.horizont ?? 'quartal';
-    if (!(ZR.horizonte as readonly unknown[]).includes(h)) return nein(400, 'horizont ist monat oder quartal.');
+    if (!(ZR.horizonte as readonly unknown[]).includes(h)) return nein(400, 'horizont ist monat, quartal oder jahr.');
     const { z } = await lesen(start.person, bereich);
     if (!z.ok) return nein(z.status, z.fehler);
     const ziele = zrZieleAus(Array.isArray(z.json[h as string]) ? z.json[h as string] as ZielRoh[] : []);
     if (!ziele.length) return nichtsZuTun(`Keine offenen Ziele im Horizont ${h} — nichts gestartet.`);
     const daten: ZrDaten = { horizont: h as ZrDaten['horizont'], ziele };
     return {
-      ok: true, titel: `${titel} · ${h === 'monat' ? 'Monat' : 'Quartal'}`,
-      schritte: [...ziele.map((x, i) => ({ id: `z${i + 1}`, titel: `Ziel ${i + 1}`, zusatz: `${x.fortschritt} %`, ziel: { seite: 'ziel', kennung: x.id } })), { id: ZR.abschluss, titel: 'Abschluss', zusatz: 'Review abschließen' }],
+      ok: true, titel: `${titel} · ${HORIZONT_NAME[h as ZrHorizont]}`,
+      schritte: [
+        ...ziele.map((x, i) => ({ id: `z${i + 1}`, titel: `Ziel ${i + 1}`, zusatz: `${x.fortschritt} %`, ziel: { seite: 'ziel', kennung: x.id } })),
+        { id: ZR.planCheck, titel: 'Plan-Check', zusatz: 'Zeit · Geld · To-dos' },
+        { id: ZR.abschluss, titel: 'Abschluss', zusatz: 'Review abschließen' },
+      ],
       daten: daten as unknown as Record<string, unknown>,
     };
   }
@@ -69,7 +84,14 @@ function bauen(bereich: AblaufBereich, art: string, titel: string, beschreibung:
     const d = zrDaten(a);
     if (e.aktion === 'abschliessen') {
       const geaendert = d.ziele.filter(x => x.neu !== undefined).length;
-      return { ok: true, fertig: true, abschlussSchritt: ZR.abschluss, meldung: `Review ${d.horizont} abgeschlossen: ${d.ziele.length} Ziele angesehen, ${geaendert} mit neuem Fortschritt (gilt nach dem Ja).` };
+      return { ok: true, fertig: true, abschlussSchritt: ZR.abschluss, meldung: `Review ${d.horizont} abgeschlossen: ${d.ziele.length} Ziele angesehen, ${geaendert} mit neuem Fortschritt (gilt nach dem Ja)${d.planKarten?.length ? `, ${d.planKarten.length} Karte(n) aus dem Plan-Check` : ''}.` };
+    }
+    if (a.schritte[a.stelle]?.id === ZR.planCheck) {
+      if (e.aktion === 'ueberspringen') return { ok: true, schritt: 'uebersprungen', zusatz: 'übersprungen', meldung: 'Plan-Check übersprungen.' };
+      if (e.aktion !== 'ergebnis') return nein(400, 'Aktion unbekannt (ergebnis · ueberspringen · abschliessen · abbrechen).');
+      const p = await planCheckZug(bereich, zrPlanHorizont(d.horizont), d.planKarten, k);
+      if (!p.ok) return p;
+      return { ok: true, schritt: 'fertig', zusatz: p.zusatz, daten: { ...d, planKarten: p.planKarten } as unknown as Record<string, unknown>, meldung: `${p.meldung}\nDann „abschliessen“.` };
     }
     const ziel = d.ziele[a.stelle];
     if (!ziel) return nein(409, 'Alle Ziele sind durch — jetzt nur noch „abschliessen“.');
@@ -117,7 +139,8 @@ function bauen(bereich: AblaufBereich, art: string, titel: string, beschreibung:
   async function lage(a: Ablauf, k: { person: string; heute: string }): Promise<AblaufErgebnis<{ text: string }>> {
     const d = zrDaten(a);
     const ziel = d.ziele[a.stelle];
-    if (!ziel) return { ok: true, text: `Alle ${d.ziele.length} Ziele durch — es fehlt nur noch „abschliessen“.` };
+    if (a.schritte[a.stelle]?.id === ZR.planCheck) return { ok: true, text: `Alle ${d.ziele.length} Ziele durch · Horizont ${d.horizont}. Aktueller Schritt: Plan-Check — „ergebnis“ prüft Zeit · Geld · Umsatz · To-dos und legt Vorschläge als Karten (create_task/setze_meilenstein, nur zum Ja); „ueberspringen“ lässt aus.` };
+    if (!ziel) return { ok: true, text: `Alle ${d.ziele.length} Ziele durch${d.planKarten?.length ? ` · Plan-Check: ${d.planKarten.length} Karte(n) im Stapel (${d.planKarten.join(', ')})` : ''} — es fehlt nur noch „abschliessen“.` };
     const { ms } = await lesen(k.person, bereich);
     const m = zrMeilensteine(ms, ziel.id, k.heute);
     return { ok: true, text: [
@@ -127,10 +150,12 @@ function bauen(bereich: AblaufBereich, art: string, titel: string, beschreibung:
     ].join('\n') };
   }
 
-  return { art, bereich, titel, beschreibung, aktionen: ['ergebnis', 'ueberspringen', 'abschliessen'], kategorien: ['aufgaben'], schritteFuer, weiter, lage };
+  // Der Plan-Check gibt Geld (und im Business den Umsatz der Markttraktion) als Zahlen an das Modell — das Etikett trägt es.
+  const kategorien = bereich === 'business' ? ['aufgaben', 'kalender', 'finanzen', 'crm'] : ['aufgaben', 'kalender', 'finanzen-privat'];
+  return { art, bereich, titel, beschreibung, aktionen: ['ergebnis', 'ueberspringen', 'abschliessen'], kategorien, schritteFuer, weiter, lage };
 }
 
 export const zieleReviewFuer = bauen;
 
 export const ZIELE_REVIEW: AblaufArt = bauen('business', ZIELE_REVIEW_ART, 'Ziele-Review',
-  'Die Business-Ziele des Monats oder Quartals nacheinander: Stand, Meilensteine, nächster Schritt; neuer Fortschritt nur auf ein Ja.');
+  'Die Business-Ziele des Monats, Quartals oder Jahres nacheinander: Stand, Meilensteine, nächster Schritt; neuer Fortschritt nur auf ein Ja; am Ende der Plan-Check (Zeit · Geld · Umsatz · To-dos, Vorschläge als Karten).');

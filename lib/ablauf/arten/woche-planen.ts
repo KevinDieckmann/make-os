@@ -9,18 +9,25 @@
 //               Person) eine Karte „Fokus der Woche“ (`setze_fokus`, wie das Werkzeug: nur auf ein Ja).
 //   ueberspringen  Block ohne Karte.
 //   abschliessen   zählt (Karten · übersprungen) — schreibt nichts.
+//   Plan-Check  (23.12. spät) zweiter Schritt: prüft Zeit · Geld · Umsatz · To-dos über den Lese-Weg von `plan_pruefen` (`planPruefenLesen`,
+//               nur lesen) und legt aus den Vorschlägen Karten über die VORHANDENEN Werkzeuge (`planKarten`: create_task, setze_meilenstein) —
+//               nie direkt. Was keine sichere Vorlage hat (Woche zu voll, Engpass, Umsatz-Lücke), steht nur in der Meldung. Kennungen der
+//               Karten in `daten.planKarten` (wiederholt → nichts doppelt). Dieselbe Mechanik nutzt der Ziele-Review (`planCheckZug`).
 // Antworten an Manni: Kennungen, Tage, Uhrzeiten, Stunden — keine Titel (die Titel der Blöcke sind Aufgaben-Titel; sie stehen nur an der Karte und
 // auf der Bühne). Der Kalender der Karte ist der eigene der Person bzw. der gemeinsame, und er muss zum Bereich passen — sonst keine Karte.
 
 import type { Ablauf, AblaufAnfang, AblaufArt, AblaufBereich, AblaufEingabe, AblaufErgebnis, AblaufKontext, AblaufStart, AblaufZug } from '../typen';
+import type { PlanHorizont } from '@/lib/manni/plan-pruefen';
 
 export const WOCHE_PLANEN_ART = 'woche-planen';
-export const WP = { maxBloecke: 25, top3: 'top3', bilanz: 'bilanz', fokusZeichen: 300 } as const;
+/** Kennung des Schritts „Plan-Check“ — dieselbe in Woche planen und Ziele-Review (steht in gespeicherten Abläufen, nie ändern). */
+export const PLAN_CHECK = 'plancheck';
+export const WP = { maxBloecke: 25, top3: 'top3', bilanz: 'bilanz', planCheck: PLAN_CHECK, fokusZeichen: 300 } as const;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Ein eingefrorener Block: nur Kennung, Zeit, Dauer und die Aufgaben-Kennung — nie der Titel. */
 export interface WpBlock { id: string; date: string; startMin: number; dauerMin: number; taskId?: string; karte?: string }
-export interface WpDaten { montag: string; freiMin: number; bedarfMin: number; geplantMin: number; bloecke: WpBlock[]; top3: string[]; fokusKarte?: string }
+export interface WpDaten { montag: string; freiMin: number; bedarfMin: number; geplantMin: number; bloecke: WpBlock[]; top3: string[]; fokusKarte?: string; planKarten?: string[] }
 
 const nein = (status: number, fehler: string) => ({ ok: false as const, status, fehler });
 const uhr = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
@@ -34,6 +41,46 @@ export function wpDaten(a: Pick<Ablauf, 'daten'>): WpDaten {
     bloecke: Array.isArray(d.bloecke) ? (d.bloecke as WpBlock[]).filter(b => b && typeof b.id === 'string' && TAG.test(String(b.date))) : [],
     top3: Array.isArray(d.top3) ? (d.top3 as unknown[]).filter((x): x is string => typeof x === 'string') : [],
     ...(typeof d.fokusKarte === 'string' ? { fokusKarte: d.fokusKarte } : {}),
+    ...(Array.isArray(d.planKarten) ? { planKarten: (d.planKarten as unknown[]).filter((x): x is string => typeof x === 'string') } : {}),
+  };
+}
+
+/** Rein (getestet): Horizont des Plan-Checks der Wochenplanung — diese Woche = „woche“, eine kommende Woche = „monat“ (fünf Wochen ab heute). */
+export const wpPlanHorizont = (montag: string, heute: string): PlanHorizont => (montag > heute ? 'monat' : 'woche');
+
+/**
+ * Der Schritt „Plan-Check“ (Woche planen, Ziele-Review): liest über `planPruefenLesen` (Bereich vom Server, nur lesen) und legt aus den Vorschlägen
+ * Karten über die vorhandenen Werkzeuge in den Freigabe-Stapel. Schon gelegt (`schon`) → nichts doppelt. Meldung nur Ampeln, Zahlen, Kennungen.
+ */
+export async function planCheckZug(bereich: AblaufBereich, horizont: PlanHorizont, schon: readonly string[] | undefined, k: AblaufKontext):
+  Promise<AblaufErgebnis<{ planKarten: string[]; zusatz: string; meldung: string }>> {
+  if (schon?.length) return { ok: true, planKarten: [...schon], zusatz: `${schon.length} Karte${schon.length === 1 ? '' : 'n'} im Stapel`, meldung: `Plan-Check ist schon gelaufen — ${schon.length} Karte(n) im Freigabe-Stapel (${schon.join(', ')}). Weiter.` };
+  const [{ planPruefenLesen, planKarten, planCheckKurz }, { lege }] = await Promise.all([import('@/lib/manni/plan-pruefen'), import('@/lib/manni/stapel')]);
+  const l = await planPruefenLesen(k.person, { sicht: bereich }, { horizont });
+  if (!l.ok) {
+    const satz = typeof l.r === 'string' ? l.r : l.r.meldung;
+    return nein(l.r && typeof l.r === 'object' && l.r.klasse === 'eingabe' ? 400 : 403, `Plan-Check nicht möglich: ${satz} — überspringen.`);
+  }
+  const { karten, ohneKarte } = planKarten(l.r.vorschlaege, l.meilensteine);
+  const ids: string[] = [];
+  for (const c of karten) {
+    const v = await lege({
+      werkzeug: c.werkzeug, gruppe: c.gruppe, titel: `${k.fremdGelesen ? 'Prüfen · ' : ''}${c.titel}`, nachher: c.nachher, eingabe: c.eingabe,
+      person: k.person, quelle: 'gespraech', rechte: 'intern', ...(k.fremdGelesen ? { fremdGelesen: true as const } : {}),
+    }, { gespraech: bereich });
+    ids.push(v.id);
+  }
+  const rest = ohneKarte.map(v => v.art === 'woche_ueber' ? `woche_ueber ${v.woche} → entlasten (aktion_vorbereiten) oder Zeit blocken (plan_block)`
+    : v.art === 'engpass' ? `engpass ${v.woche} → Zahlung/Einnahme als Karte über erfasse_planposten (Betrag nennt die Person)`
+      : v.art === 'pipeline_luecke' ? `pipeline_luecke ${v.zeitraum} → Power Hour (ablauf_starten power-hour) und Hebel der prognose`
+        : v.art === 'zusatz_festhalten' ? `zusatz_festhalten ${v.posten + 1} → erfasse_planposten` : `${v.art} meilenstein=${v.meilenstein} → planung_lage`);
+  return {
+    ok: true, planKarten: ids, zusatz: ids.length ? `${ids.length} Karte${ids.length === 1 ? '' : 'n'} im Stapel` : 'geprüft',
+    meldung: [
+      `PLAN-CHECK (${l.sicht === 'privat' ? 'Privat' : 'Business'}, Horizont ${horizont}, nur gelesen): ${planCheckKurz(l.r)}`,
+      ids.length ? `VORGESCHLAGEN, NICHT ANGELEGT — ${ids.length} Karte(n) im Freigabe-Stapel (${ids.join(', ')}); es gilt erst das Ja.` : '',
+      rest.length ? `Ohne Karte (Betrag oder Entscheidung der Person nötig): ${rest.join(' · ')}.` : '',
+    ].filter(Boolean).join('\n'),
   };
 }
 
@@ -50,6 +97,7 @@ export function wpDatenAus(v: { montag: string; freiMin: number; bedarfMin: numb
 export function wpSchritte(d: WpDaten): AblaufAnfang['schritte'] {
   return [
     { id: WP.bilanz, titel: 'Bilanz der Woche', zusatz: `frei ${stunden(d.freiMin)} · Bedarf ${stunden(d.bedarfMin)} · schon geplant ${stunden(d.geplantMin)}`, ziel: { seite: 'woche', kennung: d.montag } },
+    { id: WP.planCheck, titel: 'Plan-Check', zusatz: 'Zeit · Geld · To-dos', ziel: { seite: 'woche', kennung: d.montag } },
     ...d.bloecke.map((b, i) => ({ id: `b${i + 1}`, titel: `Block ${i + 1}`, zusatz: `${b.date} ${uhr(b.startMin)} · ${b.dauerMin} Min.`, ziel: { seite: 'kalender-tag', kennung: b.date } })),
     { id: WP.top3, titel: 'Top 3 der Woche', zusatz: d.top3.length ? `${d.top3.length} Vorschläge` : 'eigene Wahl', ziel: { seite: 'woche', kennung: d.montag } },
   ];
@@ -82,13 +130,19 @@ function bauen(bereich: AblaufBereich, art: string, titel: string, beschreibung:
     const schritt = a.schritte[a.stelle];
     if (e.aktion === 'abschliessen') {
       const karten = d.bloecke.filter(b => b.karte).length;
-      return { ok: true, fertig: true, abschlussSchritt: WP.top3, meldung: `Woche ab ${d.montag} durchgeplant: ${karten} von ${d.bloecke.length} Blöcken als Karte im Freigabe-Stapel${d.fokusKarte ? `, Fokus der Woche als Karte ${d.fokusKarte}` : ''}. In den Kalender kommt nur, was die Person freigibt.` };
+      return { ok: true, fertig: true, abschlussSchritt: WP.top3, meldung: `Woche ab ${d.montag} durchgeplant: ${karten} von ${d.bloecke.length} Blöcken als Karte im Freigabe-Stapel${d.fokusKarte ? `, Fokus der Woche als Karte ${d.fokusKarte}` : ''}${d.planKarten?.length ? `, ${d.planKarten.length} Karte(n) aus dem Plan-Check` : ''}. In den Kalender kommt nur, was die Person freigibt.` };
     }
     if (!schritt) return nein(409, 'Alle Schritte sind durch — jetzt nur noch „abschliessen“.');
     if (e.aktion === 'ueberspringen') return { ok: true, schritt: 'uebersprungen', zusatz: 'übersprungen', meldung: `${schritt.titel} übersprungen.` };
     if (e.aktion !== 'ergebnis') return nein(400, 'Aktion unbekannt (ergebnis · ueberspringen · abschliessen · abbrechen).');
 
-    if (schritt.id === WP.bilanz) return { ok: true, schritt: 'fertig', zusatz: 'angesehen', meldung: `Bilanz: frei ${stunden(d.freiMin)}, Bedarf ${stunden(d.bedarfMin)}, schon geplant ${stunden(d.geplantMin)} — ${d.bloecke.length} Blöcke vorgeschlagen. Weiter mit Block 1.` };
+    if (schritt.id === WP.bilanz) return { ok: true, schritt: 'fertig', zusatz: 'angesehen', meldung: `Bilanz: frei ${stunden(d.freiMin)}, Bedarf ${stunden(d.bedarfMin)}, schon geplant ${stunden(d.geplantMin)} — ${d.bloecke.length} Blöcke vorgeschlagen. Weiter mit dem Plan-Check (Zeit · Geld · To-dos).` };
+
+    if (schritt.id === WP.planCheck) {
+      const p = await planCheckZug(bereich, wpPlanHorizont(d.montag, k.heute), d.planKarten, k);
+      if (!p.ok) return p;
+      return { ok: true, schritt: 'fertig', zusatz: p.zusatz, daten: { ...d, planKarten: p.planKarten } as unknown as Record<string, unknown>, meldung: `${p.meldung}\nWeiter mit Block 1.` };
+    }
 
     if (schritt.id === WP.top3) {
       const fokus = text(e.notiz);
@@ -136,15 +190,18 @@ function bauen(bereich: AblaufBereich, art: string, titel: string, beschreibung:
     const karten = d.bloecke.filter(b => b.karte).length;
     return { ok: true, text: [
       `Woche ab ${d.montag} · frei ${stunden(d.freiMin)} · Bedarf ${stunden(d.bedarfMin)} · geplant ${stunden(d.geplantMin)} · ${d.bloecke.length} Blöcke, davon ${karten} als Karte`,
-      s ? `Aktueller Schritt: ${s.titel}${s.zusatz ? ` (${s.zusatz})` : ''} — „ergebnis“ ${s.id === WP.top3 ? 'mit notiz = Fokus-Satz (Karte)' : s.id === WP.bilanz ? 'weiter' : 'legt die Kalender-Karte'}, „ueberspringen“ lässt aus.` : 'Alle Schritte durch — „abschliessen“.',
+      s ? `Aktueller Schritt: ${s.titel}${s.zusatz ? ` (${s.zusatz})` : ''} — „ergebnis“ ${s.id === WP.top3 ? 'mit notiz = Fokus-Satz (Karte)' : s.id === WP.bilanz ? 'weiter' : s.id === WP.planCheck ? 'prüft Zeit · Geld · Umsatz · To-dos und legt Karten über create_task/setze_meilenstein (nur zum Ja)' : 'legt die Kalender-Karte'}, „ueberspringen“ lässt aus.` : 'Alle Schritte durch — „abschliessen“.',
+      d.planKarten?.length ? `Plan-Check: ${d.planKarten.length} Karte(n) im Stapel (${d.planKarten.join(', ')}).` : '',
       d.top3.length ? `Top-3-Vorschläge: ${d.top3.map(id => `aufgabe=${id}`).join(', ')} (Titel auf der Bühne).` : '',
     ].filter(Boolean).join('\n') };
   }
 
-  return { art, bereich, titel, beschreibung, aktionen: ['ergebnis', 'ueberspringen', 'abschliessen'], kategorien: ['kalender', 'aufgaben'], schritteFuer, weiter, lage };
+  // Der Plan-Check gibt Geld (und im Business den Umsatz der Markttraktion) als Zahlen an das Modell — das Etikett trägt es.
+  const kategorien = bereich === 'business' ? ['kalender', 'aufgaben', 'finanzen', 'crm'] : ['kalender', 'aufgaben', 'finanzen-privat'];
+  return { art, bereich, titel, beschreibung, aktionen: ['ergebnis', 'ueberspringen', 'abschliessen'], kategorien, schritteFuer, weiter, lage };
 }
 
 export const wochePlanenFuer = bauen;
 
 export const WOCHE_PLANEN: AblaufArt = bauen('business', WOCHE_PLANEN_ART, 'Woche planen',
-  'Die Woche im Business durchgehen: Stunden-Bilanz, vorgeschlagene Fokus-Blöcke einzeln als Kalender-Karte zum Ja, am Ende der Fokus der Woche.');
+  'Die Woche im Business durchgehen: Stunden-Bilanz, Plan-Check (Zeit · Geld · Umsatz · To-dos, Vorschläge als Karten), vorgeschlagene Fokus-Blöcke einzeln als Kalender-Karte zum Ja, am Ende der Fokus der Woche.');

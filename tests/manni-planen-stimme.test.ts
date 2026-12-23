@@ -130,7 +130,10 @@ describe('plan_pruefen — rein', () => {
     expect(r.teile.map(t => t.ampel)).toEqual(['rot', 'rot', 'rot']);
     for (const v of r.vorschlaege) {
       expect(['aufgaben_fehlen', 'woche_ueber', 'engpass', 'ueberfaellig']).toContain(v.art);
-      expect(Object.keys(v).sort()).toEqual(['art', v.art === 'woche_ueber' || v.art === 'engpass' ? 'woche' : 'meilenstein'].sort());
+      // 23.12. spät (A4): Rahmen der Karte als feste Schlüssel — Tag, Woche mit freier Zeit bzw. Vorschlagstermin; nie ein Titel.
+      const erlaubt = v.art === 'woche_ueber' || v.art === 'engpass' ? ['art', 'woche'] : v.art === 'aufgaben_fehlen' ? ['art', 'meilenstein', 'faellig', 'woche'] : ['art', 'meilenstein', 'neuFaellig'];
+      for (const k of Object.keys(v)) expect(erlaubt, k).toContain(k);
+      expect(JSON.stringify(v)).not.toContain('Beispiel');
     }
     // Titel Dritter stehen nur im fremd()-Block, nie in den Zeilen davor und nie im Bild.
     const vorFremd = r.text.split('Titel der Meilensteine')[0];
@@ -249,7 +252,7 @@ describe('plan_pruefen — Server-Wege', () => {
   });
   it('Bereich nur vom Server, ohne Person abgelehnt, Was-wäre-wenn nur mit privatem Finanzzugang, Schalter fail-closed', () => {
     expect(quelle).toMatch(/planungZugang\(person, kontext\)/);
-    expect(quelle).toMatch(/if \(!person\) return fehlschlag\('rechte'/);
+    expect(quelle).toMatch(/if \(!person\) return (\{ ok: false, r: )?fehlschlag\('rechte'/);
     expect(quelle).toMatch(/if \(!privatZugang\) szenario = 'ohne_zugang'/);
     expect(quelle).toMatch(/werkzeugSperreFuer\([^)]*\)\.catch\(\(\) => 'gesperrt'\)/);
     // Kein Schema-Feld für Bereich/Space.
