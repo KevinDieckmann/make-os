@@ -556,6 +556,9 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
     // 22.12.: Nennt der Satz den Kontostand ausdrücklich, steht das Werkzeug dafür vorn im Bereich Finanzen (sonst fiel es bei drei Bereichen über die Grenze).
     const vorne = id === 'vertrieb' ? [...(e.bezug ? [BEZUG_WERKZEUG[e.bezug.art]] : []), ...(e.crmGenannt ? ['crm_vorschlag'] : []), ...genannt].filter(Boolean)
       : id === 'finanzen' && /kontostand/i.test(e.text) ? ['setze_kontostand']
+      // 23.12. (Prüfgespräche): „Trag die Zahlung … ein“ / „Rechnung erfassen“ — das Erfassungs-Werkzeug fiel bei drei Bereichen über die Grenze.
+      : id === 'finanzen' && /(?<![\p{L}])(zahlung|überweisung|ueberweisung|eingang)(?![\p{L}])/iu.test(e.text) && /(?<![\p{L}])(trag|erfass|verbuch|buch)/iu.test(e.text) ? ['erfasse_zahlung']
+      : id === 'finanzen' && /(?<![\p{L}])rechnung(?![\p{L}])/iu.test(e.text) && /(trag|erfass|buch|verbuch|neue)/i.test(e.text) ? ['erfasse_rechnung']
       // 23.12. (Planen per Stimme): Liquidität → finanzen_lage + liquiplan_lage vorn; „Passt der Plan …?“ / Was-wäre-wenn → plan_pruefen vorn.
       : (id === 'finanzen' || id === 'planung') && PLAN_FRAGE.test(e.text) ? ['plan_pruefen']
       // 23.12. (Prüfrunde): „Starte einen Fokus … für das Angebot an X“ zog vier Bereiche — fokus_schalten fiel über die Grenze. Fokus-Satz → vorn.
