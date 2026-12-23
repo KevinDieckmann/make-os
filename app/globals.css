@@ -2347,6 +2347,7 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
   .klar-untertitel-zeile[data-wer='ich'] { font-size: 17px; color: rgba(var(--ci-tinte-rgb, 236,242,244),.62); }
   .klar-untertitel-zeile[data-wer='manni'] { font-size: 24px; font-weight: 450; color: var(--ink, #E8ECEA); }
   .klar-untertitel-zeile[data-alt='an'] { opacity: .35; }
+  .klar-untertitel-bild { pointer-events: auto; text-align: left; width: min(560px, 100%); margin: 4px auto 0; animation: klar-leiste-ein var(--vision-dauer) var(--vision-kurve) backwards; }
   .klar-untertitel-lage { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--vision-akzent, #21B5AA); }
 }
 /* Fehler im Bild (19.12.): keine doppelten/weißen Bildlauf-Ecken im Gespräch, kein Griff am Feld. */

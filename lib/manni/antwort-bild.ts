@@ -231,11 +231,19 @@ export function antwortBildAus(x: unknown): AntwortBild | null {
   return null;
 }
 
-/** Höchstens EIN Bild je Antwort: das zuletzt gelieferte gültige (die jüngste Frage zählt). */
+/** Rangfolge, wenn mehrere Werkzeuge in einem Zug Bilder liefern (23.12., Bewertung: die Wahl hing an der Reihenfolge, in der parallele Werkzeuge
+ *  fertig wurden). Das Gesamtbild schlägt die Einzelteile: Plan vor Weg vor Ziel … Gleiche Art → das zuletzt gelieferte (die jüngste Frage zählt). */
+export const BILD_RANG: Record<AntwortBild['art'], number> = { plan: 9, weg: 8, ziel: 7, ampel: 6, trichter: 5, liquiditaet: 4, last: 3, vergleich: 2, zeitstrahl: 1 };
+
+/** Höchstens EIN Bild je Antwort: das gültige mit dem höchsten Rang (`BILD_RANG`), bei gleichem Rang das zuletzt gelieferte — fest, nie Zufall. */
 export function bildDerAntwort(kandidaten: readonly unknown[]): AntwortBild | null {
-  for (let i = kandidaten.length - 1; i >= 0; i--) { const b = antwortBildAus(kandidaten[i]); if (b) return b; }
-  return null;
+  let best: AntwortBild | null = null;
+  for (const k of kandidaten) { const b = antwortBildAus(k); if (b && (!best || BILD_RANG[b.art] >= BILD_RANG[best.art])) best = b; }
+  return best;
 }
+
+/** Satz für das Modell, wenn ein Werkzeug-Ergebnis ein Bild trägt: das Bild steht auf dem Bildschirm, die Antwort wiederholt die Zahlen nicht. */
+export const BILD_HINWEIS = '[Hinweis für Manni: Ein Bild auf dem Bildschirm zeigt diese Zahlen. Nenne nur das Ergebnis in einem Satz und den nächsten Schritt — keine Aufzählung der Werte.]';
 
 /** Das Bild aus `WerkzeugErgebnis.daten` (Feld `bild`) — nie wirft es. */
 export function bildAusDaten(daten: unknown): AntwortBild | null {

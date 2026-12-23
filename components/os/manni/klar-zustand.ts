@@ -43,6 +43,9 @@ export interface KlarEingang {
   kritisch: number;
   /** Gesprächsmodus (Stimme) läuft: die Mitte ist die Bühne, keine Tafeln außer Karte und Ansichten. */
   gespraechsModus?: boolean;
+  /** Die jüngste Antwort DIESER Sitzung trägt ein Bild (23.12.): die Blase bleibt dann stehen, bis etwas Neues kommt — das Bild ist die Antwort.
+   *  Im Gesprächsmodus steht das Bild unter dem Untertitel (ManniDock), nicht in der Blase. */
+  bild?: boolean;
 }
 
 export interface KlarBild {
@@ -74,7 +77,7 @@ export function klarBild(e: KlarEingang): KlarBild {
   const offenHalten = haelt(e) || frisch;
   // Im Gesprächsmodus ist die Mitte die Bühne: keine Tafeln — die Karte steht in der Blase, Ansichten gehen ohnehin auf.
   const tafel = e.gespraechsModus ? null : e.tafel && offenHalten ? e.tafel : null;
-  const blase = tafel !== 'gespraech' && e.gespraechFrisch && (e.offeneKarte || (!e.gespraechsModus && offenHalten));
+  const blase = tafel !== 'gespraech' && e.gespraechFrisch && (e.offeneKarte || (!e.gespraechsModus && (offenHalten || !!e.bild)));
   const ablauf: KlarBild['ablauf'] = !e.ablauf ? 'aus' : e.ablaufOffen && offenHalten && !e.gespraechsModus ? 'offen' : 'leiste';
   return { klar: true, spalten: false, blase, tafel, ablauf, kritischPunkt: e.kritisch > 0, ruht: !blase && !tafel && ablauf !== 'offen' };
 }

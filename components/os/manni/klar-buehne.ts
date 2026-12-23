@@ -15,7 +15,7 @@ import { BUEHNE_DAUER_MS } from './buehne-staffel';
 const MERKER = 'make-vision-ansicht';
 
 export interface KlarMeldung {
-  tippt: boolean; hoert: boolean; antwortet: boolean; offeneKarte: boolean; gespraechFrisch: boolean; gespraechsModus: boolean;
+  tippt: boolean; hoert: boolean; antwortet: boolean; offeneKarte: boolean; gespraechFrisch: boolean; gespraechsModus: boolean; bild: boolean;
   ablauf: boolean;
   wartet: number; kritisch: number; laeuft: number;
 }
@@ -29,7 +29,7 @@ interface Stand extends KlarMeldung {
 
 const START: Stand = {
   ansicht: ANSICHT_VORGABE, tafel: null, ablaufOffen: false, letzteRegung: 0,
-  tippt: false, hoert: false, antwortet: false, offeneKarte: false, gespraechFrisch: false, gespraechsModus: false, ablauf: false, wartet: 0, kritisch: 0, laeuft: 0,
+  tippt: false, hoert: false, antwortet: false, offeneKarte: false, gespraechFrisch: false, gespraechsModus: false, bild: false, ablauf: false, wartet: 0, kritisch: 0, laeuft: 0,
 };
 let stand: Stand = START;
 const hoerer = new Set<() => void>();

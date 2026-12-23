@@ -75,6 +75,7 @@ import { AnhangChips, AnhangKnoepfe, useDockAnhaenge } from './DockAnhang';
 import { NUR_ANHANG_TEXT } from '@/lib/manni/chat-anhang';
 import { externKnoepfeAus } from '@/lib/manni/extern-adresse';
 import { antwortBildAus } from '@/lib/manni/antwort-bild';
+import { AntwortBildKarte } from './AntwortBild';
 import { gespraechKosten, kostenText, EntstehendeAntwort, fadenLaden, faedenLaden, schrittNach, stromSpeicher, STROM_LEER, ZugAnsicht, zuegeAusFaden, werkzeugText, type Lauf, type Schritt, type Zug, type ZugAktionen } from './DockGespraech';
 
 const ASSISTENT_NAME = assistentName();
@@ -655,10 +656,12 @@ function ManniDockInhalt() {
   modusRef.current = gespraech;
   // Klarer Bildschirm (19.12. spät): was gerade läuft, melden — die Regel, welche Tafel schwebt, steht rein in klar-zustand.ts.
   const offeneKarte = zuege.slice(-2).some(z => z.karten?.some(k => k.zustand === 'offen'));
+  // 23.12.: das Bild der jüngsten Antwort (Plan, Trichter …) — hält die Blase auf dem klaren Bildschirm, steht im Gesprächsmodus unter dem Untertitel.
+  const letztesBild = zuege.at(-1)?.bild;
   const [imFeld, setImFeld] = useState(false);
   useEffect(() => {
-    klarMelden({ tippt: imFeld || !!eingabe.trim(), hoert: ohr.hoert && !ohr.wach, antwortet: denkt || stimme.spricht || ohr.schreibt, offeneKarte, gespraechFrisch: beruehrt.current && zuege.length > 0 });
-  }, [imFeld, eingabe, ohr.hoert, ohr.wach, ohr.schreibt, denkt, stimme.spricht, offeneKarte, zuege.length]);
+    klarMelden({ tippt: imFeld || !!eingabe.trim(), hoert: ohr.hoert && !ohr.wach, antwortet: denkt || stimme.spricht || ohr.schreibt, offeneKarte, gespraechFrisch: beruehrt.current && zuege.length > 0, bild: !!letztesBild });
+  }, [imFeld, eingabe, ohr.hoert, ohr.wach, ohr.schreibt, denkt, stimme.spricht, offeneKarte, zuege.length, letztesBild]);
   // Klarheit 22.12.: im klaren Bildschirm ist die Eingabe zugeklappt EINE Zeile (`data-zu`, CSS in globals.css) — Symbole und Mehrzeilenfeld erst bei
   // Fokus. Das Zuklappen wartet kurz, damit ein Klick auf ein Symbol (Safari fokussiert Knöpfe nicht) nicht ins Leere geht. Läuft etwas, bleibt sie offen.
   const [feldOffen, setFeldOffen] = useState(false);
@@ -967,6 +970,8 @@ function ManniDockInhalt() {
           <span className="klar-untertitel-lage">{gespraech.lage === 'hoert' ? (ohr.schreibt ? 'schreibt mit …' : 'hört zu') : gespraech.lage === 'denkt' ? 'denkt …' : gespraech.lage === 'spricht' ? 'spricht' : ''}</span>
           {gespraech.gehoert && <p className="klar-untertitel-zeile" data-wer="ich" data-alt={gespraech.lage === 'spricht' ? 'an' : undefined}>{gespraech.gehoert}</p>}
           {gespraech.sagt && <p className="klar-untertitel-zeile" data-wer="manni" data-alt={gespraech.lage === 'hoert' ? 'an' : undefined}>{gespraech.sagt}</p>}
+          {/* 23.12.: das Bild der Antwort auch im Gesprächsmodus — „Details stehen auf dem Bildschirm“ stimmt so wirklich. */}
+          {letztesBild && gespraech.lage !== 'denkt' && <div className="klar-untertitel-bild"><AntwortBildKarte bild={letztesBild} oeffnen={aktionen.oeffnen} /></div>}
         </div>
       )}
       {!handy && blatt && (
