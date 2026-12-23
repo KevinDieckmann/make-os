@@ -68,6 +68,9 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
       { art: 'behoben', punkte: [
         { text: 'Kam nach dem Nachschlagen von Daten einmal keine Antwort, fragt Manni jetzt selbst noch einmal nach, statt „keine Antwort“ zu zeigen.', bereich: 'alle', weg: '/os/manni' },
         { text: '„Was wäre, wenn …“ rechnet eine einmalige Ausgabe im laufenden Monat jetzt richtig mit.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Ist die Kalt-Mail ausgeschaltet, bereitet Manni die Reihe trotzdem vor — nur für Kontakte mit Einwilligung — und sagt dazu, wo man den Schalter findet.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Bei mehrteiligen Bitten („Wie steht es? Und leg mir … an“) nimmt Manni jetzt immer das gründliche Modell, damit beide Teile erledigt werden.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Gesprächsprotokolle werden nie mehr still gekürzt; ist die Höchstzahl erreicht, sagt die Seite Bescheid.', bereich: 'alle' },
       ] },
     ],
   },
