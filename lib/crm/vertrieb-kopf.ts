@@ -29,6 +29,8 @@ const tagKurz = (t: string) => `${t.slice(8, 10)}.${t.slice(5, 7)}.`;
 const tageZwischen = (von: string, bis: string) => Math.round((Date.parse(`${bis}T12:00:00Z`) - Date.parse(`${von}T12:00:00Z`)) / 864e5);
 /** „heute“, „gestern“, „vor 5 T.“, „in 3 T.“ bzw. das Datum. */
 export function relativ(tag: string, heute: string): string {
+  // 23.12.: auch ein Zeitstempel („Letzte Berührung“) zählt nach seinem Berliner Tag — nie die Rohform zeigen.
+  if (/^\d{4}-\d{2}-\d{2}T/.test(tag)) tag = tagVon(tag);
   const d = tageZwischen(heute, tag);
   if (!Number.isFinite(d)) return tag;
   if (d === 0) return 'heute';
