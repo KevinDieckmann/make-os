@@ -191,8 +191,17 @@ export function ergebnisBegrenzt(inhalt: string, max = ERGEBNIS_ZEICHEN_MAX): st
 }
 
 /** Das Ergebnis fürs Modell: gekapselt, wenn es Text Dritter trägt (außer der Leser kapselt selbst); über der Grenze sichtbar gekürzt. */
+/**
+ * 23.12. (Kosten-Paket, Punkt 5): Lage-/Listen-Werkzeuge bekommen eine engere Grenze (16.000 Zeichen ≈ 4.000 Token) — eine Liste darüber liest
+ * niemand, und jede Zeile kostet in jeder weiteren Runde des Zugs erneut. Wer GANZE Texte liest (Notiz, Datei, Mail-Faden, Recherche, Unterlagen),
+ * behält die volle Grenze. Gekürzt wird weiter sichtbar („Teil 1 von n“, das Modell fragt gezielter).
+ */
+export const ERGEBNIS_LISTE_MAX = 16_000;
+const VOLLE_LESER = new Set(['lies_notiz', 'datei_lesen', 'crm_datei_lesen', 'projekt_unterlagen', 'mail_faden_lesen', 'lies_postfach', 'datei_eingang', 'suche_wissen', 'run_agent', 'fach_agent', 'frag_gedaechtnis', 'unternehmen_akte', 'kontakt_akte', 'firma_akte']);
+export const ergebnisGrenzeFuer = (name: string): number => (VOLLE_LESER.has(name) ? ERGEBNIS_ZEICHEN_MAX : ERGEBNIS_LISTE_MAX);
+
 export function inhaltFuerModell(name: string, e: AufrufErgebnis): string {
-  const inhalt = ergebnisBegrenzt(e.inhalt ?? '');
+  const inhalt = ergebnisBegrenzt(e.inhalt ?? '', ergebnisGrenzeFuer(name));
   return e.quelle && !SELBST_GEKAPSELT.has(name) && !e.gekapselt ? fremd(e.quelle, inhalt) : inhalt;
 }
 

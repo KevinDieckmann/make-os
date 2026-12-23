@@ -317,6 +317,8 @@ describe('(2) Antwort-Formen: abgeschnitten, abgelehnt, leer, unbekannte/kaputte
       expect(r.d.reply).toBe('Viele Lücken.');
       const e = letzteErgebnisse(ki.anfragen[1])[0];
       expect(e.length).toBeLessThan(ERGEBNIS_ZEICHEN_MAX + 400);
+      // 23.12.: Listen-Werkzeuge (freie_zeit) haben die engere Grenze.
+      expect(e.length).toBeLessThan((await import('@/lib/agenten/schleife')).ERGEBNIS_LISTE_MAX + 400);
       expect(e).toMatch(/GEKÜRZT — Teil 1 von \d/);
     } finally { WERKZEUGE.freie_zeit.lauf = alt; }
   });

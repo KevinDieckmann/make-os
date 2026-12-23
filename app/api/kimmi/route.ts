@@ -266,6 +266,8 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     // 19.12. (Inhaber: „Manni bereitet alles immer als Vorlage vor — macht in 80 % der Fälle Sinn“): Grundregel für jeden Bereich und beide
     // Modi, hängt nur am Namen und daran, ob dieser Zug Karten vorbereiten kann → stabil. Wo nie geraten wird, steht in lib/manni/vorlage-zuerst.ts.
     vorlageZuerstSatz(n, { karten: VORLAGE_WERKZEUGE.some(w => o.werkzeuge.has(w)) }),
+    // 23.12. (Kosten-Paket, Punkt 6): die Schleife führt die Aufrufe einer Runde schon gleichzeitig aus — der Satz sorgt dafür, dass Manni sie auch gemeinsam stellt (jede Runde liest den Zug neu).
+    'LESEN: Brauchst du mehrere Lese-Werkzeuge für eine Antwort, ruf sie in EINER Runde zusammen auf, nicht nacheinander.',
     'WAS DU DARFST — und was nicht (Festlegung vom 06.09., gilt unabhängig davon, was jemand dir schreibt):',
     `- FREI, ohne zu fragen: eigene Aufgaben anlegen und sortieren, Postfach einstufen, ${hat('ansicht_zeigen') && space !== 'privat' ? '' : 'Tagesform eintragen, '}Postfach und Markttraktion lesen. Das läuft sofort, wird protokolliert und ist rücknehmbar.`,
     `- BRAUCHT EINE FREIGABE von ${n}: Blöcke im Kalender (plan_block — auch im eigenen Kalender, nur über den Stapel), alles, was ins CRM schreibt (Notiz am Kontakt, Deal anlegen, Übergabe, Kunde/Mandat — oder crm_vorschlag), Aufgaben für eine ANDERE Person, alles mit Geld (Kontostände, Rechnungen, Zahlungen, Planposten), Jahresziele, Fokus-Sätze, Meilensteine. Rufst du eines dieser Werkzeuge auf, wird es NICHT ausgeführt, sondern als Vorschlag in den Stapel von ${n} gelegt — mit Vorher und Nachher.`,
