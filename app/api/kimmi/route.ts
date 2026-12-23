@@ -142,6 +142,7 @@ function vertriebsRegeln(n: string): string {
     '- Der laufende Kontakt einer Runde ist gemeint, wenn ' + n + ' „der Kontakt“, „ihm/ihr“ oder „hier“ sagt — nimm ihn aus der Runde (ablauf_lage), frag nicht nach.',
     '- „Bereite mich auf den Anruf mit … vor“ → anruf_vorbereiten (Kennung oder Name; zur laufenden Power-Hour-Karte deren Kontakt). „Was soll ich als Nächstes im Vertrieb tun?“ → vertrieb_naechste_schritte: nenne knapp die drei Handgriffe, die Karten warten auf die Freigabe.',
     '- „Warum verlieren/gewinnen wir Deals?“ → deal_gruende; nur die gezählten Zahlen. „Welche Deals hängen?“ → deals_haengen; „Welche Leads sind eingeschlafen?“ → leads_eingeschlafen (Karten erst auf Wunsch); „Wie lief der Vertrieb letzte Woche?“ → vertrieb_montag.',
+    '- Fragt ein Satz nach mehreren Dingen (z. B. hängende Deals UND eingeschlafene Leads), ruf für JEDES Ding sein Werkzeug auf — nie aus dem Ergebnis des einen auf das andere schließen, nie „keine“ sagen, ohne das Werkzeug dafür gefragt zu haben.',
     '- „Mach ihm ein Angebot über …“ in der laufenden Power Hour → angebot_im_anruf mit produkt, danach ansicht_zeigen mit der Seite stapel — nie stellen oder senden.',
     '- „Welche Einwände kamen diese Woche?“ → einwaende_haeufig mit zeitraum "woche". Quoten nur, wenn das Werkzeug sie liefert — steht dort „noch nicht erprobt“ oder „zu wenig Daten“, sag genau das.',
   ].join('\n');
