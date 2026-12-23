@@ -40,7 +40,9 @@ export interface Meeting {
 }
 interface Datei { meetings: Meeting[] }
 
-const GRENZE = 200;
+// 24.12.: nie still kürzen (Regel „Nie abschneiden, ablehnen“) — ein NEUES Protokoll über der Grenze wird mit 413 abgelehnt, der Bestand bleibt ganz.
+const GRENZE = 1000;
+class ZuVieleMeetings extends Error {}
 const text = (v: unknown, n = 200) => String(v ?? '').trim().slice(0, n);
 const tag = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : localDay());
 
@@ -86,18 +88,21 @@ export async function POST(req: Request) {
   const person = personStreng(req);
   if (!m) return NextResponse.json({ ok: false, error: 'Weder Titel noch Zusammenfassung.' }, { status: 400 });
 
-  const next = await updateJson<Datei>('meetings', current => {
+  let next: Datei;
+  try { next = await updateJson<Datei>('meetings', current => {
     const f = current ?? { meetings: [] };
     f.meetings = Array.isArray(f.meetings) ? f.meetings : [];
     const i = f.meetings.findIndex(x => x.id === m.id);
     // 23.12. (Sicherheitsprüfung): `von` nur beim Anlegen. Ein Altprotokoll ohne `von` bleibt ohne; ändert eine ANDERE Person ein Protokoll,
     // fällt `von` weg — sonst würde die Meeting-Automatik deren Text im Namen (Schalter, Budget, Stapel) der ersten Person auswerten.
     if (i >= 0) { const alt = f.meetings[i]; const { von: _alt, ...rest } = { ...alt, ...m }; void _alt; f.meetings[i] = { ...rest, ...(alt.von && alt.von === person ? { von: alt.von } : {}) }; }
-    else f.meetings.push({ ...m, ...(person ? { von: person } : {}) });
+    else { if (f.meetings.length >= GRENZE) throw new ZuVieleMeetings(); f.meetings.push({ ...m, ...(person ? { von: person } : {}) }); }
     f.meetings.sort((a, b) => (b.datum ?? '').localeCompare(a.datum ?? ''));
-    f.meetings = f.meetings.slice(0, GRENZE);
     return f;
-  });
+  }); } catch (e) {
+    if (e instanceof ZuVieleMeetings) return NextResponse.json({ ok: false, error: `Höchstens ${GRENZE} Protokolle — bitte ältere löschen, bevor ein neues dazukommt. Nichts wurde gekürzt.` }, { status: 413 });
+    throw e;
+  }
   // 19.12. (Gespräch → Kontakt): hängt am Termin ein Kontakt der Markttraktion, bekommt die Person EINE neutrale Meldung „Protokoll liegt bereit“ —
   // ausgewertet wird nichts (kein Modell), erst wenn sie Manni darum bittet. Wirft nie; ohne Person (Dienstweg) passiert nichts.
   if (person) await (await import('@/lib/manni/gespraech-auswerten-server')).auswertungAnbieten(person, m).catch(() => false);

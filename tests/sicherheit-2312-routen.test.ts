@@ -44,3 +44,13 @@ describe('Sicherheits-Audit 23.12. — Routen', () => {
     expect(k.indexOf('sperreDerInstanz')).toBeLessThan(k.indexOf('melde('));
   });
 });
+
+describe('24.12.: Meeting-Protokolle nie still gekürzt', () => {
+  it('kein slice auf den Bestand, neues über der Grenze → 413', async () => {
+    const { readFileSync } = await import('node:fs');
+    const q = readFileSync('app/api/state/meetings/route.ts', 'utf8');
+    expect(q).not.toMatch(/f\.meetings\s*=\s*f\.meetings\.slice\(/);
+    expect(q).toMatch(/throw new ZuVieleMeetings\(\)/);
+    expect(q).toMatch(/status: 413/);
+  });
+});
