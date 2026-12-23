@@ -933,3 +933,21 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
 - **Arbeitsplan** (`lib/manni/arbeit-plan.ts`, `arbeit-prozess.ts`, `components/os/manni/ArbeitsPlan.tsx`): entsteht nur im Browser aus dem Strom (`werkzeug`, `buehne`,
   `ran`, Karten). Schritttexte nur aus `werkzeugWort` und festen Sätzen — nie Eingaben, Ergebnisse oder Text Dritter. Ablauf-Bild nur aus festen Feldern (Art, Kanal, Tag,
   Uhrzeit), unklare Form → kein Bild. Neues Ablauf-Werkzeug → in `arbeit-prozess.ts` eintragen.
+
+## Kosten-Paket 23.12. nachts (Qualität vor Kosten; Wächter `tests/manni-modell-weiche.test.ts`, `tests/ki-hintergrund-modell.test.ts`, `tests/ki-tagesgrenze.test.ts`)
+- **Modelle:** Stufen `neu` als Vorgabe (lib/ki/modelle.ts: schnell = Haiku 5.5); das Manni-Gespräch läuft auf Sonnet 5.5 (lib/anthropic.ts). Eine neue Modellwahl
+  nur über `MODEL_BY_TIER` bzw. `stufenModelle` — nie Kennungen im Aufrufer.
+- **Weiche je Zug** (`lib/manni/modell-weiche.ts` `gespraechsStufe`, rein): `schnell` NUR für eine kurze Lesefrage (≤ 160 Zeichen, ≤ 2 Sätze, Frage, kein
+  Handlungswort, kein Anhang, kein laufender Ablauf, kein Bereich aus `NIE_SCHNELL`). Alles andere bleibt auf dem Gesprächsmodell. Aus: `MAKE_OS_MANNI_WEICHE=aus`.
+  Neues Handlungswort oder neuer heikler Bereich → dort eintragen, nie die Grenze lockern ohne Prüfgespräche vorher/nachher.
+- **Cache:** fester Werkzeug-Kern vorn mit eigener Marke (`werkzeugKern`), wechselnde Werkzeuge dahinter, zweite Marke am Ende des Verlaufs.
+- **Ergebnisse kürzen:** Listen-Ergebnisse gehen mit höchstens `ERGEBNIS_LISTE_MAX` (16.000 Zeichen) ans Modell, Volltext-Leser (`VOLLE_LESER`) mit 40.000 —
+  neuer Leser, der Volltext braucht (Notiz, Datei, Mailfaden), gehört in `VOLLE_LESER`. Lese-Werkzeuge in EINER Runde (Satz „LESEN:“ im Auftrag).
+- **Hintergrund:** jeder Lauf `ki.lauf: 'hintergrund'` OHNE eigenes Modell bekommt die Stufe `schnell` (`hintergrundModellNoetig`); ein bewusst gesetztes
+  Modell bleibt (Wissens-Loops wählen je Loop ihre Stufe). Aus: `MAKE_OS_HINTERGRUND_MODELL=gespraech`.
+- **Tagesgrenze je Lauf-Art** (`lib/ki/tagesgrenze.ts`): aus dem KI-Protokoll des Berliner Tages; Vorgabe NUR Hintergrund 3 €/Tag, `MAKE_OS_KI_TAG_<LAUF>_EURO`
+  (0/„aus“ = keine). Erreicht → `ki-gesperrt:tagesgrenze-<lauf>`, die Läufe nehmen ihr Regelwerk. Ein Lesefehler sperrt hier NICHT (Netz, kein Datenschutz-Tor).
+- **Prüfgespräche sparen:** `scripts/manni-pruefung.mjs --merker m.json --nur-geaendert` lässt nur Fälle laufen, deren Fingerabdruck (Fall + angebotene Werkzeuge,
+  mit `--streng` auch Mannis Auftrag) sich änderte oder deren letzte Note < 95 war.
+- **Batch-API bewusst nicht:** die Nachtläufe sind wenige, kleine Aufrufe (ein Loop je Takt-Slot, meist Haiku 5.5) — die Ersparnis läge bei Cent-Beträgen,
+  der Preis wäre ein zweiter Versandweg neben `askText` mit Abholen am nächsten Slot. Neu bewerten, sobald Nachtläufe in die Euro gehen.

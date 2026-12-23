@@ -54,6 +54,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'In der Power Hour reicht „Mach ihm ein Angebot über …“ — der Entwurf liegt sofort als Karte bereit. Ein kurzer Satz nach dem Anruf genügt, damit Manni das Gespräch auswertet.', bereich: 'business', weg: '/os/manni' },
         { text: 'Neu im Vertrieb: hängende Deals, eingeschlafene Leads, Gründe für Gewinn und Verlust, ein Vertriebsbericht am Montag und ein Vertriebs-Block im Morgen-Briefing.', bereich: 'business', weg: '/os/markttraktion' },
         { text: 'Einwand-Training: „Wie antworte ich auf ‚zu teuer‘?“ nennt, welche Antwort bisher am besten gewirkt hat. Gespeicherte Besprechungs-Protokolle wertet Manni selbst aus und legt die Karten hin.', bereich: 'business', weg: '/os/manni' },
+        { text: '„Wie war mein Tag?“ oder „Was ist heute noch offen?“: Manni zählt auf, was erledigt ist, was offen ist und was morgen ansteht — auch schon am Nachmittag.', bereich: 'alle', weg: '/os/manni' },
+        { text: '„Schreib ihm eine Mail mit meinem Buchungslink“: Manni holt den Link eurer eigenen Buchungsseite und setzt ihn in den Entwurf. In der Power Hour legt er auf Zuruf auch gleich den Folgetermin als Karte hin.', bereich: 'business', weg: '/os/manni' },
         { text: 'Nach einem gewonnenen Deal erinnert Manni daran, nach einer Empfehlung zu fragen. Bleibt ein Angebot fünf Tage ohne Antwort, liegt eine Nachfass-Karte bereit.', bereich: 'business', weg: '/os/markttraktion' },
       ] },
       { art: 'besser', punkte: [
@@ -61,6 +63,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Heute, Pipeline, Produkte & Mandate und Marketing zeigen das Wichtigste zuerst, der Rest ist eingeklappt. Rot steht nur noch bei echter Dringlichkeit.', bereich: 'business', weg: '/os' },
         { text: 'Jede Freigabe-Karte zeigt wörtlich, was beim „Ja“ passiert. Hat sich vorher etwas geändert, wird nichts geschrieben und Manni sagt Bescheid.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Manni antwortet kürzer und fragt höchstens eine Sache nach.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Kurze Fragen beantwortet Manni schneller und günstiger. Läufe im Hintergrund haben eine Tagesgrenze für die KI-Kosten, damit nichts aus dem Ruder läuft.', bereich: 'alle', weg: '/os/manni' },
       ] },
       { art: 'behoben', punkte: [
         { text: 'Kam nach dem Nachschlagen von Daten einmal keine Antwort, fragt Manni jetzt selbst noch einmal nach, statt „keine Antwort“ zu zeigen.', bereich: 'alle', weg: '/os/manni' },
