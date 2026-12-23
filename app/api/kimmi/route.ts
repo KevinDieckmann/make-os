@@ -415,7 +415,8 @@ export async function POST(req: Request) {
   // 18.12. (Bank-Härtung): Merksätze sind Daten, keine Anweisungen — gekapselt in `fremd('gedaechtnis', …)`. Steht ein Merksatz aus fremdem Text darin
   // (`Fakt.fremd`), gilt das Gespräch als „fremd gelesen“ (schreibende Werkzeuge nur als Vorschlag).
   const fakten = await liesFakten({ anzahl: 120, raum: person, bereich: gespraechBereich }).catch(() => []);
-  const gedaechtnisText = faktenFuerPrompt(fakten);
+  // 23.12.: die Frage wählt mit aus, welche Themen vorn stehen (lib/manni/gedaechtnis.ts `fuerPrompt`).
+  const gedaechtnisText = faktenFuerPrompt(fakten, 1800, message);
   const gedaechtnis = gedaechtnisText ? fremd('gedaechtnis', gedaechtnisText) : '';
   const gedaechtnisFremd = !!gedaechtnisText && fakten.some(f => f.fremd === true);
   // Markttraktion (28.09., Integritätsprüfung K1): CRM-Werkzeuge und -Agenten nur für eine ausdrücklich benannte

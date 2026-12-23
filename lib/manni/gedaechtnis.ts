@@ -224,25 +224,38 @@ async function vergissIn(name: string, id: string, treffer: () => void): Promise
   });
 }
 
+/** Wörter einer Frage, die für die Auswahl zählen (≥ 4 Zeichen, klein, ohne Satzzeichen). */
+const woerter = (t: string): Set<string> => new Set(t.toLocaleLowerCase('de-DE').split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 4));
+
 /**
- * Was davon in jeden Prompt gehört. Bewusst knapp: das Gedächtnis wächst, der
- * Platz im Kontext nicht. Neueste zuerst, nach Thema gebündelt, gedeckelt.
+ * Was davon in jeden Prompt gehört. Bewusst knapp: das Gedächtnis wächst, der Platz im Kontext nicht. Neueste zuerst, nach Thema gebündelt,
+ * gedeckelt. Seit 23.12. (Bewertung Lücke 9) mit der Frage: Themen, die die Frage berührt (Thema oder Satz teilt ein Wort mit ihr), stehen
+ * vorn — sonst fiel ausgerechnet der passende Fakt hinter die Grenze. Was nicht mehr passt, wird nie still weggelassen: eine letzte Zeile
+ * nennt, wie viele Themen fehlen, und den Weg dorthin (`frag_gedaechtnis`).
  */
-export function fuerPrompt(fakten: Fakt[], maxZeichen = 1800): string {
+export function fuerPrompt(fakten: Fakt[], maxZeichen = 1800, frage?: string): string {
   if (!fakten.length) return '';
-  const nachThema = new Map<string, string[]>();
+  const nachThema = new Map<string, { saetze: string[]; text: string }>();
   for (const f of fakten) {
-    const liste = nachThema.get(f.thema) ?? [];
-    if (liste.length < 4) liste.push(f.fremd ? `${f.satz} [aus fremdem Text]` : f.satz);
-    nachThema.set(f.thema, liste);
+    const e = nachThema.get(f.thema) ?? { saetze: [], text: f.thema };
+    if (e.saetze.length < 4) e.saetze.push(f.fremd ? `${f.satz} [aus fremdem Text]` : f.satz);
+    e.text += ` ${f.satz}`;
+    nachThema.set(f.thema, e);
   }
+  const fw = frage ? woerter(frage) : new Set<string>();
+  const trifft = (text: string): number => { let n = 0; for (const w of Array.from(woerter(text))) if (fw.has(w)) n++; return n; };
+  // Stabil sortiert: Treffer zuerst (mehr Treffer weiter vorn), sonst die bisherige Reihenfolge (neueste zuerst).
+  const themen = Array.from(nachThema.entries()).map(([thema, e], i) => ({ thema, saetze: e.saetze, rang: fw.size ? trifft(e.text) : 0, i }))
+    .sort((x, y) => y.rang - x.rang || x.i - y.i);
   const zeilen: string[] = [];
   let laenge = 0;
-  for (const [thema, saetze] of Array.from(nachThema.entries())) {
-    const zeile = `- ${thema}: ${saetze.join(' · ')}`;
-    if (laenge + zeile.length > maxZeichen) break;
+  let fehlt = 0;
+  for (const t of themen) {
+    const zeile = `- ${t.thema}: ${t.saetze.join(' · ')}`;
+    if (laenge + zeile.length > maxZeichen) { fehlt++; continue; }
     zeilen.push(zeile);
     laenge += zeile.length;
   }
+  if (fehlt) zeilen.push(`- (+${fehlt} weitere Themen im Gedächtnis — frag_gedaechtnis findet sie)`);
   return zeilen.join('\n');
 }
