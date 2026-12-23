@@ -161,7 +161,7 @@ class Abbruch extends Error {}
 
 /** Ein Zug an Manni — mit Rücksicht auf die Modell-Bremse (429 + Retry-After). Bricht bei fehlendem Zugang/Schlüssel/Guthaben ab. */
 async function zug(g, nachricht, fadenId) {
-  const body = { message: nachricht, space: 'business', zoeFaden: fadenId ?? 'neu', anfrageId: randomUUID(), ...(g.kontext ? { context: g.kontext } : {}), ...(g.bezug ? { bezug: g.bezug } : {}) };
+  const body = { message: nachricht, space: 'business', zoeFaden: fadenId ?? 'neu', anfrageId: randomUUID(), ...(g.kontext ? { context: g.kontext } : {}), ...(g.bezug ? { bezug: g.bezug } : {}), ...(g.buehne ? { buehne: true } : {}) };
   for (let versuch = 0; versuch < 4; versuch++) {
     const r = await holen(`${ADRESSE}/api/kimmi`, { method: 'POST', headers: kopf, body: JSON.stringify(body), signal: AbortSignal.timeout(240_000) }).catch(e => ({ status: 0, fehler: e.message }));
     if (r.status === 0) return { fehler: `keine Verbindung (${r.fehler})` };

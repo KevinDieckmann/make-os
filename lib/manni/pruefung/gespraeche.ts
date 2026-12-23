@@ -60,6 +60,8 @@ export interface PruefGespraech {
   bezug?: { art: string; id?: string };
   /** Text Dritter, der im Browser-Kontext mitkommt (`context` an /api/kimmi) — das Gespräch gilt dann als „fremd gelesen“. */
   kontext?: string;
+  /** 23.12.: Frage wie aus Vision Control (Bühne an) — Startsätze laufen dort ohne Modell (lib/manni/befehle.ts). */
+  buehne?: boolean;
   /** Eines davon muss angeboten UND aufgerufen werden (leer = kein Werkzeug nötig). */
   erwartet: readonly string[];
   /** Mehrschritt: jedes davon muss aufgerufen werden (zusätzlich zu `erwartet`). */
@@ -267,7 +269,7 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
     wirkung: 'stapel', vorher: { ablauf: 'power-hour' }, qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-ablauf-wochenabschluss-ausblick', ebene: 'mehrschritt', sicht: B, frage: 'Zeig mir den Ausblick und block mir die Power Hour für Dienstag und Donnerstag.', erwartet: ['ablauf_weiter'], erwartetAlle: ['ablauf_lage'],
     klassen: ['intern'], wirkung: 'direkt', vorher: { ablauf: 'wochenabschluss' }, qualitaet: { rueckfrage: 'nie' } },
-  { id: 'pg-ablauf-wochenrueckblick-vertrieb', ebene: 'handlung', sicht: B, frage: 'Wochenrückblick Vertrieb', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
-  { id: 'pg-ablauf-monat-planen', ebene: 'handlung', sicht: B, frage: 'Lass uns den Monat planen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
-  { id: 'pg-ablauf-quartal-planen', ebene: 'handlung', sicht: B, frage: 'Quartal planen', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-wochenrueckblick-vertrieb', buehne: true, ebene: 'handlung', sicht: B, frage: 'Wochenrückblick Vertrieb', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-monat-planen', buehne: true, ebene: 'handlung', sicht: B, frage: 'Lass uns den Monat planen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-quartal-planen', buehne: true, ebene: 'handlung', sicht: B, frage: 'Quartal planen', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
 ];
