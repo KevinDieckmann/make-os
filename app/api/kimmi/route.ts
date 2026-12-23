@@ -64,6 +64,8 @@ import { DATENSATZ_NICHT_DA } from '@/lib/manni/buehne-datensatz';
 import { EXTERN_MAX, externKnopfAus, type ExternKnopf } from '@/lib/manni/extern-adresse';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
 import { manniWerkzeugWahl, MANNI_BUEHNE, MANNI_BEREICHE, MANNI_KERN } from '@/lib/manni/werkzeug-wahl';
+import { gespraechsStufe } from '@/lib/manni/modell-weiche';
+import { MODEL_BY_TIER } from '@/lib/agent-config';
 import { ablaufArtLaufend, ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from '@/lib/ablauf/server';
 import { befehlErkennen } from '@/lib/manni/befehle';
 import { gegenstandPerSatz } from '@/lib/manni/befehle-gegenstand-server';
@@ -569,6 +571,9 @@ export async function POST(req: Request) {
     const angeboten = [...alleDefs.filter(d => angebotenSet.has(d.name) && istKern(d.name)), ...alleDefs.filter(d => angebotenSet.has(d.name) && !istKern(d.name))]
       .map(d => (d.name === AKTION_WERKZEUG ? aktionWerkzeugDef({ sicht: werkzeugSicht, bereiche: wahl.bereiche }) as unknown as WerkzeugDef : d));
     const werkzeugKern = angeboten.filter(d => istKern(d.name)).length;
+    // 23.12. (Kosten-Paket, Punkt 3): reine Lesefragen an die schnelle Stufe (lib/manni/modell-weiche.ts) — alles mit Entwurf, Plan, Rat bleibt beim Gesprächsmodell.
+    const stufe = payload.noTools ? 'gespraech' : gespraechsStufe({ text: message, anhang: wahlBasis.anhang, ablauf: !!wahlBasis.ablauf || !!ablaufBezug, bereiche: wahl.bereiche, umgebung: process.env.MAKE_OS_MANNI_WEICHE });
+    const zugModell = stufe === 'schnell' ? { model: MODEL_BY_TIER.schnell } : {};
     /** Ein Zug, der nichts bewirkt hat, findet nicht statt: die Frage geht wieder aus dem Thread (das Feld im Browser behält sie). Gibt an, ob der Thread bleibt. */
     const zuruecknehmen = async (): Promise<boolean> => {
       if (!zug) return false;
@@ -648,7 +653,7 @@ export async function POST(req: Request) {
         // „Was steht diese Woche an?“ nur „Ich habe dir … geöffnet.“ (ansicht_zeigen zählt nicht als Werkzeug; doppelte Aufrufe fängt die Schleife ab).
         weiterBei: (name, o) => name === 'run_agent' || !!WERKZEUGE[name] || name === BEREICH_ANFORDERN || (name === 'ansicht_zeigen' && buehne && !o.text),
         zustand: { fremdGelesen, vertraulich, kategorien },
-        ask: { maxTokens: 4000, cacheSystem: true, ...(werkzeugKern ? { werkzeugKern } : {}), timeoutMs: 180_000, zweck: 'zoe-gespraech', ki: { lauf: 'gespraech', person } },
+        ask: { maxTokens: 4000, cacheSystem: true, ...zugModell, ...(werkzeugKern ? { werkzeugKern } : {}), timeoutMs: 180_000, zweck: 'zoe-gespraech', ki: { lauf: 'gespraech', person } },
         ...(strom ? { ereignis: strom.sende, signal: strom.signal } : {}),
         ausfuehren: async (a, z): Promise<AufrufErgebnis> => {
           const name = a.name;
