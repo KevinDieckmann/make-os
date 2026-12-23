@@ -11,6 +11,7 @@
 // Leistung: die Erde zeichnet höchstens 30 (offen 24) Bilder je Sekunde, pausiert bei verborgenem Tab (Motor) und rechnet die Auflösung nach
 // der Pixeldichte (WELT_DPR_MAX). Der Lichtstrom misst nur bei Größe/Rollen/Seitenwechsel und alle 1,5 s — kein Abruf beim Server.
 
+import { lichtstromSinnvoll } from '@/lib/manni/lichtstrom';
 import { useCallback, useEffect, useRef, useState, type TouchEvent as BeruehrEreignis } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Erde } from '../welt/Erde';
@@ -167,9 +168,12 @@ function Lichtstrom({ lage, modus }: { lage: 'ruhe' | 'offen'; modus: 'business'
     if (!von || !nach || !von.width || !nach.width || lage === 'ruhe') { setDa(false); return; }
     // Der Strom tritt am rechten Rand des Gesprächs auf Höhe des Lichts aus (Prüf-Schleife 19.12.) — er läuft nie über Knöpfe oder Text im Gespräch.
     const dock = document.querySelector('.mission-dock')?.getBoundingClientRect();
-    const x1 = dock && dock.width ? dock.right : von.right, y1 = von.top + von.height / 2;
+    // 23.12.: Ein Dock über (fast) die ganze Breite (schwebendes Gespräch) ist kein Rand — dann zählt das Licht selbst.
+    const x1 = dock && dock.width && dock.width < window.innerWidth * 0.6 ? dock.right : von.right, y1 = von.top + von.height / 2;
     const istSchritt = zielEl?.hasAttribute('data-licht-ziel');
     const x2 = istSchritt ? nach.left + 22 : nach.left + 2, y2 = istSchritt ? nach.top + 22 : Math.min(window.innerHeight * 0.4, nach.top + 140);
+    // Nie quer über den Bildschirm: Ziel außerhalb des Fensters, links vom Start oder steiler als 45° über mehr als ein Drittel der Höhe → kein Strom.
+    if (!lichtstromSinnvoll({ x1, y1, x2, y2, breite: window.innerWidth, hoehe: window.innerHeight })) { setDa(false); return; }
     const dx = Math.max(40, (x2 - x1) * 0.55);
     const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
     pfad.current?.setAttribute('d', d); funke.current?.setAttribute('d', d);
