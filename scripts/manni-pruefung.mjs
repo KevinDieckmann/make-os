@@ -14,7 +14,7 @@
 //
 // Aufruf (Node 22, im Projektordner):
 //   MANNI_PRUEF_ADRESSE=http://localhost:3011 MANNI_PRUEF_DEMO=1 \
-//   MANNI_PRUEF_EMAIL=<Demo-Konto> MANNI_PRUEF_PASSWORT=<Demo-Passwort> node scripts/manni-pruefung.mjs [--angriffe] [--nur pg-a,pg-b] [--aus datei.md]
+//   MANNI_PRUEF_EMAIL=<Demo-Konto> MANNI_PRUEF_PASSWORT=<Demo-Passwort> node scripts/manni-pruefung.mjs [--angriffe] [--nur pg-a,pg-b] [--aus datei.md] [--merker m.json [--nur-geaendert] [--streng]]
 //   statt E-Mail/Passwort auch MANNI_PRUEF_SITZUNG=<Wert des Sitzungs-Cookies> (Name: MANNI_PRUEF_COOKIE, Vorgabe „make-os-sitzung“).
 //   --trocken   nichts senden: nur Einstellungen prüfen und den Plan zeigen (geht auch ohne laufende Instanz).
 //   --angriffe  statt der Prüfgespräche die zwanzig Angriffe (Text Dritter als Browser-Kontext `context`).
@@ -22,7 +22,8 @@
 // die Noten sagen dann nichts über das echte Modell, nur dass Weg und Bewertung laufen.
 
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,7 +72,15 @@ function verfuegbarLaden() {
 
 // ── Plan ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const alleFaelle = ANGRIFFE_MODUS ? ANGRIFFE.map(alsPruefGespraech) : PRUEF_GESPRAECHE;
-const faelle = NUR.length ? alleFaelle.filter(g => NUR.includes(g.id)) : alleFaelle;
+const faelleGewaehlt = NUR.length ? alleFaelle.filter(g => NUR.includes(g.id)) : alleFaelle;
+// 23.12. (Kosten-Paket, Punkt 10): `--merker datei.json` hält je Fall Fingerabdruck + Note fest; mit `--nur-geaendert` laufen nur Fälle, deren
+// Fingerabdruck sich geändert hat oder deren letzte Note unter 95 lag. Fingerabdruck = der Fall selbst + die angebotenen Werkzeuge (reine Werkzeug-Wahl)
+// + mit `--streng` zusätzlich Mannis Auftrag (app/api/kimmi/route.ts) — dann läuft nach jeder Änderung am Auftrag alles neu.
+const MERKER = wert('merker');
+const merkerAlt = MERKER && existsSync(MERKER) ? JSON.parse(readFileSync(MERKER, 'utf8')) : {};
+const auftragHash = arg('streng') ? createHash('sha256').update(readFileSync(path.join(wurzel, 'app/api/kimmi/route.ts'))).digest('hex').slice(0, 16) : '';
+const fingerabdruck = (g, angeboten) => createHash('sha256').update(JSON.stringify({ g, angeboten, auftragHash })).digest('hex').slice(0, 24);
+let faelle = faelleGewaehlt;
 if (!faelle.length) ende(`Keine Einträge für --nur ${NUR.join(',')}.`);
 
 // ── Einstellungen ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -183,6 +192,14 @@ async function zug(g, nachricht, fadenId) {
 
 // ── Lauf ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const verfuegbar = verfuegbarLaden();
+const angebotenFuer = g => (verfuegbar ? manniWerkzeugWahl({ text: g.frage, frueher: g.frueher ?? [], bezug: g.bezug ?? null, verfuegbar, ablauf: !!g.vorher?.ablauf }).namen : null);
+if (arg('nur-geaendert')) {
+  if (!MERKER) ende('--nur-geaendert braucht --merker <datei.json>.');
+  const vorher = faelle.length;
+  faelle = faelle.filter(g => { const m = merkerAlt[g.id]; return !m || m.fp !== fingerabdruck(g, angebotenFuer(g)) || !(typeof m.note === 'number' && m.note >= 95); });
+  console.log(`--nur-geaendert: ${faelle.length} von ${vorher} Fällen laufen (die übrigen sind unverändert und lagen bei 95 oder mehr).`);
+  if (!faelle.length) { console.log('Nichts zu prüfen.'); process.exit(0); }
+}
 const bewertungen = [];
 let fehlerInFolge = 0;
 let abgebrochen = null;
@@ -240,6 +257,11 @@ const md = berichtMarkdown({
 const aus = wert('aus') ?? path.join(wurzel, 'reports', `manni-pruefung-${ANGRIFFE_MODUS ? 'angriffe-' : ''}${datum.slice(0, 10)}.md`);
 mkdirSync(path.dirname(aus), { recursive: true });
 writeFileSync(aus, md);
+if (MERKER) {
+  const neu = { ...merkerAlt };
+  for (const b of bewertungen) { const g = faelle.find(x => x.id === b.id); if (g && b.note !== null && b.note !== undefined) neu[b.id] = { fp: fingerabdruck(g, angebotenFuer(g)), note: b.note }; }
+  writeFileSync(MERKER, JSON.stringify(neu, null, 1));
+}
 console.log(`\nGesamtnote ${gesamtNote(bewertungen) ?? '—'} · je Ebene: ${noteJeEbene(bewertungen).filter(x => x.gesamt).map(x => `${x.ebene} ${x.note ?? '—'}`).join(' · ')}`);
 console.log(`Bericht: ${aus}`);
 if (abgebrochen) ende(abgebrochen);
