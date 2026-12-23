@@ -30,8 +30,8 @@ type Lauf = { laeuft: boolean; zuletzt: number };
 const LAUF_SCHLUESSEL = '__makeManniAusloeser';
 const lauf = (): Lauf => ((globalThis as Record<string, unknown>)[LAUF_SCHLUESSEL] ??= { laeuft: false, zuletzt: 0 }) as Lauf;
 
-/** Sperren der Instanz — fail-closed wie die Ereignisstelle (lib/ereignisse/takt.ts). */
-async function sperreDerInstanz(): Promise<AusloeserBericht['sperre'] | null> {
+/** Sperren der Instanz — fail-closed wie die Ereignisstelle (lib/ereignisse/takt.ts): Instanz privat, Agenten-Einstellung unlesbar, Not-Aus, Budget. Auch für den Vertriebs-Morgenlauf (vertrieb-assist-server.ts). */
+export async function sperreDerInstanz(): Promise<AusloeserBericht['sperre'] | null> {
   try {
     const { instanzArt } = await import('@/lib/instanz/art');
     if (instanzArt() === 'privat') return 'privat-instanz'; // zweite Sicherung neben laufInArt (direkter Aufruf/Tests)
@@ -52,8 +52,8 @@ async function sperreDerInstanz(): Promise<AusloeserBericht['sperre'] | null> {
   }
 }
 
-/** Personen im Haushalt der Inhaber mit Business-Sicht, ohne Team-Konten. */
-async function businessPersonen(): Promise<Set<string>> {
+/** Personen im Haushalt der Inhaber mit Business-Sicht, ohne Team-Konten. Auch für den Vertriebs-Morgenlauf. */
+export async function businessPersonen(): Promise<Set<string>> {
   const [{ ladeKonten }, { kontenImHaushaltDerInhaber }, { kontoSicht }] = await Promise.all([
     import('@/lib/zugang/konten'), import('@/lib/zugang/inhaber'), import('@/lib/zugang/konto-sicht-server'),
   ]);

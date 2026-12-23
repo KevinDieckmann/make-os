@@ -272,7 +272,8 @@ export async function POST(req: Request) {
     else {
       const { vertriebMorgenlauf } = await import('@/lib/manni/vertrieb-assist-server');
       const v = await vertriebMorgenlauf(today);
-      schritte.push({ name: 'Manni: Vertrieb', ok: true, info: [v.deals ? `${v.deals} Deal-Warnung${v.deals === 1 ? '' : 'en'}` : 'kein Deal hängt neu', v.karten ? `${v.karten} Karte${v.karten === 1 ? '' : 'n'} „wieder melden“` : '', v.montag ? 'Montagsbericht angekündigt' : ''].filter(Boolean).join(' · ') });
+      if (v.sperre) schritte.push({ name: 'Manni: Vertrieb', ok: true, info: `angehalten (${v.sperre})` });
+      else schritte.push({ name: 'Manni: Vertrieb', ok: true, info: [v.deals ? `${v.deals} Deal-Warnung${v.deals === 1 ? '' : 'en'}` : 'kein Deal hängt neu', v.karten ? `${v.karten} Karte${v.karten === 1 ? '' : 'n'} „wieder melden“` : '', v.montag ? 'Montagsbericht angekündigt' : ''].filter(Boolean).join(' · ') });
     }
   } catch (err) {
     schritte.push({ name: 'Manni: Vertrieb', ok: false, info: err instanceof Error ? err.message : 'Fehler' });

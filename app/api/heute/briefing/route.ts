@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import { eigenePerson } from '@/lib/zugang/tor';
 import { briefingLesen } from '@/lib/heute/briefing-server';
 import { istTopBereich } from '@/lib/heute/top3';
+import { leseZugriff } from '@/lib/store/leseprotokoll';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,8 @@ export async function GET(req: Request) {
   if (!istTopBereich(space)) return NextResponse.json({ ok: false, error: 'space ist privat oder business.' }, { status: 400 });
   const b = await briefingLesen(z.person, space);
   if (!b) return NextResponse.json({ ok: false, error: space === 'privat' ? 'Dieses Konto hat keinen Privat-Bereich.' : 'Dieses Konto gehört zu keinem Haushalt.' }, { status: 403 });
+  // 23.12. (Sicherheits-Audit): der Vertriebs-Block liest die Markttraktion (Deal-Kennungen, Gründe) → Lese-Protokoll, nur Kennungen und Anzahl.
+  if (space === 'business' && b.vertrieb) leseZugriff(req, 'firmen', { ids: b.vertrieb.haengen.top.map(d => d.id), anzahl: b.vertrieb.haengen.anzahl });
   // `zahlen` (11.10.): dieselben Zahlen wie im Text — die Karte zeichnet sie als Lage (Termine, Überfällig, Freigaben, Top 3).
   // `vertrieb` (23.12.): nur in Business (der Server legt ihn in Privat gar nicht an).
   return NextResponse.json({ ok: true, tag: b.tag, space, saetze: b.saetze, text: b.text, zahlen: b.zahlen, ...(space === 'business' && b.vertrieb ? { vertrieb: b.vertrieb, vertriebSatz: b.vertriebSatz } : {}) }, { headers: { 'Cache-Control': 'no-store' } });

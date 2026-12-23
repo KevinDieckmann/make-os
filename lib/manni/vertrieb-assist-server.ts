@@ -217,15 +217,21 @@ export const GLOCKE = {
 export const istMontag = (tag: string): boolean => new Date(`${tag}T12:00:00Z`).getUTCDay() === 1;
 
 /**
- * Morgenlauf (Business, je Person des Haushalts mit Kartei-Sicht): Glocke für eigene hängende Deals (je Deal und Woche einmal, höchstens
+ * Morgenlauf (Business, je Person mit Business-Sicht im Haushalt, ohne Team-Konten; Sperre der Instanz fail-closed): Glocke für eigene hängende Deals (je Deal und Woche einmal, höchstens
  * `warnungenMax`, darüber eine Sammelmeldung), Reaktivierungs-Karten für eigene eingeschlafene Leads (je Kontakt und Monat einmal) + eine Glocke,
  * montags der Hinweis auf den Bericht. Wirft nie; eine Person hält die anderen nicht auf. Rückgabe: Zahlen für die Schrittmeldung.
  */
-export async function vertriebMorgenlauf(heute: string = localDay()): Promise<{ deals: number; karten: number; montag: number }> {
-  const { haushaltPersonen } = await import('@/lib/aufgaben/speicher');
+export async function vertriebMorgenlauf(heute: string = localDay()): Promise<{ deals: number; karten: number; montag: number; sperre?: string }> {
   const { melde } = await import('@/lib/meldungen/melden');
   const z = { deals: 0, karten: 0, montag: 0 };
-  for (const p of await haushaltPersonen().catch(() => [] as { speicher: string }[])) {
+  // 23.12. (Sicherheits-Audit): derselbe fail-closed Riegel wie der Manni-Auslöser — Not-Aus, unlesbare Agenten-Einstellung, Budget, Instanz privat
+  // legen keine Karten und läuten keine Glocke. Und nur Personen mit Business-Sicht im Haushalt, nie ein Team-Konto (vorher: alle Haushaltspersonen).
+  const { sperreDerInstanz, businessPersonen } = await import('./ausloeser-server');
+  const sperre = await sperreDerInstanz().catch(() => 'unlesbar' as const);
+  if (sperre) return { ...z, sperre };
+  const personen = await businessPersonen().catch(() => new Set<string>());
+  for (const speicher of personen) {
+    const p = { speicher };
     try {
       const s = await sicht(p.speicher);
       if (!s) continue;

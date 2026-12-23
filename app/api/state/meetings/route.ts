@@ -15,6 +15,7 @@ import { loadJson, updateJson } from '@/lib/store/local-db';
 import { localDay } from '@/lib/zeit';
 import { neueKennung } from '@/lib/kennung';
 import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
+import { bauPruefen } from '@/lib/bau/pruefen';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -76,6 +77,9 @@ export async function GET(req: Request) {
 /** Ein Protokoll anhängen oder aktualisieren — die übrigen bleiben unberührt. */
 export async function POST(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+  // 23.12. (Sicherheits-Audit): geteilter Bestand, und seit der Meeting-Automatik stößt ein Speichern eine Auswertung im Hintergrund an —
+  // ein Tab aus einem alten Bau bekommt 409 „bitte neu laden“ (Dienstweg und Aufrufe ohne Kennung bleiben, wie bauPruefen es regelt).
+  const alterBau = bauPruefen(req); if (alterBau) return alterBau;
   let body: Partial<Meeting>;
   try { body = await jsonBegrenzt(req, JSON_GROSS); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, error: 'Kein gültiges JSON.' }, { status: 400 }); }
   const m = sauber(body, 0);
@@ -102,6 +106,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   if (!(await imHaushaltDesInhabers(req))) return nurHaushalt();
+  const alterBau = bauPruefen(req); if (alterBau) return alterBau;
   const id = new URL(req.url).searchParams.get('id');
   if (!id) return NextResponse.json({ ok: false, error: 'id fehlt.' }, { status: 400 });
   const next = await updateJson<Datei>('meetings', current => {

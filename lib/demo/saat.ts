@@ -912,6 +912,12 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
     nummer: `NL-${heute.slice(0, 4)}-${heute.slice(5, 7)}-01`, datum: tagPlus(heute, -4), faellig: tagPlus(heute, 10), leistungVon: `${vormonat.slice(0, 7)}-01`, leistungBis: vormonat,
     mandatId: 'm-demo-nordwerk', firmaId: 'ug',
   } }] });
+  // 23.12.: eine ÜBERFÄLLIGE Rechnung (Mahnung, Nachhaken, Liquidität vorführbar) — erfundene Firma der Saat, Zahlen erfunden.
+  await rufe(R.finanzplanBestand(), 'PATCH', '/api/state/finanzplan', LENA, { ops: [{ liste: 'rechnungen', op: 'upsert', eintrag: {
+    id: 're-demo-nordwerk-ueberfaellig', kunde: 'Nordwerk Maschinenbau GmbH', titel: 'Workshop Vertriebsprozess (Beispiel)', betrag: 1785, netto: 1500, ustSatz: 19, status: 'gestellt',
+    nummer: `NL-${heute.slice(0, 4)}-${heute.slice(5, 7)}-00`, datum: tagPlus(heute, -38), faellig: tagPlus(heute, -24), leistungVon: tagPlus(heute, -45), leistungBis: tagPlus(heute, -45),
+    mandatId: 'm-demo-nordwerk', firmaId: 'ug',
+  } }] });
   // Was regelmäßig rausgeht (und das erwartete Projektgeschäft, unsicher) — neben den zwei Retainern aus „Mandat → Liquiplan“.
   await rufe(R.liquiplan(), 'PATCH', '/api/state/liquiplan', LENA, { ops: [
     { titel: 'Gehälter mit Sozialabgaben (Beispiel)', betrag: -11500, tag: 28, kategorie: 'personal' },

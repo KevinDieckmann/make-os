@@ -214,4 +214,37 @@ describe('Server', () => {
     // Reaktivierungs-Karte aus dem Morgenlauf ist dieselbe wie aus dem Werkzeug (einmal je Kontakt und Monat).
     expect((await stapel.lies('offen')).filter(v => v.einmalig === `reakt-c-kalt-${heute.slice(0, 7)}`)).toHaveLength(1);
   });
+
+  // 23.12. (Sicherheits-Audit seit 9d9e9475f): der Morgenlauf hielt weder den Not-Aus noch schloss er Team-Konten aus.
+  it('Morgenlauf: ein Team-Konto (operativ) bekommt keine Glocke und keine Karte', async () => {
+    const S = await import('@/lib/manni/vertrieb-assist-server');
+    const db = await import('@/lib/store/local-db');
+    const { meldungenSpeicher } = await import('@/lib/meldungen/speicher');
+    await db.saveJson('konten', { konten: [konto('k1', 'anna', 'inhaber'), konto('k2', 'team', 'mitglied', { finanzRecht: 'business', operativ: true }), konto('k3', 'gast', 'mitglied', { haushalt: 'anderer-haushalt' })], einladungen: [] });
+    const crm = await db.loadJson<{ chancen: Chance[] }>('crm');
+    await db.saveJson('crm', { ...crm, chancen: [...crm!.chancen, chance('ch-team', { besitzer: 'team', kontaktIds: [] })] });
+    const r = await S.vertriebMorgenlauf(heute);
+    expect(r.sperre).toBeUndefined();
+    expect(r.deals).toBe(0);
+    const m = await db.loadJson<{ eintraege?: unknown[] }>(meldungenSpeicher('team'));
+    expect(m?.eintraege ?? []).toHaveLength(0);
+    expect((await stapel.lies('offen')).filter(v => v.person === 'team')).toHaveLength(0);
+  });
+
+  it('Morgenlauf: Not-Aus sperrt (fail-closed) — keine Glocke, keine Karte; ohne Not-Aus läuft er wieder', async () => {
+    const S = await import('@/lib/manni/vertrieb-assist-server');
+    const db = await import('@/lib/store/local-db');
+    const { einstellungBestand } = await import('@/lib/agenten/typen');
+    const crm = await db.loadJson<{ chancen: Chance[] }>('crm');
+    await db.saveJson('crm', { ...crm, chancen: [...crm!.chancen, chance('ch-neu', { kontaktIds: [] })] });
+    await db.saveJson(einstellungBestand(HAUS), { notAus: { seit: new Date().toISOString(), von: 'anna' } });
+    const vorher = (await stapel.lies('offen')).length;
+    const gesperrt = await S.vertriebMorgenlauf(heute);
+    expect(gesperrt).toMatchObject({ sperre: 'not-aus', deals: 0, karten: 0, montag: 0 });
+    expect((await stapel.lies('offen')).length).toBe(vorher);
+    await db.saveJson(einstellungBestand(HAUS), {});
+    const frei = await S.vertriebMorgenlauf(heute);
+    expect(frei.sperre).toBeUndefined();
+    expect(frei.deals).toBe(1);
+  });
 });
