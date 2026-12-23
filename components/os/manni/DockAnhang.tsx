@@ -131,7 +131,7 @@ export function AnhangAnNachricht({ anhaenge }: { anhaenge: readonly Pick<Anhang
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
       {anhaenge.map(x => (
         <a key={x.id} href={`/api/aufgaben/dateien?id=${encodeURIComponent(x.id)}`} download
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 32, maxWidth: '100%', padding: '0 10px', fontSize: 13, color: FARBE.ink, textDecoration: 'none', background: FARBE.flaeche, border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 44, maxWidth: '100%', padding: '0 10px', fontSize: 13, color: FARBE.ink, textDecoration: 'none', background: FARBE.flaeche, border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach }}>
           <Paperclip size={14} aria-hidden style={{ flex: 'none' }} /><span style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{x.name ?? 'Datei'}</span>
         </a>
       ))}

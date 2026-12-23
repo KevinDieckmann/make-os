@@ -105,7 +105,7 @@ function FreigabeKarteRoh({ karte: roh, space, onEntscheiden, gesperrt }: Freiga
           {flussOffen && <ProzessFluss bild={k.prozess} />}
         </>
       )}
-      {a.link && <Link href={a.link.href} onClick={imBlatt(a.link.href, a.link.text)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: AKZENT_MODUS, textDecoration: 'none' }}>↗ {a.link.text}</Link>}
+      {a.link && <Link href={a.link.href} onClick={imBlatt(a.link.href, a.link.text)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: AKZENT_MODUS, textDecoration: 'none' }}>↗ {a.link.text}</Link>}
       {offen && woanders && (
         <p role="status" style={zeile}>Liegt jetzt unter {BEREICH_NAME[woanders]} — <Link href={WEG.freigaben(undefined, woanders)} style={{ color: AKZENT_MODUS }}>dort öffnen</Link>.</p>
       )}

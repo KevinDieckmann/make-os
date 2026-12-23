@@ -7,6 +7,7 @@
 // Handy-Blatts). Reine Darstellung: kein Bestand, kein Abruf, nichts geht an ein Modell. Farben nur aus den Token.
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { MessageSquareText } from 'lucide-react';
 import { Erklaert, SymbolKnopf } from '../ui';
 import { ECKE, FARBE, VISION } from '@/lib/make-one/design';
@@ -22,6 +23,13 @@ export function WasKannIchSagen({ modus, handy, onWahl }: { modus: 'business' | 
     window.addEventListener('keydown', zu);
     return () => window.removeEventListener('keydown', zu);
   }, [offen]);
+  // Am Handy hängt das Blatt am Gespräch selbst (`.mission-dock`), nicht am Formular: dort ist es `position: relative` — das Blatt war darin nur
+  // so hoch wie Feld und Knöpfe und dunkelte das Gespräch darüber nicht ab (24.12., Handy-Prüfung). Ohne Dock bleibt es an Ort und Stelle.
+  const [dock, setDock] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!offen || !handy || typeof document === 'undefined') return;
+    setDock(document.querySelector<HTMLElement>(".mission-dock[data-handy='an']"));
+  }, [offen, handy]);
   const gruppen = befehleNachGruppe(true, modus);
   if (!gruppen.length) return null;
   const waehlen = (satz: string) => { setOffen(false); onWahl(satz); };
@@ -50,7 +58,8 @@ export function WasKannIchSagen({ modus, handy, onWahl }: { modus: 'business' | 
           <MessageSquareText size={18} aria-hidden />
         </SymbolKnopf>
       </Erklaert>
-      {offen && handy && (
+      {offen && handy && (() => {
+        const blatt = (
         <>
           <div className="mission-blatt-hinter" onClick={() => setOffen(false)} aria-hidden />
           <div id={LISTE_ID} className="manni-handy-blatt" role="dialog" aria-modal="true" aria-label="Was kann ich sagen?">
@@ -63,7 +72,9 @@ export function WasKannIchSagen({ modus, handy, onWahl }: { modus: 'business' | 
             <div style={{ maxHeight: '60dvh', overflowY: 'auto' }}>{liste}</div>
           </div>
         </>
-      )}
+        );
+        return dock ? createPortal(blatt, dock) : blatt;
+      })()}
       {offen && !handy && (
         <div id={LISTE_ID} role="dialog" aria-label="Was kann ich sagen?"
           style={{ position: 'absolute', left: 12, right: 12, bottom: '100%', marginBottom: 6, maxHeight: '55vh', overflowY: 'auto', background: FARBE.flaecheHoch, border: `1px solid ${FARBE.linie}`, borderRadius: ECKE.flach, padding: 8, boxShadow: `0 18px 40px -16px ${VISION.schattenTief}`, zIndex: 4 }}>

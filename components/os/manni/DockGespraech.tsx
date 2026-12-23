@@ -210,7 +210,7 @@ export function planFuerZug(z: Zug): ArbeitsPlan | null {
 
 // ── Eine Nachricht ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const klein = { minHeight: 32, minWidth: 32, padding: '0 8px', borderRadius: 8, border: 'none', background: 'transparent', color: FARBE.inkLeise, cursor: 'pointer', fontSize: 12 } as const;
+const klein = { minHeight: 44, minWidth: 44, padding: '0 8px', borderRadius: 8, border: 'none', background: 'transparent', color: FARBE.inkLeise, cursor: 'pointer', fontSize: 12 } as const;
 
 export interface ZugAktionen {
   kopieren: (text: string) => void;
@@ -298,7 +298,7 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }} role="group" aria-label="Was hat nicht gepasst?">
           {ANTWORT_GRUENDE.map(g => (
             <button key={g.id} type="button" onClick={() => { aktionen.bewerten(z, 'runter', g.id); setGruende(false); }}
-              style={{ ...klein, minHeight: 36, border: `1px solid ${z.daumen?.grund === g.id ? BEDEUTUNG_FARBE.kritisch : FARBE.linie}`, color: FARBE.inkDim, fontSize: 13, padding: '0 10px' }}>{g.label}</button>
+              style={{ ...klein, border: `1px solid ${z.daumen?.grund === g.id ? BEDEUTUNG_FARBE.kritisch : FARBE.linie}`, color: FARBE.inkDim, fontSize: 13, padding: '0 10px' }}>{g.label}</button>
           ))}
         </div>
       )}

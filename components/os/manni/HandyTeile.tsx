@@ -125,7 +125,8 @@ export function HandyMenue({ name, faeden, aktuell, heute, gesperrt, vorlesen, k
         <VisionModusSchalter />
         <p style={abschnitt}>Gespräch</p>
         <button type="button" onClick={onNeu} disabled={gesperrt} style={{ ...zeileKnopf, opacity: gesperrt ? 0.6 : 1 }}>Neues Gespräch <span aria-hidden style={{ color: FARBE.inkLeise }}>＋</span></button>
-        <nav aria-label="Gespräche" style={{ display: 'grid', gap: 0, maxHeight: '32dvh', overflowY: 'auto', border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach }}>
+        {/* Block statt Grid (24.12.): im Grid mit Höchsthöhe schrumpften die Zeilen auf 52 px und schnitten den Titel ab. */}
+        <nav aria-label="Gespräche" style={{ display: 'block', maxHeight: '32dvh', overflowY: 'auto', border: `1px solid ${FARBE.linieWeich}`, borderRadius: ECKE.flach }}>
           {faeden === null ? <div style={{ padding: 12 }}><div className="manni-skelett" style={{ height: 36 }} /></div>
             : faeden.length === 0 ? <p style={{ fontSize: 14, color: FARBE.inkDim, margin: 0, padding: 12 }}>Noch keine Gespräche in diesem Bereich.</p>
               : faeden.map(f => (
@@ -248,9 +249,18 @@ export function MikroHinweis({ lage, fehler, ersterBlick, ausErklaert, vorlage }
 export function HandySchritt({ modus }: { modus: MissionModus }) {
   const router = useRouter();
   const { aktiv, uebernehmen } = useAblauf(modus);
-  const [offen, setOffen] = useState(true);
+  // 24.12. (Handy-Prüfung): eingeklappt beginnen — offen nahm die Karte rund ein Viertel des Bildschirms und schob das Gespräch weg. Geht der
+  // Ablauf danach einen Schritt weiter (oder startet einer, während das Gespräch offen ist), klappt sie von selbst auf.
+  const [offen, setOffen] = useState(false);
   const [alle, setAlle] = useState(false);
   const [meldung, setMeldung] = useState('');
+  const schrittKennung = aktiv ? `${aktiv.id}:${aktiv.stelle}` : '';
+  const zuletzt = useRef<string | null>(null);
+  useEffect(() => {
+    if (!schrittKennung) return;
+    if (zuletzt.current !== null && zuletzt.current !== schrittKennung) setOffen(true);
+    zuletzt.current = schrittKennung;
+  }, [schrittKennung]);
   if (!aktiv) return null;
   const bilder = schrittBilder(aktiv);
   const f = fortschritt(aktiv);
