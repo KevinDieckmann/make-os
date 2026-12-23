@@ -47,11 +47,23 @@ export const ANGEBOT_NUR_BUSINESS = 'Angebote gehören zum Vertrieb (Business) �
  * Freigabe-Stapel; die Bühne zeigt Kontakt (haupt) und Freigaben (bezug) nebeneinander. Gestellt und versendet wird nur über die Karte bzw. das
  * Angebots-Tool per Klick — hier nie.
  */
+/** Rein (23.12.): offene Angebots-Entwurfs-Karte derselben Person für denselben Kontakt und dasselbe Produkt (Groß/Klein egal) — ihre Kennung. */
+export function angebotsKarteSchonDa(offen: readonly { id: string; werkzeug: string; person?: string; eingabe?: Record<string, unknown> }[], person: string, kontakt: string, produkt: string): string | null {
+  const p = produkt.trim().toLowerCase();
+  const v = offen.find(x => x.werkzeug === 'crm_vorschlag' && (x.person ?? null) === person && x.eingabe?.art === 'angebot_entwurf' && x.eingabe?.kontakt === kontakt
+    && Array.isArray(x.eingabe?.positionen) && (x.eingabe!.positionen as { produkt?: unknown }[]).some(q => String(q?.produkt ?? '').trim().toLowerCase() === p));
+  return v?.id ?? null;
+}
+
 export async function angebotAmAnruf(person: string, produkt: string, o: { sicht: 'business' | 'privat' | null; fremdGelesen?: boolean }): Promise<AngebotAmAnruf> {
   if (o.sicht !== 'business') return { ok: false, reply: ANGEBOT_NUR_BUSINESS, grund: 'privat' };
   const { ablaufBezugFuer } = await import('./ablauf-bezug');
   const b = await ablaufBezugFuer(person, 'business');
   if (!b || b.art !== 'power-hour' || b.bezug.art !== 'kontakt' || !b.bezug.id) return { ok: false, reply: ANGEBOT_KEIN_ANRUF, grund: 'kein-anruf' };
+  // 23.12. (Prüf-Schleife): liegt für diesen Kontakt schon ein offener Angebots-Entwurf über dasselbe Produkt, kommt keine zweite Karte dazu.
+  const { liesFuer } = await import('./stapel');
+  const da = angebotsKarteSchonDa(await liesFuer(person, 'offen', { space: 'business' }).catch(() => []), person, b.bezug.id, produkt);
+  if (da) return { ok: true, vorschlagIds: [da], reply: `Der Angebots-Entwurf über „${produkt.slice(0, 80)}“ liegt schon als Karte bereit — ein Ja genügt, nichts ist verschickt.`, buehnen: [] };
   const { crmVorschlag } = await import('./crm-vorschlag');
   const r = await crmVorschlag({ art: 'angebot_entwurf', kontakt: b.bezug.id, ...(b.dealId ? { deal: b.dealId } : {}), positionen: [{ produkt: produkt.slice(0, 120) }] }, '', person,
     { sicht: 'business', ...(o.fremdGelesen ? { zoe: { fremdGelesen: true } } : {}) });

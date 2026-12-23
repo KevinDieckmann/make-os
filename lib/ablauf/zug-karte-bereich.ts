@@ -15,5 +15,6 @@ export async function zugAlsKarteIm(bereich: AblaufBereich, gruppe: string, k: A
     person: k.person, quelle: 'gespraech', rechte: z.rechte ?? 'intern',
     ...(k.fremdGelesen ? { fremdGelesen: true as const } : {}),
   }, { gespraech: bereich });
+  if (k.person) await (await import('./karte-ersetzen')).aeltereSchrittKartenErsetzen(k.person, z.ablaufId, k.schritt ?? null, v.id);
   return { ok: true, schritt: 'wartet_ja', vorschlagId: v.id, zusatz: z.zusatz, meldung: z.meldung(v.id) };
 }
