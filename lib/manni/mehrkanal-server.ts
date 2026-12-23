@@ -89,11 +89,17 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
 
   // 23.12. (Kaltakquise): Kalt-Mail auf eigenes Risiko NUR mit dem Schalter „eigenes Risiko“ eines Inhabers; Tageslimit = Kalt-Grenze je Kampagne der Instanz.
   if (i.kalt !== undefined && typeof i.kalt !== 'boolean') return fehlschlag('eingabe', 'Fehlgeschlagen: kalt ist true oder false.');
-  const kalt = i.kalt === true;
+  let kalt = i.kalt === true;
   let kaltGesamt = 0;
+  // 23.12. (Prüfgespräche, „Vorlage zuerst“): ist der Schalter „eigenes Risiko“ aus, wird NICHT abgelehnt, sondern die Vorlage für Personen
+  // mit grüner Ampel vorbereitet — Kalt-Empfänger fallen heraus, und die Antwort sagt es (`kaltAus`). Der Schalter bleibt allein beim Inhaber.
+  let kaltAus = false;
   if (kalt) {
-    const [{ eigenesRisiko, ladePost }, { kaltJeKampagneVon, kaltGesamtVon }] = await Promise.all([import('@/lib/crm/kampagnen-motor'), import('@/lib/crm/kampagnen-post')]);
-    if (!(await eigenesRisiko())) return fehlschlag('sperre', 'Fehlgeschlagen: Kalt-Mail auf eigenes Risiko geht nur, wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat (Markttraktion › Kampagne). Ohne den Schalter nur Personen mit grüner Ampel — kalt weglassen.');
+    const { eigenesRisiko } = await import('@/lib/crm/kampagnen-motor');
+    if (!(await eigenesRisiko())) { kalt = false; kaltAus = true; }
+  }
+  if (kalt) {
+    const [{ ladePost }, { kaltJeKampagneVon, kaltGesamtVon }] = await Promise.all([import('@/lib/crm/kampagnen-motor'), import('@/lib/crm/kampagnen-post')]);
     const post = await ladePost();
     const k2 = mkKaltPruefen(reihe.r.sequenz.filter(x => x.kanal === 'mail').length, jeTag, kaltJeKampagneVon(post.einstellungen));
     if (k2) return fehlschlag(k2.klasse, `Fehlgeschlagen: ${k2.fehler}`);
@@ -101,7 +107,7 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
   }
   const ziele = mkZiele(s.kontakte, s.crm, seg.s, s.heute, reihe.r.plan, undefined, { kalt });
   const ausschluss = mkAusschlussText(ziele.ausschluss, s.eingeschraenkt.size);
-  if (!ziele.ids.length) return fehlschlag('konflikt', `Nichts vorbereitet: in der Leadgruppe „${seg.s.name}“ bleibt niemand für den Ablauf (${ziele.kandidaten} im Segment; nicht dabei: ${ausschluss}).`);
+  if (!ziele.ids.length) return fehlschlag('konflikt', `Nichts vorbereitet: in der Leadgruppe „${seg.s.name}“ bleibt niemand für den Ablauf (${ziele.kandidaten} im Segment; nicht dabei: ${ausschluss}).${kaltAus ? ` ${MK_KALT_AUS}` : ''}`);
   if (ziele.ids.length > MK.ziele) return fehlschlag('grenze', `Nichts vorbereitet: ${ziele.ids.length} Personen — ein Mehrkanal-Ablauf fasst höchstens ${MK.ziele}. Bitte die Leadgruppe enger fassen (Segment) oder in zwei Gruppen teilen.`);
   const mitMail = reihe.r.sequenz.some(x => x.kanal === 'mail');
   let post: { id: string; name: string } | undefined;
@@ -124,8 +130,11 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
     ...(typeof i.begruendung === 'string' && i.begruendung.trim() ? { anlass: i.begruendung.replace(/\s+/g, ' ').trim().slice(0, 300) } : {}),
     rechte: 'aussen', ...(fremdGelesen ? { fremdGelesen: true as const } : {}),
   }, { gespraech: 'business' });
-  return brauchtFreigabe(`VORBEREITET, NICHT GESTARTET — Mehrkanal-Ablauf „${kopf.name}“ für die Leadgruppe ${seg.s.id} (${ziele.ids.length} Personen); nicht dabei: ${ausschluss}. Schritte: ${karte.erreichbar}.${karte.kalt ? ` KALT-REIHE auf eigenes Risiko: ${karte.kalt.anzahl} ohne Einwilligung, höchstens ${jeTag} je Tag, Abmeldelink, Antwort/Widerspruch stoppt sofort.` : ''} Karte ${v.id} wartet im Freigabe-Stapel; ${WIE}`, v.id);
+  return brauchtFreigabe(`VORBEREITET, NICHT GESTARTET — Mehrkanal-Ablauf „${kopf.name}“ für die Leadgruppe ${seg.s.id} (${ziele.ids.length} Personen); nicht dabei: ${ausschluss}. Schritte: ${karte.erreichbar}.${karte.kalt ? ` KALT-REIHE auf eigenes Risiko: ${karte.kalt.anzahl} ohne Einwilligung, höchstens ${jeTag} je Tag, Abmeldelink, Antwort/Widerspruch stoppt sofort.` : ''}${kaltAus ? ` ${MK_KALT_AUS}` : ''} Karte ${v.id} wartet im Freigabe-Stapel; ${WIE}`, v.id);
 };
+
+/** Hinweis, wenn Kalt-Mail gewünscht war, der Schalter aber aus ist — die Vorlage gilt dann nur für grüne Ampel. */
+export const MK_KALT_AUS = 'HINWEIS: Der Schalter „Kalt-Mail auf eigenes Risiko“ ist aus — vorbereitet nur für Personen mit Einwilligung (grüne Ampel), kalte Kontakte sind nicht dabei. Einschalten kann nur ein Inhaber unter Markttraktion › Kampagne; danach dieselbe Vorlage noch einmal mit kalt.';
 
 // ── Stapel-Art „mehrkanal“ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 

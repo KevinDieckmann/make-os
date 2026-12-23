@@ -23,10 +23,13 @@ const NIE_SCHNELL = new Set(['kampagne-gespraeche', 'mehrkanal', 'brain-aendern'
 
 const FRAGE = /^(wie|was|wer|wann|wo|welche[rsmn]?|wieviele?|wie viele?|zeig|liste|gibt es|habe ich|haben wir|hab ich|ist|sind|steht|stehen|hat|haben|kommt|kommen|läuft|laeuft)(?![\p{L}])/iu;
 const HANDELN = new RegExp([
-  'schreib', 'entw(u|ü|ue)rf', 'formulier', 'erstell', 'anleg', 'leg\\s.{0,40}\\san(?![\\p{L}])', 'plan', 'bereite', 'vorbereit', 'schick', 'send', 'mach',
+  'schreib', 'entw(u|ü|ue)rf', 'formulier', 'erstell', 'anleg', 'leg\\s.{0,80}\\san(?![\\p{L}])', 'plan', 'bereite', 'vorbereit', 'schick', 'send', 'mach',
   'änder', 'aender', 'trag', 'setz', 'verschieb', 'lösch', 'loesch', 'buch', 'start', 'merk', 'notier', 'erinner', 'antworte', 'beantwort',
   'warum', 'wieso', 'weshalb', 'analysier', 'bewert', 'vergleich', 'strategi', 'empfiehl', 'empfehl', 'rat(e|en)?(?![\\p{L}])', 'soll(te)? (ich|wir)',
   'würdest', 'wuerdest', 'idee', 'vorschlag', 'verbesser', 'prüf', 'pruef', 'kläre?', 'klaer', 'fass\\s.{0,30}zusammen', 'gib\\s.{0,20}ab', 'übernimm', 'uebernimm',
+  // 23.12. (Prüfgespräche): Handlungswörter, die vorher fehlten — „Brich … ab“, „Block mir …“, „Übergib …“ liefen sonst an die Lesestufe.
+  'brich', 'abbrech', 'abbruch', 'block', 'übergib', 'uebergib', 'übergeb', 'uebergeb', 'mahn', 'fass\\s.{0,40}\\snach', 'nachfass', 'hak', 'stopp', 'beend', 'erledig',
+  'halt\\s.{0,40}\\sfest', 'festhalt', 'absag', 'sag\\s.{0,30}\\sab(?![\\p{L}])', 'verkn(ü|ue)pf', 'zuordn', 'ordne', 'schieb', 'freigeb', 'gib\\s.{0,30}\\sfrei', 'ruf\\s.{0,30}\\san(?![\\p{L}])', 'anruf', 'werte?\\s.{0,40}\\saus(?![\\p{L}])', 'auswert', 'bau', 'füll', 'fuell', 'zieh',
 ].map(w => `(?<![\\p{L}])${w}`).join('|'), 'iu');
 
 /** Welche Stufe der Zug bekommt. Reine Lesefrage = kurz, als Frage gestellt, ohne Handlungswort, ohne Anhang/Ablauf. */
@@ -36,6 +39,8 @@ export function gespraechsStufe(e: WeicheEingabe): GespraechsStufe {
   if (!t || t.length > 160 || e.anhang || e.ablauf) return 'gespraech';
   if ((e.bereiche ?? []).some(b => NIE_SCHNELL.has(b))) return 'gespraech';
   if (t.split(/[.?!]\s/).length > 2) return 'gespraech';
+  // 23.12.: eine Frage mit einem zweiten Satz dahinter („Welche …? Brich …“) ist nie eine reine Lesefrage.
+  if (/[?!.]\s+\S/.test(t)) return 'gespraech';
   if (!(FRAGE.test(t) || t.endsWith('?'))) return 'gespraech';
   if (HANDELN.test(t)) return 'gespraech';
   return 'schnell';

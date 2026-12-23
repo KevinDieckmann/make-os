@@ -158,10 +158,14 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
   const reihe = reiheAus(i);
   if (!reihe.ok) return fehlschlag(reihe.klasse, `Fehlgeschlagen: ${reihe.fehler}`);
   // 19.12.: Kalt-Mail auf eigenes Risiko nur, wenn ein Inhaber den Schalter „eigenes Risiko“ eingeschaltet hat — sonst wie bisher nur grüne Ampel.
-  const kalt = i.kalt === true;
+  let kalt = i.kalt === true;
+  // 23.12. („Vorlage zuerst“): Schalter „eigenes Risiko“ aus → Vorlage nur für grüne Ampel, mit Hinweis — keine Ablehnung.
+  let kaltAus = false;
   if (kalt) {
     const { eigenesRisiko } = await import('@/lib/crm/kampagnen-motor');
-    if (!(await eigenesRisiko())) return fehlschlag('sperre', 'Fehlgeschlagen: Kalt-Mail auf eigenes Risiko geht nur, wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat (Markttraktion › Kampagne). Ohne den Schalter nur Personen mit grüner Ampel — kalt weglassen.');
+    if (!(await eigenesRisiko())) { kalt = false; kaltAus = true; }
+  }
+  if (kalt) {
     const mails = reihe.r.plan.filter(x => x.kanal === 'mail').length;
     const { kaltReihePruefen } = await import('@/lib/crm/kampagnen-reihe');
     const zuViele = kaltReihePruefen(mails);
@@ -196,7 +200,7 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
     reihe: true, ...(kalt && liste.kalt ? { kalt: liste.kalt } : {}),
   };
   const v = await karteLegen(p, karte, fremdGelesen, typeof i.begruendung === 'string' ? i.begruendung.replace(/\s+/g, ' ').trim().slice(0, 300) : undefined);
-  return brauchtFreigabe(`VORBEREITET, NICHT GESTARTET — Kampagne „${kopf.name}“ an ${liste.ids.length} Personen (${regelnText(regeln.r, n, kalt)})${karte.kalt?.anzahl ? `, davon ${karte.kalt.anzahl} als Kalt-Mail auf eigenes Risiko (§ 7 UWG, keine Rechtsberatung)` : ''}; der Klick gibt die ganze Mail-Reihe im Wortlaut frei; nicht dabei: ${ausschluss}. Zeitplan: ${reihe.r.plan.map(x => `Tag ${x.tag} ${x.kanal === 'mail' ? 'Mail' : 'Anruf'}`).join(' → ')}.${produkt ? ` Angebot: Produkt ${produkt.id} zum Listenpreis.` : ''}${kopf.sonderangebot ? ' Das Sonderangebot steht an der Karte als Angabe der Person zum Prüfen.' : ''} Karte ${v.id} wartet im Freigabe-Stapel; ${WIE} Nach dem Klick: ansicht_zeigen mit art=kampagne und der Kennung aus dem Ergebnis, den Stand liest marketing_stand mit nur=kampagne.`, v.id);
+  return brauchtFreigabe(`VORBEREITET, NICHT GESTARTET — Kampagne „${kopf.name}“ an ${liste.ids.length} Personen (${regelnText(regeln.r, n, kalt)})${karte.kalt?.anzahl ? `, davon ${karte.kalt.anzahl} als Kalt-Mail auf eigenes Risiko (§ 7 UWG, keine Rechtsberatung)` : ''}; der Klick gibt die ganze Mail-Reihe im Wortlaut frei; nicht dabei: ${ausschluss}. Zeitplan: ${reihe.r.plan.map(x => `Tag ${x.tag} ${x.kanal === 'mail' ? 'Mail' : 'Anruf'}`).join(' → ')}.${produkt ? ` Angebot: Produkt ${produkt.id} zum Listenpreis.` : ''}${kopf.sonderangebot ? ' Das Sonderangebot steht an der Karte als Angabe der Person zum Prüfen.' : ''}${kaltAus ? ` ${KALT_AUS_HINWEIS}` : ''} Karte ${v.id} wartet im Freigabe-Stapel; ${WIE} Nach dem Klick: ansicht_zeigen mit art=kampagne und der Kennung aus dem Ergebnis, den Stand liest marketing_stand mit nur=kampagne.`, v.id);
 };
 
 // ── Stapel-Art „kampagne“ ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -304,6 +308,8 @@ async function neuFreigeben(person: string, karteId: string, k: KarteNeu): Promi
   ];
   return { ok: true, text: `${teile.join(' · ')} (${WEG.kampagne(kid)})` };
 }
+
+const KALT_AUS_HINWEIS = 'HINWEIS: Der Schalter „Kalt-Mail auf eigenes Risiko“ ist aus — vorbereitet nur für Personen mit Einwilligung (grüne Ampel), kalte Kontakte sind nicht dabei. Einschalten kann nur ein Inhaber unter Markttraktion › Kampagne.';
 
 export const KAMPAGNE_STAPEL_ART: StapelArtFreigabe = {
   freigeben: async (vIn, person, opt) => {

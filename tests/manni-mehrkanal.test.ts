@@ -192,6 +192,13 @@ describe('Werkzeug — legt NUR eine Karte', () => {
     expect((await crmJetzt()).kampagnen).toHaveLength(0);
     expect(inboxSenden).not.toHaveBeenCalled();
   });
+  it('23.12.: kalt gewünscht, Schalter „eigenes Risiko“ aus → Vorlage für grüne Ampel mit Hinweis statt Ablehnung', async () => {
+    const lauf = await aus(WERKZEUG, { ...EINGABE, kalt: true });
+    expect(lauf.ok, lauf.text).toBe(true);
+    expect(lauf.text).toMatch(/Schalter „Kalt-Mail auf eigenes Risiko“ ist aus/);
+    const k = MK.mkKarteLesen((await karten())[0])!;
+    expect(k.kalt).toBeUndefined();
+  });
   it('ohne Mail kein Postfach und Kreis A bleibt drin', async () => {
     const v = await vorbereitet({ ...EINGABE, schritte: [{ tag: 0, art: 'linkedin_vernetzen' }, { tag: 2, art: 'anruf' }] });
     const k = MK.mkKarteLesen(v)!;

@@ -28,4 +28,15 @@ describe('Modell-Weiche: nur reine Lesefragen gehen an die schnelle Stufe', () =
     expect(s('Elif hat zugesagt')).toBe('gespraech');
     expect(s('Gutes Gespräch heute')).toBe('gespraech');
   });
+  it('23.12.: Frage mit Handlungssatz dahinter und fehlende Handlungswörter bleiben bei der Gesprächsstufe', () => {
+    for (const text of [
+      'Welche Follow-up-Regeln laufen gerade? Brich die für die Beispiel GmbH ab.',
+      'Welche Rechnungen sind überfällig? Leg mir für jede eine Aufgabe zum Nachhaken an.',
+      'Zeig mir den Ausblick und block mir die Power Hour für Dienstag und Donnerstag.',
+      'Wer ist der Kontakt von der Messe – übergib ihn an den Vertrieb?',
+      'Was hat die Beispiel GmbH gesagt, fass bitte nach?',
+    ]) expect(gespraechsStufe({ text }), text).toBe('gespraech');
+    expect(gespraechsStufe({ text: 'Wie steht die Pipeline?' })).toBe('schnell');
+    expect(gespraechsStufe({ text: 'Was steht heute an?' })).toBe('schnell');
+  });
 });

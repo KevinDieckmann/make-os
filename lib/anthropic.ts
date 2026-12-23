@@ -604,6 +604,18 @@ export function systemFuerApi(o: Pick<AskOptions, 'system' | 'cacheSystem' | 'sy
   return [{ type: 'text', text: o.system, cache_control: { type: 'ephemeral' } }];
 }
 
+/** Verlauf ohne Denk-Blöcke (`thinking`, `redacted_thinking`) in Antworten des Modells — rein; leere Inhalte bekommen nie einen leeren Block. */
+export function ohneDenkBloecke(messages: readonly unknown[]): { messages: unknown[]; entfernt: number } {
+  let entfernt = 0;
+  const neu = messages.map(m => {
+    const x = m as { role?: string; content?: unknown };
+    if (x?.role !== 'assistant' || !Array.isArray(x.content)) return m;
+    const rest = (x.content as { type?: string }[]).filter(b => { const weg = b?.type === 'thinking' || b?.type === 'redacted_thinking'; if (weg) entfernt++; return !weg; });
+    return rest.length === x.content.length ? m : { ...x, content: rest.length ? rest : [{ type: 'text', text: '…' }] };
+  });
+  return { messages: neu, entfernt };
+}
+
 /** Werkzeugliste mit Cache-Marke am letzten Kern-Werkzeug (rein; ohne gültigen Kern unverändert). Server-Werkzeuge (ohne `input_schema`) bleiben ohne Marke. */
 export function mitKernMarke(tools: readonly unknown[], kern?: number): unknown[] {
   const liste = [...tools];
@@ -652,6 +664,7 @@ async function askTextSenden(opts: AskOptions, ziel?: TextZiel, strom?: StromOpt
   // Summe, damit Kostengrenze und Kosten eines Laufs stimmen (`ki-verbrauch` bucht ohnehin jeden Versuch einzeln).
   const summe = { ein: 0, aus: 0, cacheLesen: 0, cacheSchreiben: 0 };
   let gebucht = false;
+  let denkBloeckeEntfernt = false;
   const buchen = (u: AskResult['usage']) => { if (!u) return; gebucht = true; summe.ein += u.ein; summe.aus += u.aus; summe.cacheLesen += u.cacheLesen; summe.cacheSchreiben += u.cacheSchreiben; };
   const mitSumme = (r: AskResult): AskResult => (gebucht ? { ...r, usage: { ...summe } } : r);
 
@@ -683,6 +696,15 @@ async function askTextSenden(opts: AskOptions, ziel?: TextZiel, strom?: StromOpt
           continue;
         }
         if (res.status === 400 && body.thinking && /thinking/i.test(detail)) { delete body.thinking; attempt--; continue; }
+        // 23.12. (Prüfgespräche): ein Denk-Block aus einer früheren Runde gilt dem Anbieter als „an ein anderes Gespräch gebunden“ (Signatur) —
+        // dann EINMAL ohne die Denk-Blöcke der Vorrunden senden (die Fehlermeldung nennt genau das als Ausweg). Text und Werkzeug-Aufrufe bleiben.
+        if (res.status === 400 && !denkBloeckeEntfernt && /signature|bound to a different conversation/i.test(detail) && /thinking/i.test(detail) && Array.isArray(body.messages)) {
+          const ohne = ohneDenkBloecke(body.messages as unknown[]);
+          if (ohne.entfernt > 0) {
+            console.warn(`[anthropic] Denk-Blöcke der Vorrunden abgelehnt (Signatur) — ${ohne.entfernt} entfernt, einmal neu gesendet (${opts.zweck ?? 'unbenannt'})`);
+            body.messages = ohne.messages; denkBloeckeEntfernt = true; attempt--; continue;
+          }
+        }
         if (res.status === 400 && body.output_config && /output_config|json_schema|format|schema/i.test(detail)) {
           console.warn(`[anthropic] Schema abgelehnt, Aufruf ohne Schema (${opts.zweck ?? 'unbenannt'}): ${detail.slice(0, 160)}`);
           delete body.output_config;
