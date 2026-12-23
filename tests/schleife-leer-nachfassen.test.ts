@@ -31,13 +31,28 @@ describe('Schleife: leerer Abschluss', () => {
     expect(aus.text).toContain('Chance ist vorbereitet.');
     expect(JSON.stringify(gesendet.at(-1))).toContain(LEER_NACHFASSEN.slice(0, 40));
   });
-  it('bleibt es leer, endet der Lauf mit dem Fehlersatz — höchstens ein Nachfassen', async () => {
+  it('bleibt es nach dem ersten Nachfassen leer, fragt die Schleife ein zweites Mal OHNE Denken (23.12.) — dann steht die Antwort da', async () => {
+    const { askText } = await import('@/lib/anthropic');
     const { schleife } = await import('@/lib/agenten/schleife');
     antworten = [werkzeug, leer, leer, text];
+    let n = 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const aus = await schleife({ ...basis(), ausfuehren: async () => { n++; return { inhalt: 'ok', ok: true }; } } as any);
+    expect(n).toBe(1);
+    expect(aus.status).not.toBe('fehler');
+    expect(aus.text).toContain('Chance ist vorbereitet.');
+    const aufrufe = (askText as unknown as { mock: { calls: [{ toolChoice?: string; ohneDenken?: boolean }][] } }).mock.calls;
+    const letzter = aufrufe[aufrufe.length - 1][0];
+    expect(letzter.ohneDenken).toBe(true);
+    expect(letzter.toolChoice).toBe('none');
+  });
+  it('bleibt es auch ohne Denken leer, endet der Lauf mit dem Fehlersatz — höchstens zwei Nachfassen', async () => {
+    const { schleife } = await import('@/lib/agenten/schleife');
+    antworten = [werkzeug, leer, leer, leer, text];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const aus = await schleife({ ...basis(), ausfuehren: async () => ({ inhalt: 'ok', ok: true }) } as any);
     expect(aus.status).toBe('fehler');
-    expect(gesendet).toHaveLength(3);
+    expect(gesendet).toHaveLength(4);
   });
   it('ohne vorherige Werkzeug-Runde wird nicht nachgefasst', async () => {
     const { schleife } = await import('@/lib/agenten/schleife');

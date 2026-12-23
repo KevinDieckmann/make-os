@@ -173,6 +173,8 @@ export interface AskOptions {
   systemStabil?: string;
   /** Denktiefe (output_config.effort). Lehnt die API sie ab, läuft der Aufruf ohne — das Schema bleibt. */
   effort?: 'low' | 'medium' | 'high';
+  /** 23.12.: Denken ausschalten (nur für das zweite Nachfassen nach einer leeren Antwort). Lehnt die API es ab, läuft der Aufruf ohne. */
+  ohneDenken?: boolean;
   /** Nur mit Web-Suche: höchstens so viele Suchen in diesem Aufruf (1 … Vorgabe des Werkzeugs). */
   webMaxUses?: number;
   /**
@@ -590,6 +592,7 @@ async function askTextSenden(opts: AskOptions, ziel?: TextZiel, strom?: StromOpt
   // 19.12.: „nur Text“ bei unveränderter Werkzeugliste — die Liste (und damit der Cache von Werkzeugen und System) bleibt, das Modell ruft keines auf.
   if (opts.tools && opts.tools.length && opts.toolChoice === 'none') body.tool_choice = { type: 'none' };
   if (opts.schema || opts.effort) body.output_config = { ...(opts.schema ? { format: { type: 'json_schema', schema: opts.schema } } : {}), ...(opts.effort ? { effort: opts.effort } : {}) };
+  if (opts.ohneDenken) body.thinking = { type: 'disabled' };
   if (imStrom) body.stream = true;
 
   const timeoutMs = opts.timeoutMs ?? 90_000;
@@ -632,6 +635,7 @@ async function askTextSenden(opts: AskOptions, ziel?: TextZiel, strom?: StromOpt
           attempt--;
           continue;
         }
+        if (res.status === 400 && body.thinking && /thinking/i.test(detail)) { delete body.thinking; attempt--; continue; }
         if (res.status === 400 && body.output_config && /output_config|json_schema|format|schema/i.test(detail)) {
           console.warn(`[anthropic] Schema abgelehnt, Aufruf ohne Schema (${opts.zweck ?? 'unbenannt'}): ${detail.slice(0, 160)}`);
           delete body.output_config;

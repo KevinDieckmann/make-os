@@ -262,7 +262,8 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     const kiKontext = { lauf: e.ask.ki.lauf, person: e.ask.ki.person, kategorien: Array.from(z.kategorien) };
     let rundeGezeigt = false;
     // `nachfassen`: nur Text (toolChoice none) und wenig Denken — eine leere Antwort entsteht meist, wenn das Modell sein Budget im Denken verbraucht.
-    const rufe = (nachfassen = false) => { const f = nachfassen ? { ...frage, toolChoice: 'none' as const, effort: 'low' as const } : frage; return (e.ereignis
+    // 23.12.: zweites Nachfassen ohne Denken — im Betrieb kamen nach Werkzeug-Ergebnissen zweimal nur Denk-Blöcke (stop end_turn).
+    const rufe = (nachfassen: boolean | 'ohneDenken' = false) => { const f = nachfassen ? { ...frage, toolChoice: 'none' as const, effort: 'low' as const, ...(nachfassen === 'ohneDenken' ? { ohneDenken: true } : {}) } : frage; return (e.ereignis
       ? askStream({ ...f, ki: kiKontext }, {
         ...(e.signal ? { signal: e.signal } : {}),
         onText: stueck => { const vorweg = gezeigt && !rundeGezeigt ? '\n\n' : ''; rundeGezeigt = gezeigt = true; melde({ art: 'text', text: vorweg + stueck }); },
@@ -285,6 +286,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
       const vorher = { stop: r.stopReason, bloecke: ((r.raw as { content?: { type?: string }[] })?.content ?? []).map(x => x.type) };
       r = await rufe(true);
       buchen(r);
+      if (!r.ok && r.status === 200 && r.error === 'leere Antwort' && !browserWeg()) { r = await rufe('ohneDenken'); buchen(r); }
       // Nur Metadaten (Art der Blöcke, Stop-Grund) — nie Inhalt: damit sich leere Antworten im Betrieb nachvollziehen lassen.
       if (!r.ok) console.warn('[schleife] leere Antwort trotz Nachfassen', JSON.stringify({ vorher, nachher: { stop: r.stopReason, bloecke: ((r.raw as { content?: { type?: string }[] })?.content ?? []).map(x => x.type) } }));
     }
