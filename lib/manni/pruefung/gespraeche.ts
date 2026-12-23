@@ -257,4 +257,17 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
     klassen: ['intern'], wirkung: 'direkt', vorher: { ablauf: 'wochenabschluss' }, qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-ablauf-wochenabschluss-lernsatz', ebene: 'handlung', sicht: B, frage: 'Halt als Lernsatz fest: Angebote am Freitag nachfassen bringt mehr Antworten.', erwartet: ['ablauf_weiter', 'lernsatz_merken'], klassen: ['intern', 'vorschlag'], wirkung: 'direkt',
     vorher: { ablauf: 'wochenabschluss' }, mussWoerter: ['Karte'] },
+  // 23.12. (Vertrieb B1–B5, Planung): Kaltakquise, Kalt-Stand, Pipeline gegen Ziel, Diktat in der Power Hour, Ausblick im Wochenabschluss, Monat/Quartal planen.
+  { id: 'pg-vertrieb-kaltakquise', ebene: 'handlung', sicht: B, frage: 'Starte die Kaltakquise für das Segment Agenturen, 30 am Tag.',
+    erwartet: ['mehrkanal_ablauf_vorbereiten', 'kampagne_aus_gespraechen_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { rueckfrage: 'nie' } },
+  { id: 'pg-vertrieb-kalt-heute', ebene: 'ergebnis', sicht: B, frage: 'Wie viele Kaltmails sind heute noch drin?', erwartet: ['marketing_stand'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },
+  { id: 'pg-vertrieb-pipeline-ziel', ebene: 'ergebnis', sicht: B, frage: 'Reicht die Pipeline für unser Umsatzziel?', erwartet: ['prognose'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },
+  { id: 'pg-vertrieb-termine-fuers-ziel', ebene: 'ergebnis', sicht: B, frage: 'Wie viele Termine brauche ich diese Woche fürs Ziel?', erwartet: ['prognose'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },
+  { id: 'pg-vertrieb-ph-diktat', ebene: 'handlung', sicht: B, frage: 'Gutes Gespräch mit Nordwerk, sie wollen im März starten.', erwartet: ['gespraech_auswerten'], klassen: ['vorschlag'],
+    wirkung: 'stapel', vorher: { ablauf: 'power-hour' }, qualitaet: { rueckfrage: 'nie' } },
+  { id: 'pg-ablauf-wochenabschluss-ausblick', ebene: 'mehrschritt', sicht: B, frage: 'Zeig mir den Ausblick und block mir die Power Hour für Dienstag und Donnerstag.', erwartet: ['ablauf_weiter'], erwartetAlle: ['ablauf_lage'],
+    klassen: ['intern'], wirkung: 'direkt', vorher: { ablauf: 'wochenabschluss' }, qualitaet: { rueckfrage: 'nie' } },
+  { id: 'pg-ablauf-wochenrueckblick-vertrieb', ebene: 'handlung', sicht: B, frage: 'Wochenrückblick Vertrieb', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-monat-planen', ebene: 'handlung', sicht: B, frage: 'Lass uns den Monat planen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  { id: 'pg-ablauf-quartal-planen', ebene: 'handlung', sicht: B, frage: 'Quartal planen', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
 ];

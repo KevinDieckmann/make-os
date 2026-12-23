@@ -94,7 +94,7 @@ type Modus = 'privat' | 'business';
 const befehleBauen = (modus: Modus): { einstieg: Befehl[]; ablaeufe: Befehl[]; vorlagen: Befehl[]; seiten: Befehl[]; nachsehen: Befehl[] } => ({
   einstieg: einstiegeFuer(modus).map((e, i) => ({ id: `e${i}`, text: e.etikett, art: 'frage', wert: e.frage })),
   /** Geführte Abläufe (19.12., Tempo): die Startbefehle des Modus aus `BEFEHL_ARTEN` — der Satz startet den Ablauf im Code, ohne Modell. Was schon Einstieg ist, steht nicht doppelt. */
-  ablaeufe: befehlSaetze(modus).filter(a => !einstiegeFuer(modus).some(e => e.frage === a.satz)).map(a => ({ id: `a-${a.art}`, text: a.satz, art: 'frage', wert: a.satz, ablauf: true })),
+  ablaeufe: befehlSaetze(modus).filter(a => !einstiegeFuer(modus).some(e => e.frage === a.satz)).map((a, i) => ({ id: `a-${a.art}-${i}`, text: a.satz, art: 'frage', wert: a.satz, ablauf: true })),
   /** Abläufe mit Gegenstand (19.12., Assists): die Vorlage kommt ins Eingabefeld, der Cursor an die Stelle des Namens — gesendet wird erst mit Enter. */
   vorlagen: gegenstandVorlagen(modus).map(v => ({ id: `v-${v.id}`, text: v.text, art: 'vorlage', wert: v.anfang, ende: v.ende, ablauf: true })),
   seiten: SEITEN_SUCHE

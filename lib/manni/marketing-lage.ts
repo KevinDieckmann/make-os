@@ -113,3 +113,29 @@ export const pflegeZeile = (p: PflegeKandidat): string =>
 export const beitragZeile = (b: BeitragKurz): string => `beitrag=${b.beitragId} · ${b.datum ?? 'ohne Datum'}${b.ueberfaellig ? ' (überfällig)' : ''} · ${b.kanal} · ${b.status}`;
 export const kampagneZeile = (k: KampagneKurz): string =>
   `kampagne=${k.kampagneId} · ${k.status} · Kanal ${k.kanal} · ${k.kontakte} Kontakte · ${k.ergebnisse} Ergebnisse · ${k.schritteOffen} Schritte offen${k.ende ? ` · bis ${k.ende}` : ''}`;
+
+// ── Kalt-Mails heute (23.12.; „Wie viele Kaltmails sind heute noch drin?“) ──────────────────────────────────────────────────────────────
+// Nur Zahlen: gesendet heute je Kampagne mit Kalt-Freigabe und gesamt gegen die Tagesgrenzen der Motor-Einstellungen (KALT_TAGESGRENZEN,
+// `kaltJeKampagneVon`/`kaltGesamtVon`). Die Zähler schreibt allein der Versand des Kampagnen-Motors (`tage[<tag>|kalt|<kampagne>]`, `…|kalt|*`).
+
+export interface KaltStand { gesamt: { gesendet: number; grenze: number; rest: number }; kampagnen: { id: string; gesendet: number; grenze: number; rest: number }[] }
+
+/** Kalt-Zähler von heute. `kalt` = Kennungen der Kampagnen mit Kalt-Freigabe (nicht zurückgenommen). Rein. */
+export function kaltStand(e: { tage: Readonly<Record<string, number>>; heute: string; jeKampagne: number; gesamt: number; kalt: readonly string[] }): KaltStand {
+  const n = (s: string) => (Number.isInteger(e.tage[s]) ? e.tage[s] : 0);
+  const g = n(`${e.heute}|kalt|*`);
+  const gesamtRest = Math.max(0, e.gesamt - g);
+  return {
+    gesamt: { gesendet: g, grenze: e.gesamt, rest: gesamtRest },
+    kampagnen: [...new Set(e.kalt)].sort().map(id => { const x = n(`${e.heute}|kalt|${id}`); return { id, gesendet: x, grenze: e.jeKampagne, rest: Math.min(gesamtRest, Math.max(0, e.jeKampagne - x)) }; }),
+  };
+}
+
+/** Der Text dazu — nur Kennungen und Zahlen. Rein. */
+export function kaltStandText(s: KaltStand, heute: string): string {
+  return [
+    `KALT-MAILS HEUTE (${heute}) — nur Zahlen. Gesamt: ${s.gesamt.gesendet} von ${s.gesamt.grenze} gesendet · noch ${s.gesamt.rest} möglich.`,
+    s.kampagnen.length ? `Je Kampagne (Grenze ${s.kampagnen[0].grenze} je Tag): ${s.kampagnen.map(k => `kampagne=${k.id}: ${k.gesendet} gesendet · noch ${k.rest}`).join(' · ')}` : 'Keine Kampagne mit Kalt-Freigabe.',
+    'Gesendet wird nur werktags 8–18 Uhr; die Grenze je Postfach gilt zusätzlich. Grenzen ändern: Kampagnen-Einstellungen (Inhaber).',
+  ].join('\n');
+}

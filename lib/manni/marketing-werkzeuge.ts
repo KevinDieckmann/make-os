@@ -17,7 +17,7 @@ import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { WerkzeugKontext } from '@/lib/manni/werkzeuge';
 import { fehlschlag, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
 import { KAG_REGISTER, KAG_WERKZEUG_DEFS, KAG_WERKZEUGE } from './kampagne-aus-gespraechen-server';
-import { eventsAnstehend, eventsNachzubereiten, kampagnenKurz, pflegeKandidaten, redaktionsplan, eventZeile, nachbereitenZeile, pflegeZeile, beitragZeile, kampagneZeile } from './marketing-lage';
+import { eventsAnstehend, eventsNachzubereiten, kampagnenKurz, pflegeKandidaten, redaktionsplan, eventZeile, nachbereitenZeile, pflegeZeile, beitragZeile, kampagneZeile, kaltStand, kaltStandText } from './marketing-lage';
 
 export const NETZWERK_LAGE = 'netzwerk_lage';
 export const EVENT_NOTIZ = 'event_notiz';
@@ -183,6 +183,17 @@ const STAND_MAX = 60;
 /** Höchstens `STAND_MAX` Zeilen — der Rest wird gezählt, nie still verschluckt. */
 const deckel = (z: string[]) => (z.length > STAND_MAX ? [...z.slice(0, STAND_MAX), `… und ${z.length - STAND_MAX} weitere (in der Oberfläche)`] : z);
 
+/** Kalt-Zähler von heute aus dem Mail-Stapel des Motors (nur lesen). `nur` = eine Kampagne. null = nicht lesbar. */
+async function kaltHeute(heute: string, nur: string | null): Promise<string | null> {
+  try {
+    const [{ ladePost }, { kaltJeKampagneVon, kaltGesamtVon }] = await Promise.all([import('@/lib/crm/kampagnen-motor'), import('@/lib/crm/kampagnen-post')]);
+    const post = await ladePost(); // derselbe Bestand wie die Motor-Route (Haushalt der Kartei)
+    const kalt = Object.entries(post.reihen ?? {}).filter(([id, r]) => !!r?.kalt && !r.zurueck && (!nur || id === nur)).map(([id]) => id);
+    if (nur && !kalt.length) return null;
+    return kaltStandText(kaltStand({ tage: post.tage, heute, jeKampagne: kaltJeKampagneVon(post.einstellungen), gesamt: kaltGesamtVon(post.einstellungen), kalt }), heute);
+  } catch { return null; }
+}
+
 const marketingStand: Lauf = async (i, _o, p, k) => {
   const r = await sichtFuer(p, k);
   if ('fehler' in r) return r.fehler!;
@@ -246,7 +257,13 @@ const marketingStand: Lauf = async (i, _o, p, k) => {
     return [`GÄSTELISTE event=${kennung}. ${kopf} Namen: kontakt_akte bzw. ansicht_zeigen.`, block('Teilnahmen', deckel(z), 'keine — event_gast_hinzu'), ...(alle.length > sichtbar.length ? [`${alle.length - sichtbar.length} Teilnahme(n) eingeschränkter Kontakte (Art. 18) ausgeblendet.`] : []), 'Aktionen: event_gast_hinzu, event_gast_status, event_gast_weg (löscht — nur per Klick).'].join('\n\n');
   }
   // 19.12.: Stand einer Kampagne mit Reihe (Ziele je Zustand, Mails je Status, Antworten) — lib/manni/kampagne-aus-gespraechen-server.ts.
-  if (nur === 'kampagne') return (await import('./kampagne-aus-gespraechen-server')).kampagneStand(person, kennung);
+  // 23.12. (B2): ohne kennung bzw. zusätzlich die Kalt-Mails von heute (gesendet / Grenze je Kampagne / gesamt) — nur Zahlen.
+  if (nur === 'kampagne') {
+    const kalt = await kaltHeute(r.s.heute, kennung || null);
+    if (!kennung) return kalt ?? fehlschlag('voruebergehend', 'Nicht lesbar: der Stand der Kalt-Mails ist gerade nicht lesbar.');
+    const st = await (await import('./kampagne-aus-gespraechen-server')).kampagneStand(person, kennung);
+    return typeof st === 'string' && kalt ? `${st}\n${kalt}` : st;
+  }
   // kundenlink
   if (!kennung) return fehlschlag('eingabe', 'Fehlgeschlagen: kennung fehlt (das Mandat, aus mandate_lage bzw. lieferung_lage).');
   const g = await wieKlickLesen('/api/fulfillment/kunde', person, `m=${encodeURIComponent(kennung)}`);
@@ -334,12 +351,12 @@ export const MARKETING_A3_WERKZEUG_DEFS = [
   },
   {
     name: MARKETING_STAND,
-    description: 'Liest die KENNUNGEN, die du für Aktionen in Marketing, Events und Übergabe brauchst (nur lesen, nur Business) — je Aufruf EIN Teil: planung (Leadkanäle lk-…, Umsatzziele uz-…), vertraege (Vorlagen und Verträge vtr-… mit Status), newsletter (Ausgaben; mit kennung=<Ausgabe> die Zahl der Empfänger für den Versand), werkstatt (Aufträge wk-… der Reel-Werkstatt), community (offene Instagram-Gespräche km~…/dm~… — ohne deren Inhalt), gaeste (Teilnahmen t-… eines Events, kennung=<Event>), kundenlink (Kunden-Link kl-… eines Mandats, kennung=<Mandat>), kampagne (Stand einer Kampagne mit Mail-Reihe: Ziele je Zustand, Mails je Status, Antworten — kennung=<Kampagne kp-…>). Liefert nur Kennungen, Zahlen und Zustände. Geändert wird danach über aktion_vorbereiten (Karte zum Ja).',
+    description: 'Liest die KENNUNGEN, die du für Aktionen in Marketing, Events und Übergabe brauchst (nur lesen, nur Business) — je Aufruf EIN Teil: planung (Leadkanäle lk-…, Umsatzziele uz-…), vertraege (Vorlagen und Verträge vtr-… mit Status), newsletter (Ausgaben; mit kennung=<Ausgabe> die Zahl der Empfänger für den Versand), werkstatt (Aufträge wk-… der Reel-Werkstatt), community (offene Instagram-Gespräche km~…/dm~… — ohne deren Inhalt), gaeste (Teilnahmen t-… eines Events, kennung=<Event>), kundenlink (Kunden-Link kl-… eines Mandats, kennung=<Mandat>), kampagne (Stand einer Kampagne mit Mail-Reihe: Ziele je Zustand, Mails je Status, Antworten — kennung=<Kampagne kp-…>; OHNE kennung: wie viele Kalt-Mails heute gesendet sind und noch gehen, je Kampagne und gesamt — „Wie viele Kaltmails sind heute noch drin?“). Liefert nur Kennungen, Zahlen und Zustände. Geändert wird danach über aktion_vorbereiten (Karte zum Ja).',
     input_schema: {
       type: 'object',
       properties: {
         nur: { type: 'string', enum: [...STAND_TEILE], description: 'Welcher Teil' },
-        kennung: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$', description: 'Bei gaeste: das Event · bei kundenlink: das Mandat · bei kampagne: die Kampagne · bei newsletter (optional): die Ausgabe' },
+        kennung: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9:_-]{0,79}$', description: 'Bei gaeste: das Event · bei kundenlink: das Mandat · bei kampagne: die Kampagne (ohne: Kalt-Mails heute) · bei newsletter (optional): die Ausgabe' },
       },
       required: ['nur'],
       additionalProperties: false,

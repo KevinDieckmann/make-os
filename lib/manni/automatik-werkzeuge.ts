@@ -164,7 +164,7 @@ async function prognoseLauf(input: Record<string, unknown>, _origin: string, per
   const nein = await tor(person, kontext);
   if (nein) return nein;
   if (input.zeitraum !== undefined && input.zeitraum !== 'monat' && input.zeitraum !== 'quartal') return fehlschlag('eingabe', 'zeitraum ist „monat“ oder „quartal“.');
-  const [{ crmSicht, crmAntwort }, { prognoseZeitraum, prognoseSatz }] = await Promise.all([import('@/lib/manni/crm-sicht'), import('@/lib/crm/prognose')]);
+  const [{ crmSicht, crmAntwort }, { prognoseZeitraum, prognoseSatz, pipelineBedarf, bedarfSatz }] = await Promise.all([import('@/lib/manni/crm-sicht'), import('@/lib/crm/prognose')]);
   const s = await crmSicht(person);
   if (!s) return fehlschlag('rechte', NUR_HAUSHALT);
   const art = input.zeitraum === 'quartal' ? 'quartal' : 'monat';
@@ -173,7 +173,9 @@ async function prognoseLauf(input: Record<string, unknown>, _origin: string, per
     `PROGNOSE ${pr.name} (${pr.von} bis ${pr.bis})`,
     prognoseSatz(pr, eur),
     `Gewonnen ${pr.gewonnenAnzahl} Deals · offen mit Abschluss im Zeitraum ${pr.offenAnzahl} Deals (${eur(pr.offen)}, gewichtet ${eur(pr.gewichtet)}) · Quelle: Deals der Markttraktion, Wahrscheinlichkeit je Stufe, Ziel = Vertriebsziel „Umsatz neu je Monat“${art === 'quartal' ? ' × 3' : ''}`,
-    pr.hebel.length ? `Hebel:\n${pr.hebel.map((h, n) => `${n + 1}. ${h.satz} (${eur(h.wert)}; Deals ${h.deals.join(', ')})`).join('\n')}` : 'Hebel: keine nötig.',
+    pr.hebel.length ? `Hebel:\n${pr.hebel.map((h, n) => `${n + 1}. ${h.satz} (${eur(h.wert)}${h.deals.length ? `; Deals ${h.deals.join(', ')}` : ''})`).join('\n')}` : 'Hebel: keine nötig.',
+    // 23.12.: „Reicht die Pipeline?“ / „Wie viele Termine brauche ich?“ — Bedarf nur aus den eigenen Daten, sonst ehrlich „nicht rechenbar“.
+    bedarfSatz(pipelineBedarf(pr, s.crm.chancen, s.kontakte, s.heute, { gespraecheWoche: s.crm.wertelisten?.ziele?.gespraecheWoche ?? null }), eur),
   ].join('\n');
   // Titel der Hebel-Deals nur gekapselt.
   const ids = Array.from(new Set(pr.hebel.flatMap(h => h.deals)));
@@ -220,7 +222,7 @@ export const AUTOMATIK_WERKZEUG_DEFS = [
   },
   {
     name: PROGNOSE,
-    description: 'Schaffen wir den Monat (bzw. das Quartal)? Rechnet die gewichtete Pipeline des Zeitraums (offene Deals mit erwartetem Abschluss im Zeitraum × Wahrscheinlichkeit der Stufe) plus schon Gewonnenes gegen das Vertriebsziel „Umsatz neu je Monat“ (Quartal × 3), nennt die Lücke und 1–3 Hebel (Deals in Angebot/Abschluss abschließen, verstrichene Abschlussdaten neu einschätzen, späte Deals vorziehen, fehlende Abschlussdaten setzen). Ohne Ziel nur die Summen. Nur lesen, nur Business.',
+    description: 'Schaffen wir den Monat (bzw. das Quartal)? Rechnet die gewichtete Pipeline des Zeitraums (offene Deals mit erwartetem Abschluss im Zeitraum × Wahrscheinlichkeit der Stufe) plus schon Gewonnenes gegen das Vertriebsziel „Umsatz neu je Monat“ (Quartal × 3), nennt die Lücke und 1–3 Hebel (Deals in Angebot/Abschluss abschließen, verstrichene Abschlussdaten neu einschätzen, späte Deals vorziehen, fehlende Abschlussdaten setzen, NEUE Pipeline: nötige Deals aus Ø-Deal × Win Rate) und den Bedarf an Gesprächen/Terminen und Anrufen je restliche Woche gegen das Wochenziel — gerechnet nur aus den eigenen Daten; fehlt Ziel oder Datengrundlage, sagt die Antwort „nicht rechenbar“ (nenne dann keine geschätzte Zahl). Nutze das auch bei „Reicht die Pipeline für unser Umsatzziel?“ und „Wie viele Termine brauche ich diese Woche fürs Ziel?“. Nur lesen, nur Business.',
     input_schema: {
       type: 'object',
       properties: {

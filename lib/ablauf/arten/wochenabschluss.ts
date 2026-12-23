@@ -8,6 +8,9 @@
 //   top3     Top 3 für nächste Woche: Vorschlag aus den eigenen offenen Business-Aufgaben (Priorität, dann Fälligkeit). `ergebnis` legt je Aufgabe
 //            EINE Karte `aufgabe_aendern` (Priorität hoch, ohne passende Fälligkeit: Freitag nächster Woche) — wirkt erst auf das Ja.
 //   lernen   Ein Lernsatz der Woche: `ergebnis` mit `notiz` (Vorschlag von Manni oder die Worte der Person) → Karte `fakt_merken` (gemeinsam, Business).
+//   ausblick (23.12., B5) Prognose Monat und Quartal (`prognoseZeitraum`, dieselbe Rechnung wie das Werkzeug `prognose`, nur Zahlen) + `ergebnis` legt je
+//            freiem Fenster Di/Do der nächsten Woche EINE Kalender-Karte „Power Hour“ (dieselbe Block-Suche wie der Wochenvorschlag: `tageLesen` +
+//            `freieSpannen`, dieselbe Karte wie „Woche planen“: `legeKalenderVorschlaege`) — eingetragen wird erst auf das Ja.
 //   abschluss zählt die Karten — schreibt nichts.
 // Nur Business-Bestände, nie Privates. In `daten` nur Zahlen, Aufgaben-Kennungen, Karten-Kennungen und der kurze Lernsatz; Titel nur an der Karte.
 // Nichts wirkt direkt (kein `innen()`): jede Wirkung ist eine Karte im Freigabe-Stapel (Human-in-the-Loop).
@@ -31,7 +34,16 @@ export interface WaDaten {
   von: string; bis: string; montag: string;
   zahlen: WaZahlen | null; treue: WaTreue; haengt: WaHaengt; top3: string[];
   karten?: string[]; lernsatz?: string; lernKarte?: string;
+  /** 23.12. (B5): Prognose der nächsten Zeiträume — nur Zahlen; null ohne Markttraktion. */
+  ausblick?: WaAusblick | null;
+  /** Karten der Power-Hour-Blöcke (Kalender). */
+  phKarten?: string[];
 }
+export interface WaPrognose { name: string; erwartet: number; ziel: number | null; luecke: number | null }
+export interface WaAusblick { monat: WaPrognose; quartal: WaPrognose }
+export interface WaFenster { date: string; startMin: number; dauerMin: number }
+export const WA_PH = { dauerMin: 60, abMin: 9 * 60, tage: [1, 3] as readonly number[], titel: 'Power Hour' } as const;
+
 
 // ── Rein (getestet) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -98,11 +110,36 @@ export function waKartenEingabe(t: AufgabeLite, montag: string): Record<string, 
   return e;
 }
 
+/** Nur die Zahlen einer Prognose (`prognoseZeitraum`). */
+export const waPrognose = (p: { name: string; erwartet: number; ziel: number | null; luecke: number | null }): WaPrognose =>
+  ({ name: p.name, erwartet: p.erwartet, ziel: p.ziel, luecke: p.luecke });
+
+const eur = (n: number) => `${Math.round(n).toLocaleString('de-DE')} €`;
+const prognoseKurz = (p: WaPrognose) => (p.ziel === null ? `${p.name}: erwartet ${eur(p.erwartet)} (kein Ziel eingetragen)`
+  : `${p.name}: erwartet ${eur(p.erwartet)} von ${eur(p.ziel)}${p.luecke ? ` — Lücke ${eur(p.luecke)}` : ' — Ziel gedeckt'}`);
+export const ausblickSatz = (a: WaAusblick | null | undefined): string => (a ? `${prognoseKurz(a.monat)} · ${prognoseKurz(a.quartal)}` : 'Prognose für dieses Konto nicht verfügbar');
+
+/**
+ * Power-Hour-Fenster der Woche ab `montag`: je Wochentag aus `WA_PH.tage` (Di, Do) das erste freie Stück ≥ `dauerMin` ab 9 Uhr — die freien Stücke kommen vom
+ * Aufrufer (`freieSpannen` des Wochenvorschlags, Bereich Business). Kein freies Stück → kein Fenster für diesen Tag (nie erfunden).
+ */
+export function waPhFenster(spannenJeTag: Readonly<Record<string, readonly (readonly [number, number])[]>>, montag: string, dauerMin: number = WA_PH.dauerMin): WaFenster[] {
+  const aus: WaFenster[] = [];
+  for (const n of WA_PH.tage) {
+    const date = tagePlus(montag, n);
+    for (const [a, b] of spannenJeTag[date] ?? []) {
+      const start = Math.max(a, WA_PH.abMin);
+      if (b - start >= dauerMin) { aus.push({ date, startMin: start, dauerMin }); break; }
+    }
+  }
+  return aus;
+}
+
 const zahlSatz = (z: WaZahlen | null) => (z ? `${z.kontakteNeu} neue Kontakte · ${z.gespraeche} Gespräche · ${z.angebote} Angebote · ${z.gewonnen} gewonnen · ${z.verloren} verloren` : 'Markttraktion für dieses Konto nicht verfügbar');
 const treueSatz = (t: WaTreue) => `${t.erledigtDavon} von ${t.faellig} fälligen Aufgaben erledigt · ${t.erledigt} erledigt insgesamt · ${t.planTreue === null ? 'Plan-Treue der Kapazität noch nicht messbar' : `Plan-Treue ${t.planTreue} %${t.quelle === 'naeherung' ? ' (Näherung)' : ''}`}`;
 const haengtSatz = (h: WaHaengt) => `${h.ueberfaellig} überfällige Aufgaben · ${h.freigaben ?? '?'} offene Freigaben · ${h.angeboteOhneAntwort ?? '?'} Angebote ohne Antwort (≥ ${WA.haengtTage} Tage)`;
 
-/** Die Schritte aus den Zahlen — immer dieselben sechs. */
+/** Die Schritte aus den Zahlen — immer dieselben sieben. */
 export function waSchritte(d: WaDaten): AblaufAnfang['schritte'] {
   return [
     { id: 'zahlen', titel: 'Vertriebswoche in Zahlen', zusatz: zahlSatz(d.zahlen), ziel: { seite: 'pipeline' } },
@@ -110,6 +147,7 @@ export function waSchritte(d: WaDaten): AblaufAnfang['schritte'] {
     { id: 'haengt', titel: 'Was hängt', zusatz: haengtSatz(d.haengt), ziel: { seite: 'stapel' } },
     { id: 'top3', titel: 'Top 3 für nächste Woche', zusatz: d.top3.length ? `${d.top3.length} Vorschläge — als Karten zum Ja` : 'keine offenen Aufgaben', ziel: { seite: 'aufgaben' } },
     { id: 'lernen', titel: 'Lernsatz der Woche', zusatz: 'ein Satz — als Karte ins gemeinsame Gedächtnis' },
+    { id: 'ausblick', titel: 'Ausblick', zusatz: `${ausblickSatz(d.ausblick)} · Power Hour Di/Do als Kalender-Karten`, ziel: { seite: 'pipeline' } },
     { id: WA_ABSCHLUSS, titel: 'Abschluss', zusatz: 'Karten zählen, nichts wird geschrieben' },
   ];
 }
@@ -126,6 +164,8 @@ export function waDaten(a: Pick<Ablauf, 'daten'>): WaDaten {
     ...(Array.isArray(d.karten) ? { karten: ids(d.karten) } : {}),
     ...(typeof d.lernsatz === 'string' && d.lernsatz ? { lernsatz: d.lernsatz } : {}),
     ...(typeof d.lernKarte === 'string' ? { lernKarte: d.lernKarte } : {}),
+    ...(d.ausblick !== undefined ? { ausblick: d.ausblick } : {}),
+    ...(Array.isArray(d.phKarten) ? { phKarten: ids(d.phKarten) } : {}),
   };
 }
 
@@ -157,6 +197,9 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
   ]);
   if (!aufgaben) return nein(503, 'Die Aufgaben sind gerade nicht lesbar — der Wochenabschluss startet später noch einmal.');
 
+  const { prognoseZeitraum } = await import('@/lib/crm/prognose');
+  const prog = (art: 'monat' | 'quartal') => (sicht ? waPrognose(prognoseZeitraum(sicht.crm.chancen ?? [], bis, { art, eigene: sicht.crm.wahrscheinlichkeiten, zielMonat: sicht.crm.wertelisten?.ziele?.umsatzNeuMonat ?? null })) : null);
+  const pm = prog('monat'), pq = prog('quartal');
   const zahlen = sicht ? waZahlen(sicht.kontakte, sicht.crm.chancen ?? [], sicht.crm.angebote ?? [], von, bis, istGespraech) : null;
   const ohneAntwort = sicht
     ? arRunde(sicht.crm.angebote ?? [], sicht.crm.chancen ?? [], start.person, sicht.eingeschraenkt, bis, 500).filter(e => e.seitTagen >= WA.haengtTage).length
@@ -166,6 +209,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
     treue: waTreue(aufgaben, start.person, von, bis, kapa),
     haengt: { ueberfaellig: waUeberfaellig(aufgaben, start.person, bis), freigaben: Array.isArray(karten) ? karten.length : null, angeboteOhneAntwort: ohneAntwort },
     top3: waTop3(aufgaben, start.person),
+    ausblick: pm && pq ? { monat: pm, quartal: pq } : null,
   };
   return { ok: true, titel: `Wochenabschluss ${von} – ${bis}`, schritte: waSchritte(d), daten: d as unknown as Record<string, unknown> };
 }
@@ -173,7 +217,7 @@ async function schritteFuer(start: AblaufStart): Promise<AblaufErgebnis<AblaufAn
 async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<AblaufErgebnis<AblaufZug>> {
   const d = waDaten(a);
   if (e.aktion === 'abschliessen') {
-    const n = (d.karten?.length ?? 0) + (d.lernKarte ? 1 : 0);
+    const n = (d.karten?.length ?? 0) + (d.lernKarte ? 1 : 0) + (d.phKarten?.length ?? 0);
     return { ok: true, fertig: true, abschlussSchritt: WA_ABSCHLUSS, meldung: `Wochenabschluss ${d.von} – ${d.bis}: ${zahlSatz(d.zahlen)}. ${n ? `${n} Karten liegen im Freigabe-Stapel — sie wirken erst nach dem Ja.` : 'Keine Karten gelegt.'}` };
   }
   const s = a.schritte[a.stelle];
@@ -234,7 +278,35 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
     };
   }
 
-  if (e.aktion !== 'erledigt') return nein(400, 'Hier: „erledigt“ (angesehen) oder „ueberspringen“.');
+  if (s.id === 'ausblick' && e.aktion === 'ergebnis') {
+    if (d.phKarten?.length) return { ok: true, schritt: 'fertig', zusatz: 'Karten im Stapel', meldung: `Die Power-Hour-Blöcke liegen schon als Karten ${d.phKarten.join(', ')} im Stapel.` };
+    // Dieselbe Block-Suche wie der Wochenvorschlag (Verfügbarkeit, Business-Rahmen, Puffer) — frisch gelesen, nichts gespeichert außer den Karten-Kennungen.
+    const [{ tageLesen }, { freieSpannen }, { wandzeit }] = await Promise.all([
+      import('@/lib/planung/wochenvorschlag-server'), import('@/lib/planung/wochenvorschlag'), import('@/lib/kalender/zeit'),
+    ]);
+    const tage = await tageLesen(k.person, d.montag).catch(() => null);
+    if (!tage) return nein(503, 'Der Kalender ist gerade nicht lesbar — keine Karte gelegt.');
+    const jetzt = wandzeit(new Date());
+    const spannen: Record<string, [number, number][]> = {};
+    for (const t of tage) spannen[t.tag] = freieSpannen(t, 'business', jetzt);
+    const fenster = waPhFenster(spannen, d.montag);
+    if (!fenster.length) return { ok: true, schritt: 'fertig', zusatz: 'kein freies Fenster', meldung: `Di und Do der Woche ab ${d.montag} haben kein freies Stück von ${WA_PH.dauerMin} Min. — keine Karte gelegt.` };
+    const [{ vorschlagsKalenderFuer, legeKalenderVorschlaege }, { ladeEinstellungen }, { spaceVonKalender }] = await Promise.all([
+      import('@/lib/manni/kalender-vorschlag'), import('@/lib/kalender/einstellungen'), import('@/lib/kalender/space'),
+    ]);
+    const einst = await ladeEinstellungen().catch(() => null);
+    const kal = await vorschlagsKalenderFuer(k.person, einst);
+    const kalender = [kal.eigen, kal.gemeinsam].find(n => !!n && spaceVonKalender(einst, n) === 'business');
+    if (!kalender) return nein(409, 'Kein Kalender im Bereich Business zugeordnet (Kalender › Einstellungen) — keine Karte gelegt.');
+    const ids = await legeKalenderVorschlaege(fenster.map(f => ({ title: WA_PH.titel, date: f.date, startHour: Math.floor(f.startMin / 60), startMin: f.startMin % 60, durationMin: f.dauerMin, calendar: kalender, grund: `Wochenabschluss · Ausblick Woche ab ${d.montag}` })), k.person, 'gespraech');
+    const uhr = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    return {
+      ok: true, schritt: 'fertig', zusatz: `${ids.length} Karten im Stapel`, daten: { ...d, phKarten: ids } as unknown as Record<string, unknown>,
+      meldung: `VORGESCHLAGEN, NICHT EINGETRAGEN — Power Hour ${fenster.map(f => `${f.date} ${uhr(f.startMin)}`).join(' · ')} als Kalender-Karten ${ids.join(', ')} im Freigabe-Stapel; eingetragen wird erst auf das Ja. Dann „abschliessen“.`,
+    };
+  }
+
+  if (e.aktion !== 'erledigt') return nein(400, s.id === 'ausblick' ? 'Hier: „ergebnis“ (Power Hour Di/Do als Kalender-Karten), „erledigt“ (angesehen) oder „ueberspringen“.' : 'Hier: „erledigt“ (angesehen) oder „ueberspringen“.');
   return { ok: true, schritt: 'fertig', zusatz: 'angesehen', meldung: `„${s.titel}“ angesehen.` };
 }
 
@@ -246,12 +318,14 @@ async function lage(a: Ablauf): Promise<AblaufErgebnis<{ text: string }>> {
     zahlen: '„erledigt“, wenn angesehen', treue: '„erledigt“, wenn angesehen', haengt: '„erledigt“, wenn angesehen (Freigaben: freigaben-durchgang; Angebote: angebote-runde)',
     top3: '„ergebnis“ legt die Top 3 als Karten (optional aufgaben = andere eigene Kennungen)',
     lernen: '„ergebnis“ mit notiz = EIN Lernsatz (schlag einen aus den Zahlen vor; die Person bestätigt ihn an der Karte)',
+    ausblick: '„ergebnis“ legt Power Hour Di/Do als Kalender-Karten (nur freie Fenster) · „erledigt“, wenn angesehen',
   };
   return { ok: true, text: [
     `Wochenabschluss ${d.von} – ${d.bis} (Business).`,
     `Vertrieb: ${zahlSatz(d.zahlen)}.`,
     `Plan: ${treueSatz(d.treue)}.`,
     `Hängt: ${haengtSatz(d.haengt)}.`,
+    `Ausblick: ${ausblickSatz(d.ausblick)}.`,
     d.top3.length ? `Top-3-Vorschläge für die Woche ab ${d.montag}: ${d.top3.map(id => `aufgabe=${id}`).join(', ')} (Titel auf der Bühne).` : 'Keine offenen eigenen Business-Aufgaben für die Top 3.',
     s && s.id !== WA_ABSCHLUSS ? `Schritt ${a.stelle + 1} von ${a.schritte.length}: ${s.titel} — ${wie[s.id] ?? '„erledigt“'} · ueberspringen · abschliessen.` : 'Alle Schritte durch — „abschliessen“.',
   ].join('\n') };
@@ -263,8 +337,8 @@ export const WOCHENABSCHLUSS: AblaufArt = {
   art: WOCHENABSCHLUSS_ART,
   bereich: 'business',
   titel: 'Wochenabschluss',
-  beschreibung: 'Freitags die Business-Woche schließen: Vertrieb in Zahlen, Plan-Treue, was hängt, Top 3 für nächste Woche als Karten, ein Lernsatz als Karte.',
+  beschreibung: 'Freitags die Business-Woche schließen: Vertrieb in Zahlen, Plan-Treue, was hängt, Top 3 für nächste Woche als Karten, ein Lernsatz als Karte, Ausblick mit Prognose und Power Hour Di/Do als Kalender-Karten.',
   aktionen: WOCHENABSCHLUSS_AKTIONEN,
-  kategorien: ['crm', 'aufgaben'],
+  kategorien: ['crm', 'aufgaben', 'kalender'],
   schritteFuer, weiter, lage,
 };

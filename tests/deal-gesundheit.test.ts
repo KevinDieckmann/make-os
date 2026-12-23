@@ -1,7 +1,7 @@
 // Deal-Gesundheit 0–100 und Prognose je Zeitraum (22.12.) — rein, erfundene Daten.
 import { describe, it, expect } from 'vitest';
 import { dealGesundheit, dealsInGefahr, DEAL_GESUNDHEIT_SCHWELLEN } from '@/lib/crm/deal-gesundheit';
-import { prognoseZeitraum, prognoseSatz, zeitraum } from '@/lib/crm/prognose';
+import { prognoseZeitraum, prognoseSatz, zeitraum, pipelineBedarf, bedarfSatz, noetigeDeals } from '@/lib/crm/prognose';
 import type { Chance } from '@/lib/crm/typen';
 
 const HEUTE = '2026-12-15';
@@ -118,5 +118,53 @@ describe('Prognose je Zeitraum', () => {
   it('eigene Wahrscheinlichkeiten der Instanz zählen', () => {
     const chancen = [deal({ id: 'ch-a', stufe: 'angebot', wert: { betrag: 1000, basis: 'einmalig' }, erwartetAm: '2026-12-20' })];
     expect(prognoseZeitraum(chancen, HEUTE, { eigene: { angebot: 50 } as never }).gewichtet).toBe(500);
+  });
+});
+
+// 23.12. (B3): Hebel „neue Pipeline“ und Bedarf an Deals/Gesprächen/Anrufen — nur aus Daten, sonst ehrlich ohne Zahl.
+describe('Neue Pipeline gegen das Umsatzziel', () => {
+  const verloren = (id: string) => deal({ id, stufe: 'verloren', historie: [{ stufe: 'verloren', am: '2026-11-20T10:00:00.000Z', von: 'anna' }] as never });
+  const gew = (id: string) => deal({ id, stufe: 'gewonnen', wert: { betrag: 1000, basis: 'einmalig' }, historie: [{ stufe: 'gewonnen', am: '2026-11-20T10:00:00.000Z', von: 'anna' }] as never });
+  // 4 gewonnen (Ø 1000) + 6 verloren → Win Rate 40 %
+  const basis = [...['g1', 'g2', 'g3', 'g4'].map(gew), ...['v1', 'v2', 'v3', 'v4', 'v5', 'v6'].map(verloren)];
+  const eur = (n: number) => `${n} €`;
+  it('Rechnung: Lücke ÷ (Ø-Deal × Win Rate), aufgerundet; ohne Grundlage null', () => {
+    expect(noetigeDeals(1000, { wert: 1000, quote: 40 })).toBe(3);
+    expect(noetigeDeals(1000, { wert: null, quote: 40 })).toBeNull();
+    expect(noetigeDeals(0, { wert: 1000, quote: 40 })).toBeNull();
+  });
+  it('ohne Ziel: kein Bedarf, keine Zahl', () => {
+    const p = prognoseZeitraum(basis, HEUTE, {});
+    const b = pipelineBedarf(p, basis, [], HEUTE);
+    expect(b.stand).toBe('ohne_ziel');
+    expect(b.deals).toBeNull();
+    expect(bedarfSatz(b, eur)).toMatch(/kein Vertriebsziel/);
+  });
+  it('zu wenig Daten (keine Win Rate): ehrlich, ohne geschätzte Zahl', () => {
+    const wenig = basis.slice(0, 4);
+    const p = prognoseZeitraum(wenig, HEUTE, { zielMonat: 5000 });
+    const b = pipelineBedarf(p, wenig, [], HEUTE);
+    expect(b.stand).toBe('zu_wenig_daten');
+    expect(b.deals).toBeNull();
+    expect(bedarfSatz(b, eur)).toMatch(/zu wenig Daten/);
+    expect(bedarfSatz(b, eur)).not.toMatch(/\d+ neue Deals/);
+    expect(p.hebel.some(h => h.art === 'neue_pipeline')).toBe(false);
+  });
+  it('mit Daten: neue Deals + Gespräche + Anrufe je Woche gegen das Wochenziel; Hebel neue_pipeline', () => {
+    const p = prognoseZeitraum(basis, HEUTE, { zielMonat: 2000 });
+    expect(p.luecke).toBe(2000);
+    expect(p.hebel.some(h => h.art === 'neue_pipeline')).toBe(true);
+    const neu = Array.from({ length: 5 }, (_, i) => deal({ id: `n${i}`, angelegt: '2026-12-01T10:00:00.000Z' }));
+    const kontakte = [{ aktivitaeten: [
+      ...Array.from({ length: 10 }, () => ({ am: '2026-12-02', art: 'gespraech' })),
+      ...Array.from({ length: 30 }, () => ({ am: '2026-12-02', art: 'anruf' })),
+    ] }];
+    const b = pipelineBedarf(p, [...basis, ...neu], kontakte as never, HEUTE, { gespraecheWoche: 2 });
+    expect(b.stand).toBe('bedarf');
+    expect(b.deals).toBe(5); // 2000 ÷ (1000 × 0,4)
+    expect(b.gespraecheJeDeal).not.toBeNull();
+    expect(b.zielGespraecheWoche).toBe(2);
+    expect(bedarfSatz(b, eur)).toMatch(/5 neue Deals/);
+    expect(bedarfSatz(b, eur)).toMatch(/Vertriebsziel 2 je Woche/);
   });
 });

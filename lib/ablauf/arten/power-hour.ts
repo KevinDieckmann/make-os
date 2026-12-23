@@ -37,6 +37,9 @@ export const PH = {
 } as const;
 /** Ergebnisse, die ein Gespräch waren — sie brauchen einen nächsten Schritt (wie die Notizvorlage der Seite). */
 export const MIT_NAECHSTEM: readonly Ergebnis[] = ['gespraech', 'termin', 'rueckruf'];
+/** 23.12. (B4): nach diesen Ergebnissen bietet die Runde optional „Diktat auswerten“ an (Zug `diktat` → `gespraech_auswerten` mit text, Kontakt des Schritts). */
+export const PH_DIKTAT: readonly Ergebnis[] = ['gespraech', 'termin'];
+export const PH_DIKTAT_SATZ = 'Optional: Erzählt die Person mehr zum Gespräch (Diktat), werte es mit gespraech_auswerten (text, kontakt dieser Karte) aus — daraus werden Karten (Fit, Segment, Follow-up, Deal), nichts direkt.';
 const KONTAKT_ARTEN = ['anruf', 'gespraech', 'termin'] as const;
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 /** Uhrzeit HH:MM (24 Stunden) — dieselbe Form, die `/api/crm/followup` annimmt. */
@@ -277,7 +280,7 @@ async function weiter(a: Ablauf, e: AblaufEingabe, k: AblaufKontext): Promise<Ab
   const hinweis = typeof r.json.hinweis === 'string' ? ` ${r.json.hinweis}` : '';
   return {
     ok: true, schritt: 'fertig', zusatz: ergebnis, daten: nachher(), wirkt: true,
-    meldung: `Festgehalten — Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ als ${art}.${hinweis}${await mitUhrzeit()} Noch ${rest} Karten offen.`,
+    meldung: `Festgehalten — Karte ${i + 1} (${karte.kontaktId}): Ergebnis „${ergebnis}“ als ${art}.${hinweis}${await mitUhrzeit()}${PH_DIKTAT.includes(ergebnis) ? ` ${PH_DIKTAT_SATZ}` : ''} Noch ${rest} Karten offen.`,
   };
 }
 

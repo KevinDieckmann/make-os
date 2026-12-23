@@ -6,7 +6,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const m = vi.hoisted(() => ({ lege: vi.fn(), offen: vi.fn(), crm: vi.fn(), aufgaben: vi.fn(), konto: vi.fn(), kapa: vi.fn(), innen: vi.fn() }));
+const m = vi.hoisted(() => ({ lege: vi.fn(), offen: vi.fn(), crm: vi.fn(), aufgaben: vi.fn(), konto: vi.fn(), kapa: vi.fn(), innen: vi.fn(), tage: vi.fn(), kalKarten: vi.fn() }));
+vi.mock('@/lib/planung/wochenvorschlag-server', () => ({ tageLesen: m.tage }));
+vi.mock('@/lib/manni/kalender-vorschlag', () => ({ vorschlagsKalenderFuer: async () => ({ eigen: 'Arbeit', gemeinsam: null }), legeKalenderVorschlaege: m.kalKarten }));
+vi.mock('@/lib/kalender/einstellungen', () => ({ ladeEinstellungen: async () => ({}) }));
+vi.mock('@/lib/kalender/space', () => ({ spaceVonKalender: () => 'business' }));
 vi.mock('@/lib/manni/stapel', () => ({ lege: m.lege, vorschlaegeFuer: m.offen }));
 vi.mock('@/lib/manni/crm-sicht', () => ({ crmSicht: m.crm }));
 vi.mock('@/lib/aufgaben/sicht', () => ({ ladeAufgabenSicht: m.aufgaben, orgZuordnung: async () => ({}) }));
@@ -16,7 +20,7 @@ vi.mock('@/lib/kapazitaet/server', () => ({ kapaStandFuer: m.kapa }));
 vi.mock('@/lib/manni/innen', () => ({ innen: m.innen, innenFehler: () => '', innenNein: () => true }));
 
 import {
-  WOCHENABSCHLUSS, WA_ABSCHLUSS, naechsterMontag, waDaten, waKartenEingabe, waSchritte, waTop3, waTreue, waUeberfaellig, waZahlen, type WaDaten,
+  WOCHENABSCHLUSS, WA_ABSCHLUSS, WA_PH, ausblickSatz, naechsterMontag, waPhFenster, waDaten, waKartenEingabe, waSchritte, waTop3, waTreue, waUeberfaellig, waZahlen, type WaDaten,
 } from '@/lib/ablauf/arten/wochenabschluss';
 import { ablaufArt } from '@/lib/ablauf/arten';
 import { ABLAUF_ZUEGE } from '@/lib/ablauf/zuege';
@@ -55,6 +59,8 @@ beforeEach(() => {
   m.konto.mockResolvedValue({ imHaushalt: true, operativ: false });
   m.kapa.mockResolvedValue({ stand: { kennzahlen: { planTreue: 82, planTreueQuelle: 'festgehalten' } } });
   m.innen.mockImplementation(() => { throw new Error('der Wochenabschluss schreibt nie direkt'); });
+  m.tage.mockResolvedValue([]);
+  m.kalKarten.mockImplementation(async (b: unknown[]) => b.map((_, i) => `k-${i + 1}`));
   m.crm.mockResolvedValue({
     kontakte: [
       { id: 'c-1', importiertAm: '2026-12-21', aktivitaeten: [{ am: '2026-12-21', art: 'gespraech' }, { am: '2026-12-01', art: 'gespraech' }, { am: '2026-12-22', art: 'mail' }] },
@@ -96,11 +102,21 @@ describe('Wochenabschluss · rein', () => {
     expect(waKartenEingabe({ id: 'x', status: 'todo', priority: 'critical', dueDate: '2026-12-29' }, '2026-12-28')).toEqual({});
     expect(waKartenEingabe({ id: 'x', status: 'todo', priority: 'high', dueDate: '2026-12-20' }, '2026-12-28')).toEqual({ faellig: '2027-01-01' });
   });
-  it('sechs Schritte mit Bühne, nur Zahlen im Zusatz', () => {
+  it('sieben Schritte mit Bühne, nur Zahlen im Zusatz', () => {
     const d = waDaten({ daten: { von: VON, bis: HEUTE, montag: '2026-12-28', zahlen: null, top3: [] } });
     const s = waSchritte(d);
-    expect(s.map(x => x.id)).toEqual(['zahlen', 'treue', 'haengt', 'top3', 'lernen', WA_ABSCHLUSS]);
-    expect(s.filter(x => x.ziel).map(x => x.ziel!.seite)).toEqual(['pipeline', 'kapazitaet', 'stapel', 'aufgaben']);
+    expect(s.map(x => x.id)).toEqual(['zahlen', 'treue', 'haengt', 'top3', 'lernen', 'ausblick', WA_ABSCHLUSS]);
+    expect(s.filter(x => x.ziel).map(x => x.ziel!.seite)).toEqual(['pipeline', 'kapazitaet', 'stapel', 'aufgaben', 'pipeline']);
+  });
+  it('Ausblick: Prognose ohne Ziel/ohne Daten ehrlich, Power-Hour-Fenster nur Di/Do ab 9 Uhr und nur, wenn frei', () => {
+    expect(ausblickSatz(null)).toMatch(/nicht verfügbar/);
+    const a = { monat: { name: '2026-12', erwartet: 1000, ziel: null, luecke: null }, quartal: { name: 'Q4 2026', erwartet: 3000, ziel: 9000, luecke: 6000 } };
+    expect(ausblickSatz(a)).toMatch(/kein Ziel eingetragen/);
+    expect(ausblickSatz(a)).toMatch(/Lücke 6\.000 €/);
+    // Montag 28.12. → Di 29.12., Do 31.12.; Mi und andere Tage zählen nie.
+    const f = waPhFenster({ '2026-12-29': [[7 * 60, 9 * 60 + 30], [10 * 60, 12 * 60]], '2026-12-30': [[9 * 60, 17 * 60]], '2026-12-31': [[8 * 60, 10 * 60]] }, '2026-12-28');
+    expect(f).toEqual([{ date: '2026-12-29', startMin: 600, dauerMin: WA_PH.dauerMin }, { date: '2026-12-31', startMin: 540, dauerMin: 60 }]);
+    expect(waPhFenster({ '2026-12-29': [[9 * 60, 9 * 60 + 45]] }, '2026-12-28')).toEqual([]);
   });
 });
 
@@ -176,7 +192,8 @@ describe('Wochenabschluss · Wirkung nur als Karte, Abbruch nach jedem Schritt',
   });
   it('nach jedem Schritt abbrechen: kein direkter Schreibweg, nur Karten', async () => {
     const d = await daten();
-    const zuege = [{ aktion: 'erledigt' }, { aktion: 'erledigt' }, { aktion: 'erledigt' }, { aktion: 'ergebnis' }, { aktion: 'ergebnis', notiz: 'Ein Satz.' }];
+    m.tage.mockResolvedValue([{ tag: '2026-12-29' }]);
+    const zuege = [{ aktion: 'erledigt' }, { aktion: 'erledigt' }, { aktion: 'erledigt' }, { aktion: 'ergebnis' }, { aktion: 'ergebnis', notiz: 'Ein Satz.' }, { aktion: 'erledigt' }];
     let stand = d;
     for (let i = 0; i < zuege.length; i++) {
       const z = await WOCHENABSCHLUSS.weiter(ablauf(stand, i), zuege[i], kontext);
@@ -186,9 +203,39 @@ describe('Wochenabschluss · Wirkung nur als Karte, Abbruch nach jedem Schritt',
       expect(m.innen, `Schritt ${i}`).not.toHaveBeenCalled();
     }
     for (const [v] of m.lege.mock.calls) expect(['aufgabe_aendern', 'fakt_merken']).toContain(v.werkzeug);
-    const ende = await WOCHENABSCHLUSS.weiter(ablauf(stand, 5), { aktion: 'abschliessen' }, kontext);
+    expect(m.kalKarten).not.toHaveBeenCalled();
+    const ende = await WOCHENABSCHLUSS.weiter(ablauf(stand, 6), { aktion: 'abschliessen' }, kontext);
     expect(ende.ok && ende.fertig).toBe(true);
     expect(m.innen).not.toHaveBeenCalled();
+  });
+  it('Ausblick: Prognose beim Start (nur Zahlen), Power Hour als Kalender-Karten, ohne freies Fenster keine Karte, Wiederholung legt nichts doppelt', async () => {
+    const d = await daten();
+    expect(d.ausblick?.monat).toMatchObject({ ziel: null });
+    expect(JSON.stringify(d.ausblick)).not.toMatch(/Titel/);
+    // kein freies Fenster → keine Karte
+    m.tage.mockResolvedValue([{ tag: '2026-12-29', ganzAbwesend: true, arbeitszeit: [], beschaeftigt: [], abwesend: [] }]);
+    const leer = await WOCHENABSCHLUSS.weiter(ablauf(d, 5), { aktion: 'ergebnis' }, kontext);
+    expect(leer.ok && leer.meldung).toMatch(/kein freies Stück/);
+    expect(m.kalKarten).not.toHaveBeenCalled();
+    // Kalender nicht lesbar → 503, nichts gelegt
+    m.tage.mockRejectedValue(new Error('weg'));
+    const fehl = await WOCHENABSCHLUSS.weiter(ablauf(d, 5), { aktion: 'ergebnis' }, kontext);
+    expect(fehl.ok || fehl.status).toBe(503);
+    // freie Arbeitszeit Di und Do → zwei Karten
+    const tag = (t: string) => ({ tag: t, ganzAbwesend: false, hatVorlage: true, arbeitszeit: [{ start: `${t}T08:00:00`, ende: `${t}T17:00:00` }], beschaeftigt: [], abwesend: [] });
+    m.tage.mockResolvedValue(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01'].map(tag));
+    const z = await WOCHENABSCHLUSS.weiter(ablauf(d, 5), { aktion: 'ergebnis' }, kontext);
+    expect(z.ok).toBe(true);
+    expect(m.kalKarten).toHaveBeenCalledTimes(1);
+    const bloecke = m.kalKarten.mock.calls[0][0] as { title: string; date: string; startHour: number }[];
+    expect(bloecke.map(b => b.date)).toEqual(['2026-12-29', '2026-12-31']);
+    expect(bloecke.every(b => b.title === WA_PH.titel && b.startHour >= 9)).toBe(true);
+    expect(m.innen).not.toHaveBeenCalled();
+    const nach = (z.ok ? z.daten : undefined) as unknown as WaDaten;
+    expect(nach.phKarten).toEqual(['k-1', 'k-2']);
+    const noch = await WOCHENABSCHLUSS.weiter(ablauf(nach, 5), { aktion: 'ergebnis' }, kontext);
+    expect(noch.ok && noch.meldung).toMatch(/schon als Karten/);
+    expect(m.kalKarten).toHaveBeenCalledTimes(1);
   });
   it('überspringen geht überall, falsche Aktion 400', async () => {
     const d = await daten();
@@ -210,12 +257,13 @@ describe('Wochenabschluss · Auslöser, Katalog, Züge', () => {
     expect(befehlErkennen('Wochenabschluss', 'privat')).toBeNull();
     expect(befehlErkennen('Wie war die Woche im Vertrieb?', 'business')).toBeNull();
     expect(BEFEHL_ARTEN.business.find(a => a.art === 'wochenabschluss')?.satz).toBe('Wochenabschluss');
+    for (const s of ['Wochenrückblick Vertrieb', 'Vertriebswoche abschließen']) expect(befehlErkennen(s, 'business'), s).toEqual({ art: 'wochenabschluss' });
   });
-  it('Art Business, im Katalog (Auswertung, Runde), Züge mit Karte nur an Top 3 und Lernsatz', () => {
+  it('Art Business, im Katalog (Auswertung, Runde), Züge mit Karte nur an Top 3, Lernsatz und Ausblick', () => {
     expect(ablaufArt('wochenabschluss')?.bereich).toBe('business');
     const k = BEFEHLS_KATALOG.find(b => b.id === 'wochenabschluss');
     expect(k).toMatchObject({ gruppe: 'auswertung', runde: 'wochenabschluss', wirkung: 'runde' });
     const zuege = ABLAUF_ZUEGE.wochenabschluss;
-    expect(zuege.filter(z => z.weg === 'zug' && z.wirkung === 'karte').map(z => z.id).sort()).toEqual(['lernsatz', 'top3']);
+    expect(zuege.filter(z => z.weg === 'zug' && z.wirkung === 'karte').map(z => z.id).sort()).toEqual(['lernsatz', 'powerhour', 'top3']);
   });
 });

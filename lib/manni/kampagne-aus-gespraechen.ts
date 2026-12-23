@@ -123,7 +123,7 @@ export function zielGrund(k: Kontakt, ctx: ZielKontext): AusschlussGrund | null 
 }
 
 /** Eine Mail-Einwilligung wurde widerrufen = Widerspruch — nie eine Kalt-Mail. Rein. */
-const widerrufen = (k: Kontakt): boolean => (k.einwilligungen ?? []).some(e => (e.kanal === 'mail' || e.kanal === 'newsletter' || e.kanal === 'einladung') && !!e.widerrufenAm);
+export const widerrufen = (k: Kontakt): boolean => (k.einwilligungen ?? []).some(e => (e.kanal === 'mail' || e.kanal === 'newsletter' || e.kanal === 'einladung') && !!e.widerrufenAm);
 /** Bleibt die Person trotz nicht grüner Ampel als Kalt-Mail drin? (Schalter an, geschäftliche Adresse, kein Widerspruch.) Rein. */
 const kaltDrin = (k: Kontakt, adresse: string, ctx: ZielKontext): boolean => !!ctx.kalt && istGeschaeftlich(adresse) && !widerrufen(k);
 /** Ist diese (zugelassene) Person nur als Kalt-Mail dabei? Rein. */

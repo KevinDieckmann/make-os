@@ -133,6 +133,44 @@ describe('Schrittfolge und Leadgruppe (rein)', () => {
   });
 });
 
+describe('Kaltakquise (rein, 23.12.)', () => {
+  const KALT_ID = 'c-kalt-1';
+  const kaltKontakt = (extra: Record<string, unknown> = {}) => kontakt(KALT_ID, 'Karla', { email: 'karla@beispiel-werke.de', ...extra }) as never;
+  it('ohne kalt bleibt eine rote Mail-Ampel draußen, mit kalt nur eine geschäftliche Adresse ohne Widerruf', () => {
+    expect(MK.mkKaltDrin(kaltKontakt(), 'karla@beispiel-werke.de', false)).toBe(false);
+    expect(MK.mkKaltDrin(kaltKontakt(), 'karla@beispiel-werke.de', true)).toBe(true);
+    expect(MK.mkKaltDrin(kaltKontakt(), 'karla@gmail.com', true)).toBe(false);
+    expect(MK.mkKaltDrin(kaltKontakt({ einwilligungen: [{ kanal: 'mail', am: '2026-01-01', widerrufenAm: '2026-02-01' }] }), 'karla@beispiel-werke.de', true)).toBe(false);
+  });
+  it('Grenzen: ohne Mail, über vier Mails, je_tag über der Kalt-Grenze → abgelehnt, nie gekürzt', () => {
+    expect(MK.mkKaltPruefen(0, 10, 30)).toMatchObject({ klasse: 'eingabe' });
+    expect(MK.mkKaltPruefen(5, 10, 30)).toMatchObject({ klasse: 'grenze' });
+    expect(MK.mkKaltPruefen(2, 31, 30)).toMatchObject({ klasse: 'grenze' });
+    expect(MK.mkKaltPruefen(2, 30, 30)).toBeNull();
+  });
+  it('mkZiele mit kalt: Werbesperre und Art. 18 bleiben draußen, Kalt-Empfänger gezählt (einmal je Person)', () => {
+    const crm = { firmen: [{ id: 'f-probe', name: 'Probe Werke', geaendert: J }], kampagnen: [], chancen: [], mandate: [] } as never;
+    const liste = [kaltKontakt(), kaltKontakt({ id: 'c-kalt-2', werbesperre: { seit: '2026-10-01', grund: 'Widerspruch' } })] as never;
+    const plan = [{ tag: 0, art: 'mail' }, { tag: 5, art: 'mail' }] as never;
+    const ohne = MK.mkZiele(liste, crm, { kriterien: {} } as never, '2026-12-23', plan);
+    expect(ohne.kalt).toBeUndefined();
+    const mit = MK.mkZiele(liste, crm, { kriterien: {} } as never, '2026-12-23', plan, undefined, { kalt: true });
+    expect(mit.ids).toEqual([KALT_ID]);
+    expect(mit.kalt?.anzahl).toBe(1);
+    expect(mit.ausschluss.werbesperre).toBe(1);
+  });
+  it('Karte: Leitplanken wörtlich, ungültiges _kalt → keine Karte', () => {
+    const r = MK.mkReiheAus({ schritte: [MAIL] });
+    if (!r.ok) throw new Error('Reihe');
+    const karte = { name: 'K', ziel: '', segment: 'seg-herbst', segmentName: 'Herbst', kontakte: [KALT_ID], ausschluss: '', erreichbar: '', sequenz: r.r.sequenz, plan: r.r.plan, jeTag: 20, postfach: PF, postfachName: 'P', kalt: { anzahl: 1, herkunft: { Recherche: 1 }, gesamt: 100 } } as never;
+    const t = MK.mkNachher(karte);
+    for (const w of [/EIGENES RISIKO/i, /Tageslimit 20/, /Abmeldelink/, /stoppen sofort/, /Vermerk/, /GANZE Mail-Reihe/]) expect(t).toMatch(w);
+    const e = MK.mkEingabe(karte);
+    expect(MK.mkKarteLesen({ eingabe: e })?.kalt?.anzahl).toBe(1);
+    expect(MK.mkKarteLesen({ eingabe: { ...e, _kalt: { anzahl: -1, gesamt: 100 } } })).toBeNull();
+  });
+});
+
 describe('Werkzeug — legt NUR eine Karte', () => {
   it('Karte mit Zielliste: Art. 18 fehlt ganz, Werbesperre (Person und Betrieb), alte Kennung, Kreis A draußen und gezählt; nichts angelegt, nichts gesendet', async () => {
     const v = await vorbereitet();

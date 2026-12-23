@@ -55,7 +55,8 @@ export function wocheAus(roh: unknown, heute: string): string | null {
 }
 
 /** Die Verfügbarkeit der Person als Tage des Regelwerks (Feiertage + „freie Tage“ aus den Kalender-Einstellungen). */
-async function tageLesen(person: string, montag: string): Promise<WvTag[]> {
+/** Auch für den Ausblick des Wochenabschlusss (Power-Hour-Blöcke) — nur lesen. */
+export async function tageLesen(person: string, montag: string): Promise<WvTag[]> {
   const [{ verfuegbarkeitFuer }, { ladeEinstellungen }, { freieTageIm }] = await Promise.all([
     import('@/lib/kalender/verfuegbarkeit'), import('@/lib/kalender/einstellungen'), import('@/lib/kalender/freie-tage'),
   ]);

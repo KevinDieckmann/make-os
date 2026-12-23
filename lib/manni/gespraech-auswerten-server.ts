@@ -263,6 +263,12 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
 
   // 22.12. (Paket 2.2): diktierter Nachbericht ohne Bezug → der letzte schon begonnene eigene Business-Termin von heute/gestern mit Kontakt bzw. Deal.
   let termin = q.termin; let terminAnnahme = '';
+  // 23.12. (B4): läuft eine Power Hour o. Ä., gehört das Diktat zum Kontakt (und Deal) des AKTUELLEN Schritts — gelesen nur über `ablaufBezugFuer`
+  // (eigene Abläufe, nur Business, Art. 18 nie); er geht vor dem letzten Termin.
+  if (q.art === 'text' && !kurz(input.kontakt, 160) && !kurz(input.deal, 160) && !termin) {
+    const ab = await (await import('./ablauf-bezug')).ablaufBezugFuer(person, 'business').catch(() => null);
+    if (ab && ab.bezug.art === 'kontakt' && ab.bezug.id) { const kid: string = ab.bezug.id; termin = { kontakte: [kid], ...(ab.dealId ? { dealId: ab.dealId } : {}) }; terminAnnahme = `Kontakt ${kid} aus dem laufenden Ablauf`; }
+  }
   if (q.art === 'text' && !kurz(input.kontakt, 160) && !kurz(input.deal, 160) && !termin) {
     const t = await letzterEigenerTermin(person, s.heute);
     if (t) { termin = { kontakte: t.kontaktId ? [t.kontaktId] : [], ...(t.dealId ? { dealId: t.dealId } : {}) }; terminAnnahme = `Bezug aus deinem letzten Termin (${t.start.slice(0, 10)} ${t.start.slice(11, 16)})`; }

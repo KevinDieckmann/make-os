@@ -95,8 +95,10 @@ describe('Züge je Art: nichts Erfundenes', () => {
     expect(woche).not.toContain('k.sitzung');
     expect(ohneKommentare(lies('lib/ablauf/arten/ziele-review.ts'))).toContain('if (!k.freigegebenVon)');
     const karten = Object.entries(ABLAUF_ZUEGE).flatMap(([art, z]) => z.filter(direkt).filter(k => k.wirkung === 'karte').map(k => `${art}:${k.id}`)).sort();
-    expect(karten).toEqual(['forderungs-lauf:bezahlt', 'forderungs-lauf:mahnen', 'rechnungs-lauf:stellen', 'woche-planen:block', 'woche-planen:fokus', 'woche-privat:block', 'woche-privat:fokus',
-      'wochenabschluss:lernsatz', 'wochenabschluss:top3', 'ziele-review-privat:fortschritt', 'ziele-review:fortschritt']);
+    // 23.12.: Plan-Check (legt seine Karten selbst) und Power Hour Di/Do im Ausblick des Wochenabschlusss (Kalender-Karten).
+    expect(karten).toEqual(['forderungs-lauf:bezahlt', 'forderungs-lauf:mahnen', 'rechnungs-lauf:stellen', 'woche-planen:block', 'woche-planen:fokus', 'woche-planen:plancheck',
+      'woche-privat:block', 'woche-privat:fokus', 'woche-privat:plancheck', 'wochenabschluss:lernsatz', 'wochenabschluss:powerhour', 'wochenabschluss:top3',
+      'ziele-review-privat:fortschritt', 'ziele-review-privat:plancheck', 'ziele-review:fortschritt', 'ziele-review:plancheck']);
   });
 
   it('nach Gespräch · Termin · Rückruf ist der nächste Schritt mit Datum Pflicht (wie der Server)', () => {
@@ -114,7 +116,7 @@ describe('Züge am aktuellen Schritt', () => {
   const karten = [s('k1', 'laeuft', { ziel: { seite: 'kontakt', kennung: 'c-eins' } }), s('k2', 'offen'), s(ABSCHLUSS_SCHRITT, 'offen')];
 
   it('Power Hour: an einer Karte die Ergebnisse der Seite, am Ende nur der Abschluss', () => {
-    expect(worte('power-hour', karten)).toEqual(['Nicht erreicht', 'Mailbox', 'Gespräch', 'Termin', 'Rückruf', 'Kein Bedarf', 'Überspringen', 'Sperre', 'Angebot', 'Deal anlegen']);
+    expect(worte('power-hour', karten)).toEqual(['Nicht erreicht', 'Mailbox', 'Gespräch', 'Termin', 'Rückruf', 'Kein Bedarf', 'Überspringen', 'Sperre', 'Angebot', 'Deal anlegen', 'Diktat auswerten']);
     const ende = [s('k1', 'fertig'), s('k2', 'uebersprungen'), s(ABSCHLUSS_SCHRITT, 'laeuft')];
     expect(zuegeFuer(ablauf('power-hour', ende, 2))).toMatchObject({ lage: 'abschluss', schritt: ABSCHLUSS_SCHRITT });
     expect(worte('power-hour', ende, 2)).toEqual(['Power Hour abschließen']);
@@ -344,7 +346,7 @@ describe('Startbefehle in der „/“-Liste und als Einstieg', () => {
     for (const modus of ['business', 'privat'] as const) {
       expect(befehlSaetze(modus).map(a => a.art)).toEqual(BEFEHL_ARTEN[modus].map(a => a.art));
       for (const a of befehlSaetze(modus)) {
-        expect(befehlErkennen(a.satz, modus), `${modus} · ${a.satz}`).toEqual({ art: a.art });
+        expect(befehlErkennen(a.satz, modus), `${modus} · ${a.satz}`).toMatchObject({ art: a.art });
         expect(a.satz, a.satz).not.toMatch(/[?_]/);
       }
     }

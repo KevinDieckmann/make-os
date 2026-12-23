@@ -89,10 +89,17 @@ export const FOLLOWUP_ERLEDIGT_FRAGE = HANDLUNG('follow-?up.{0,60}(ist|sind) erl
 export const KG_KARTE_FRAGE = HANDLUNG('lead.{0,60}(als )?sql', 'gib.{0,60}lead.{0,60}(?<![\\p{L}])ab(?![\\p{L}])', 'lead.{0,60}abgeben', '(übernimm|uebernimm|übernehme).{0,40}lead', 'lead.{0,60}raus', 'lead.{0,60}kein fit', `fund${E}.{0,40}von hand`, 'von hand.{0,40}fund', 'verwirf.{0,40}fund', 'fund.{0,40}verwerf', 'abendlauf', 'firmensuche.{0,40}(jetzt|einmal) laufen', 'positionierung', `icp${E}`,
   '(marketing|positionierung|content).{0,60}s(ä|ae)ulen', 's(ä|ae)ulen.{0,60}(marketing|positionierung|content)', 'sag.{0,60}follow-?up.{0,20}ab', 'follow-?up.{0,60}(sagen|setzen) wir ab', 'follow-?up.{0,60}fällt weg');
 // 23.12. (Planen per Stimme): „schaffen/packen wir“ nur mit Umsatz-, Monats-, Quartals- oder Zielbezug — „Schaffen wir das zeitlich?“ ist Planung, nicht Prognose.
-export const PROGNOSE_FRAGE = W('(schaffen|packen) wir .{0,30}(monat|quartal|umsatz|ziel|zahl|vertrieb)', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel', 'umsatzprognose', 'voraussichtlich rein', 'quartal .{0,40}rein');
+export const PROGNOSE_FRAGE = W('(schaffen|packen) wir .{0,30}(monat|quartal|umsatz|ziel|zahl|vertrieb)', 'monatsziel', 'quartalsziel', 'vertriebsziel', 'prognose', 'forecast', 'ziel (diesen|den|im) (monat|quartal)', 'lücke zum ziel', 'luecke zum ziel', 'umsatzprognose', 'voraussichtlich rein', 'quartal .{0,40}rein',
+  // 23.12. (B3): Bedarf an neuer Pipeline bzw. Aktivitäten fürs Ziel.
+  'umsatzziel', 'reicht (die|unsere|meine) pipeline', 'wie ?viele (termine|anrufe|gespr(ä|ae)che|deals) brauch');
+
+/** 23.12. (B2): „Wie viele Kaltmails sind heute noch drin?“ — Zähler der Kalt-Mails (marketing_stand nur=kampagne ohne kennung). */
+export const KALT_STAND_FRAGE = W('wie ?viele kalt-?(e-?)?mails', 'kalt-?(e-?)?mails? .{0,40}(heute|noch|drin|übrig|uebrig|limit|grenze)', 'kalt-?(limit|grenze|kontingent)');
+/** 23.12. (B1): Kaltakquise/Kalt-Mail — Mehrkanal-Ablauf bzw. Kampagne mit `kalt`. */
+const KALT_WORTE = ['kalt-?(akquise|ansprache|kampagne|mails?|e-?mails?)'];
 
 /** 23.12. (Planen per Stimme): die Prüfung „Plan gegen Zeit, Geld und To-dos“ samt Was-wäre-wenn (plan_pruefen). */
-export const PLAN_FRAGE = W('passt (der|unser|mein|die) plan', 'plan (prüfen|pruefen|checken)', 'pr(ü|ue)fe? (den|unseren|meinen) plan', 'was w(ä|ae)re,? wenn', 'szenario', 'k(ö|oe)nnen wir uns .{0,40}leisten', 'neue stelle', 'mehr ausgeben', 'geht .{0,30}(finanziell|zeitlich) auf');
+export const PLAN_FRAGE = W('passt (der|unser|mein|die) plan', 'plan (prüfen|pruefen|checken)', 'pr(ü|ue)fe? (den|unseren|meinen) plan', 'was w(ä|ae)re,? wenn', 'szenario', 'k(ö|oe)nnen wir uns .{0,40}leisten', 'neue stelle', 'mehr ausgeben', 'geht .{0,30}(finanziell|zeitlich) auf', 'to-?dos? (raus|daraus|ergeben|fehlen)');
 
 /** Ein Aufgaben-Wort (Aufgabe, To-do, Serie, Task) höchstens 40 Zeichen vor oder nach dem Muster. */
 const AUFGABE_WORT = '(aufgabe|to-?dos?|serie|task)';
@@ -112,7 +119,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 19.12.: Meeting nachbereiten — was ein Gespräch ergeben hat (Meeting-Agent über run_agent, Termin dazu, Wissen).
   { id: 'meeting', muster: W('meeting', 'transkript', 'protokoll vo[mn]', 'gespr(ä|ae)chsprotokoll', 'gespr(ä|ae)chsnotiz', 'was hat .{1,60} ergeben', 'nachbereit', 'call mit', 'gespräch mit', 'gespraech mit',
     // 22.12. (Paket 2.2): diktierter Nachbericht nach einem Termin (Sprachnotiz unterwegs) → gespraech_auswerten mit text.
-    'nachbericht', 'notiz zum termin', 'termin war', 'nach dem termin', 'vom termin', 'sprachnotiz', 'beim kunden war'),
+    'nachbericht', 'notiz zum termin', 'termin war', 'nach dem termin', 'vom termin', 'sprachnotiz', 'beim kunden war',
+    // 23.12. (B4): Diktat in der Power Hour („Gutes Gespräch, sie wollen im März starten“) → gespraech_auswerten mit text.
+    'diktat', 'gutes gespr(ä|ae)ch', 'werte das gespr(ä|ae)ch'),
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
     // 19.12. (Gespräch → Kontakt): gespraech_auswerten vorn — Transkript/Protokoll → Bündel Karten an Kontakt/Deal (nur Business, in Privat nicht im Angebot).
     werkzeuge: ['gespraech_auswerten', 'termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
@@ -210,6 +219,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 19.12.: „Jahresziele“, „Quartalsziel“ — Ziele auch in Zusammensetzungen (vorher traf nur „Ziel…“ am Wortanfang, Privat las gar keine Ziele).
   { id: 'planung', muster: ODER(W('ziel', 'meilenstein', `fokus${E}`, `okr${E}`, 'quartal', 'kapazit', 'routine', 'nordstern', 'vision', 'fokus-?zähler', 'fokus-?zaehler', 'fokus-?soll', 'umbuch', 'zeit-?block',
       // 19.12. (Runde 2 „Schärfen“): Urlaub und Abwesenheit (kapazitaet_ausnahme), Stunden je Woche (kapazitaet_grundwert), Zeit zuordnen.
+      // 23.12. (Monat/Quartal/Jahr planen): die geführten Planungen und der Jahresplan.
+      '(monat|quartal|jahr) planen', 'jahresplan',
       'urlaub', 'abwesen', 'einheit', 'business-?frei', 'arbeitsrahmen', 'erinnerung(en)? (aufs|auf das) handy', 'frei ?nehmen', 'freie[rn]? tag', 'feiertag', 'stunden (je|pro|die) woche', 'wochenstunden', 'arbeitszeit', 'zeit (zuordnen|umbuchen|buchen)',
       // 23.12. (Planen per Stimme): Last, Zeit und Produktivität — „Was ist diese Woche zu viel?“, „Schaffen wir das zeitlich?“, „Wie produktiv war ich?“.
       'zu viel', 'überlast', 'ueberlast', 'zeitlich', 'schaffen wir das', 'auslastung', 'produktiv', 'fokuszeit', 'wie viel zeit', 'plan-?treue'), PLAN_FRAGE, T('\\p{L}{2,}ziel')),
@@ -239,7 +250,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 19.12. (lib/manni/kampagne-aus-gespraechen-server.ts): „Mach aus den letzten 50 Gesprächen eine Kampagne mit Sonderangebot und Mail-Reihe“ — ein
   // eigener kleiner Bereich (wie mail-neu), damit die zwei Werkzeuge nur bei dieser Absicht einen Platz nehmen: Muster lesen (gekapselt) und EINE Karte
   // vorbereiten; den Stand liest danach marketing_stand (nur=kampagne). Nur im Modus Business (lib/manni/modus.ts).
-  { id: 'kampagne-gespraeche', muster: W('(letzten|aus den|aus unseren|basis der|basis von)\\s.{0,40}?gespr(ä|ae)ch', 'gespr(ä|ae)chs?-?muster', '(e-?)?mail-?(reihe|serie|strecke|sequenz)', 'sonderangebot', 'sonderaktion',
+  { id: 'kampagne-gespraeche', muster: W(...KALT_WORTE, '(letzten|aus den|aus unseren|basis der|basis von)\\s.{0,40}?gespr(ä|ae)ch', 'gespr(ä|ae)chs?-?muster', '(e-?)?mail-?(reihe|serie|strecke|sequenz)', 'sonderangebot', 'sonderaktion',
       'kampagne\\s.{0,80}?(gespr(ä|ae)ch|follow[- ]?up|reihe|losschalt|starten|freigeben)', 'gespr(ä|ae)ch\\S*\\s.{0,80}?kampagne', 'n(ä|ae)chsten? mails? der (reihe|kampagne)', 'was h(ö|oe)ren wir'),
     // Die Karte zuerst: das erste Werkzeug eines Bereichs weicht nie einem nachgezogenen Lese-Werkzeug (siehe `manniWerkzeugWahl`).
     werkzeuge: ['kampagne_aus_gespraechen_vorbereiten', 'gespraeche_muster', 'marketing_stand'] },
@@ -257,7 +268,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts: „Leadgruppe X über LinkedIn, Anruf und Mail angehen“, „Touchpoints“) —
   // eine Karte, der Klick legt die Kampagne mit Schrittfolge an. `extern_oeffnen` kommt mit (Touchpoints: Profil/Nummer öffnen, nie automatisch).
   // Nur im Modus Business (lib/manni/modus.ts); die Sicht Privat lehnt das Werkzeug zusätzlich selbst ab.
-  { id: 'mehrkanal', muster: W(`mehr-?kanal`, `multi-?channel`, `touch-?points?${E}`, `lead-?gruppen?${E}`, `(linkedin|anruf|anrufen|mail|telefon)\\S*\\s*(,|→|->|und|dann|danach)\\s.{0,40}?(linkedin|anruf|anrufen|mail|telefon)\\S*\\s*(,|→|->|und|dann|danach)`,
+  { id: 'mehrkanal', muster: W(...KALT_WORTE, `mehr-?kanal`, `multi-?channel`, `touch-?points?${E}`, `lead-?gruppen?${E}`, `(linkedin|anruf|anrufen|mail|telefon)\\S*\\s*(,|→|->|und|dann|danach)\\s.{0,40}?(linkedin|anruf|anrufen|mail|telefon)\\S*\\s*(,|→|->|und|dann|danach)`,
       `(über|ueber)\\s(linkedin|mehrere\\skanäle|mehrere\\skanaele)`, `linkedin\\s(vernetzen|anfrage)\\S*\\s.{0,40}?(dann|danach|→|->)`),
     werkzeuge: ['mehrkanal_ablauf_vorbereiten', 'extern_oeffnen', 'crm_suche'] },
   // 19.12. (Runde 2, Paket K, lib/manni/kanaele-werkzeuge.ts): Website-Inhalte und -Eingänge, Social (Kanäle, Formate, Folgen), Mail aus einer Brevo-Vorlage,
@@ -318,6 +329,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       'check-?in', 'abendrunde', 'tagesrückblick', 'tagesrueckblick', 'wochen-?rückblick', 'wochen-?rueckblick', 'rückblick', 'rueckblick',
       // 18.12. (A5a): Planungs-Abläufe (woche-planen · woche-privat · ziele-review(-privat) · termin-vorbereiten).
       'woche (planen|durchplanen)', 'plan(e|en)? (die|meine|unsere) woche', 'ziele-?review', 'ziele durchgehen', 'termine? vorbereiten',
+      // 23.12.: Monat/Quartal/Jahr planen = ziele-review mit Horizont.
+      '(monat|quartal|jahr) planen', 'jahresplan(ung)?', 'monatsplanung', 'quartalsplanung',
       // 18.12. (A6): fristen-durchgang · freigaben-durchgang.
       'fristen-?durchgang', 'freigaben-?durchgang', 'fristen (mit mir )?durch', 'freigaben (mit mir )?durch',
       // 18.12. (A4): Lieferung und Prozesse (mandat-start · lieferwoche · prozess-vorbereiten).
@@ -495,6 +508,8 @@ export function manniWerkzeugWahl(e: WahlEingabe): { namen: string[]; bereiche: 
   if (vorbereiten) nimm('sales_lage');
   // 22.12. (A2 Zusammenhänge): „alles zu …“, „Deal … mit Angebot und letzter Mail“ → erst die Kennung nachsehen (crm_suche), dann ansicht_zeigen mit zusammenhang.
   if (e.modus !== 'privat' && zusammenhangWunsch(e.text)) nimm('crm_suche');
+  // 23.12. (B2): „Wie viele Kaltmails sind heute noch drin?“ → die Zähler (marketing_stand) sicher im Zug.
+  if (e.modus !== 'privat' && KALT_STAND_FRAGE.test(e.text)) nimm('marketing_stand');
   const vorneAlle: string[] = [];
   const listen = bereiche.map(id => {
     const b = MANNI_BEREICHE.find(x => x.id === id)!;

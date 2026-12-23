@@ -380,7 +380,7 @@ export async function POST(req: Request) {
   if (buehne && !payload.noTools && buehnenModus) {
     const befehl = befehlErkennen(message, werkzeugSicht === 'privat' ? 'privat' : 'business');
     if (befehl) {
-      const r = await ablaufStarten(person, werkzeugSicht === 'privat' ? 'privat' : 'business', befehl.art, {}, { anzeige: false }).catch(() => null);
+      const r = await ablaufStarten(person, werkzeugSicht === 'privat' ? 'privat' : 'business', befehl.art, befehl.eingabe ?? {}, { anzeige: false }).catch(() => null);
       if (r?.ok) return NextResponse.json({ ok: true, reply: r.meldung, handoffs: [], vorschlagIds: [], ran: [], ablauf: r.ablauf.id });
       if (r && !r.ok && r.ablauf) return NextResponse.json({ ok: true, reply: 'Diese Runde läuft schon — die Schritte stehen in der Schritt-Leiste, wir machen dort weiter.', handoffs: [], vorschlagIds: [], ran: [], ablauf: r.ablauf.id });
       // 20.12. (Rundgang): Kann die Runde aus einem klaren Grund nicht starten (409: heute niemand dran, zu viele laufen; 403: nicht in diesem Konto), sagt

@@ -893,3 +893,19 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   Vertrieb?“ bleibt die reine Lese-Frage (`wochenbilanz`).
 - **Fokus-Satz** („Starte einen Fokus …“) bringt `fokus_schalten` im Bereich Planung nach vorn, auch wenn der Satz vier Bereiche zieht.
 - **Feiertage** nach dem Land der Instanz (`MAKE_OS_BUNDESLAND`, Vorgabe NRW; lib/aufgaben/feiertage.ts) — Texte nennen `landKurzname()`, nie fest „NRW“.
+
+## Vertrieb & Planung 23.12. (B1–B5; Wächter `tests/manni-vertrieb-2312.test.ts`, `tests/manni-mehrkanal.test.ts`, `tests/deal-gesundheit.test.ts`, `tests/ablauf-wochenabschluss.test.ts`)
+- **Kaltakquise** = `mehrkanal_ablauf_vorbereiten` mit `kalt: true` — nur wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat (beim Vorbereiten UND beim Klick, sonst
+  `sperre`/409). Regeln rein in mehrkanal.ts (`mkKaltDrin` = dieselbe Regel wie die Kampagne aus Gesprächen: geschäftliche Adresse, kein Widerruf; Werbesperre, Art. 18,
+  laufende andere Reihe bleiben draußen; `mkKaltPruefen`: höchstens `KALT_MAILS_MAX` Mails, `je_tag` ≤ Kalt-Grenze je Kampagne — darüber abgelehnt, nie gekürzt). Die Karte
+  zeigt die Leitplanken wörtlich (`mkKaltText`) und die Mails im Wortlaut; der Klick gibt die GANZE Reihe vorab frei (Motor `reihe-freigeben` mit `kalt`, vor `vorbereiten`),
+  die Notiz der Kampagne trägt `KALT_HINWEIS`. Antwort/Widerspruch/Abmeldung stoppen beim Motor. Nie lockern.
+- **Kalt-Stand** („Wie viele Kaltmails sind heute noch drin?“, `KALT_STAND_FRAGE`) = `marketing_stand` mit `nur=kampagne` → `kaltStand`/`kaltStandText` (nur Zahlen aus den
+  Zählern des Motors gegen `kaltJeKampagneVon`/`kaltGesamtVon`).
+- **Pipeline gegen Umsatzziel:** Hebel `neue_pipeline` + `pipelineBedarf`/`bedarfSatz` (lib/crm/prognose.ts) — Lücke ÷ (Ø-Deal × Win Rate) aus den Daten; ohne Ziel oder
+  ohne Grundlage „nicht rechenbar“, nie eine geschätzte Zahl.
+- **Diktat in der Power Hour:** Zug `diktat` (über Manni) → `gespraech_auswerten` mit `text`; ohne `kontakt` nimmt der Server den Kontakt des laufenden Schritts (`ablaufBezugFuer`).
+- **Wochenabschluss › Ausblick:** Prognose Monat + Quartal (nur Zahlen in `daten.ausblick`) und auf `ergebnis` Power Hour Di/Do als Kalender-Karten — freie Stücke über
+  `tageLesen` + `freieSpannen` (dieselbe Block-Suche wie der Wochenvorschlag, `waPhFenster`), Karte wie „Woche planen“ (`legeKalenderVorschlaege`); kein Fenster → keine Karte.
+- **Startsätze mit fester Eingabe:** `BEFEHL_ARTEN[…].eingabe` (z. B. `horizont` für „Monat/Quartal/Jahr planen“ → ziele-review) — nur Daten aus der Liste, nie aus dem Satz;
+  `/api/kimmi` reicht sie an `ablaufStarten`.

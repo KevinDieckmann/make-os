@@ -23,7 +23,7 @@ export function morgenGruss(n: string): boolean {
  * `satz` (19.12., Tempo): der Startbefehl in normaler Schreibweise — so steht er in der „/“-Liste des Docks und als Einstieg; `befehlErkennen` erkennt
  * ihn im selben Modus als genau diese Art (Wächter tests/vision-tempo-ablauf.test.ts). Ohne Namen, Firmen, Beträge.
  */
-export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string; satz: string; namen: readonly string[]; nurMitVerb?: readonly string[] }[]>> = {
+export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string; satz: string; namen: readonly string[]; nurMitVerb?: readonly string[]; /** 23.12.: feste Start-Eingabe der Art (z. B. Horizont) — nur Daten aus dieser Liste, nie aus dem Satz. */ eingabe?: Readonly<Record<string, string>> }[]>> = {
   business: [
     { art: 'power-hour', satz: 'Power Hour starten', namen: ['power hour', 'powerhour', 'power stunde', 'anrufstunde', 'telefonstunde'] },
     { art: 'followup-runde', satz: 'Follow-ups durchgehen', namen: ['follow up runde', 'followup runde', 'follow ups', 'followups', 'follow up', 'nachfass runde', 'nachfassrunde'] },
@@ -33,8 +33,14 @@ export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string
     { art: 'rechnungs-lauf', satz: 'Rechnungs-Lauf starten', namen: ['rechnungs lauf', 'rechnungslauf', 'rechnungen schreiben', 'rechnungen stellen'] },
     { art: 'monatsabschluss', satz: 'Monatsabschluss starten', namen: ['monatsabschluss', 'monats abschluss'] },
     { art: 'woche-planen', satz: 'Woche planen', namen: ['wochenplanung', 'woche planen', 'die woche planen'] },
-    { art: 'wochenabschluss', satz: 'Wochenabschluss', namen: ['wochenabschluss', 'wochen abschluss', 'woche abschliessen', 'die woche abschliessen'] },
+    { art: 'wochenabschluss', satz: 'Wochenabschluss', namen: ['wochenabschluss', 'wochen abschluss', 'woche abschliessen', 'die woche abschliessen',
+      // 23.12. (B5): der Rückblick der Vertriebswoche ist derselbe Ablauf.
+      'wochenrueckblick vertrieb', 'wochen rueckblick vertrieb', 'vertriebswoche abschliessen', 'vertriebs wochenrueckblick', 'rueckblick vertrieb'] },
     { art: 'ziele-review', satz: 'Ziele-Review starten', namen: ['ziele review', 'zielereview', 'ziel review', 'ziele durchgehen'] },
+    // 23.12. (Monat/Quartal/Jahr planen): dieselbe Art mit festem Horizont — der Satz wählt nur aus dieser Liste.
+    { art: 'ziele-review', satz: 'Monat planen', namen: ['monat planen', 'den monat planen', 'monatsplanung'], eingabe: { horizont: 'monat' } },
+    { art: 'ziele-review', satz: 'Quartal planen', namen: ['quartal planen', 'das quartal planen', 'quartalsplanung'], eingabe: { horizont: 'quartal' } },
+    { art: 'ziele-review', satz: 'Jahr planen', namen: ['jahr planen', 'das jahr planen', 'jahresplanung', 'jahresplan'], eingabe: { horizont: 'jahr' } },
     { art: 'fristen-durchgang', satz: 'Fristen durchgehen', namen: ['fristen durchgang', 'fristendurchgang', 'fristen durchgehen', 'fristen'] },
     { art: 'freigaben-durchgang', satz: 'Freigaben durchgehen', namen: ['freigaben durchgang', 'freigabendurchgang', 'freigaben durchgehen', 'freigaben'] },
     { art: 'lieferwoche', satz: 'Lieferwoche starten', namen: ['lieferwoche', 'liefer woche'] },
@@ -57,6 +63,9 @@ export const BEFEHL_ARTEN: Readonly<Record<AblaufBereich, readonly { art: string
     { art: 'woche-privat', satz: 'Woche planen', namen: ['woche planen', 'die woche planen', 'wochenplanung'] },
     { art: 'wochen-rueckblick-privat', satz: 'Wochen-Rückblick starten', namen: ['wochen rueckblick', 'wochenrueckblick', 'rueckblick'] },
     { art: 'ziele-review-privat', satz: 'Ziele-Review starten', namen: ['ziele review', 'zielereview', 'ziel review', 'ziele durchgehen'] },
+    { art: 'ziele-review-privat', satz: 'Monat planen', namen: ['monat planen', 'den monat planen', 'monatsplanung'], eingabe: { horizont: 'monat' } },
+    { art: 'ziele-review-privat', satz: 'Quartal planen', namen: ['quartal planen', 'das quartal planen', 'quartalsplanung'], eingabe: { horizont: 'quartal' } },
+    { art: 'ziele-review-privat', satz: 'Jahr planen', namen: ['jahr planen', 'das jahr planen', 'jahresplanung', 'jahresplan'], eingabe: { horizont: 'jahr' } },
     { art: 'freigaben-durchgang-privat', satz: 'Freigaben durchgehen', namen: ['freigaben durchgang', 'freigabendurchgang', 'freigaben durchgehen', 'freigaben'] },
     { art: 'inbox-durchgang-privat', satz: 'Inbox durchgehen', namen: ['inbox durchgang', 'inboxdurchgang', 'inbox durchgehen', 'posteingang durchgehen', 'inbox zero', 'inbox'] },
   ],
@@ -84,7 +93,7 @@ export const BEFEHL_MAX_ZEICHEN = 60;
  * Die Art, die dieser Satz im Modus starten soll — oder null. Nur der GANZE Satz zählt; „nicht“/„kein“ und Fragen starten nie.
  * Ein Name, den beide Modi kennen („Tag starten“), startet immer die Art DES MODUS — der Satz wählt nie den Bereich.
  */
-export function befehlErkennen(text: string, modus: AblaufBereich | null | undefined): { art: string } | null {
+export function befehlErkennen(text: string, modus: AblaufBereich | null | undefined): { art: string; eingabe?: Record<string, string> } | null {
   if (modus !== 'business' && modus !== 'privat') return null;
   if (typeof text !== 'string' || !text.trim() || text.length > BEFEHL_MAX_ZEICHEN || text.includes('?')) return null;
   const n = befehlNorm(text);
@@ -99,7 +108,7 @@ export function befehlErkennen(text: string, modus: AblaufBereich | null | undef
   const kandidaten = [kern, ohneVorn, ...(mitVerb ? [`${kern} starten`] : [])];
   const verb = VERB_VORN.test(n) || VERB_HINTEN.test(n);
   for (const a of BEFEHL_ARTEN[modus]) {
-    if (kandidaten.some(k => a.namen.includes(k) && (verb || !a.nurMitVerb?.includes(k)))) return { art: a.art };
+    if (kandidaten.some(k => a.namen.includes(k) && (verb || !a.nurMitVerb?.includes(k)))) return { art: a.art, ...(a.eingabe ? { eingabe: { ...a.eingabe } } : {}) };
   }
   return null;
 }

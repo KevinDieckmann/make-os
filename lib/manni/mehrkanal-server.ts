@@ -20,7 +20,7 @@ import type { WerkzeugKontext } from '@/lib/manni/werkzeuge';
 import { brauchtFreigabe, fehlschlag, type WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
 import {
   kampagneZurMkKarte, MK, MK_ART_NAME, MK_GRUPPE, MK_INSTAGRAM_LUECKE, MK_SCHRITT_ARTEN, MK_WERKZEUG, mehrkanalMarke, mkAusschlussText, mkEingabe, mkErreichbarText,
-  mkGrund, mkKarteLesen, mkKopf, mkNachher, mkReiheAus, mkZiele, segmentFinden, type MkKarte,
+  mkGrund, mkKaltPruefen, mkKarteLesen, mkKopf, mkNachher, mkReiheAus, mkZiele, segmentFinden, type MkKarte,
 } from './mehrkanal';
 import { WEG } from '@/lib/wege';
 
@@ -87,7 +87,19 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
   const preis = preisWaechter([kopf.name, kopf.ziel, ...reihe.r.sequenz.flatMap(x => [x.betreff ?? '', x.text ?? '', x.leitfaden ?? ''])], [], '');
   if (preis) return fehlschlag('eingabe', preis.replace('kein Listenpreis des gewählten Produkts', 'ein Betrag — ein Mehrkanal-Ablauf nennt keine Preise'));
 
-  const ziele = mkZiele(s.kontakte, s.crm, seg.s, s.heute, reihe.r.plan);
+  // 23.12. (Kaltakquise): Kalt-Mail auf eigenes Risiko NUR mit dem Schalter „eigenes Risiko“ eines Inhabers; Tageslimit = Kalt-Grenze je Kampagne der Instanz.
+  if (i.kalt !== undefined && typeof i.kalt !== 'boolean') return fehlschlag('eingabe', 'Fehlgeschlagen: kalt ist true oder false.');
+  const kalt = i.kalt === true;
+  let kaltGesamt = 0;
+  if (kalt) {
+    const [{ eigenesRisiko, ladePost }, { kaltJeKampagneVon, kaltGesamtVon }] = await Promise.all([import('@/lib/crm/kampagnen-motor'), import('@/lib/crm/kampagnen-post')]);
+    if (!(await eigenesRisiko())) return fehlschlag('sperre', 'Fehlgeschlagen: Kalt-Mail auf eigenes Risiko geht nur, wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat (Markttraktion › Kampagne). Ohne den Schalter nur Personen mit grüner Ampel — kalt weglassen.');
+    const post = await ladePost();
+    const k2 = mkKaltPruefen(reihe.r.sequenz.filter(x => x.kanal === 'mail').length, jeTag, kaltJeKampagneVon(post.einstellungen));
+    if (k2) return fehlschlag(k2.klasse, `Fehlgeschlagen: ${k2.fehler}`);
+    kaltGesamt = kaltGesamtVon(post.einstellungen);
+  }
+  const ziele = mkZiele(s.kontakte, s.crm, seg.s, s.heute, reihe.r.plan, undefined, { kalt });
   const ausschluss = mkAusschlussText(ziele.ausschluss, s.eingeschraenkt.size);
   if (!ziele.ids.length) return fehlschlag('konflikt', `Nichts vorbereitet: in der Leadgruppe „${seg.s.name}“ bleibt niemand für den Ablauf (${ziele.kandidaten} im Segment; nicht dabei: ${ausschluss}).`);
   if (ziele.ids.length > MK.ziele) return fehlschlag('grenze', `Nichts vorbereitet: ${ziele.ids.length} Personen — ein Mehrkanal-Ablauf fasst höchstens ${MK.ziele}. Bitte die Leadgruppe enger fassen (Segment) oder in zwei Gruppen teilen.`);
@@ -101,17 +113,18 @@ const vorbereiten: Lauf = async (i, _o, p, k) => {
   const karte: MkKarte = {
     name: kopf.name, ziel: kopf.ziel, segment: seg.s.id, segmentName: seg.s.name, kontakte: ziele.ids, ausschluss, erreichbar: mkErreichbarText(reihe.r.plan, ziele.je),
     sequenz: reihe.r.sequenz, plan: reihe.r.plan, jeTag, ...(post ? { postfach: post.id, postfachName: post.name } : {}),
+    ...(kalt && ziele.kalt ? { kalt: { ...ziele.kalt, gesamt: kaltGesamt } } : {}),
   };
   const fremdGelesen = k?.zoe?.fremdGelesen === true;
   const { lege } = await import('@/lib/manni/stapel');
-  const titel = 'Mehrkanal-Ablauf anlegen und starten';
+  const titel = karte.kalt ? 'Kaltakquise (eigenes Risiko) anlegen und starten' : 'Mehrkanal-Ablauf anlegen und starten';
   const v = await lege({
     werkzeug: MK_WERKZEUG, gruppe: MK_GRUPPE, titel: fremdGelesen ? `Prüfen · ${titel}` : titel, nachher: mkNachher(karte), eingabe: mkEingabe(karte),
     person: p, quelle: 'gespraech', bezug: { art: 'mehrkanal', id: 'neu' },
     ...(typeof i.begruendung === 'string' && i.begruendung.trim() ? { anlass: i.begruendung.replace(/\s+/g, ' ').trim().slice(0, 300) } : {}),
     rechte: 'aussen', ...(fremdGelesen ? { fremdGelesen: true as const } : {}),
   }, { gespraech: 'business' });
-  return brauchtFreigabe(`VORBEREITET, NICHT GESTARTET — Mehrkanal-Ablauf „${kopf.name}“ für die Leadgruppe ${seg.s.id} (${ziele.ids.length} Personen); nicht dabei: ${ausschluss}. Schritte: ${karte.erreichbar}. Karte ${v.id} wartet im Freigabe-Stapel; ${WIE}`, v.id);
+  return brauchtFreigabe(`VORBEREITET, NICHT GESTARTET — Mehrkanal-Ablauf „${kopf.name}“ für die Leadgruppe ${seg.s.id} (${ziele.ids.length} Personen); nicht dabei: ${ausschluss}. Schritte: ${karte.erreichbar}.${karte.kalt ? ` KALT-REIHE auf eigenes Risiko: ${karte.kalt.anzahl} ohne Einwilligung, höchstens ${jeTag} je Tag, Abmeldelink, Antwort/Widerspruch stoppt sofort.` : ''} Karte ${v.id} wartet im Freigabe-Stapel; ${WIE}`, v.id);
 };
 
 // ── Stapel-Art „mehrkanal“ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -130,6 +143,13 @@ async function anlegen(person: string, karteId: string, k: MkKarte): Promise<{ o
   const nach = new Map(kartei.map(x => [x.id, x]));
   const mitMail = k.sequenz.some(s => s.kanal === 'mail');
   const raus: Record<string, number> = {};
+  // Kalt-Reihe nur, solange „eigenes Risiko“ noch an ist — sonst nichts gestartet (die Karte versprach die Kalt-Mails; ohne Schalter neu vorbereiten).
+  const motor = k.kalt ? await import('@/lib/crm/kampagnen-motor') : null;
+  if (k.kalt && !(await motor!.eigenesRisiko())) return artNein(409, '„Eigenes Risiko“ ist inzwischen aus — die Kalt-Reihe startet nicht. Nichts gestartet; bitte ablehnen und (ohne kalt) neu vorbereiten.');
+  if (k.kalt) {
+    const { kaltJeKampagneVon } = await import('@/lib/crm/kampagnen-post');
+    if (k.jeTag > kaltJeKampagneVon((await motor!.ladePost()).einstellungen)) return artNein(409, 'Die Kalt-Grenze je Kampagne ist inzwischen kleiner als das Tageslimit der Karte — nichts gestartet. Bitte ablehnen und neu vorbereiten.');
+  }
   const ids = k.kontakte.filter(id => {
     const x = nach.get(id);
     const g = !x ? 'nicht mehr in der Kartei' : x.eingeschraenkt ? 'inzwischen eingeschränkt (Art. 18)' : mkGrund(x, crm, mitMail, schon ?? undefined);
@@ -151,13 +171,23 @@ async function anlegen(person: string, karteId: string, k: MkKarte): Promise<{ o
     if (!kid || !KP.test(kid)) return artNein(statusAus(pl.status), `Die Kampagne ließ sich nicht anlegen: ${grund(pl)}`);
   }
   const halb = (was: string, r: Antwort) => artNein(statusAus(r.status), `${was}: ${grund(r)} — nichts freigegeben, es ging nichts hinaus. Die Kampagne ${kid} steht als Entwurf; ein erneuter Klick auf die Karte setzt fort.`);
-  const felder = { name: k.name, ziel: k.ziel, kanal: 'mix', segmentId: k.segment, kontaktIds: ids, notiz: mehrkanalMarke(karteId) };
+  const { KALT_HINWEIS } = await import('@/lib/crm/kampagnen-post');
+  const felder = { name: k.name, ziel: k.ziel, kanal: 'mix', segmentId: k.segment, kontaktIds: ids, notiz: k.kalt ? `${mehrkanalMarke(karteId)} · ${KALT_HINWEIS}` : mehrkanalMarke(karteId) };
   const t1 = await klick('/api/crm/bestand', 'PATCH', person, { ops: [{ liste: 'kampagnen', op: 'teil', id: kid, felder }] });
   if (nein(t1)) return halb('Personen und Name ließen sich nicht speichern', t1);
   const sq = await klick('/api/crm/kampagnen/motor', 'POST', person, { aktion: 'sequenz', kampagneId: kid, sequenz: k.sequenz, neuJeTag: k.jeTag });
   if (nein(sq)) return halb('Die Schrittfolge ließ sich nicht speichern', sq);
   const t2 = await klick('/api/crm/bestand', 'PATCH', person, { ops: [{ liste: 'kampagnen', op: 'teil', id: kid, felder: { status: 'aktiv', start: localDay() } }] });
   if (nein(t2)) return halb('Die Kampagne ließ sich nicht aktiv stellen', t2);
+  // 23.12.: Kalt-Reihe → die GANZE Mail-Reihe vorab freigeben (Motor `reihe-freigeben` mit kalt) — VOR dem Vorbereiten, damit Kalt-Entwürfe entstehen dürfen.
+  let reiheText = '';
+  if (k.kalt && k.postfach) {
+    const rf = await klick('/api/crm/kampagnen/motor', 'POST', person, { aktion: 'reihe-freigeben', kampagneId: kid, postfach: k.postfach, kalt: true });
+    if (nein(rf)) return halb('Die Vorab-Freigabe der Kalt-Reihe wurde abgelehnt', rf);
+    reiheText = rf.json.automatik === true
+      ? 'die ganze Mail-Reihe ist vorab freigegeben — spätere Mails gehen zum Zeitplan ohne weiteren Klick, solange Wortlaut, Empfänger und Postfach gleich bleiben und keine Antwort kam'
+      : 'die ganze Mail-Reihe ist vorab freigegeben, aber der Schalter „Automatische Kampagnen-Reihen“ ist aus — spätere Mails warten auf einen Klick';
+  }
   const vb = await klick('/api/crm/kampagnen/motor', 'POST', person, { aktion: 'vorbereiten', kampagneId: kid });
   if (nein(vb)) return halb('Die ersten Schritte ließen sich nicht vorbereiten', vb);
 
@@ -174,8 +204,9 @@ async function anlegen(person: string, karteId: string, k: MkKarte): Promise<{ o
     const erlaubt = new Set(ids);
     const eintraege = Array.isArray(g.json.eintraege) ? g.json.eintraege as Record<string, unknown>[] : [];
     const meine = eintraege.filter(e => e.kanal === 'mail' && e.schrittId === erster.id && (e.ziel as { art?: string; id?: string } | undefined)?.art === 'kontakt' && erlaubt.has(String((e.ziel as { id?: string }).id)));
-    const frei = meine.filter(e => e.status === 'entwurf' && !e.gelb && !e.risiko && !e.bearbeitet).map(e => String(e.id));
-    gelb = meine.filter(e => e.status === 'entwurf' && e.gelb).length;
+    const kaltOk = (e: Record<string, unknown>) => !!k.kalt && e.kalt === true;
+    const frei = meine.filter(e => e.status === 'entwurf' && !e.bearbeitet && ((!e.gelb && !e.risiko) || kaltOk(e))).map(e => String(e.id));
+    gelb = meine.filter(e => e.status === 'entwurf' && e.gelb && !kaltOk(e)).length;
     if (frei.length) {
       const f = await klick('/api/crm/kampagnen/motor', 'POST', person, { aktion: 'freigeben', kampagneId: kid, ids: frei, postfach: k.postfach });
       if (nein(f)) return halb('Die Freigabe der Mails wurde abgelehnt', f);
@@ -188,7 +219,9 @@ async function anlegen(person: string, karteId: string, k: MkKarte): Promise<{ o
     erster.kanal === 'mail'
       ? `${freigegeben} ${freigegeben === 1 ? 'Mail' : 'Mails'} des ersten Schritts freigegeben — gesendet wird werktags 8–18 Uhr, gedrosselt je Postfach, mit Abmeldelink${gelb ? ` (${gelb} mit gelber Ampel nur einzeln im Mail-Stapel)` : ''}`
       : `der erste Schritt (${MK_ART_NAME[k.plan[0].art]}) steht als Follow-up in der Follow-up-Runde — Manni öffnet dort das Profil bzw. die Nummer, du klickst selbst und hakst ab`,
-    'LinkedIn und Anrufe kommen je Person als Follow-ups (nie automatisch); spätere Mails warten je Schritt auf einen Klick im Mail-Stapel der Kampagne; eine Antwort stoppt die Reihe für diese Person',
+    ...(k.kalt ? [`KALT-REIHE auf eigenes Risiko (höchstens ${k.jeTag} je Tag, Abmeldelink, Antwort/Widerspruch stoppt sofort)${reiheText ? ` — ${reiheText}` : ''}`] : []),
+    k.kalt ? 'LinkedIn und Anrufe kommen je Person als Follow-ups (nie automatisch); eine Antwort stoppt die Reihe für diese Person'
+      : 'LinkedIn und Anrufe kommen je Person als Follow-ups (nie automatisch); spätere Mails warten je Schritt auf einen Klick im Mail-Stapel der Kampagne; eine Antwort stoppt die Reihe für diese Person',
     ...(ausgefallen ? [`seit dem Vorbereiten herausgefallen: ${ausgefallen}`] : []),
   ];
   return { ok: true, text: `${teile.join(' · ')} (${WEG.kampagne(kid)})` };
@@ -235,7 +268,7 @@ export const MEHRKANAL_REGISTER: Record<string, { gruppe: string; risiko: Risiko
 export const MEHRKANAL_WERKZEUG_DEFS = [
   {
     name: MK_WERKZEUG,
-    description: `Bereitet einen MEHRKANAL-ABLAUF für eine Leadgruppe als Karte vor (nur Business) — z. B. „LinkedIn vernetzen → Anruf → Mail → LinkedIn-Nachricht“. Leadgruppe = ein gespeichertes Segment der Kartei (Kennung oder Name; vorhandene nennt crm_suche bzw. die Fehlermeldung). Es legt nichts an und sendet nichts: der Klick der Person an der Karte legt die Kampagne mit dieser Schrittfolge über den Kampagnen-Versand an und startet sie. Mails entstehen als Entwürfe (der erste Schritt wird mit dem Klick freigegeben, spätere je Schritt im Mail-Stapel), LinkedIn und Anrufe als Follow-ups je Person — NIE automatisch: in der Follow-up-Runde öffnet extern_oeffnen das Profil bzw. die Nummer, die Person klickt dort selbst und hakt ab. Werbesperre, Art. 18, alte Kennungen und Personen in einer anderen laufenden Reihe sind draußen und werden gezählt; bei Mails auch der engste Kreis. Je Schritt zeigt die Karte, bei wie vielen er wirklich entsteht (Mail nur mit Rechtsgrundlage, Anruf nur mit Nummer, LinkedIn-Nachricht ohne Einwilligung nur „vernetzen“). Mails schreibst du fertig (kurz, persönlich; Platzhalter nur {{anrede}}, {{vorname}}, {{nachname}}, {{betrieb}}, {{absender}}, {{heute}}), ohne Preise. ${MK_INSTAGRAM_LUECKE}`,
+    description: `Bereitet einen MEHRKANAL-ABLAUF für eine Leadgruppe als Karte vor (nur Business) — z. B. „LinkedIn vernetzen → Anruf → Mail → LinkedIn-Nachricht“. Leadgruppe = ein gespeichertes Segment der Kartei (Kennung oder Name; vorhandene nennt crm_suche bzw. die Fehlermeldung). Es legt nichts an und sendet nichts: der Klick der Person an der Karte legt die Kampagne mit dieser Schrittfolge über den Kampagnen-Versand an und startet sie. Mails entstehen als Entwürfe (der erste Schritt wird mit dem Klick freigegeben, spätere je Schritt im Mail-Stapel), LinkedIn und Anrufe als Follow-ups je Person — NIE automatisch: in der Follow-up-Runde öffnet extern_oeffnen das Profil bzw. die Nummer, die Person klickt dort selbst und hakt ab. Werbesperre, Art. 18, alte Kennungen und Personen in einer anderen laufenden Reihe sind draußen und werden gezählt; bei Mails auch der engste Kreis. Je Schritt zeigt die Karte, bei wie vielen er wirklich entsteht (Mail nur mit Rechtsgrundlage, Anruf nur mit Nummer, LinkedIn-Nachricht ohne Einwilligung nur „vernetzen“). KALTAKQUISE: kalt=true (nur wenn ein Inhaber „eigenes Risiko“ eingeschaltet hat, sonst Ablehnung) nimmt auch Personen ohne Einwilligung mit geschäftlicher Adresse auf (nie Freemail, Werbesperre, Art. 18, Widerruf) — höchstens 4 Mails, je_tag höchstens die Kalt-Grenze je Kampagne (Vorgabe 30); der Klick gibt die ganze Reihe vorab frei, jede Mail mit Abmeldelink, Antwort/Widerspruch stoppt sofort, die Kampagne trägt den Vermerk. Mails schreibst du fertig (kurz, persönlich; Platzhalter nur {{anrede}}, {{vorname}}, {{nachname}}, {{betrieb}}, {{absender}}, {{heute}}), ohne Preise. ${MK_INSTAGRAM_LUECKE}`,
     input_schema: {
       type: 'object',
       properties: {
@@ -258,6 +291,7 @@ export const MEHRKANAL_WERKZEUG_DEFS = [
         },
         je_tag: { type: 'integer', minimum: 1, maximum: MK.jeTag, description: `Neue Personen je Tag (Vorgabe ${MK.jeTagVorgabe})` },
         postfach: { type: 'string', maxLength: 60, description: 'Kennung des eigenen Business-Postfachs für die Mails (nur nötig, wenn es mehrere gibt)' },
+        kalt: { type: 'boolean', description: 'Kaltakquise auf eigenes Risiko (nur mit Schalter „eigenes Risiko“) — Mails auch ohne Einwilligung an geschäftliche Adressen' },
         begruendung: { type: 'string', maxLength: 300, description: 'Warum dieser Ablauf — ein eigener Satz, mit „Angenommen: …“, wenn du etwas angenommen hast (optional)' },
       },
       required: ['leadgruppe', 'name', 'schritte'],

@@ -20,6 +20,8 @@ import { alleAdressen, emailsVon, hauptAdresse } from '@/lib/crm/emails';
 import { istEnde, sequenzPruefen, sequenzSaeubern, SEQUENZ_GRENZEN } from '@/lib/crm/sequenz';
 import { suchNorm } from '@/lib/text/such-norm';
 import { POSTFACH_ID } from '@/lib/postfach/typen';
+import { herkunftEtikett, istGeschaeftlich, KALT_RISIKO_TEXT, KALT_GRENZEN, KALT_MAILS_MAX } from '@/lib/crm/kampagnen-reihe';
+import { widerrufen } from './kampagne-aus-gespraechen';
 
 export const MK_WERKZEUG = 'mehrkanal_ablauf_vorbereiten';
 export const MK_GRUPPE = 'markttraktion';
@@ -139,7 +141,9 @@ export const MK_AUSSCHLUSS = {
 export type MkGrund = keyof typeof MK_AUSSCHLUSS;
 
 export interface MkErreichbar { ja: number; einzeln: number; nein: number }
-export interface MkZiele { ids: string[]; kandidaten: number; ausschluss: Partial<Record<MkGrund, number>>; je: Partial<Record<MkSchritt['art'], MkErreichbar>> }
+/** 23.12. (Kaltakquise): wie viele nur als Kalt-Mail dabei sind (nicht grüne Ampel, geschäftliche Adresse, kein Widerruf) — mit Herkunft. */
+export interface MkKalt { anzahl: number; herkunft: Record<string, number> }
+export interface MkZiele { ids: string[]; kandidaten: number; ausschluss: Partial<Record<MkGrund, number>>; je: Partial<Record<MkSchritt['art'], MkErreichbar>>; kalt?: MkKalt }
 
 const KENNUNG_NEU = /^c-[a-z0-9-]{4,60}$/;
 
@@ -159,7 +163,7 @@ export function mkGrund(k: Kontakt, crm: Pick<CrmBestand, 'firmen' | 'kampagnen'
  * Mail grün = ja, gelb = einzeln (nur Einzelfreigabe), rot/keine Adresse = übersprungen · Anruf mit Nummer und nicht rot · LinkedIn vernetzen immer ·
  * LinkedIn-Nachricht bei roter Ampel nur „vernetzen“ (zählt als einzeln). Rein.
  */
-export function mkZiele(kontakte: readonly Kontakt[], crm: CrmBestand, seg: Pick<Segment, 'kriterien'>, heute: string, plan: readonly MkSchritt[], ohneKampagne?: string): MkZiele {
+export function mkZiele(kontakte: readonly Kontakt[], crm: CrmBestand, seg: Pick<Segment, 'kriterien'>, heute: string, plan: readonly MkSchritt[], ohneKampagne?: string, opt: { kalt?: boolean } = {}): MkZiele {
   const ctx = kontextAus(crm, heute);
   // Zum ZÄHLEN der Werbesperre (Person UND Betrieb) prüft das Segment ohne Sperre — hinein kommt so jemand nie (`mkGrund` sperrt ihn danach).
   const ctxOhneSperre = { ...ctx, firmen: new Map(Array.from(ctx.firmen, ([id, f]) => [id, f.werbesperre ? { ...f, werbesperre: undefined } : f] as const)) };
@@ -169,6 +173,7 @@ export function mkZiele(kontakte: readonly Kontakt[], crm: CrmBestand, seg: Pick
   const je: Partial<Record<MkSchritt['art'], MkErreichbar>> = {};
   const ids: string[] = [];
   let kandidaten = 0;
+  const kalt: MkKalt = { anzahl: 0, herkunft: {} };
   for (const k of kontakte) {
     const ohneSperre = k.werbesperre ? { ...k, werbesperre: undefined } : k;
     if (!imSegment(ohneSperre as Kontakt, seg.kriterien, ctxOhneSperre)) continue;
@@ -178,6 +183,7 @@ export function mkZiele(kontakte: readonly Kontakt[], crm: CrmBestand, seg: Pick
     ids.push(k.id);
     const firma = k.firmaId ? ctx.firmen.get(k.firmaId) : undefined;
     const rk = { hatMandat: ctx.mitMandat.has(k.id), hatChance: ctx.mitChance.has(k.id), ...(firma ? { firma } : {}) };
+    let kaltGezaehlt = false;
     for (const a of arten) {
       const z = (je[a] ??= { ja: 0, einzeln: 0, nein: 0 });
       if (a === 'linkedin_vernetzen' || a === 'instagram_nachricht') { z.ja++; continue; } // Follow-up entsteht immer (kein Versand, keine Ampel)
@@ -186,10 +192,36 @@ export function mkZiele(kontakte: readonly Kontakt[], crm: CrmBestand, seg: Pick
       const adresse = (hauptAdresse(emailsVon(k))?.adresse ?? '').trim().toLowerCase();
       const ok = !!adresse && alleAdressen(k).includes(adresse) && !(k.mailUnzustellbar ?? []).some(u => (u.adresse ?? '').trim().toLowerCase() === adresse);
       const f = ok ? kanalStatus(k, 'mail', rk).farbe : 'rot';
+      // Kalt-Mail auf eigenes Risiko: dieselbe Regel wie die Kampagne aus Gesprächen (geschäftliche Adresse, kein Widerruf; Werbesperre/Art. 18 sind schon draußen).
+      if (f !== 'gruen' && ok && mkKaltDrin(k, adresse, opt.kalt)) {
+        z.ja++;
+        if (!kaltGezaehlt) { kaltGezaehlt = true; kalt.anzahl++; const h = herkunftEtikett(k.herkunft); kalt.herkunft[h] = (kalt.herkunft[h] ?? 0) + 1; }
+        continue;
+      }
       if (f === 'gruen') z.ja++; else if (f === 'gelb') z.einzeln++; else z.nein++;
     }
   }
-  return { ids, kandidaten, ausschluss: raus, je };
+  return { ids, kandidaten, ausschluss: raus, je, ...(opt.kalt ? { kalt } : {}) };
+}
+
+/** Bleibt die Person trotz nicht grüner Mail-Ampel als Kalt-Mail drin? Nur mit `kalt`, geschäftliche Adresse, nichts widerrufen. Rein. */
+export const mkKaltDrin = (k: Kontakt, adresse: string, kalt: boolean | undefined): boolean => !!kalt && istGeschaeftlich(adresse) && !widerrufen(k);
+
+/**
+ * Grenzen einer Kalt-Reihe im Mehrkanal-Ablauf (23.12.): höchstens `KALT_MAILS_MAX` Mails, neu je Tag höchstens die Kalt-Grenze je Kampagne der Instanz
+ * (Motor-Einstellungen, Vorgabe 30) — darüber abgelehnt, nie gekürzt. Rein; `null` = passt.
+ */
+export function mkKaltPruefen(mails: number, jeTag: number, grenzeJeKampagne: number): { klasse: 'eingabe' | 'grenze'; fehler: string } | null {
+  if (!mails) return { klasse: 'eingabe', fehler: 'kalt gilt nur für Mails — der Ablauf hat keinen Mail-Schritt (LinkedIn/Anruf sind ohnehin Touchpoints für dich).' };
+  if (mails > KALT_MAILS_MAX) return { klasse: 'grenze', fehler: `Eine Kalt-Reihe hat höchstens ${KALT_MAILS_MAX} Mails (erste Mail + drei Nachfass-Mails).` };
+  if (jeTag > grenzeJeKampagne) return { klasse: 'grenze', fehler: `je_tag ${jeTag} liegt über der Kalt-Grenze je Kampagne (${grenzeJeKampagne} am Tag, höchstens ${KALT_GRENZEN.max}; ändern: Kampagnen-Einstellungen, Inhaber).` };
+  return null;
+}
+
+/** Was an der Karte einer Kalt-Reihe steht — die Leitplanken des Inhabers wörtlich. Rein. */
+export function mkKaltText(k: MkKalt, jeTag: number, grenzeGesamt: number): string {
+  const her = Object.entries(k.herkunft).map(([h, n]) => `${h} (${n})`).join(', ');
+  return `${KALT_RISIKO_TEXT.toUpperCase()}: ${k.anzahl} Empfänger ohne Einwilligung (nur geschäftliche Adressen)${her ? ` — Herkunft: ${her}` : ''} · Tageslimit ${jeTag} je Tag für diese Kampagne, ${grenzeGesamt} für alle Kalt-Mails · jede Mail mit Abmeldelink · Antwort, Widerspruch, Abmeldung, Werbesperre oder Art. 18 stoppen sofort · die Kampagne trägt den Vermerk „${KALT_RISIKO_TEXT}“`;
 }
 
 export function mkAusschlussText(a: Partial<Record<MkGrund, number>>, eingeschraenkt: number): string {
@@ -214,6 +246,8 @@ export function mkErreichbarText(plan: readonly MkSchritt[], je: MkZiele['je']):
 export interface MkKarte {
   name: string; ziel: string; segment: string; segmentName: string; kontakte: string[]; ausschluss: string; erreichbar: string;
   sequenz: SequenzSchritt[]; plan: MkSchritt[]; jeTag: number; postfach?: string; postfachName?: string;
+  /** 23.12.: Kalt-Reihe auf eigenes Risiko (nur mit Schalter) — Zahl + Herkunft + Grenze gesamt; die ganze Reihe wird mit dem Klick vorab freigegeben. */
+  kalt?: MkKalt & { gesamt: number };
 }
 
 export const mehrkanalMarke = (karteId: string): string => `Mehrkanal-Ablauf vorbereitet · Karte ${karteId}`;
@@ -221,6 +255,8 @@ export const kampagneZurMkKarte = (kampagnen: readonly { id: string; notiz?: str
   kampagnen.find(k => !k.geloeschtAm && (k.notiz ?? '').includes(mehrkanalMarke(karteId)))?.id ?? null;
 
 const KLICK = 'Der Klick legt die Kampagne an und startet die Reihe; Mails des ersten Schritts werden mit freigegeben (nur grüne Ampel), spätere brauchen je Schritt einen Klick. LinkedIn und Anrufe werden Follow-ups in der Follow-up-Runde — Manni öffnet dort das Profil bzw. die Nummer, du klickst selbst und hakst ab. Nichts geht automatisch auf LinkedIn oder Instagram.';
+
+const KLICK_KALT = 'Der Klick legt die Kampagne an und gibt die GANZE Mail-Reihe vorab frei (Wortlaut oben, so wie er hinausgeht) — spätere Mails gehen zum Zeitplan nur, solange Wortlaut, Empfänger und Postfach gleich bleiben, keine Antwort kam und der Schalter „Automatische Kampagnen-Reihen“ an ist. LinkedIn und Anrufe werden Follow-ups — nie automatisch.';
 
 export function mkNachher(k: MkKarte): string {
   return [
@@ -230,7 +266,7 @@ export function mkNachher(k: MkKarte): string {
     `Schritte (je Person ab ihrem Start): ${k.erreichbar}`,
     ...k.sequenz.filter(s => s.kanal === 'mail').map(s => `Mail ${s.id} — Betreff: ${s.betreff} — Text: ${s.text}`),
     ...(k.postfachName ? [`Absender der Mails: ${k.postfachName}`] : []),
-    KLICK,
+    ...(k.kalt ? [mkKaltText(k.kalt, k.jeTag, k.kalt.gesamt), KLICK_KALT] : [KLICK]),
   ].join(' · ');
 }
 
@@ -238,6 +274,7 @@ export function mkEingabe(k: MkKarte): Record<string, unknown> {
   return {
     _art: 'mehrkanal', _name: k.name, _ziel: k.ziel, _segment: k.segment, _segmentName: k.segmentName, _kontakte: k.kontakte, _ausschluss: k.ausschluss, _erreichbar: k.erreichbar,
     _sequenz: k.sequenz, _plan: k.plan, _jeTag: k.jeTag, ...(k.postfach ? { _postfach: k.postfach, _postfachName: k.postfachName ?? '' } : {}),
+    ...(k.kalt ? { _kalt: k.kalt } : {}),
   };
 }
 
@@ -258,8 +295,18 @@ export function mkKarteLesen(v: { eingabe?: Record<string, unknown> | null }): M
   const mitMail = sequenz.some(s => s.kanal === 'mail');
   if (mitMail !== POSTFACH_ID.test(txt(e._postfach))) return null;
   if (!txt(e._name) || !SEG.test(txt(e._segment))) return null;
+  const kalt = mkKaltLesen(e._kalt);
+  if (e._kalt !== undefined && (!kalt || !mitMail)) return null;
   return {
     name: txt(e._name), ziel: txt(e._ziel), segment: txt(e._segment), segmentName: txt(e._segmentName), kontakte, ausschluss: txt(e._ausschluss), erreichbar: txt(e._erreichbar),
     sequenz, plan, jeTag, ...(mitMail ? { postfach: txt(e._postfach), postfachName: txt(e._postfachName) } : {}),
+    ...(kalt ? { kalt } : {}),
   };
 }
+
+const mkKaltLesen = (v: unknown): (MkKalt & { gesamt: number }) | null => {
+  const o = v && typeof v === 'object' ? v as Record<string, unknown> : null;
+  if (!o || !Number.isInteger(o.anzahl) || (o.anzahl as number) < 0 || !Number.isInteger(o.gesamt) || (o.gesamt as number) < 1) return null;
+  const h = o.herkunft && typeof o.herkunft === 'object' ? Object.fromEntries(Object.entries(o.herkunft as Record<string, unknown>).filter(([, n]) => Number.isInteger(n)).map(([x, n]) => [x.slice(0, 60), n as number])) : {};
+  return { anzahl: o.anzahl as number, herkunft: h, gesamt: o.gesamt as number };
+};
