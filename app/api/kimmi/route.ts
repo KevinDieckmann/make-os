@@ -63,13 +63,14 @@ import { istZArt, zusammenhangSatz } from '@/lib/manni/zusammenhang';
 import { DATENSATZ_NICHT_DA } from '@/lib/manni/buehne-datensatz';
 import { EXTERN_MAX, externKnopfAus, type ExternKnopf } from '@/lib/manni/extern-adresse';
 import { SEITEN_SUCHE } from '@/lib/make-one/seiten';
-import { manniWerkzeugWahl, MANNI_BUEHNE } from '@/lib/manni/werkzeug-wahl';
+import { manniWerkzeugWahl, MANNI_BUEHNE, MANNI_BEREICHE } from '@/lib/manni/werkzeug-wahl';
 import { ablaufArtLaufend, ablaufKategorien, ablaufLaeuftFuer, ablaufStarten, ablaufZuletzt } from '@/lib/ablauf/server';
 import { befehlErkennen } from '@/lib/manni/befehle';
 import { gegenstandPerSatz } from '@/lib/manni/befehle-gegenstand-server';
 import { researchNotizVorschlagen } from '@/lib/manni/research-notiz';
 import { adressenImSatz } from '@/lib/manni/adresse-im-satz';
-import { buehnePrivatSatz, gespraechModus, modusRegelSatz, rollePrivatSatz } from '@/lib/manni/modus';
+import { buehnePrivatSatz, gespraechModus, modusRegelSatz, rollePrivatSatz, werkzeugBereichImModus } from '@/lib/manni/modus';
+import { BEREICH_ANFORDERN, anforderungPruefen, anforderungSatz, bereichAnfordernDef } from '@/lib/manni/bereich-anfordern';
 import { schleife, type AufrufErgebnis } from '@/lib/agenten/schleife';
 import { manniOffline, manniOfflineSatz } from '@/lib/manni/offline';
 import { offlineCode } from '@/lib/ki/ausfall';
@@ -489,7 +490,7 @@ export async function POST(req: Request) {
   const darf = (name: string): boolean => {
     const v = vertragVon(name);
     if (!v || !vertragPasstZurSicht(v, werkzeugSicht)) return false;
-    if (!WERKZEUGE[name]) return name === 'run_agent' || name === 'open_agent' || (name === 'ansicht_zeigen' && buehne);
+    if (!WERKZEUGE[name]) return name === 'run_agent' || name === 'open_agent' || (name === 'ansicht_zeigen' && buehne) || name === BEREICH_ANFORDERN;
     if (NUR_HAUSHALT_DES_INHABERS.includes(name) && !crmErlaubt) return false;
     if (FINANZPLAN_ALTWEG_WERKZEUGE.has(name) && !privatFinanzen) return false;
     if (gruppeVon(name) === 'haushalt' && !haushalt) return false;
@@ -497,7 +498,9 @@ export async function POST(req: Request) {
     return !werkzeugSperre(kategorieVonWerkzeug(name, gruppeVon(name)), kiS, gesundheitKi);
   };
   const oa = openAgentDef();
-  const alleDefs: WerkzeugDef[] = [...defs.values(), ...(oa ? [oa] : []), ...(buehne ? [ansichtZeigenDef()] : [])];
+  // 23.12. (Lücke 4): Bereiche, die Manni in diesem Zug nachfordern darf — nur die des Modus (Privat nie Business und umgekehrt).
+  const anforderbar = MANNI_BEREICHE.map(b => b.id).filter(id => werkzeugBereichImModus(id, buehnenModus) && (id !== 'lagebild-privat' || buehnenModus === 'privat') && (id !== 'lagebild' || buehnenModus !== 'privat'));
+  const alleDefs: WerkzeugDef[] = [...defs.values(), ...(oa ? [oa] : []), ...(buehne ? [ansichtZeigenDef()] : []), bereichAnfordernDef(anforderbar)];
   const verfuegbar = new Set(alleDefs.map(d => d.name).filter(darf));
 
   // Lauf-Spur (10.10., Paket V1): jeder Zug ist EIN Abschnitt (`mitSpur`) — Kette = dieser Zug; was er anstößt (Frage an einen Head, Auftrag an
@@ -540,6 +543,8 @@ export async function POST(req: Request) {
     const wahl = payload.noTools || !zug ? wahlZug : wahlImGespraech(wahlZug, zug.faden.nachrichten.filter(x => x.rolle === 'person').slice(0, -1).map(x => x.text),
       (frage, davor) => manniWerkzeugWahl({ text: frage, frueher: davor, ...wahlBasis, bezug: null }), { fest: MANNI_BUEHNE });
     const angebotenSet = new Set(wahl.namen);
+    if (!payload.noTools && verfuegbar.has(BEREICH_ANFORDERN) && anforderbar.length) angebotenSet.add(BEREICH_ANFORDERN);
+    let anforderungen = 0;
     // Feste Reihenfolge (10.10., Paket V1): die Werkzeuge gehen in der Reihenfolge ihrer Definition hinaus, nicht in der Reihenfolge der Wahl —
     // gleiche Auswahl, gleiche Bytes vor dem System-Text (tools → system → messages), sonst träfe der Prompt-Cache nie über Züge hinweg.
     // 19.12. (Runde 2 „Schärfen“): der Aktions-Katalog geht je Zug geschnitten hinaus — nach Sicht (Privat sieht nur Planung + Privat, sonst nie Privat,
@@ -623,7 +628,7 @@ export async function POST(req: Request) {
         doppeltErkennen: name => !LESEND.has(name),
         // 20.12. (Rundgang): öffnet Manni eine Ansicht, ohne vorher ein Wort zu schreiben, bekommt er noch EINE Runde — sonst lautete die Antwort auf
         // „Was steht diese Woche an?“ nur „Ich habe dir … geöffnet.“ (ansicht_zeigen zählt nicht als Werkzeug; doppelte Aufrufe fängt die Schleife ab).
-        weiterBei: (name, o) => name === 'run_agent' || !!WERKZEUGE[name] || (name === 'ansicht_zeigen' && buehne && !o.text),
+        weiterBei: (name, o) => name === 'run_agent' || !!WERKZEUGE[name] || name === BEREICH_ANFORDERN || (name === 'ansicht_zeigen' && buehne && !o.text),
         zustand: { fremdGelesen, vertraulich, kategorien },
         ask: { maxTokens: 4000, cacheSystem: true, timeoutMs: 180_000, zweck: 'zoe-gespraech', ki: { lauf: 'gespraech', person } },
         ...(strom ? { ereignis: strom.sende, signal: strom.signal } : {}),
@@ -660,8 +665,22 @@ export async function POST(req: Request) {
             const e = ausgangVermerken(name, p.ok ? erfolg('Notiert — erscheint als Vorschlag.') : p.ergebnis);
             return { inhalt: e.meldung, ok: e.ok, zaehlt: false };
           }
+          // 23.12. (Lücke 4): Bereich nachfordern — die Werkzeuge kommen ab der nächsten Runde dazu (die Schleife liest `tools` je Runde neu).
+          if (name === BEREICH_ANFORDERN) {
+            const p = vertragsPruefung(name, a.input ?? {}, { sicht: werkzeugSicht });
+            if (!p.ok) { const e = ausgangVermerken(name, p.ergebnis); return { inhalt: e.meldung, ok: false, zaehlt: false }; }
+            const r = anforderungPruefen({ bereich: a.input?.bereich, erlaubt: anforderbar, werkzeugeVon: id => MANNI_BEREICHE.find(b => b.id === id)?.werkzeuge ?? [], darf: n => verfuegbar.has(n), angeboten: angebotenSet, bisher: anforderungen++ });
+            if (!r.ok) return { inhalt: r.satz, ok: false, zaehlt: false };
+            for (const n of r.neu) {
+              const d = alleDefs.find(x => x.name === n);
+              if (!d) continue;
+              angebotenSet.add(n);
+              angeboten.push(n === AKTION_WERKZEUG ? aktionWerkzeugDef({ sicht: werkzeugSicht, bereiche: [...wahl.bereiche, r.bereich] }) as unknown as WerkzeugDef : d);
+            }
+            return { inhalt: anforderungSatz(r), ok: true, zaehlt: false };
+          }
           // Nur, was in DIESEM Zug angeboten war (≤ 20) — alles andere über den zuständigen Head.
-          if (!angebotenSet.has(name)) return { inhalt: 'Nicht angeboten in diesem Zug — frag den zuständigen Head (head_fragen) oder gib ihm den Auftrag (an_head).', ok: false, name: name === 'run_agent' ? String(a.input?.agent ?? '') : name };
+          if (!angebotenSet.has(name)) return { inhalt: 'Nicht angeboten in diesem Zug — hol den Bereich mit bereich_anfordern dazu, frag den zuständigen Head (head_fragen) oder gib ihm den Auftrag (an_head).', ok: false, name: name === 'run_agent' ? String(a.input?.agent ?? '') : name };
           if (name === 'head_fragen' && headFragenBudget-- <= 0) return { inhalt: `Nicht ausgeführt: höchstens ${HEAD_FRAGEN_JE_ZUG} Fragen an Heads je Zug — frag gezielt oder gib den Auftrag mit an_head.`, ok: false };
           if (WERKZEUGE[name]) {
             // CRM-Werkzeuge nur mit Zugang (28.09., K1) — auch wenn das Modell ein nicht angebotenes Werkzeug nennt.

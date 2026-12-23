@@ -28,6 +28,7 @@ import { UNTERLAGEN_DEF } from '@/lib/agenten/unterlagen-werkzeug';
 import { RECHT_DEFS } from '@/lib/agenten/recht-werkzeuge';
 import { FULFILLMENT_ANALYSE_DEFS } from '@/lib/fulfillment/analyse/werkzeug-defs';
 import { EINORDNUNG } from './einordnung';
+import { BEREICH_ANFORDERN, bereichAnfordernDef } from '@/lib/manni/bereich-anfordern';
 import type { WerkzeugBereich, WerkzeugVertrag } from './vertrag';
 
 /** Bereich aus der Gruppe (rein): Business-Gruppen → business, Privat-Gruppen → privat, sonst beide. */
@@ -52,7 +53,7 @@ function bauen(): ReadonlyMap<string, WerkzeugVertrag> {
   };
   const m = new Map<string, WerkzeugVertrag>();
   for (const [name, e] of Object.entries(EINORDNUNG)) {
-    const def = e.herkunft === 'agent' ? agentDefs[name] : name === 'open_agent' ? oa : name === 'ansicht_zeigen' ? ansichtZeigenDef() : manniDefs.get(name);
+    const def = e.herkunft === 'agent' ? agentDefs[name] : name === 'open_agent' ? oa : name === 'ansicht_zeigen' ? ansichtZeigenDef() : name === BEREICH_ANFORDERN ? bereichAnfordernDef() : manniDefs.get(name);
     if (!def) continue; // kein Schema → kein Vertrag (der Wächter meldet es)
     if (e.herkunft === 'zoe' && !WERKZEUGE[name]) continue;
     const gruppe = e.herkunft === 'zoe' ? gruppeVon(name) : e.herkunft === 'steuerung' ? 'agenten' : 'agenten-bereich';
@@ -86,7 +87,7 @@ export function werkzeugeMitVertragspflicht(): string[] {
   const oa = openAgentDef();
   return Array.from(new Set([
     ...Object.keys(WERKZEUGE),
-    'run_agent', ...(oa ? ['open_agent'] : []), 'ansicht_zeigen',
+    'run_agent', ...(oa ? ['open_agent'] : []), 'ansicht_zeigen', BEREICH_ANFORDERN,
     ...Object.keys(agentenDefs({ mitarbeiter: [], headWerkzeuge: [] })),
     ...Object.keys(MEDIEN_DEFS), WISSEN_DEF.name, UNTERLAGEN_DEF.name, ...Object.keys(RECHT_DEFS), ...Object.keys(FULFILLMENT_ANALYSE_DEFS),
   ])).sort();

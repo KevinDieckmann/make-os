@@ -262,6 +262,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   open_agent: s('lesen', { bereich: 'beide' }),
   // Vision Control (13.12.): Manni öffnet eine Ansicht auf der Bühne — nur Navigation (Antwort `buehne`), kein Lauf, keine Wirkung.
   ansicht_zeigen: s('lesen', { bereich: 'beide' }),
+  // 23.12.: Manni holt die Werkzeuge EINES Bereichs für die nächste Runde dazu — reine Steuerung, kein Lauf, keine Wirkung (lib/manni/bereich-anfordern.ts).
+  bereich_anfordern: s('lesen', { bereich: 'beide' }),
 
   // ── Agenten-Werkzeuge (nur Heads/Mitarbeiter, lib/agenten/werkzeuge.ts `agentenDefs`, nie im Manni-Register) ──────────────
   an_mitarbeiter: a('intern', { bereich: 'beide' }),
