@@ -369,7 +369,9 @@ async function agentLaufInnen(e: LaufEingabe & { laufId: string }, kette: string
         ausgangVermerken(wname, alsErgebnis(w));
         if (s.fremdGelesen) z.fremdGelesen = true;
         if (s.vertraulich) z.vertraulich = true;
-        return { inhalt: w.text, ok: w.ok, ...(w.quelle && w.ok ? { quelle: w.quelle } : {}), ...(w.fortschritt !== undefined ? { fortschritt: w.fortschritt } : {}), ...(w.gestapelt ? { gestapelt: true } : {}), ...(w.vorschlagId ? { vorschlagId: w.vorschlagId } : {}), ...(w.wartet ? { wartet: w.wartet } : {}), ...(w.kategorien?.length ? { kategorien: w.kategorien } : {}) };
+        // 23.12. (Nachtprüfung Fremd-Text): ein Agenten-Werkzeug, das eine Quelle meldet, hat seinen Text Dritter SELBST in `fremd()` gelegt (Medien,
+        // Unterlagen, Wissen, Vertrags-Checkliste) — `gekapselt` verhindert den zweiten Rahmen und das Kürzen auf die Listen-Grenze mitten im Rahmen.
+        return { inhalt: w.text, ok: w.ok, ...(w.quelle && w.ok ? { quelle: w.quelle, gekapselt: true } : {}), ...(w.fortschritt !== undefined ? { fortschritt: w.fortschritt } : {}), ...(w.gestapelt ? { gestapelt: true } : {}), ...(w.vorschlagId ? { vorschlagId: w.vorschlagId } : {}), ...(w.wartet ? { wartet: w.wartet } : {}), ...(w.kategorien?.length ? { kategorien: w.kategorien } : {}) };
       }
       if (!angebot.register.has(wname)) return { inhalt: 'Nicht angeboten — dieses Werkzeug gehört nicht zu deinem Bereich.', ok: false };
       // 09.10.: Wissen im Modus „nur“ — auch die Brain-Werkzeuge des Heads lesen nur in seinen Ordnern (dieselbe Stelle wie `wissen_suchen`).
@@ -378,7 +380,7 @@ async function agentLaufInnen(e: LaufEingabe & { laufId: string }, kette: string
         if (nein) return { inhalt: nein.meldung, ok: false };
         const w = await wissenBeschraenkt(wname, input, { person, head, wissen });
         ausgangVermerken(wname, alsErgebnis(w));
-        return { inhalt: w.text, ok: w.ok, ...(w.quelle && w.ok ? { quelle: WISSEN_QUELLE } : {}), kategorien: ['brain'] };
+        return { inhalt: w.text, ok: w.ok, ...(w.quelle && w.ok ? { quelle: WISSEN_QUELLE, gekapselt: true } : {}), kategorien: ['brain'] };
       }
       const ein = eingabeImBereich(wname, input, head);
       { const nein = vertragNein(ein); if (nein) return { inhalt: nein.meldung, ok: false }; }

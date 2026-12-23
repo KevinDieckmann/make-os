@@ -4,7 +4,7 @@
 // und „bis …“, mit Vorschau „nächste: Mo 05.10.“. Rechnung rein in lib/aufgaben/wiederholung.ts.
 // `SerienZeichen` = das kleine ↻ an wiederkehrenden Aufgaben und Listen.
 // Serien-Extras (29.09., Kevin; nur an Aufgaben, `extras`): Rhythmus „ab Fälligkeit / ab Erledigung“, „im Wechsel:
-// Kevin → Malin“ (die nächste Instanz bekommt die nächste Person), „Wochenende/Feiertag ({landKurzname()}) → nächster Werktag“.
+// Person A → Person B“ (die nächste Instanz bekommt die nächste Person), „Wochenende/Feiertag ({landKurzname()}) → nächster Werktag“.
 // „Werktage“ kennt die Feiertage NRW immer (lib/aufgaben/feiertage.ts). Überspringen/Beenden stehen im Detail.
 
 import { hauch } from '@/lib/make-one/hauch';

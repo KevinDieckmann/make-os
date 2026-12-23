@@ -142,7 +142,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   funde_suche_vorbereiten: z('intern'),
   antworten_woche: z('lesen', { fremd: KG_FREMD, gekapselt: true }),
   einwaende_haeufig: z('lesen'),
-  lead_fit: z('lesen'),
+  // 23.12. (Nachtprüfung Fremd-Text): lead_fit kapselt den Namen des Leads selbst (`fremd(KG_QUELLE, …)`) — ohne Quelle galt das Gespräch danach
+  // nicht als „fremd gelesen“ und die Kopfzeile wurde auf die Listen-Grenze gekürzt.
+  lead_fit: z('lesen', { fremd: KG_FREMD, gekapselt: true }),
   // 22.12. (Manni bedient die Kundengewinnung): eigenes Follow-up erledigen = interne Buchführung (nach fremdem Text Karte über die Hülle).
   followup_erledigen: z('intern'),
   // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (lib/manni/mehrkanal-server.ts) — legt NUR eine Karte (Stapel-Art „mehrkanal“, Rechteklasse `aussen` an der
@@ -169,7 +171,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // Die Einkaufsliste steht in der Gruppe „gesundheit“, ist aber keine Gesundheitsangabe.
   einkauf_setzen: z('intern', { kategorie: null }),
   // ── Haushaltsfinanzen (Privat) ──────────────────────────────────────────────────────────────────────────────────────────
-  haushalt_stand: z('lesen'),
+  // 24.12. (Fremd-Audit): nennt Empfänger/Verursacher offener Rechnungen aus eingelesenen Belegen — Text Dritter wie haushalt_buchungen.
+  haushalt_stand: z('lesen', { fremd: 'bank' }),
   haushalt_buchungen: z('lesen', { fremd: 'bank' }),
   haushalt_zuordnen: z('geld'),
   haushalt_rechnung_bezahlt: z('geld'),

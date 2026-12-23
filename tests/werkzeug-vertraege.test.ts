@@ -204,7 +204,11 @@ describe('(b) die alten Listen sind aus der Einordnung abgeleitet — und gleich
     // Der Altbestand bleibt bit-gleich; Werkzeuge, die nach V3 dazukamen (NEU_SEIT_V3, eine Zeile je Werkzeug), kommen hinzu (Kopf der Fixture).
     const alt = <T,>(m: Record<string, T>) => Object.fromEntries(Object.entries(m).filter(([n]) => !NEU_SEIT_V3.has(n)));
     expect([...LESEND].filter(n => !NEU_SEIT_V3.has(n)).sort()).toEqual([...LESEND_VOR_V3].sort());
-    expect(alt(FREMD_WERKZEUGE)).toEqual(FREMD_VOR_V3);
+    // Einzige erlaubte Abweichung: ein Alt-Werkzeug wird STRENGER (bekommt eine Fremd-Quelle) — nie lockerer. Eine Zeile je Werkzeug mit Grund.
+    const STRENGER_SEIT_V3: Record<string, string> = {
+      haushalt_stand: 'bank', // 24.12.: Empfänger/Verursacher offener Rechnungen aus eingelesenen Belegen
+    };
+    expect(alt(FREMD_WERKZEUGE)).toEqual({ ...FREMD_VOR_V3, ...STRENGER_SEIT_V3 });
     expect([...SELBST_GEKAPSELT].filter(n => !NEU_SEIT_V3.has(n)).sort()).toEqual([...GEKAPSELT_VOR_V3].sort());
     expect(alt(WERKZEUG_KATEGORIE)).toEqual(KATEGORIE_VOR_V3);
     // Jedes neue Werkzeug hat seine Einordnung.
