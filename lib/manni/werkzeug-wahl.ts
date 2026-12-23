@@ -76,7 +76,7 @@ export const GEFAHR_FRAGE = W('in gefahr', 'gefährdet', 'gefaehrdet', 'deal-?ge
 export const FUNDE_FRAGE = W('such(e)? (mir |uns )?(neue )?(firmen|betriebe|unternehmen|kunden)', 'finde? (mir |uns )?(neue )?(firmen|betriebe|unternehmen)', '(firmen|betriebe|unternehmen) wie', 'wie weit ist die suche', 'stand der suche', 'homepage-?funde', `funde${E}`, 'firmensuche', 'firmen-?suche', 'such(e)? (mir |uns )?(neue )?[\\p{L}-]*(betriebe|firmen|unternehmen)', 'welche firmen hat die suche', 'die suche gefunden',
   // 23.12. (Lücke 9): Zielliste des Prospectings und Recherche-Datei.
   'ziel-?liste', `prospect(s|ing)?${E}`, 'recherche-?(liste|datei)');
-export const ANTWORTEN_FRAGE = W('antworten der woche', 'wer hat (uns |mir )?geantwortet', 'wer hat (sich )?zur(ü|ue)ckgemeldet', 'antworten (auf|von|aus) (die |der |den |unsere[nmr]? )?(kampagne|mail|follow)', 'eingegangene antworten', 'neue antworten', 'r(ü|ue)ckmeldungen (der|dieser|diese) woche', 'wer hat auf unsere (mails?|nachrichten|angebote) geantwortet', 'welche antworten kamen', 'antworten (kamen|sind) (diese|in dieser) woche');
+export const ANTWORTEN_FRAGE = W('antworten der woche', 'wer hat (uns |mir )?geantwortet', 'wer hat (sich )?zur(ü|ue)ckgemeldet', 'wer hat (sich )?.{0,30}(geantwortet|gemeldet|zur(ü|ue)ckgemeldet)', 'antworten (auf|von|aus) (die |der |den |unsere[nmr]? )?(kampagne|mail|follow)', 'eingegangene antworten', 'neue antworten', 'r(ü|ue)ckmeldungen (der|dieser|diese) woche', 'wer hat auf unsere (mails?|nachrichten|angebote) geantwortet', 'welche antworten kamen', 'antworten (kamen|sind) (diese|in dieser) woche');
 export const EINWAND_HAEUFIG_FRAGE = W('h(ä|ae)ufigst(e|en)? einw', 'einw(ä|a)nde .{0,30}h(ä|ae)ufig', 'einwand-?bibliothek', 'welche einw(ä|a)nde (h(ö|oe)ren|bekommen|kriegen)');
 export const LEAD_FIT_FRAGE = W('wie gut passt', 'passt .{1,60} zu uns', 'welche[nr]? fit', `lead-?fit${E}`, 'fit (a|b|c)\\b');
 // 22.12. (Manni bedient die Kundengewinnung): „Das Follow-up … ist erledigt“ / „Hak das Follow-up … ab“ — und die Karten der Kundengewinnung
@@ -122,7 +122,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 22.12. (Paket 2.2): diktierter Nachbericht nach einem Termin (Sprachnotiz unterwegs) → gespraech_auswerten mit text.
     'nachbericht', 'notiz zum termin', 'termin war', 'nach dem termin', 'vom termin', 'sprachnotiz', 'beim kunden war',
     // 23.12. (B4): Diktat in der Power Hour („Gutes Gespräch, sie wollen im März starten“) → gespraech_auswerten mit text.
-    'diktat', 'gutes gespr(ä|ae)ch', 'werte das gespr(ä|ae)ch'),
+    'diktat', 'gutes gespr(ä|ae)ch', 'werte das gespr(ä|ae)ch',
+    // 23.12. (Funktionsprüfung): Nachbericht in Alltagssprache.
+    'war (gerade|eben) bei', 'update zu(m|r)? (termin|gespr(ä|ae)ch|call)', 'lief gut', 'zusammenfassung de[sr] gespr', 'kam (dabei )?(raus|heraus)'),
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business) direkt nach termine_lesen.
     // 19.12. (Gespräch → Kontakt): gespraech_auswerten vorn — Transkript/Protokoll → Bündel Karten an Kontakt/Deal (nur Business, in Privat nicht im Angebot).
     werkzeuge: ['gespraech_auswerten', 'termine_lesen', 'termin_brief', 'run_agent', 'termin_verknuepfen', 'suche_wissen', 'notiz_anlegen'] },
@@ -145,7 +147,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
         'warum (verlieren|gewinnen) wir', 'verlustgr(ü|ue)nde', 'gewinngr(ü|ue)nde', 'woran scheiter', 'win[- ]?loss', 'deal-?gr(ü|ue)nde',
         '(mach|schreib|erstell|bereite)\\w* (mal )?(ihm|ihr|ihnen) .{0,20}angebot')),
     werkzeuge: ['vertrieb_naechste_schritte', 'anruf_vorbereiten', 'angebot_im_anruf', 'deals_haengen', 'leads_eingeschlafen', 'vertrieb_montag', 'deal_gruende', 'kontakt_akte', 'crm_vorschlag', 'sales_lage', 'pipeline'] },
-  { id: 'vertrieb', muster: ODER(EINWAND, GEFAHR_FRAGE, PROGNOSE_FRAGE, LEAD_FIT_FRAGE, FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'anzurufen', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
+  { id: 'vertrieb', muster: ODER(EINWAND, GEFAHR_FRAGE, PROGNOSE_FRAGE, LEAD_FIT_FRAGE, FUNDE_FRAGE, ANTWORTEN_FRAGE, EINWAND_HAEUFIG_FRAGE, W(`leads?${E}`, `deals?${E}`, 'pipeline', 'angebot', 'power ?hour', 'kund', 'kontakt', 'firm', 'anruf', 'telefon', `crm${E}`, 'markttraktion', 'vertrieb', `sales${E}`, 'akquise', 'qualifizier',
+      // 23.12. (Funktionsprüfung): Kennzahlen- und Anruf-Ergebnis-Fragen ohne die üblichen Wörter.
+      'abschlussquote', 'conversion', 'termine? (gelegt|vereinbart)', 'nicht erreich', 'mailbox', 'nochmal (anrufen|versuchen)', 'nachfass', 'follow[- ]?up', 'mandat', 'ansprache', 'übergeb', 'chance', `sql${E}`, `mql${E}`, 'win ?rate', 'brevo', 'wer ist (heute |gerade |jetzt )?dran', 'gesprächsvorbereitung', 'gespraechsvorbereitung', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'anzurufen', 'archivier', 'papierkorb', 'visitenkarte', 'kennengelernt', 'vernetz', 'danke-?mail', 'formular-?link', 'vertriebler',
       // 19.12. (Handy, Netzwerken unterwegs): „Ich habe gerade <Name> von <Firma> getroffen …“ nennt weder „Kontakt“ noch „Firma“ — ohne diese Wörter
       // bekam Manni die Kartei gar nicht (Wiedererkennung, Notiz, Einordnung, Follow-up als Karten). „Entscheidung getroffen“ u. Ä. zählt nicht.
       '(?<!(?:entscheidung|entscheidungen|vereinbarung|vereinbarungen|absprache|absprachen|ma(?:ß|ss)nahme|ma(?:ß|ss)nahmen|wahl|auswahl|regelung|vorkehrung|vorkehrungen)\\s)getroffen', 'kennen ?gelernt', 'begegnet', 'unterhalten mit', 'gesprochen mit', 'vorgestellt worden',
@@ -179,7 +183,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 19.12. (Runde 2 · D): Datei aus dem Chat-Anhang — Vorschau (datei_eingang), Tabelle übernehmen, Unterlage in eine Akte.
     werkzeuge: ['datenqualitaet', 'stammdaten_lage', 'crm_datei_lesen', 'crm_vorschlag', 'datei_eingang', 'datei_importieren', 'datei_ablegen'] },
   // 20.12. (Liquiplanung mit Manni): eigener Bereich VOR finanzen — sonst stehen Lese- und Schreibwerkzeug der Planung bei vielen Treffern hinten.
-  { id: 'liquiplan', muster: W('liquiplan', 'liquiditätsplan', 'liquiditaetsplan', 'liquiditätsvorschau', 'planposten', 'fixkosten', 'laufende kosten', 'wiederkehrende'),
+  { id: 'liquiplan', muster: W('liquiplan', 'liquiditätsplan', 'liquiditaetsplan', 'liquiditätsvorschau', 'planposten', 'fixkosten', 'laufende kosten', 'wiederkehrende',
+      // 23.12. (Funktionsprüfung): weitere Wörter der Planung.
+      'kostenposten', 'einnahme', 'ausgabe .{0,30}(ein)?plan'),
     werkzeuge: ['liquiplan_lage', 'erfasse_planposten', 'finanzen_lage', 'mandate_lage', 'setze_kontostand'] },
   { id: 'finanzen', muster: W('rechnung', 'zahlung', 'kontostand', `konto${E}`, 'liquidit', 'umsatz', 'kosten', 'planposten', `abos?${E}`, 'miete', 'gehalt', 'monatsabschluss', `bwa${E}`, `cash${E}`, 'runway', 'finanz', 'business-index', `dso${E}`, 'gewinn', 'jahresziel', 'controlling',
       'mahn', 'bezahlt', 'offene[nr]? posten', 'forderung', 'schuld', 'außenstä', 'aussenstae', `geld${E}`, 'nicht gezahlt', 'zahlt nicht', 'überweis', 'ueberweis', 'liquiplan', 'zahlungseingang',
@@ -208,7 +214,7 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       // 23.12.: Wochen-Check, Monats-Check-up und „Unser Rhythmus“ (familie_lage teil wochencheck · rhythmus; eintragen als Karte über aktion_vorbereiten).
       'wochen-?check', 'monats-?check', 'check-?up', 'wie war unsere woche', 'wie geht es uns', 'unser(en)? rhythmus'),
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
-  { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer',
+  { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, `block(e|en|st|t)${E}`, 'reservier', 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer',
       // 19.12. (Paket „Kette“): „Anruf am Dienstag um 14:30“, „Rückruf“, „Telefonat“ — der Termin als Karte (termin_vorbereiten mit kontakt) steht dann mit im Zug.
       'um \\d{1,2}([:.]\\d{2})?', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'telefonat'),
       // 19.12.: „Fokusblock“, „Sportblock“, „Arbeitsblock“, „Kundentermin“ — Zusammensetzungen.
@@ -329,7 +335,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       'claude', 'programmier', 'entwickl', 'einbau', 'bau (mir |uns )?(ein|das|so)', 'kannst du (das )?(noch )?nicht', 'geht (das )?(noch )?nicht', 'auftrag für die entwicklung'),
     // 22.12. (A6): „Schreib Claude auf, dass …“ → claude_notiz (Vorschlag in _inbox/, „für Claude“).
     werkzeuge: ['bauplan_notieren', 'claude_auftrag', 'claude_notiz'] },
-  { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe', 'starte', 'recherch', 'research', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach', 'öffne',
+  { id: 'agenten', muster: W('agent', `lauf${E}`, 'läufe',
+      // 23.12. (Funktionsprüfung): „starte“ nur mit Agent/Lauf/Recherche, „öffne“ gar nicht mehr (zog sonst die Agenten in jeden Öffnen-Wunsch).
+      'starte?n?\\s.{0,20}(agent|lauf|recherch|research|auftr)', 'recherch', 'research', `board${E}`, 'wochenlage', 'parallel', 'hintergrund', 'lage über alles', 'transkript', 'zielliste', 'prospect', 'outreach',
       // 18.12. (A6): Freigaben und laufende Aufträge lesen (freigaben_lage).
       'freigabe', 'freigeben', 'stapel', 'was (meint|sagt|sagen) (der|die) heads?', 'hinweise von den heads', 'was wartet', 'wartet auf mich', 'genehmig', 'aufträge', 'auftraege'),
     werkzeuge: ['run_agent', 'starte_auftraege', 'open_agent', 'heads_lage', 'freigaben_lage'] },
@@ -407,7 +415,7 @@ const BEZUG_WERKZEUG: Readonly<Record<string, string>> = {
  * Nennt die Frage einen bestimmten Gegenstand des Vertriebs, rückt sein Lese-Werkzeug nach vorn (wie beim Bezug) — so ist „Wie stehen
  * die Angebote?“ nie ohne `angebote_lage`, auch wenn die Plätze knapp sind (13.12., Paket A1).
  */
-const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
+export const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   // 22.12.: Deals in Gefahr, Prognose, Automatik — genannt rücken sie nach vorn (die Liste des Vertriebs ist voll).
   { muster: GEFAHR_FRAGE, werkzeug: 'deals_in_gefahr' },
   { muster: PROGNOSE_FRAGE, werkzeug: 'prognose' },
@@ -449,7 +457,8 @@ const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
   { muster: VERTRIEB_ASSIST_FRAGEN.haengen, werkzeug: 'deals_haengen' },
   { muster: VERTRIEB_ASSIST_FRAGEN.kalt, werkzeug: 'leads_eingeschlafen' },
   { muster: VERTRIEB_ASSIST_FRAGEN.montag, werkzeug: 'vertrieb_montag' },
-  { muster: /\bangebot\b.*\b(über|ueber|für|zu)\b/i, werkzeug: 'angebot_im_anruf' },
+  // 23.12. (Funktionsprüfung): `\b` kennt keine Umlaute — „Angebot über …“ traf nie. Wortgrenzen über \p{L}.
+  { muster: T('(?<![\\p{L}])angebot(?![\\p{L}]).*(?<![\\p{L}])(über|ueber|für|fuer|zu)(?![\\p{L}])'), werkzeug: 'angebot_im_anruf' },
   { muster: /\b(wie antworte ich|was (sage|antworte) ich)\b.*\b(einwand|zu teuer|kein budget|anbieter|unterlagen|später)\b|\bwelche antwort (wirkt|funktioniert)\b/i, werkzeug: 'einwand_antwort' },
   { muster: /\bwelche einw(ä|ae)nde\b.*\b(diese|letzte) woche\b/i, werkzeug: 'einwaende_haeufig' },
 ];
