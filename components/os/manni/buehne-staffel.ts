@@ -44,7 +44,7 @@ export function ansichtenPlan(liste: readonly Fenster[], max = fensterGrenze()):
     if (istGruppe(gruppe)) return { art: 'raster', fenster: gruppe };
     return { art: 'seite', fenster: [{ titel: gruppe[0].titel, href: gruppe[0].href }] };
   }
-  const fenster = sauber.slice(-Math.max(1, max)).map(f => ({ titel: f.titel, href: f.href }));
+  const fenster = sauber.slice(-Math.max(1, max)).map(f => ({ titel: f.titel, href: f.href, ...(f.schritt ? { schritt: f.schritt } : {}) }));
   return { art: fenster.length === 0 ? 'nichts' : fenster.length === 1 ? 'seite' : 'raster', fenster };
 }
 

@@ -13,7 +13,17 @@ import { useSearchParams } from 'next/navigation';
  * Eine Ansicht der Bühne. `rolle`/`mehr` (22.12., A2 Zusammenhänge): die Fenster eines Zusammenhangs — `haupt` (links, im Fokus) und `bezug` (rechts,
  * mit Lichtfaden zum Hauptobjekt); `mehr` = weitere Bezüge, die nicht mehr passen (nur am Hauptfenster). Eine Gruppe darf auch im klaren Bildschirm vier.
  */
-export interface Fenster { titel: string; href: string; rolle?: 'haupt' | 'bezug'; mehr?: number }
+export interface Fenster { titel: string; href: string; rolle?: 'haupt' | 'bezug'; mehr?: number; schritt?: FensterSchritt }
+/**
+ * Welcher Arbeitsschritt dieses Fenster geöffnet hat (23.12., „Woran Manni arbeitet“): Kennung des Zugs + Nummer des Schritts. Nur Darstellung —
+ * die Marke „Schritt 2“ am Fenster und der Lichtfaden zum Schritt im Gespräch (components/os/manni/ArbeitsFaden.tsx).
+ */
+export interface FensterSchritt { lauf: string; nr: number }
+/** Nur eine gültige Schritt-Marke (rein). */
+export const schrittSauber = (x: unknown): FensterSchritt | null => {
+  const o = (x && typeof x === 'object' ? x : {}) as { lauf?: unknown; nr?: unknown };
+  return typeof o.lauf === 'string' && /^[a-z0-9-]{1,60}$/i.test(o.lauf) && typeof o.nr === 'number' && Number.isInteger(o.nr) && o.nr >= 1 && o.nr <= 99 ? { lauf: o.lauf, nr: o.nr } : null;
+};
 /** Ist die Liste ein Zusammenhang (erstes Fenster = Hauptobjekt, dahinter nur Bezüge)? (rein) */
 export const istGruppe = (liste: readonly Fenster[]): boolean => liste.length >= 2 && liste[0].rolle === 'haupt' && liste.slice(1).every(f => f.rolle === 'bezug');
 /** Nur die Felder, die eine Ansicht tragen darf (rein) — Rolle und Zahl nur in gültiger Form. */
@@ -21,6 +31,7 @@ export const fensterSauber = (f: Fenster): Fenster => ({
   titel: String(f.titel ?? '').slice(0, 120), href: f.href,
   ...(f.rolle === 'haupt' || f.rolle === 'bezug' ? { rolle: f.rolle } : {}),
   ...(f.rolle === 'haupt' && typeof f.mehr === 'number' && Number.isInteger(f.mehr) && f.mehr > 0 ? { mehr: Math.min(f.mehr, 999) } : {}),
+  ...(schrittSauber(f.schritt) ? { schritt: schrittSauber(f.schritt)! } : {}),
 });
 export const FENSTER_MAX = 4;
 /** Im klaren Bildschirm höchstens zwei Ansichten zugleich (Inhaber 20.12.: „er soll immer nur die wichtigsten Sachen laden“). „Alles offen“: vier. */
@@ -46,7 +57,7 @@ export function fensterSetzen(liste: Fenster[]) {
   for (const f of liste) if (eigen(f.href) && !sauber.some(x => x.href === f.href)) sauber.push(fensterSauber(f));
   // Ein Zusammenhang (A2) bleibt ganz — bis zu vier auch im klaren Bildschirm; alles andere wie bisher (die jüngsten bleiben).
   const gruppe = istGruppe(sauber);
-  const neu = gruppe ? sauber.slice(0, FENSTER_MAX) : sauber.slice(-fensterGrenze()).map(f => ({ titel: f.titel, href: f.href }));
+  const neu = gruppe ? sauber.slice(0, FENSTER_MAX) : sauber.slice(-fensterGrenze()).map(f => ({ titel: f.titel, href: f.href, ...(f.schritt ? { schritt: f.schritt } : {}) }));
   try { if (neu.length) sessionStorage.setItem(MERKER, JSON.stringify(neu)); else sessionStorage.removeItem(MERKER); } catch { /* ohne Speicher: nur dieser Moment */ }
   window.dispatchEvent(new CustomEvent(EREIGNIS, { detail: neu }));
 }

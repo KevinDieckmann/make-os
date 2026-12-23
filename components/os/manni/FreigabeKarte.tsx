@@ -18,6 +18,7 @@ import { karteBereichWaehlen } from './entscheiden';
 import { imBlattOeffnen } from './buehne-oeffnen';
 import { useNurBusiness } from '../useInhaber';
 import { BEREICH_NAME } from '@/lib/manni/bereich';
+import { ProzessFluss } from './ArbeitsPlan';
 
 export interface FreigabeKarteProps {
   karte: Karte;
@@ -64,6 +65,7 @@ function FreigabeKarteRoh({ karte: roh, space, onEntscheiden, gesperrt }: Freiga
     return () => clearTimeout(t);
   }, [k.rueckgaengigBis]);
 
+  const [flussOffen, setFlussOffen] = useState(false);
   const offen = k.zustand === 'offen' || k.zustand === 'arbeit';
   const aus = gesperrt || k.zustand === 'arbeit';
   const a = k.anzeige;
@@ -93,6 +95,16 @@ function FreigabeKarteRoh({ karte: roh, space, onEntscheiden, gesperrt }: Freiga
       <p style={zeile}><span style={{ color: FARBE.inkLeise }}>Was: </span>{a.was}</p>
       {nachherVoll && <p style={{ ...zeile, color: FARBE.ink }}>{nachherVoll}</p>}
       <p style={zeile}><span style={{ color: FARBE.inkLeise }}>Wofür: </span>{a.wofuer}</p>
+      {/* 23.12.: baut die Karte einen Ablauf, steht sein Bild (Fluss) einen Klick entfernt — dasselbe wie unter „Woran Manni arbeitet“. */}
+      {k.prozess && (
+        <>
+          <button type="button" aria-expanded={flussOffen} onClick={() => setFlussOffen(o => !o)} data-karte-fluss={k.id}
+            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 13, color: AKZENT_MODUS }}>
+            {flussOffen ? '▾' : '▸'} Ablauf als Bild · {k.prozess.knoten.filter(x => x.art === 'schritt').length} Schritte
+          </button>
+          {flussOffen && <ProzessFluss bild={k.prozess} />}
+        </>
+      )}
       {a.link && <Link href={a.link.href} onClick={imBlatt(a.link.href, a.link.text)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 32, fontSize: 13, color: AKZENT_MODUS, textDecoration: 'none' }}>↗ {a.link.text}</Link>}
       {offen && woanders && (
         <p role="status" style={zeile}>Liegt jetzt unter {BEREICH_NAME[woanders]} — <Link href={WEG.freigaben(undefined, woanders)} style={{ color: AKZENT_MODUS }}>dort öffnen</Link>.</p>

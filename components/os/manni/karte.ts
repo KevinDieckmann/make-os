@@ -7,6 +7,7 @@
 
 import { vorschlagAnzeige, type VorschlagAnzeige } from '@/lib/manni/vorschlag-anzeige';
 import { jaPerWortVorschlag } from '@/lib/manni/ja';
+import { prozessBildAus, type ProzessBild } from '@/lib/manni/arbeit-prozess';
 
 export type KartenZustand = 'offen' | 'frei' | 'nein' | 'arbeit' | 'fehlgeschlagen';
 export type KartenWirkung = 'aussen' | 'geld' | 'loeschen' | 'intern';
@@ -27,6 +28,10 @@ export interface Karte {
   meldung?: string;
   /** Nach einer internen Freigabe: kurz „Rückgängig“ (bis zu diesem Zeitpunkt, ms). */
   rueckgaengigBis?: number;
+  /** Werkzeug, das die Karte vorbereitet hat — nur zur Zuordnung an den Arbeitsschritt (23.12.), nie angezeigt. */
+  werkzeug?: string;
+  /** Baut die Karte einen Ablauf, sein Bild (23.12., lib/manni/arbeit-prozess.ts — nur feste Knotentexte). */
+  prozess?: ProzessBild;
 }
 
 /** Was der Stapel (`GET /api/manni/stapel`) je Vorschlag liefert — nur die Felder, die die Karte braucht. */
@@ -62,6 +67,8 @@ export function karteAus(v: StapelZeile): Karte {
     ...(jaPerWortVorschlag(v) ? {} : { nurKlick: true as const }),
     ...(v.sammel === true ? { sammel: true as const } : {}),
     ...(v.bereich ? {} : { ohneBereich: true as const }),
+    ...(typeof v.werkzeug === 'string' && /^[a-z0-9_]{1,80}$/.test(v.werkzeug) ? { werkzeug: v.werkzeug } : {}),
+    ...(prozessBildAus(v) ? { prozess: prozessBildAus(v)! } : {}),
     zustand: 'offen',
   };
 }

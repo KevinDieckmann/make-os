@@ -67,6 +67,9 @@ import { fehlschlagGrund, ohneKiChips, type Fehlschlag, type OhneKiChip } from '
 import { befehlErkennen } from '@/lib/manni/befehle';
 import type { RundePunkt } from '@/lib/manni/runde';
 import type { FadenKurz } from '@/lib/agenten/typen';
+import { ArbeitsFaden, arbeitKurzZeigen } from './ArbeitsPlan';
+import { planKarte, planNach, planStart, planZu, planAusLauf, schrittZurAnsicht, type ArbeitsPlan } from '@/lib/manni/arbeit-plan';
+import { istProzessWerkzeug } from '@/lib/manni/arbeit-prozess';
 import { karteAus, naechsteOffene, PER_KLICK_TEXT, type Karte, type Per, type StapelZeile } from './karte';
 import { ENDSTAND, ablaufPerKnopf, karteEntscheiden } from './entscheiden';
 import { FreigabeKarte, karteFokussieren } from './FreigabeKarte';
@@ -464,8 +467,24 @@ function ManniDockInhalt() {
       setEingabe(x => x || q); setFehler(true); anhangRef.current.zurueck(mit);
       bereitPruefen();
     };
-    setDenkt(true); strom.setze(STROM_LEER); setStromText(false); setWerkzeugJetzt(null);
+    // 23.12. „Woran Manni arbeitet“: der Plan dieses Zugs, gerechnet aus den Ereignissen des Stroms (lib/manni/arbeit-plan.ts). Die Kennung des Zugs
+    // verbindet Schritte mit den Fenstern der Bühne („Schritt 2“) und wird die Kennung der Antwort.
+    const lauf = neuId();
+    let plan: ArbeitsPlan = planStart(lauf, Date.now());
+    setDenkt(true); strom.setze({ ...STROM_LEER, plan }); setStromText(false); setWerkzeugJetzt(null);
     const start = Date.now();
+    const planSetzen = (p: ArbeitsPlan) => { plan = p; strom.setze({ ...strom.lies(), plan: p }); };
+    // Baut Manni einen Ablauf, holt das Dock die Karte schon während des Stroms — das Bild (Fluss) steht dann live am Schritt.
+    const prozessKarteHolen = (werkzeug: string) => {
+      void fetch(`/api/manni/stapel?space=${space}`, { cache: 'no-store' }).then(x => (x.ok ? x.json() : { vorschlaege: [] }))
+        .then((st: { vorschlaege?: StapelZeile[] }) => {
+          for (const v of st.vorschlaege ?? []) {
+            if (v.status !== 'offen' || v.werkzeug !== werkzeug || !v.zeit || Date.parse(v.zeit) < start - 2000) continue;
+            const k = karteAus(v);
+            planSetzen(planKarte(plan, { id: k.id, titel: k.anzeige.titel, werkzeug: k.werkzeug, prozess: k.prozess }));
+          }
+        }).catch(() => undefined);
+    };
     const ctrl = new AbortController();
     abbruch.current = ctrl;
     // Ansichten öffnen, SOBALD Manni sie wählt (13.12., B2): eine als Seite, mehrere im Raster nebeneinander (höchstens vier, die fünfte verdrängt
@@ -479,8 +498,12 @@ function ManniDockInhalt() {
     }, { jetzt: () => Date.now(), nach: (ms, f) => window.setTimeout(f, ms), weg: h => window.clearTimeout(h as number) });
     // „Öffne zusätzlich …“: die Ansicht kommt NEBEN die gerade gezeigte (Raster), statt sie zu ersetzen.
     const dazu = dazuGewuenscht(q) && !handyGespraech();
-    const oeffnen = (f: Fenster) => {
-      if (geoeffnet.some(x => x.href === f.href)) return;
+    const oeffnen = (roh: Fenster) => {
+      if (geoeffnet.some(x => x.href === roh.href)) return;
+      // Die Marke „Schritt N“ am Fenster: der Schritt, der diese Ansicht geöffnet hat.
+      const nr = schrittZurAnsicht(plan, roh.href);
+      const f: Fenster = nr ? { ...roh, schritt: { lauf, nr } } : roh;
+      if (nr) arbeitKurzZeigen({ lauf, nr });
       geoeffnet.push(f);
       if (dazu && !f.rolle) {
         const hier = `${window.location.pathname}${window.location.search}`.replace(/([?&])fenster=1(&|$)/, '$1').replace(/[?&]$/, '');
@@ -495,6 +518,8 @@ function ManniDockInhalt() {
     let schritte: Schritt[] = [];
     try {
       const r = await postMitStrom('/api/kimmi', { message: q, zoeFaden: fadenRef.current || 'neu', space, anfrageId, buehne: true, ansicht: pfad, ...(gAnRef.current ? { stimme: true } : {}), ...(bezug ? { bezug } : {}), ...(mit.length ? { anhaenge: mit.map(a => ({ art: 'datei', id: a.id })) } : {}) }, e => {
+        planSetzen(planNach(plan, e.art === 'werkzeug' ? { art: 'werkzeug', name: e.name, status: e.status } : e.art === 'buehne' ? { art: 'buehne', titel: e.titel, href: e.href } : { art: 'text' }, Date.now()));
+        if (e.art === 'werkzeug' && e.status === 'vorgeschlagen' && istProzessWerkzeug(e.name)) prozessKarteHolen(e.name);
         const jetzt = strom.lies();
         if (e.art === 'buehne') {
           oeffnen({ titel: e.titel, href: e.href, ...(e.rolle ? { rolle: e.rolle } : {}), ...(e.mehr ? { mehr: e.mehr } : {}) });
@@ -536,8 +561,13 @@ function ManniDockInhalt() {
         .then((s: { vorschlaege?: StapelZeile[] }) => (s.vorschlaege ?? []).filter(v => v.status === 'offen' && vonDiesemZug(v)).map(karteAus))
         .catch(() => []);
       const ran: Lauf[] = Array.isArray(d.ran) ? (d.ran as Lauf[]).filter(x => x && typeof x.agent === 'string') : [];
+      // Ohne Strom (JSON-Rückfall) kennt der Plan noch keine Werkzeuge — dann aus `ran`. Karten des Zugs hängen am Schritt, der sie vorbereitet hat.
+      if (!plan.schritte.some(x => x.werkzeug) && ran.length) plan = planAusLauf(lauf, ran);
+      for (const k of karten) plan = planKarte(plan, { id: k.id, titel: k.anzeige.titel, werkzeug: k.werkzeug, prozess: k.prozess });
+      plan = planZu(plan, Date.now());
+      const arbeit = plan;
       setZuege(z => [...z, {
-        id: neuId(), wer: 'manni', text: antwort, frage: q, ki: true as const,
+        id: lauf, wer: 'manni', arbeit, text: antwort, frage: q, ki: true as const,
         ...(ziel ? { ansicht: ziel } : {}), ...(karten.length ? { karten } : {}), ...(ran.length ? { ran } : {}), ...(schritte.length ? { schritte } : {}),
         ...(typeof d.nachrichtId === 'string' ? { nachrichtId: d.nachrichtId } : {}),
         ...(typeof d.kostenCent === 'number' && d.kostenCent > 0 ? { kostenCent: d.kostenCent } : {}),
@@ -877,7 +907,8 @@ function ManniDockInhalt() {
             </Hinweis>
           </div>
         )}
-        {denkt && <EntstehendeAntwort speicher={strom} name={ASSISTENT_NAME} onWachsen={wachsen} />}
+        {denkt && <EntstehendeAntwort speicher={strom} name={ASSISTENT_NAME} onWachsen={wachsen} aktionen={aktionen} />}
+        <ArbeitsFaden />
       </div>
 
       {/* Handy: der aktuelle Schritt eines Ablaufs (Power Hour …) als kompakte Karte über dem Feld — mit den Ergebnis-Knöpfen, der Rest eingeklappt. */}

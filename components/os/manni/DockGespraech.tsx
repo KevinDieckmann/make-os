@@ -23,6 +23,9 @@ import { schritteLage } from './buehne-staffel';
 import { externErlaubt, externNeuerTab, type ExternKnopf } from '@/lib/manni/extern-adresse';
 import { antwortBildAus, type AntwortBild } from '@/lib/manni/antwort-bild';
 import { AntwortBildKarte } from './AntwortBild';
+import { ArbeitsPlanAnsicht, type ArbeitAktionen } from './ArbeitsPlan';
+import { planAusLauf, type ArbeitsPlan } from '@/lib/manni/arbeit-plan';
+import { assistentName } from '@/lib/make-one/assistent';
 
 // ── Werkzeuge in Worten ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -83,6 +86,9 @@ export interface Zug {
   /** EIN Bild zur Antwort (22.12., A3, lib/manni/antwort-bild.ts) — seit 22.12. spät an der Antwort im Faden gespeichert und beim Laden wieder gezeigt. */
   bild?: AntwortBild;
   daumen?: { wert: 'hoch' | 'runter'; grund?: string };
+  /** „Woran Manni arbeitet“ (23.12., lib/manni/arbeit-plan.ts): der Arbeitsplan dieses Zugs — nur im laufenden Gespräch; nach dem Neuladen rechnet
+   *  `planFuerZug` ihn aus den gespeicherten Werkzeug-Läufen (`ran`). */
+  arbeit?: ArbeitsPlan;
   /** Dateien an der eigenen Nachricht (18.12.): nur Kennung und Name aus der Ablage — nie Inhalt. */
   anhaenge?: { id: string; name?: string }[];
 }
@@ -134,7 +140,7 @@ export async function fadenLaden(id: string, space: 'privat' | 'business'): Prom
 
 // ── Der wachsende Text: ein kleiner Speicher außerhalb von React-Zuständen ────────────────────────────────────────────────────────────
 
-export interface StromStand { text: string; schritte: Schritt[] }
+export interface StromStand { text: string; schritte: Schritt[]; /** Der Arbeitsplan des laufenden Zugs (23.12.). */ plan?: ArbeitsPlan }
 export const STROM_LEER: StromStand = { text: '', schritte: [] };
 export interface StromSpeicher { lies(): StromStand; setze(w: StromStand): void; abo(h: () => void): () => void }
 export function stromSpeicher(): StromSpeicher {
@@ -175,18 +181,31 @@ function SchrittListe({ schritte, live = false }: { schritte: readonly Schritt[]
 }
 
 /** Die entstehende Antwort — abonniert NUR den Strom-Speicher; meldet Wachstum (für das Mitscrollen am Ende). */
-export function EntstehendeAntwort({ speicher, name, onWachsen }: { speicher: StromSpeicher; name: string; onWachsen: () => void }) {
+export function EntstehendeAntwort({ speicher, name, onWachsen, aktionen }: { speicher: StromSpeicher; name: string; onWachsen: () => void; aktionen?: ArbeitAktionen }) {
   const s = useSyncExternalStore(speicher.abo, speicher.lies, speicher.lies);
   useEffect(() => { onWachsen(); }, [s, onWachsen]);
-  if (!s.text && !s.schritte.length) {
+  if (!s.text && !s.schritte.length && !(s.plan && aktionen && planZeigen(s.plan, true))) {
     return <div aria-hidden style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, color: FARBE.inkDim }}><span className="manni-skelett" style={{ width: 10, height: 10, borderRadius: 5 }} />{name} denkt …</div>;
   }
   return (
     <div style={{ fontSize: 15, lineHeight: 1.55, color: FARBE.ink }}>
-      {s.schritte.length > 0 && <SchrittListe schritte={s.schritte} live />}
+      {/* 23.12.: mit Plan „Woran Manni arbeitet“ (Schritte in Reihenfolge, der laufende hervorgehoben) — sonst die schlichte Liste. */}
+      {s.plan && aktionen && planZeigen(s.plan, true)
+        ? <ArbeitsPlanAnsicht plan={s.plan} live aktionen={aktionen} name={name} />
+        : s.schritte.length > 0 && <SchrittListe schritte={s.schritte} live />}
       {s.text && <div className="manni-cursor"><Rich text={s.text} /></div>}
     </div>
   );
+}
+
+/** Lohnt der Plan? Live immer (man sieht ihn entstehen), danach nur mit mindestens einem Werkzeug-Schritt. */
+export function planZeigen(p: ArbeitsPlan, live = false): boolean {
+  return live || p.schritte.some(x => x.art !== 'verstehen' && x.art !== 'antwort');
+}
+/** Der Plan einer Antwort: der live gemessene, sonst aus den gespeicherten Werkzeug-Läufen. */
+export function planFuerZug(z: Zug): ArbeitsPlan | null {
+  if (z.arbeit) return z.arbeit;
+  return z.ran?.length ? planAusLauf(z.id, z.ran) : null;
 }
 
 // ── Eine Nachricht ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -223,17 +242,20 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
       </div>
     );
   }
+  const plan = planFuerZug(z);
+  const mitPlan = !!plan && planZeigen(plan);
   return (
     <div className="manni-zug" style={{ alignSelf: 'stretch', fontSize: 15, lineHeight: 1.55, color: FARBE.ink, overflowWrap: 'anywhere' }}>
-      {z.schritte && z.schritte.length > 0 && (
+      {mitPlan && <ArbeitsPlanAnsicht plan={plan!} aktionen={aktionen} name={assistentName()} />}
+      {!mitPlan && z.schritte && z.schritte.length > 0 && (
         <button type="button" onClick={() => setSchritteOffen(o => !o)} aria-expanded={schritteOffen} style={{ ...klein, padding: 0, marginBottom: 4, color: FARBE.inkLeise }}>
           {schritteOffen ? '▾' : '▸'} {z.schritte.length === 1 ? 'Ein Arbeitsschritt' : `${z.schritte.length} Arbeitsschritte`}
         </button>
       )}
-      {schritteOffen && z.schritte && <SchrittListe schritte={z.schritte} />}
+      {!mitPlan && schritteOffen && z.schritte && <SchrittListe schritte={z.schritte} />}
       <Rich text={z.text} />
       {z.bild && <AntwortBildKarte bild={z.bild} oeffnen={aktionen.oeffnen} />}
-      {z.ran && z.ran.length > 0 && (
+      {!mitPlan && z.ran && z.ran.length > 0 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
           {z.ran.map((x, i) => (
             <Chip key={i} farbe={x.gestapelt ? BEDEUTUNG_FARBE.achtung : x.ok ? BEDEUTUNG_FARBE.gut : BEDEUTUNG_FARBE.kritisch}>

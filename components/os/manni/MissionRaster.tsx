@@ -23,6 +23,7 @@ import { BUEHNE_DAUER_MS, gruppenLage, neueFenster, rasterLage, staffelVerzug } 
 import { bewegungMelden } from '@/lib/make-one/bewegungs-takt';
 import { AKZENT_MODUS, FARBE, ECKE } from '@/lib/make-one/design';
 import { useRuhig } from '../kugel/Kugel';
+import { SchrittMarke } from './ArbeitsPlan';
 
 export function MissionRaster() {
   const { an } = useMission();
@@ -84,6 +85,7 @@ export function MissionRaster() {
           <div key={f.href} className="mission-fenster" data-geht={geht === f.href ? 'an' : undefined}
             style={{ '--staffel': `${verzug.current.get(f.href) ?? 0}ms`, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, border: `1px solid ${FARBE.linie}`, borderRadius: 14, overflow: 'hidden', background: FARBE.grund, gridColumn: lage.breit(i) ? '1 / span 2' : undefined } as CSSProperties}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 4px 12px', borderBottom: `1px solid ${FARBE.linieWeich}` }}>
+              {f.schritt && <SchrittMarke ziel={f.schritt} />}
               <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600, color: FARBE.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.titel}</span>
               <button type="button" style={knopf} onClick={() => { fensterSetzen([]); router.push(f.href); }} title={`${f.titel} groß öffnen`}>Groß</button>
               <button type="button" style={{ ...knopf, width: 44, padding: 0 }} aria-label={`${f.titel} schließen`} onClick={() => schliessen(f.href)}>✕</button>
@@ -166,6 +168,7 @@ function ZusammenhangRaster(p: {
               border: `1px solid ${imFokus ? AKZENT_MODUS : FARBE.linie}`, borderRadius: 14, overflow: 'hidden', background: FARBE.grund } as CSSProperties}>
             <div data-zusammenhang-kopf style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 4px 8px', borderBottom: eingeklappt ? 'none' : `1px solid ${FARBE.linieWeich}` }}>
               <span aria-hidden style={{ width: 8, height: 8, flex: '0 0 8px', borderRadius: 99, background: AKZENT_MODUS, opacity: imFokus ? 1 : 0.6, marginLeft: 4 }} />
+              {f.schritt && <SchrittMarke ziel={f.schritt} />}
               <button type="button" onClick={() => p.setFokus(f.href)} disabled={imFokus} aria-pressed={imFokus}
                 title={imFokus ? `${f.titel} steht im Fokus` : `${f.titel} in den Fokus holen`}
                 style={{ flex: 1, minWidth: 0, minHeight: 44, textAlign: 'left', background: 'transparent', border: 'none', padding: '0 4px', cursor: imFokus ? 'default' : 'pointer',
