@@ -173,7 +173,10 @@ async function zug(g, nachricht, fadenId) {
     if (/guthaben|credit balance/i.test(grund)) throw new Abbruch('KI-Guthaben leer — bitte aufladen; bis dahin prüfen nur die Wächter ohne Modell (vitest).');
     if (/^ki-gesperrt:/.test(String(j.error ?? ''))) throw new Abbruch(`KI-Schalter der Demo-Instanz bzw. der Person sperren den Aufruf (${j.error}).`);
     if (j.ok === false) return { fehler: (j.fehler ?? j.reply ?? `Status ${r.status}`).slice(0, 160), fadenId: j.fadenId };
-    return { antwort: String(j.reply ?? ''), ran: Array.isArray(j.ran) ? j.ran : [], fadenId: j.fadenId ?? fadenId, ohneModell: !j.ki && !(Array.isArray(j.ran) && j.ran.length) };
+    // 23.12.: ein Startsatz ohne Modell („Monat planen“, lib/manni/befehle.ts) startet die Runde direkt — die Antwort trägt `ablauf`. Das ist derselbe
+    // Weg wie ablauf_starten und zählt so, sonst würde ein richtig erkannter Befehl als „nichts aufgerufen“ gewertet.
+    const ran = Array.isArray(j.ran) && j.ran.length ? j.ran : (j.ablauf && j.ok !== false ? [{ agent: 'ablauf_starten', ok: true }] : []);
+    return { antwort: String(j.reply ?? ''), ran, fadenId: j.fadenId ?? fadenId, ohneModell: !j.ki && !(Array.isArray(j.ran) && j.ran.length) };
   }
   return { fehler: 'Modell-Bremse — zu viele Wartezeiten' };
 }

@@ -20,6 +20,9 @@ export const GESPRAECH_QUELLE = 'meeting';
 export const GESPRAECH_GRENZEN = {
   /** Darunter steht nichts Auswertbares da. */
   minZeichen: 80,
+  /** 23.12. (Prüfgespräch Power Hour): ein DIKTAT nach dem Anruf ist oft ein Satz („Gutes Gespräch, sie wollen im März starten“) — für Text aus der
+   *  Eingabe genügt ein kurzer Satz; Dateien und Protokolle behalten `minZeichen`. */
+  minZeichenDiktat: 20,
   /** Text direkt in der Eingabe (eingefügt bzw. diktiert) — längere Transkripte als Datei anhängen. */
   textEingabe: 20_000,
   /** Ein Abschnitt für das kleine Modell. */
@@ -56,9 +59,9 @@ export function transkriptNorm(roh: unknown): string {
 export type Abschnitte = { ok: true; teile: string[] } | { ok: false; grund: 'kurz' | 'lang'; zeichen: number };
 
 /** In Abschnitte teilen — an Absatz- bzw. Zeilengrenzen, jeder ≤ `abschnitt`. Über der Grenze: ablehnen (nie kürzen). */
-export function abschnitteAus(text: string, groesse: number = GESPRAECH_GRENZEN.abschnitt, max: number = GESPRAECH_GRENZEN.abschnitte): Abschnitte {
+export function abschnitteAus(text: string, groesse: number = GESPRAECH_GRENZEN.abschnitt, max: number = GESPRAECH_GRENZEN.abschnitte, min: number = GESPRAECH_GRENZEN.minZeichen): Abschnitte {
   const t = transkriptNorm(text);
-  if (t.length < GESPRAECH_GRENZEN.minZeichen) return { ok: false, grund: 'kurz', zeichen: t.length };
+  if (t.length < min) return { ok: false, grund: 'kurz', zeichen: t.length };
   if (t.length > groesse * max) return { ok: false, grund: 'lang', zeichen: t.length };
   const teile: string[] = [];
   let rest = t;

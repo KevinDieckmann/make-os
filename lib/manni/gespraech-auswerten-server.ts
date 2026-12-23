@@ -258,7 +258,7 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
   const q: Quelle = hatDatei ? await dateiQuelle(String(input.datei).trim(), person) : hatProtokoll ? await protokollQuelle(input) : { ok: true, text: String(input.text), art: 'text' };
   if (!q.ok) return q.r;
   const text = transkriptNorm(q.text);
-  const a = abschnitteAus(text);
+  const a = abschnitteAus(text, undefined, undefined, q.art === 'text' ? GESPRAECH_GRENZEN.minZeichenDiktat : GESPRAECH_GRENZEN.minZeichen);
   if (!a.ok) return a.grund === 'lang' ? fehlschlag('grenze', zuLang(a.zeichen)) : fehlschlag('eingabe', 'Fehlgeschlagen: Da steht zu wenig Text zum Auswerten — ein Transkript bzw. ein paar Sätze, was besprochen wurde.');
 
   // 22.12. (Paket 2.2): diktierter Nachbericht ohne Bezug → der letzte schon begonnene eigene Business-Termin von heute/gestern mit Kontakt bzw. Deal.
