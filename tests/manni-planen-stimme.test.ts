@@ -146,6 +146,9 @@ describe('plan_pruefen — rein', () => {
     expect((r.bild as { mitPlan?: number[] }).mitPlan).toEqual([4000, -500]);
     expect(r.text).toMatch(/nur gedacht, nicht gespeichert/);
     expect(r.vorschlaege).toContainEqual({ art: 'engpass', woche: '2026-12-28' });
+    // 23.12. (Vorlage zuerst): der gedachte Posten kommt als erster Vorschlag — als Karte über erfasse_planposten, nie selbst angelegt.
+    expect(r.vorschlaege[0]).toEqual({ art: 'zusatz_festhalten', posten: 0 });
+    expect(r.text).toMatch(/zusatz_festhalten posten=1 → als Karte über erfasse_planposten/);
   });
 
   it('Konto „nur Business“: Was-wäre-wenn nicht gerechnet, klarer Satz, keine zweite Linie', () => {

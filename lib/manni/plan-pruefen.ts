@@ -112,7 +112,9 @@ export type PlanVorschlag =
   | { art: 'aufgaben_fehlen'; meilenstein: string }
   | { art: 'ueberfaellig'; meilenstein: string }
   | { art: 'woche_ueber'; woche: string }
-  | { art: 'engpass'; woche: string };
+  | { art: 'engpass'; woche: string }
+  /** 23.12.: Was-wäre-wenn gerechnet → den Posten auf Wunsch festhalten (Karte über erfasse_planposten, Werte aus der Frage). */
+  | { art: 'zusatz_festhalten'; posten: number };
 
 export interface PlanErgebnis {
   text: string;
@@ -189,6 +191,8 @@ export function planPruefung(e: { sicht: 'privat' | 'business'; heute: string; e
       const tiefMit = g.mitPlan.reduce((m, w) => Math.min(m, w.stand), g.start);
       z.push(`  Was wäre, wenn (${eingabe.zusatz.map(p => `${eur(p.betrag)} ${p.rhythmus === 'einmal' ? 'einmal' : 'je Monat'} ab ${p.ab}${p.bis ? ` bis ${p.bis}` : ''}`).join(' · ')}; nur gedacht, nicht gespeichert): tiefster Stand ${eur(tiefMit)} (${tiefMit >= tief ? 'gleich' : `${eur(tiefMit - tief)} gegenüber jetzt`}) · ${engPlan ? `unter null ab der Woche ${engPlan.von} (KW ${kw(engPlan.von)})` : 'kein Engpass in 12 Wochen'}. Festhalten nur über erfasse_planposten (Karte).`);
       if (engPlan && !eng) vorschlaege.push({ art: 'engpass', woche: engPlan.von });
+      // Vorlage zuerst (23.12., Prüfgespräch: „Soll ich den Betrag festhalten?“ statt einer Karte): der gedachte Posten als Vorschlag ganz vorn.
+      vorschlaege.unshift(...eingabe.zusatz.map((_, i) => ({ art: 'zusatz_festhalten' as const, posten: i })));
       bild = liquiditaetBild({ start: g.start, wochen: g.staende }, { wochen: g.mitPlan });
     }
   } else if (g.art === 'privat') {
@@ -239,6 +243,7 @@ export function planPruefung(e: { sicht: 'privat' | 'business'; heute: string; e
     z.push(`VORSCHLÄGE (${vs.length}; je einer eine Karte über die vorhandenen Wege, erst Vorlage, nie selbst anlegen):`,
       ...vs.map(v => v.art === 'aufgaben_fehlen' ? `  aufgaben_fehlen meilenstein=${v.meilenstein} → Aufgaben über create_task an diesen Meilenstein (Vorschlag in den Worten der Person)`
         : v.art === 'ueberfaellig' ? `  ueberfaellig meilenstein=${v.meilenstein} → neuer Termin oder erledigt über setze_meilenstein bzw. aktion_vorbereiten`
+        : v.art === 'zusatz_festhalten' ? `  zusatz_festhalten posten=${v.posten + 1} → als Karte über erfasse_planposten vorbereiten (Betrag, Rhythmus, ab wie im Was-wäre-wenn) — die Karte wartet auf das Ja`
         : v.art === 'woche_ueber' ? `  woche_ueber woche=${v.woche} → entlasten: Posten verschieben (aktion_vorbereiten) oder Zeit blocken (plan_block)`
         : `  engpass woche=${v.woche} → Zahlung/Einnahme planen über erfasse_planposten (Karte) oder Forderungen nachfassen (rechnungen_lage)`));
   } else z.push('VORSCHLÄGE: keine — der Plan trägt im Horizont.');
