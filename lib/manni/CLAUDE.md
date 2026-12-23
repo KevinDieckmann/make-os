@@ -874,3 +874,22 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
 - **„Warum?“** = Aktion `warum` der Thread-Route (nur Besitzerin, nur `warumAm` — der erste Zeitpunkt an der Nachricht, `warumMarkieren`); das Dock meldet beim Aufklappen.
 - **Wochen-Rückblick** `manni_woche` (lesen, frei): letzte 7 Tage im Bereich des Gesprächs (ohne Bereich → Absage) — Läufe, Karten, Daumen, Warum, neue Merksätze; nur Zahlen
   und feste Sätze. Gesparte Minuten misst MAKE OS noch nicht (steht so da).
+
+## Auf 10/10 (23.12. abends; Wächter `tests/manni-bild-sichtbar.test.ts`, `tests/manni-bereich-anfordern.test.ts`, `tests/manni-gedaechtnis-auswahl.test.ts`, `tests/ablauf-wochenabschluss.test.ts`)
+- **Bild bleibt stehen:** das Bild einer Antwort hält die Blase offen (`KlarEingang.bild`, klar-zustand.ts) und steht im Gesprächsmodus unter dem Untertitel
+  (ManniDock `klar-untertitel-bild`). Mehrere Bilder in einem Zug → feste Rangfolge `BILD_RANG` (antwort-bild.ts), nie „das letzte“. Trägt ein Werkzeug-Ergebnis
+  ein Bild, hängt die Route `BILD_HINWEIS` an (nie in Telegram — `telegramKanal`): Manni nennt nur Ergebnis + nächsten Schritt.
+- **Karte liegt bereit:** nach einem Vorschlag im Stapel (`lauf.gestapelt`) hängt die Route `KARTE_HINWEIS` an — Manni sagt „liegt als Karte bereit“, nie
+  „ich lege an“/„soll ich anlegen?“.
+- **Bereich anfordern** (`lib/manni/bereich-anfordern.ts`, rein): fehlt im Zug ein Werkzeug, holt Manni mit `bereich_anfordern` die Werkzeuge EINES Bereichs
+  für die nächste Runde (Schleife liest `tools` je Runde neu). Nur Bereiche des Modus (`werkzeugBereichImModus`, lagebild-privat nur Privat), nur was `darf`
+  erlaubt (`verfuegbar`), ≤ 2 je Zug, ≤ 10 neue je Anforderung, Vertrag `lesen` (Steuerung wie `ansicht_zeigen`, steht in `MANNI_BUEHNE` → zählt nicht in die 20).
+  Neue Bereiche brauchen nichts extra — sie stehen über `MANNI_BEREICHE` bereit.
+- **Gedächtnis im Prompt nach der Frage** (`fuerPrompt(fakten, max, frage)`): Themen, die ein Wort (≥ 4 Zeichen) mit der Frage teilen, stehen vorn; was
+  nicht passt, nennt die letzte Zeile („+N weitere Themen … frag_gedaechtnis“) — nie still weggelassen.
+- **Plan prüfen › Was-wäre-wenn:** der gedachte Posten ist der erste Vorschlag (`zusatz_festhalten`) → Karte über `erfasse_planposten`; gespeichert wird nur nach dem Ja.
+- **Wochenabschluss** (Ablauf-Art `wochenabschluss`, nur Business, lib/ablauf/arten/wochenabschluss.ts): Vertriebswoche in Zahlen · Plan-Treue · was hängt ·
+  Top 3 als Karten (`aufgabe_aendern`) · Lernsatz als Karte · Abschluss (zählt nur). Auslöser „Wochenabschluss“, „Woche abschließen“; „Wie war die Woche im
+  Vertrieb?“ bleibt die reine Lese-Frage (`wochenbilanz`).
+- **Fokus-Satz** („Starte einen Fokus …“) bringt `fokus_schalten` im Bereich Planung nach vorn, auch wenn der Satz vier Bereiche zieht.
+- **Feiertage** nach dem Land der Instanz (`MAKE_OS_BUNDESLAND`, Vorgabe NRW; lib/aufgaben/feiertage.ts) — Texte nennen `landKurzname()`, nie fest „NRW“.
