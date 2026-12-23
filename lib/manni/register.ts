@@ -28,6 +28,7 @@ import { MAIL_REGISTER } from '@/lib/manni/mail-entwurf';
 import { MAIL_NEU_REGISTER } from '@/lib/manni/mail-neu';
 import { FOLLOWUP_REGEL_REGISTER } from '@/lib/manni/followup-regel-werkzeuge';
 import { AUTOMATIK_REGISTER } from '@/lib/manni/automatik-werkzeuge';
+import { VERTRIEB_ASSIST_REGISTER } from '@/lib/manni/vertrieb-assist-werkzeuge';
 import { KUNDENGEWINNUNG_REGISTER } from '@/lib/manni/kundengewinnung-werkzeuge';
 import { MEHRKANAL_REGISTER } from '@/lib/manni/mehrkanal-server';
 import { BRAIN_AUFTRAG_REGISTER } from '@/lib/manni/brain-auftraege';
@@ -459,6 +460,7 @@ export const REGISTER: Record<string, Eintrag> = {
   ...MAIL_REGISTER,
   ...MAIL_NEU_REGISTER, // 19.12.: neue Mail an einen Kontakt — legt nur die Karte (lib/manni/mail-neu.ts)
   ...AUTOMATIK_REGISTER, // 22.12.: Automatik-Lage, Deals in Gefahr, Prognose — nur lesen (lib/manni/automatik-werkzeuge.ts)
+  ...VERTRIEB_ASSIST_REGISTER, // 23.12.: Hängende Deals, eingeschlafene Leads, Montagsbericht, Angebot im Anruf — lesen + Karten (lib/manni/vertrieb-assist-werkzeuge.ts)
   ...KUNDENGEWINNUNG_REGISTER, // 22.12. (Kundengewinnung 2.6): Funde-Stand, Antworten, Einwände lesen · Firmen-Suche nur als Karte
   ...FOLLOWUP_REGEL_REGISTER, // 19.12.: Follow-up-Regel als Karte, eigene Regeln lesen/abbrechen (lib/manni/followup-regel-werkzeuge.ts)
   ...BRAIN_AUFTRAG_REGISTER, // 19.12. spät: Auftrag für Claude, Lernsatz — legen nur die Karte (lib/manni/brain-auftraege.ts)

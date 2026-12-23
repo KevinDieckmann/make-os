@@ -25,6 +25,7 @@ import { MAIL_WERKZEUG_DEFS } from './mail-entwurf';
 import { MAIL_NEU_WERKZEUG_DEFS } from './mail-neu';
 import { FOLLOWUP_REGEL_WERKZEUG_DEFS } from './followup-regel-werkzeuge';
 import { AUTOMATIK_WERKZEUG_DEFS } from './automatik-werkzeuge';
+import { VERTRIEB_ASSIST_WERKZEUG_DEFS } from './vertrieb-assist-werkzeuge';
 import { KUNDENGEWINNUNG_DEFS } from './kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUG_DEFS } from './mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUG_DEFS } from './brain-auftraege';
@@ -610,6 +611,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(MAIL_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(MAIL_NEU_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: neue Mail an einen Kontakt (Karte)
     ...(AUTOMATIK_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 22.12.: Automatik-Lage, Deals in Gefahr, Prognose
+    ...(VERTRIEB_ASSIST_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 23.12.: Hängende Deals, eingeschlafene Leads, Montagsbericht, Angebot im Anruf
     ...(KUNDENGEWINNUNG_DEFS as unknown as WerkzeugDef[]), // 22.12. (Kundengewinnung 2.6)
     ...(FOLLOWUP_REGEL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: Follow-up-Regel (Karte, Lage, Abbrechen)
     ...(MEHRKANAL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (Karte)

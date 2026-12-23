@@ -130,6 +130,11 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   automatik_lage: z('lesen', { fremd: 'prozesse', gekapselt: true }),
   deals_in_gefahr: z('lesen', MT),
   prognose: z('lesen', MT),
+  // 23.12. Vertriebs-Assistenten (lib/manni/vertrieb-assist-werkzeuge.ts): lesen + höchstens Karten in den Stapel (crm_vorschlag/lege) — Titel/Namen gekapselt.
+  deals_haengen: z('vorschlag', MT),
+  leads_eingeschlafen: z('vorschlag', MT),
+  vertrieb_montag: z('vorschlag'),
+  angebot_im_anruf: z('vorschlag'),
   // 22.12. (Kundengewinnung 2.6, lib/manni/kundengewinnung-werkzeuge.ts): Funde-Stand und Einwand-Bibliothek nur Zahlen/eigene Sätze; Antworten der Woche
   // tragen Namen aus der Kartei → gekapselt; die Firmen-Suche stellt Einstellungen um und startet einen Lauf (OSM) — nur als Karte (Register: Freigabe).
   // 23.12. (Lücke 9): Teil „zielliste“ trägt Firmennamen aus Recherchen (Text Dritter) → gekapselt; der Funde-Stand selbst bleibt Zahlen in der Kopfzeile.

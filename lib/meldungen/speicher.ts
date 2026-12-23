@@ -109,6 +109,8 @@ export function telegramText(m: Pick<Meldung, 'art' | 'titel'> & Partial<Pick<Me
   // Prozesse (21.10., C1): nie Prozess-, Kunden- oder Personennamen auf einen Messenger.
   // Manni von selbst (14.12.): die Morgen-Runde „Was hängt“ — nie Titel, Kunden oder Zahlen auf einen Messenger.
   if (m.art === 'prozess' && m.bezug?.id === 'manni-runde') return 'Manni hat etwas für dich bereit — Details in MAKE OS';
+  // Vertriebs-Assistenten (23.12., lib/manni/vertrieb-assist-server.ts): hängende Deals (`vd-`), eingeschlafene Leads (`vk-`), Montagsbericht (`vm-`) — nie Deal, Kunde oder Zahl.
+  if (m.art === 'prozess' && /^v[dkm]-/.test(m.bezug?.id ?? '')) return 'Im Vertrieb wartet etwas auf dich — Details in MAKE OS';
   if (m.art === 'prozess') return 'Ein Prozess braucht dich — Details in MAKE OS';
   // Formulare (25.10.): nie Firma, Nummer oder Vertriebler auf einen Messenger.
   // Bausteine (31.10.): eine Bestellung der Website wartet — nie Firma, Baustein oder Betrag auf einen Messenger (Glocke mit der vorhandenen Art „angebot“).

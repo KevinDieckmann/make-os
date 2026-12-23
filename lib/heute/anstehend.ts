@@ -33,7 +33,8 @@ import { bereichVonGesellschaft } from '@/lib/einheiten';
 import type { Mandat } from '@/lib/crm/typen';
 
 /** `bereich` (10.10.): Bereich des Kalenders (lib/kalender/space.ts `spaceVonKalender`) — für die Sicht Privat · Business. */
-export interface ATermin { id: string; titel: string; start: string; ende: string; ganztags: boolean; ort?: string; art: string; href: string; laeuft: boolean; bereich?: 'privat' | 'business' }
+/** `mitKontakt` (23.12., Vertriebs-Block im Briefing): der Termin trägt einen Bezug auf einen Kontakt der Kartei (Kennung oder Gast) — nur das Zeichen, nie die Kennung. */
+export interface ATermin { id: string; titel: string; start: string; ende: string; ganztags: boolean; ort?: string; art: string; href: string; laeuft: boolean; bereich?: 'privat' | 'business'; mitKontakt?: true }
 /** `business` (08.10., Lücke 7): eine Business-Frist — die Glocke hält sie in einer Business-freien Zeit zurück. */
 export interface AFrist { id: string; art: Frist['art'] | 'event'; tag: string; titel: string; unter?: string; href: string; inTagen: number; kuendigung?: true; business?: true }
 export interface AFollowup { id: string; text: string; name: string; faellig: string; uhrzeit?: string; tageUeber: number; quelle: string; href: string }
@@ -156,6 +157,7 @@ export function termineHeute(termine: readonly (TerminMitBezug & { wer?: string 
     .map(t => ({
       id: t.id, titel: t.titel, start: t.start, ende: t.ende, ganztags: t.ganztags, ...(t.ort ? { ort: t.ort } : {}), art: t.art,
       href: WEG.termin(t.id, heute), laeuft: !t.ganztags && t.start <= jetztWand,
+      ...(t.bezug?.kontaktId || t.gastKontakte?.length ? { mitKontakt: true as const } : {}),
     }))
     .sort((a, b) => Number(b.ganztags) - Number(a.ganztags) || a.start.localeCompare(b.start));
 }

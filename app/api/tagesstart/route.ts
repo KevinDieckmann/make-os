@@ -265,6 +265,19 @@ export async function POST(req: Request) {
     schritte.push({ name: 'Manni: Was hängt', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
   }
 
+  // 0f0b) Vertriebs-Assistenten (23.12., lib/manni/vertrieb-assist-server.ts): Glocke je hängendem eigenen Deal (je Deal und Woche einmal), Karten „wieder
+  //       melden“ für eingeschlafene Leads (je Kontakt und Monat einmal), montags der Hinweis auf den Vertriebsbericht — ohne KI, nur Business, Texte neutral.
+  if (laufInArt('manni-runde')) try {
+    if (!(await imHaushaltOderSystemlauf(req))) schritte.push({ name: 'Manni: Vertrieb', ok: false, info: 'nur im Haushalt des Inhabers' });
+    else {
+      const { vertriebMorgenlauf } = await import('@/lib/manni/vertrieb-assist-server');
+      const v = await vertriebMorgenlauf(today);
+      schritte.push({ name: 'Manni: Vertrieb', ok: true, info: [v.deals ? `${v.deals} Deal-Warnung${v.deals === 1 ? '' : 'en'}` : 'kein Deal hängt neu', v.karten ? `${v.karten} Karte${v.karten === 1 ? '' : 'n'} „wieder melden“` : '', v.montag ? 'Montagsbericht angekündigt' : ''].filter(Boolean).join(' · ') });
+    }
+  } catch (err) {
+    schritte.push({ name: 'Manni: Vertrieb', ok: false, info: err instanceof Error ? err.message : 'Fehler' });
+  }
+
   // 0f1) Head of Recht (10.10., lib/recht): einmal je ISO-Woche der Recht-Check (Fristen 4 Wochen, Pflichten-Ampel, was fehlt, Datenschutz-Zähler —
   //      ohne Modell) mit Vorschlägen in den Stapel, und je Gesellschaft mit fälliger Runde die Vorbereitung der Risikorunde — idempotent, nur Vorschläge.
   if (laufInArt('head-recht')) try { // 29.11.: nur voll/business (lib/instanz/laeufe.ts)

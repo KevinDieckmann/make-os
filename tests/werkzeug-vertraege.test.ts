@@ -113,7 +113,9 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'extern_oeffnen',
   // 22.12. (Abdeckung): offene Buchungsanfragen lesen (gekapselt) · Visitenkarte aus dem Chat-Foto lesen (gekapselt, KI-Tor crm).
   'buchungsanfragen_lage', 'visitenkarte_lesen',
-  'plan_pruefen']);
+  'plan_pruefen',
+  // 23.12. Vertriebs-Assistenten (lib/manni/vertrieb-assist-werkzeuge.ts): hängende Deals, eingeschlafene Leads, Montagsbericht, Angebot im Anruf — Karten.
+  'deals_haengen', 'leads_eingeschlafen', 'vertrieb_montag', 'angebot_im_anruf']);
 
 const konto = (id: string, speicher: string, rolle: 'inhaber' | 'mitglied', extra: Record<string, unknown> = {}) =>
   ({ id, speicher, email: `${speicher}@example.invalid`, name: speicher, rolle, hash: 'x', salz: 'y', angelegt: '2026-01-01', teilt: { gesundheit: [] }, haushalt: 'haus', ...extra });

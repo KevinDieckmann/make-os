@@ -78,6 +78,8 @@ const FREI = [
     'plan_pruefen',
     // 23.12. Vertriebs-Hebel: Anruf-Vorbereitung, Deal-Gründe (lesen) · nächste Schritte (nur Karten — gewirkt wird erst mit dem Ja).
     'anruf_vorbereiten', 'deal_gruende', 'vertrieb_naechste_schritte',
+    // 23.12. Vertriebs-Assistenten: lesen + höchstens Karten (crm_vorschlag/lege) — gewirkt wird erst mit dem Ja.
+    'deals_haengen', 'leads_eingeschlafen', 'vertrieb_montag', 'angebot_im_anruf',
 ];
 /** Wirken erst nach dem Klick der Person im Stapel. */
 const FREIGABE = [

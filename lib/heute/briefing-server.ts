@@ -13,9 +13,14 @@ import { fokusSichtFuer, type FokusSicht } from '@/lib/planung/fokus-server';
 import { tagesDaten } from './top3-server';
 import { briefingSaetze, type BriefingZahlen } from './briefing';
 import type { TopBereich } from './top3';
+import { vertriebSatz, type VertriebBriefing } from '@/lib/crm/vertrieb-assist';
 
 /** `zahlen` (11.10.): dieselben Zahlen, aus denen die Sätze entstehen — die Karte zeigt sie als Lage-Kacheln über dem Text (nichts Neues, nur als Bild). */
-export interface BriefingAntwort { tag: string; bereich: TopBereich; saetze: string[]; text: string; zahlen: BriefingZahlen }
+/**
+ * `vertrieb` (23.12., optional, NUR Business): der Vertriebs-Block — Termine mit Kontakten, fällige Follow-ups, wartende Karten, Top 3 hängende Deals
+ * (nur Kennung + eigener Grund), Tagesziel (lib/manni/vertrieb-assist-server.ts). Privat bekommt das Feld nie.
+ */
+export interface BriefingAntwort { tag: string; bereich: TopBereich; saetze: string[]; text: string; zahlen: BriefingZahlen; vertrieb?: VertriebBriefing; vertriebSatz?: string }
 
 const sicher = async <T>(p: Promise<T>, sonst: T): Promise<T> => { try { return await p; } catch { return sonst; } };
 
@@ -71,6 +76,8 @@ export async function briefingLesen(person: string, bereich: TopBereich, jetzt: 
     const r = await briefingZahlen(person, bereich, jetzt);
     if (!r) return null;
     const saetze = briefingSaetze(r.zahlen);
-    return { tag: r.tag, bereich, saetze, text: saetze.join(' '), zahlen: r.zahlen };
+    // 23.12.: der Vertriebs-Block nur in Business (Privat ruft den Vertrieb gar nicht erst).
+    const vertrieb = bereich === 'business' ? await sicher((async () => (await import('@/lib/manni/vertrieb-assist-server')).vertriebBriefingLesen(person, bereich, jetzt))(), null) : null;
+    return { tag: r.tag, bereich, saetze, text: saetze.join(' '), zahlen: r.zahlen, ...(vertrieb ? { vertrieb, vertriebSatz: vertriebSatz(vertrieb) } : {}) };
   });
 }

@@ -19,5 +19,6 @@ export async function GET(req: Request) {
   const b = await briefingLesen(z.person, space);
   if (!b) return NextResponse.json({ ok: false, error: space === 'privat' ? 'Dieses Konto hat keinen Privat-Bereich.' : 'Dieses Konto gehört zu keinem Haushalt.' }, { status: 403 });
   // `zahlen` (11.10.): dieselben Zahlen wie im Text — die Karte zeichnet sie als Lage (Termine, Überfällig, Freigaben, Top 3).
-  return NextResponse.json({ ok: true, tag: b.tag, space, saetze: b.saetze, text: b.text, zahlen: b.zahlen }, { headers: { 'Cache-Control': 'no-store' } });
+  // `vertrieb` (23.12.): nur in Business (der Server legt ihn in Privat gar nicht an).
+  return NextResponse.json({ ok: true, tag: b.tag, space, saetze: b.saetze, text: b.text, zahlen: b.zahlen, ...(space === 'business' && b.vertrieb ? { vertrieb: b.vertrieb, vertriebSatz: b.vertriebSatz } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
 }

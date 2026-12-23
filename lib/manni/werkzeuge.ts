@@ -30,6 +30,7 @@ import { MAIL_WERKZEUGE } from '@/lib/manni/mail-entwurf';
 import { MAIL_NEU_WERKZEUG, MAIL_NEU_WERKZEUGE } from '@/lib/manni/mail-neu';
 import { FOLLOWUP_REGEL_WERKZEUGE } from '@/lib/manni/followup-regel-werkzeuge';
 import { AUTOMATIK_WERKZEUGE } from '@/lib/manni/automatik-werkzeuge';
+import { VERTRIEB_ASSIST_WERKZEUGE } from '@/lib/manni/vertrieb-assist-werkzeuge';
 import { KUNDENGEWINNUNG_WERKZEUGE } from '@/lib/manni/kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUGE } from '@/lib/manni/mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUGE } from '@/lib/manni/brain-auftraege';
@@ -1257,6 +1258,7 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   // 19.12.: Follow-up-Regel (lib/manni/followup-regel-werkzeuge.ts) — Karte, eigene Regeln lesen, abbrechen; prüfen Person, Haushalt und Sicht selbst.
   ...FOLLOWUP_REGEL_WERKZEUGE,
   ...AUTOMATIK_WERKZEUGE, // 22.12.: automatik_lage, deals_in_gefahr, prognose (lib/manni/automatik-werkzeuge.ts)
+  ...VERTRIEB_ASSIST_WERKZEUGE, // 23.12.: deals_haengen, leads_eingeschlafen, vertrieb_montag, angebot_im_anruf (lib/manni/vertrieb-assist-werkzeuge.ts)
   ...KUNDENGEWINNUNG_WERKZEUGE, // 22.12. (Kundengewinnung 2.6): funde_stand, funde_suche_vorbereiten, antworten_woche, einwaende_haeufig
   // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe als Karte (lib/manni/mehrkanal-server.ts) — prüft Person, Haushalt, Sicht und darfSteuern selbst.
   ...MEHRKANAL_WERKZEUGE,

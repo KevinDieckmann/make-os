@@ -825,7 +825,7 @@ export const PRIVAT_VORGESCHLAGEN = 'VORGESCHLAGEN, NICHT AUSGEFÜHRT — Der Vo
 export const PRIVAT_NICHT_VORGESCHLAGEN = 'Nicht vorgeschlagen: Die Prüfung in der Markttraktion hat nicht gepasst. Details gehören zu Business — sag der Person, dass sie es oben unter „Business“ fragen kann.';
 
 /** Das Werkzeug `crm_vorschlag`: prüfen, Vorher/Nachher rechnen, als Stapel-Art „crm“ ablegen — ändert nichts. */
-export async function crmVorschlag(input: Eingabe, _origin: string, person?: string, kontext?: { herkunft?: string; sicht?: 'privat' | 'business'; uebernahme?: 'je-feld' | 'sammel'; zoe?: { fremdGelesen?: boolean }; vorschlagFremd?: boolean }): Promise<WerkzeugRueckgabe> {
+export async function crmVorschlag(input: Eingabe, _origin: string, person?: string, kontext?: { herkunft?: string; sicht?: 'privat' | 'business'; uebernahme?: 'je-feld' | 'sammel'; zoe?: { fremdGelesen?: boolean }; vorschlagFremd?: boolean; /** 23.12.: feste Kennung der Wirkung (Server-Läufe, z. B. „je Kontakt und Monat“) — liegt sie schon im Stapel, kommt keine zweite Karte. */ einmalig?: string }): Promise<WerkzeugRueckgabe> {
   try {
     const s = await crmSicht(person);
     if (!s || !person) return fehlschlag('rechte', NICHT_IM_HINTERGRUND);
@@ -847,6 +847,7 @@ export async function crmVorschlag(input: Eingabe, _origin: string, person?: str
       eingabe: { ...p.eingabe, ...(kontext?.uebernahme ? { _uebernahme: kontext.uebernahme } : {}) }, person, quelle: 'gespraech', bezug: { art: 'crm', id: p.bezugId },
       // 19.12. (P1): Archiv/Papierkorb tragen die Rechteklasse der Wirkung — `freigabeWegPruefen` lässt sie dann nur per Klick aus der eigenen Sitzung zu.
       ...(ABLAGE_ARTEN.has(art) ? { rechte: 'loeschen' } : {}),
+      ...(kontext?.einmalig ? { einmalig: kontext.einmalig } : {}),
       // Aus dem Agenten-Bereich (Durchstich 09.10.): „<Head>: …“ vorne — der Vorschlag zählt dann beim Head (Zähler, Annahmequote).
       ...(kontext?.herkunft || text(input.begruendung, 400) ? { anlass: [kontext?.herkunft, text(input.begruendung, 400)].filter(Boolean).join(' — ').slice(0, 600) } : {}),
     });

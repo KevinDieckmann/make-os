@@ -8,11 +8,13 @@
 // dazu fällige Follow-ups) als Kacheln mit dem Weg dorthin (`Lage`, components/os/ui/lage.tsx). Dieselben Zahlen wie im Text, vom Server.
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { FARBE as C, TYP } from '@/lib/make-one/design';
 import { SPACE_FARBE, SPACE_LABEL } from '@/lib/make-one/space-regeln';
 import { WEG } from '@/lib/wege';
 import { Karte, Ueberschrift, Leer, Lage, type LageEintrag } from '../ui';
 import type { TopBereich } from '@/lib/heute/top3';
+import type { VertriebBriefing } from '@/lib/crm/vertrieb-assist';
 import type { BriefingZahlen } from '@/lib/heute/briefing';
 import { assistentName } from '@/lib/make-one/assistent';
 
@@ -48,16 +50,19 @@ export const heuteGeaendert = (): void => { if (typeof window !== 'undefined') w
 export function BriefingKarte({ i, sicht, titel, vorgabe, vorgabeZahlen }: { i: number; sicht: TopBereich; titel?: string; vorgabe?: string[]; vorgabeZahlen?: BriefingZahlen }) {
   const [saetze, setSaetze] = useState<string[] | null | undefined>(vorgabe);
   const [zahlen, setZahlen] = useState<BriefingZahlen | null>(vorgabeZahlen ?? null);
+  // 23.12.: Vertriebs-Block — kommt vom Server nur in Business (Privat bekommt das Feld nie).
+  const [vertrieb, setVertrieb] = useState<{ satz: string; v: VertriebBriefing } | null>(null);
   const laden = useCallback(async () => {
     try {
       const r = await fetch(`/api/heute/briefing?space=${sicht}`, { cache: 'no-store' });
-      const d = r.ok ? await r.json() as { saetze?: string[]; zahlen?: BriefingZahlen } : null;
+      const d = r.ok ? await r.json() as { saetze?: string[]; zahlen?: BriefingZahlen; vertrieb?: VertriebBriefing; vertriebSatz?: string } : null;
       setSaetze(Array.isArray(d?.saetze) && d!.saetze!.length ? d!.saetze! : null);
       setZahlen(d?.zahlen && typeof d.zahlen === 'object' ? d.zahlen : null);
+      setVertrieb(sicht === 'business' && d?.vertrieb && typeof d.vertriebSatz === 'string' ? { satz: d.vertriebSatz, v: d.vertrieb } : null);
     } catch { setSaetze(prev => prev ?? null); }
   }, [sicht]);
   // Bereich gewechselt: Text UND Kacheln leeren, bis die Zahlen des neuen Bereichs da sind (nie kurz die des anderen Bereichs zeigen).
-  useEffect(() => { setSaetze(undefined); setZahlen(null); void laden(); }, [laden]);
+  useEffect(() => { setSaetze(undefined); setZahlen(null); setVertrieb(null); void laden(); }, [laden]);
   useEffect(() => {
     const frisch = () => { if (document.visibilityState === 'visible') void laden(); };
     const spaeter = () => { window.setTimeout(() => { void laden(); }, 600); };
@@ -73,6 +78,14 @@ export function BriefingKarte({ i, sicht, titel, vorgabe, vorgabeZahlen }: { i: 
       <Ueberschrift farbe={SPACE_FARBE[sicht]} erklaerung="heute.briefing">{titel ?? `Tages-Briefing · ${SPACE_LABEL[sicht]}`}</Ueberschrift>
       {zahlen && <div style={{ marginBottom: 14 }}><Lage eintraege={briefingLage(zahlen, sicht)} label={`Lage heute · ${SPACE_LABEL[sicht]}`} /></div>}
       {saetze === undefined ? <Leer>lade …</Leer> : <p style={{ margin: 0, fontSize: TYP.body, lineHeight: 1.6, color: zahlen ? C.inkDim : C.ink }}>{saetze.join(' ')}</p>}
+      {vertrieb && (
+        <div style={{ marginTop: 12, fontSize: TYP.body, lineHeight: 1.6, color: C.inkDim }}>
+          <p style={{ margin: 0 }}>{vertrieb.satz}</p>
+          {vertrieb.v.haengen.top.length > 0 && (
+            <p style={{ margin: '4px 0 0' }}>Hängt: {vertrieb.v.haengen.top.map((d, n) => <span key={d.id}>{n ? ' · ' : ''}<Link href={WEG.deal(d.id)} style={{ color: C.ink }}>{d.grund || 'Deal'}</Link></span>)}</p>
+          )}
+        </div>
+      )}
     </Karte>
   );
 }
