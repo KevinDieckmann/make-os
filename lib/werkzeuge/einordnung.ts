@@ -243,6 +243,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 22.12. (MANNI_5X_PLAN A6): Notiz für Claude = Vorschlag in _inbox/ (intern: nach fremdem Text erst Karte) · Wochen-Rückblick (nur Zahlen).
   claude_notiz: z('intern', { kategorie: null }),
   manni_woche: z('lesen', { kategorie: null }),
+  tagesbilanz_lesen: z('lesen'), // 23.12.: Tagesbilanz — Kategorie der Gruppe „aufgaben“
+  buchungslinks_lesen: z('lesen'), // 23.12.: eigene Buchungsseiten (Titel, Dauer, Link)
   // 18.12. (Vision Control F1, lib/manni/ablauf-werkzeuge.ts): geführte Abläufe. Starten und Weiter sind interne Handgriffe im eigenen Gespräch (nach
   // fremdem Text nur als Karte — Hülle; Werbesperre immer als Karte — Art). Die Lage kapselt selbst und trägt Text aus dem Bestand der Art
   // (Power Hour: Markttraktion). Keine feste Kategorie: die Art prüft den KI-Schalter ihres Bereichs selbst, kimmi etikettiert über `ablaufKategorien`.

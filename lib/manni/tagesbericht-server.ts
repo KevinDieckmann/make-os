@@ -16,9 +16,10 @@ export interface TagesbilanzLage extends Tagesbilanz {
   ausKartei: number;
 }
 
-export async function tagesbilanzLesen(person: string, modus: MissionModus, jetzt: Date = new Date()): Promise<TagesbilanzLage> {
+/** `immer` (23.12., Werkzeug `tagesbilanz_lesen`): auch vor 17 Uhr lesen — „Wie läuft mein Tag bisher?“. Die Karte am Abend bleibt bei 17 Uhr. */
+export async function tagesbilanzLesen(person: string, modus: MissionModus, jetzt: Date = new Date(), opt: { immer?: boolean } = {}): Promise<TagesbilanzLage> {
   const heute = localDay(jetzt);
-  const abend = istAbend(jetzt);
+  const abend = istAbend(jetzt) || opt.immer === true;
   if (!abend) return { ...tagesbilanz({ person, heute, modus, aufgaben: [], wege: {} }, false), ausKartei: 0 };
   const business = modus === 'business';
 

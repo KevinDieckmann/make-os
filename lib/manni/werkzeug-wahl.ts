@@ -260,6 +260,13 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       // 22.12. (MANNI_5X_PLAN A6): Wochen-Rückblick und „Was hast du gelernt?“ (manni_woche, nur lesen).
       'was hast du (diese|in dieser|letzte|die letzte|der letzten|vorige) woche', 'was hast du (alles |denn )?gelernt', 'was hat manni', 'rückblick', 'rueckblick', 'rückmeldungen', 'rueckmeldungen'),
     werkzeuge: ['lernsatz_merken', 'manni_woche'] },
+  // 23.12.: Tagesbilanz — „Wie war mein Tag?“, „Was habe ich heute geschafft?“, „Tagesabschluss“ (nur lesen).
+  { id: 'tagesbilanz', muster: W('wie war (mein|der|unser) tag', 'wie läuft (mein|der) tag', 'wie laeuft (mein|der) tag', 'was (habe|hab) ich heute', 'was haben wir heute', 'heute geschafft', 'heute erledigt',
+      'was ist heute (noch )?offen', 'tagesbilanz', 'tagesabschluss', 'tag abschließen', 'tag abschliessen', 'feierabend'),
+    werkzeuge: ['tagesbilanz_lesen'] },
+  // 23.12.: Buchungslink in Mail/Nachricht — „mit meinem Buchungslink“, „Link zum Termin buchen“.
+  { id: 'buchungslink', muster: W('buchungs-?(link|seite|kalender)', 'link zum (termin|buchen|terminbuchen)', 'termin(e)? (selbst )?buchen', 'calendly', 'terminlink'),
+    werkzeuge: ['buchungslinks_lesen', 'mail_neu_vorbereiten'] },
   { id: 'inbox', muster: W('e-?mails?', `mails?${E}`, 'postfach', 'whats-?app', `chats?${E}`, 'inbox', 'posteingang', 'nachricht', 'geschrieben', 'antwort', 'zurückschreib', 'zurueckschreib',
     'faden', 'mailverlauf', 'kam (heute|gestern) (rein|herein)'),
     // 18.12.: Antwort als Entwurf per Satz (Karte im Stapel); Wörter antwort, zurückschreib dazu.
@@ -489,7 +496,7 @@ export const ABLAUF_ART_WERKZEUGE: Readonly<Record<string, readonly string[]>> =
   'wiedervorlage-runde': ['crm_vorschlag', 'kontakt_akte'],
   'pipeline-review': ['deals_in_gefahr', 'prognose', 'deals_haengen'],
   // 23.12.: in der Power Hour das Angebot per Stimme und die Anruf-Vorbereitung zur Karte.
-  'power-hour': ['angebot_im_anruf', 'anruf_vorbereiten', 'gespraech_auswerten'],
+  'power-hour': ['angebot_im_anruf', 'anruf_vorbereiten', 'gespraech_auswerten', 'termin_vorbereiten'], // termin_vorbereiten 23.12.: Folgetermin im Anruf
 };
 
 export const VERTRIEB_PLATZ = ['qualifizierung_lage', 'einwand_antwort', 'setze_kunde'] as const;

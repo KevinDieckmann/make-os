@@ -43,7 +43,7 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   // 18.12.: Vorgangs-Gedächtnis (frühere Gespräche nachlesen) und eigene Regeln in Worten (Karte zum Ja).
   'fruehere_gespraeche', 'regel_anlegen', 'claude_auftrag', 'lernsatz_merken', 'claude_notiz',
   // 23.12.: Brain-Notiz ändern/verknüpfen (Karte mit vorher/nachher und Stand, lib/manni/notiz-aendern-werkzeug.ts).
-  'notiz_aendern', 'notiz_verknuepfen', 'manni_woche', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
+  'notiz_aendern', 'notiz_verknuepfen', 'manni_woche', 'tagesbilanz_lesen', 'buchungslinks_lesen', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
   // 13.12. Vision Control: Manni öffnet eine Ansicht auf der Bühne (nur Navigation).
   'ansicht_zeigen',
   // 13.12. Vision Control A2: Manni liest die Aufgaben-Lage und ändert eine Aufgabe.

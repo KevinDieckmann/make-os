@@ -24,6 +24,10 @@ export const LERNEN_WERKZEUG = 'lernsatz_merken';
 /** 22.12. (MANNI_5X_PLAN A6): kurze Notiz für Claude → Vorschlag in `_inbox/` mit `fuer: claude` · Wochen-Rückblick lesen. */
 export const CLAUDE_NOTIZ_WERKZEUG = 'claude_notiz';
 export const WOCHE_WERKZEUG = 'manni_woche';
+/** 23.12.: „Wie war mein Tag?“ — Tagesbilanz des Bereichs (lib/manni/tagesbericht-server.ts), auch vor 17 Uhr, nur Zahlen und Titel eigener Einträge. */
+export const TAGESBILANZ_WERKZEUG = 'tagesbilanz_lesen';
+/** 23.12.: die eigenen aktiven Buchungsseiten mit Link — damit Manni in einen Mail-Entwurf „Termin buchen“ setzen kann (nur lesen, nie Buchungen). */
+export const BUCHUNGSLINKS_WERKZEUG = 'buchungslinks_lesen';
 export const CLAUDE_NOTIZ_GRENZEN = { titel: 100, text: 1500 } as const;
 const KEINE_PERSON = 'Nicht ausgeführt: Dieses Werkzeug braucht eine angemeldete Person (kein Systemlauf).';
 
@@ -230,6 +234,45 @@ async function manniWoche(input: Record<string, unknown>, _origin: string, perso
   return t ? erfolg(t) : fehlschlag('rechte', 'Nicht ausgeführt: Dieser Bereich ist für dein Konto nicht freigegeben.');
 }
 
+/** Die Tagesbilanz als Text fürs Gespräch (rein): Satz, je Block die Zeilen mit Zahl und Weg. Nie still als vollständig — „mindestens“ bleibt stehen. */
+export function tagesbilanzText(b: { satz: string; bloecke: readonly { art: string; zeilen: readonly { anzahl: number; wort: string; href: string; zeit?: string; mindestens?: boolean; zahlen?: readonly { wort: string; anzahl: number }[] }[]; weitere?: number }[] }): string {
+  const NAME: Record<string, string> = { erledigt: 'Heute erledigt', offen: 'Noch offen', morgen: 'Morgen' };
+  const z: string[] = [b.satz];
+  for (const bl of b.bloecke) {
+    if (!bl.zeilen.length) continue;
+    z.push('', `${NAME[bl.art] ?? bl.art}:`);
+    for (const r of bl.zeilen) {
+      const zahl = bl.art === 'morgen' ? (r.zeit ? `${r.zeit} ` : '') : `${r.mindestens ? 'mindestens ' : ''}${r.anzahl} `;
+      const extra = r.zahlen?.length ? ` (${r.zahlen.map(x => `${x.anzahl} ${x.wort}`).join(', ')})` : '';
+      z.push(`- ${zahl}${r.wort}${extra} → ${r.href}`);
+    }
+    if (bl.weitere) z.push(`- und ${bl.weitere} weitere`);
+  }
+  return z.join('\n');
+}
+
+async function tagesbilanzWerkzeug(_input: Record<string, unknown>, _origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+  if (!person) return fehlschlag('rechte', KEINE_PERSON);
+  const bereich = bereichVon(kontext);
+  if (!bereich) return fehlschlag('eingabe', 'Nicht ausgeführt: Die Tagesbilanz gilt je Bereich — erst Privat oder Business wählen.');
+  const { tagesbilanzLesen } = await import('./tagesbericht-server');
+  const b = await tagesbilanzLesen(person, bereich, new Date(), { immer: true });
+  return erfolg(tagesbilanzText(b));
+}
+
+/** Die eigenen aktiven Seiten einer Person als Zeilen (rein). Nur Titel, Dauer und Link — nie Buchungen, Gäste oder Ort. */
+export function buchungslinkZeilen(seiten: readonly { slug: string; titel: string; dauerMin: number; person: string; aktiv: boolean }[], person: string, adresse: string | null): string[] {
+  return seiten.filter(x => x.aktiv && x.person === person).map(x => `- ${x.titel} (${x.dauerMin} Min.): ${adresse ?? ''}/buchen/${x.slug}`);
+}
+
+async function buchungslinksWerkzeug(_input: Record<string, unknown>, _origin: string, person?: string): Promise<WerkzeugRueckgabe> {
+  if (!person) return fehlschlag('rechte', KEINE_PERSON);
+  const [{ ladeBuchungBestand }, { aussenAdresse }] = await Promise.all([import('@/lib/kalender/buchung-speicher'), import('@/lib/innen')]);
+  const z = buchungslinkZeilen((await ladeBuchungBestand()).seiten, person, aussenAdresse());
+  if (!z.length) return erfolg('Du hast keine aktive Buchungsseite. Anlegen im Kalender unter „Automationen & Head“ › Buchungsseiten.');
+  return erfolg(['Deine aktiven Buchungsseiten (Link kann in einen Mail-Entwurf):', ...z].join('\n'));
+}
+
 // ── Verdrahtung (Spread in werkzeuge.ts · register.ts · werkzeug-defs.ts) ───────────────────────────────────────────────
 
 type Lauf = (input: Record<string, unknown>, origin: string, person?: string, kontext?: WerkzeugKontext) => Promise<WerkzeugRueckgabe>;
@@ -241,6 +284,9 @@ export const BRAIN_AUFTRAG_WERKZEUGE: Record<string, { gruppe: string; lauf: Lau
   // 22.12. (A6): Notiz für Claude (Vorschlag in _inbox/) · Wochen-Rückblick (nur lesen, nur Zahlen).
   [CLAUDE_NOTIZ_WERKZEUG]: { gruppe: 'wissen', lauf: claudeNotiz },
   [WOCHE_WERKZEUG]: { gruppe: 'wissen', lauf: manniWoche },
+  // 23.12.: Tagesbilanz (nur lesen) — Gruppe „aufgaben“, weil sie aus Aufgaben, Abläufen und (Business) Kartei-Aktivitäten zählt.
+  [TAGESBILANZ_WERKZEUG]: { gruppe: 'aufgaben', lauf: tagesbilanzWerkzeug },
+  [BUCHUNGSLINKS_WERKZEUG]: { gruppe: 'kalender', lauf: buchungslinksWerkzeug },
 };
 
 const kurz = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -252,6 +298,8 @@ export const BRAIN_AUFTRAG_REGISTER: Record<string, { gruppe: string; risiko: Ri
   // 22.12. (A6): frei — legt nur einen VORSCHLAG in _inbox/ (wirkt erst nach dem Annehmen im Brain); nach fremdem Text macht die Hülle eine Karte daraus.
   [CLAUDE_NOTIZ_WERKZEUG]: { gruppe: 'wissen', risiko: 'frei', vorschau: async i => ({ titel: 'Notiz für Claude vorschlagen', nachher: kurz(i.text, 200) }) },
   [WOCHE_WERKZEUG]: { gruppe: 'wissen', risiko: 'frei', vorschau: async i => ({ titel: 'Wochen-Rückblick lesen', nachher: i.teil === 'gelernt' ? 'Was ich gelernt habe' : 'Was ich gemacht habe' }) },
+  [TAGESBILANZ_WERKZEUG]: { gruppe: 'aufgaben', risiko: 'frei', vorschau: async () => ({ titel: 'Tagesbilanz lesen', nachher: 'Erledigt · offen · morgen' }) },
+  [BUCHUNGSLINKS_WERKZEUG]: { gruppe: 'kalender', risiko: 'frei', vorschau: async () => ({ titel: 'Buchungslinks lesen', nachher: 'Eigene aktive Buchungsseiten' }) },
 };
 
 export const BRAIN_AUFTRAG_WERKZEUG_DEFS = [
@@ -304,5 +352,14 @@ export const BRAIN_AUFTRAG_WERKZEUG_DEFS = [
       required: [],
       additionalProperties: false,
     },
+  },  {
+    name: TAGESBILANZ_WERKZEUG,
+    description: 'Liest die TAGESBILANZ im aktuellen Bereich: heute erledigt (Aufgaben, Abläufe, im Business auch Kontakte/Anrufe/Mails), noch offen (überfällig, Freigaben, Nachbereitung) und morgen (Fälligkeiten). Für „Wie war mein Tag?“, „Was habe ich heute geschafft?“, „Was ist heute noch offen?“, „Tagesabschluss“. Nur lesen, auch vor 17 Uhr.',
+    input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+  },
+  {
+    name: BUCHUNGSLINKS_WERKZEUG,
+    description: 'Liest DEINE aktiven Buchungsseiten mit Link (Titel, Dauer, Adresse /buchen/…). Nimm es, wenn eine Mail oder Nachricht einen Link zum Termin-Buchen tragen soll („schick ihm meinen Buchungslink“, „mit Link zum Termin“) — setz den Link dann in den Entwurf. Nur lesen.',
+    input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
 ];

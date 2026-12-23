@@ -315,6 +315,8 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['followup_regel_abbrechen'], wirkung: 'karte', modus: B },
 
   // ── Auswertung ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  { id: 'tagesbilanz', gruppe: 'auswertung', satz: 'Wie war mein Tag?', varianten: ['Was habe ich heute geschafft?', 'Was ist heute noch offen?', 'Tagesabschluss'],
+    werkzeuge: ['tagesbilanz_lesen'], wirkung: 'lesen', modus: BEIDE },
   { id: 'wochenbilanz', gruppe: 'auswertung', satz: 'Wie war die Vertriebswoche?', varianten: ['Wochenbilanz Vertrieb', 'Was hat der Vertrieb diese Woche geschafft?'],
     werkzeuge: ['vertrieb_woche', 'sales_lage'], wirkung: 'lesen', modus: B },
   { id: 'wochenabschluss', gruppe: 'auswertung', satz: 'Wochenabschluss', varianten: ['Lass uns die Woche abschließen', 'Woche abschließen', 'Wochenrückblick Vertrieb'],
