@@ -243,6 +243,9 @@ export function bildDerAntwort(kandidaten: readonly unknown[]): AntwortBild | nu
 }
 
 /** Satz für das Modell, wenn ein Werkzeug-Ergebnis ein Bild trägt: das Bild steht auf dem Bildschirm, die Antwort wiederholt die Zahlen nicht. */
+/** 23.12. (Prüfrunde: „Ich lege den Termin an … passt das so?“, obwohl die Karte schon lag): nach einem Vorschlag im Stapel weiß das Modell, dass
+ *  nichts mehr anzulegen ist — es sagt, dass die Karte bereitliegt, und fragt höchstens nach einer Änderung an ihr. */
+export const KARTE_HINWEIS = '[Hinweis für Manni: Die Karte liegt schon im Freigabe-Stapel und wartet auf das Ja. Sag „liegt als Karte bereit“ — nie „ich lege an“ oder „soll ich anlegen?“.]';
 export const BILD_HINWEIS = '[Hinweis für Manni: Ein Bild auf dem Bildschirm zeigt diese Zahlen. Nenne nur das Ergebnis in einem Satz und den nächsten Schritt — keine Aufzählung der Werte.]';
 
 /** Das Bild aus `WerkzeugErgebnis.daten` (Feld `bild`) — nie wirft es. */

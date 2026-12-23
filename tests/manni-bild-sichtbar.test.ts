@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RUHE_MS, klarBild, type KlarEingang } from '@/components/os/manni/klar-zustand';
-import { BILD_HINWEIS, BILD_RANG, bildDerAntwort, vergleichBild, zielBild, antwortBildAus } from '@/lib/manni/antwort-bild';
+import { BILD_HINWEIS, KARTE_HINWEIS, BILD_RANG, bildDerAntwort, vergleichBild, zielBild, antwortBildAus } from '@/lib/manni/antwort-bild';
 
 const lies = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 const T0 = 1_000_000;
@@ -55,7 +55,10 @@ describe('Bildauswahl fest statt Zufall', () => {
 describe('Das Modell weiß vom Bild', () => {
   it('Werkzeug-Ergebnis mit Bild trägt den Hinweis — nie in Telegram', () => {
     const route = lies('app/api/kimmi/route.ts');
-    expect(route).toMatch(/bildDa && !telegramKanal \? `\$\{lauf\.text\}\\n\$\{\(await import\('@\/lib\/manni\/antwort-bild'\)\)\.BILD_HINWEIS\}`/);
+    expect(route).toMatch(/bildDa && !telegramKanal \? hw\.BILD_HINWEIS : ''/);
+    // Nach einem Vorschlag im Stapel: das Modell sagt „liegt als Karte bereit“, nicht „ich lege an“ (Prüfrunde 23.12.).
+    expect(route).toMatch(/lauf\.gestapelt \? hw\.KARTE_HINWEIS : ''/);
+    expect(KARTE_HINWEIS).toMatch(/liegt als Karte bereit/);
     expect(BILD_HINWEIS).toMatch(/Bild/);
     expect(BILD_HINWEIS).not.toMatch(/\d/);
   });
