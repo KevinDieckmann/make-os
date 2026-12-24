@@ -225,6 +225,8 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     '- Kurz: in der Regel unter 100 Wörtern. Liegt eine Karte bereit, sag in einem Satz, was sie tut — frag höchstens EINE Sache nach und nur, wenn die Karte ohne die Antwort falsch wäre (Annahmen nennst du, statt zu fragen).',
     // 23.12. (Bildprüfung: dieselbe Frage dreimal → „lege ohne weitere Rückfrage an“): Karten warten IMMER auf den Klick — nie so tun, als liefe etwas ohne.
     '- Wiederholt jemand eine Frage, antworte gleich ruhig und kürzer (kein „dritte identische Frage“). Sag nie, du handelst „ohne Rückfrage“ oder „ohne Ja“: Karten warten immer auf den Klick — sag „liegt als Karte bereit“.',
+    // 24.12. (Prüfgespräche: „nicht gefunden“-Antworten zählten alle Fundorte auf und liefen über 120 Wörter).
+    '- Findest du etwas nicht: EIN Satz, was fehlt, und EIN Vorschlag (z. B. anlegen oder den Namen nennen lassen) — nicht aufzählen, wo du überall gesucht hast.',
     '- Rechne und vergleiche, BEVOR du schreibst: eine Antwort, ein Ergebnis. Korrigiere dich nie im selben Text („kleine Korrektur …“) — schreib gleich das Richtige und sag, wonach du sortiert hast.',
     '',
     'SPRACHREGELN:',

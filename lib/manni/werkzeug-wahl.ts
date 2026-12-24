@@ -176,7 +176,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12. (A3): Netzwerk-Pflege dazu (netzwerk_lage, netzwerk_erinnerung, event_notiz); Wörter netzwerk, lange nicht, kontaktpflege, melden bei.
   { id: 'event', muster: W(`events?${E}`, 'veranstaltung', 'gäste', 'gaeste', 'einladung', 'netzwerk', 'make\\.one', 'lange nicht', 'kontaktpflege', 'beziehungen pflegen', 'mal wieder (anrufen|melden)', 'nachbereit',
       // 19.12. (Runde 2 „Schärfen“): die Gästeliste in der Einzahl („Nimm den Gast von der Liste“, „Trag die Teilnahme ein“).
-      `gast${E}`, 'website besucht', 'auf unsere[rn]? (website|webseite|homepage)', 'gästeliste', 'gaesteliste', 'teilnahme', 'teilgenommen', 'vormerk'),
+      `gast${E}`, 'website besucht', 'auf unsere[rn]? (website|webseite|homepage)', 'gästeliste', 'gaesteliste', 'teilnahme', 'teilgenommen', 'vormerk',
+      // 24.12. (Prüfgespräche): „Setz … auf die Zielliste für die Messe“ fand den Bereich nicht — Messe und Zielliste gehören zum Event.
+      `messen?${E}`, 'zielliste'),
     // 19.12. (Abdeckung P2): marketing_stand (nur=gaeste) liefert die Kennungen der Teilnahmen für event_gast_status/event_gast_weg.
     werkzeuge: ['events_lage', 'netzwerk_lage', 'besuche_lage', 'event_notiz', 'netzwerk_erinnerung', 'marketing_stand', 'crm_vorschlag', 'kennzahlen'] },
   { id: 'crm-pflege', muster: W('dublette', 'datenqualit', 'kartei .{0,20}sauber', 'sauber .{0,20}kartei', 'fehlen daten', 'daten fehlen', 'stammdaten', 'import', 'verbindungsprüf', 'ablage', `pdf${E}`, 'anhang', 'angehängt', 'angehaengt', 'hochgeladen', 'tabelle', `csv${E}`, 'in die akte'),
