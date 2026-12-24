@@ -1055,6 +1055,16 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto › Meine Daten exportiert den Bestand; Heute › Top 3 zeigt die Festlegung des Tages',
     loeschfrist: 'rollend 45 Tage (ältere Tage fallen beim Schreiben heraus); Konto löschen entfernt den Bestand samt Tageskopien',
   }),
+  mit(H('manni-autonomie--*', 'Autonomie-Stufen je Person (je Bereich Privat/Business: Vorschlag oder selbst) — nur die Person selbst liest und schreibt sie.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Einstellung der Software',
+    art15: 'Konto › Meine Daten exportiert den Bestand; Vision Control › Mehr zeigt die Stufen',
+    loeschfrist: 'solange das Konto besteht; Konto löschen entfernt den Bestand',
+  }),
+  mit(H('manni-selbst--*', 'Was Manni selbst erledigt hat, je Person (Karten-Kennung, Werkzeug, eigener Titel, Tag) — nur die Person selbst liest sie.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — Nachvollziehbarkeit der eigenen Assistenz',
+    art15: 'Konto › Meine Daten exportiert den Bestand; Vision Control › Heute selbst gemacht zeigt ihn',
+    loeschfrist: 'rollend 30 Tage (ältere Einträge fallen beim Schreiben heraus); Konto löschen entfernt den Bestand',
+  }),
   // Vision Control › Morgen-Briefing (18.12., Paket B1): je Person nur der Berliner Tag, an dem das Welt-Briefing zuletzt lief — keine Inhalte.
   mit(H('welt-briefing-gesehen--*', 'Welt-Briefing je Person: nur der Tag, an dem es zuletzt lief (damit es einmal am Tag von selbst startet) — nur die Person selbst schreibt ihn.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — Nutzung der Software',
@@ -1442,6 +1452,8 @@ const JE_PERSON: readonly string[] = [
   'arbeitsmodus', 'arbeitsmodus--*', 'arbeitsrahmen--*', 'flaeche', 'flaeche--*', 'onboarding--*', 'ankommen--*', 'fokus-laufend--*',
   // Heute › Top 3 (10.10.): die eigene Festlegung des Tages — nur Aufgaben-Kennungen
   'heute-top3--*',
+  // Manni-Autonomie (24.12.): eigene Stufen und das Protokoll der selbst erledigten Karten
+  'manni-autonomie--*', 'manni-selbst--*',
   // Planung mit Manni (31.10.): der eigene Wochenvorschlag
   'wochenvorschlag--*',
   // Was ist neu (18.10.): das zuletzt gesehene Update je Person
@@ -1605,7 +1617,7 @@ const INSTANZ_ABWEICHUNG: Readonly<Record<string, InstanzZuordnung>> = {
   'zoe-gedaechtnis--*--neutral': 'gemischt', 'zoe-protokoll--*--unklar': 'gemischt', 'zoe-auftraege--*--unklar': 'gemischt', 'zoe-empfang--*--beide': 'gemischt',
   // je Person, aber Privat und Business in einem Bestand
   'postfaecher--*': 'gemischt', 'postfach-zugang--*': 'gemischt', 'oauth-tokens': 'gemischt', flaeche: 'gemischt', 'flaeche--*': 'gemischt',
-  'heute-top3--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',
+  'heute-top3--*': 'gemischt', 'manni-autonomie--*': 'gemischt', 'manni-selbst--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',
   // je Person, flüchtig bzw. je Instanz eigen
   arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'ankommen--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system', 'push-abos--*': 'system', 'welt-briefing-gesehen--*': 'system',
 };

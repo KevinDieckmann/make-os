@@ -799,6 +799,12 @@ export async function POST(req: Request) {
       const vorschlagIds = [...new Set(werkzeuge.map(w => w.vorschlagId).filter((x): x is string => typeof x === 'string' && !!x))];
       // Research in mehreren Teilen (19.12.): die erste Karte steht schon am Aufruf, die weiteren kommen dazu.
       for (const k of researchKarten) if (!vorschlagIds.includes(k)) vorschlagIds.push(k);
+      // Autonomie (24.12., lib/manni/autonomie.ts): Karten aus Bereichen, die die Person auf „selbst“ gestellt hat, erledigt Manni sofort —
+      // über denselben Weg wie ein Klick im Stapel. Alles andere bleibt Karte. Der Satz dazu kommt vom Server, nie vom Modell.
+      const selbstErledigt = strom?.signal.aborted ? [] : await (await import('@/lib/manni/autonomie-server')).selbstErledigen(person, vorschlagIds, origin).catch(() => []);
+      const selbstOk = selbstErledigt.filter(e => e.ok);
+      for (const e of selbstOk) { const i = vorschlagIds.indexOf(e.id); if (i >= 0) vorschlagIds.splice(i, 1); }
+      const selbstSaetze = selbstOk.length ? [(await import('@/lib/manni/autonomie')).selbstSatz(selbstOk.length)] : [];
       const schonGelaufen = () => werkzeuge.map(w => `${w.name}${w.gestapelt ? ' (Vorschlag im Stapel)' : w.ok ? '' : ' (fehlgeschlagen)'}`).join(', ');
       // Streaming: der Browser hat die Verbindung geschlossen — keine halbe Antwort im Thread. Lief noch kein Werkzeug, geht auch die Frage
       // wieder heraus (der Zug hat nicht stattgefunden; das Feld im Browser behält den Text). Lief schon eines, sagt ein Hinweis im Thread,
@@ -852,7 +858,7 @@ export async function POST(req: Request) {
         : werkzeuge.length ? `Erledigt: ${schonGelaufen()} — eine Zusammenfassung habe ich nicht mehr geschrieben; frag nach, wenn du Details willst.`
         : 'Ich habe gerade keine Antwort erzeugt — frag mich nochmal.';
       // Research (19.12.): der feste Satz zur Karte kommt vom Server — nie vom Modell, nie aus dem gekapselten Text.
-      const reply = [aus.text || fallback, ...researchSaetze].join('\n\n');
+      const reply = [aus.text || fallback, ...researchSaetze, ...selbstSaetze].join('\n\n');
       // Manni-Thread: Antwort anhängen, Marken des Zugs festhalten (nur ODER — einmal fremd gelesen, bleibt das Gespräch es).
       // Belegpflicht (18.12.): Zahlen der Antwort gegen das, was die Werkzeuge in DIESEM Zug geliefert haben (und die Frage) — nur ein Hinweis.
       const ohneBeleg = aus.text ? belegPruefen(aus.text, [...aus.werkzeugTexte, message, ...(zug ? fruehereBelege(zug.faden.nachrichten) : [])]).ohneBeleg : [];

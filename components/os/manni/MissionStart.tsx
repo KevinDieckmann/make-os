@@ -8,6 +8,7 @@
 // Bewertung 19.12.: am Handy steht „Mit <Assistent> sprechen“ direkt unter der einen Zahl und VOR dem Briefing, dazu „N warten auf dein Ja“; beim
 // ersten Start (keine Zahl, keine Karten — beides wirklich gelesen, nicht bloß nicht geladen) ein Leerzustand mit drei Wegen (lib/manni/einstiege.ts).
 
+import { AutonomieKarte } from './AutonomieKarte';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -114,6 +115,7 @@ export function MissionStart() {
         <div style={{ display: 'grid', gap: 16, marginTop: 12 }}>
           {/* Ansicht je Gerät (19.12. spät): Klar (Vorgabe) — nur Manni und die Eingabe, alles andere blendet bei Bedarf ein · Alles offen — die festen Spalten. */}
           <div><Schalter an={klarStand.ansicht === 'klar'} onChange={an => ansichtSetzen(an ? 'klar' : 'alles')} erklaerung="manni.ansichtKlar">Ansicht: Klar</Schalter></div>
+          <AutonomieKarte privat={privat} />
           {!privat && <CeoLaeufe />}
           {!privat && <CockpitUebernahme />}
           <div className="mission-zonen">

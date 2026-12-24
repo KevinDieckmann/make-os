@@ -40,6 +40,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
     kurzBusiness: 'Mit Manni per Stimme planen: „Passt der Plan?“ prüft Zeit, Geld und Aufgaben auf einmal. Manni öffnet Mails, zeigt zusammengehörende Dinge nebeneinander und antwortet mit Bild. Am Handy steht das Gespräch im Mittelpunkt.',
     abschnitte: [
       { art: 'neu', punkte: [
+        { text: 'Manni darf Kleines selbst erledigen: Unter Vision Control › „Mehr“ schaltet ihr je Bereich ein, dass er eigene Aufgaben und Notizen im Brain ohne Karte anlegt. Was er selbst gemacht hat, steht dort mit Link zum Öffnen; Wirkung nach außen, Geld und Löschen bleiben immer eine Karte.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Planen per Stimme: „Plan die Woche“, „Wie weit sind die Meilensteine?“ oder „Was wäre, wenn wir einmalig mehr fürs Marketing ausgeben?“. Manni antwortet mit Ampeln für Zeit, Geld und Aufgaben und legt die nötigen Schritte als Karten hin.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Mails öffnen: „Zeig mir die Mails seit Montag“ oder „Was schreibt die Firma?“ — Manni öffnet die Mail ganz, fasst den Verlauf zusammen und bereitet Antwort oder Weiterleitung als Karte vor.', bereich: 'business', weg: '/os/manni' },
         { text: '„Zeig mir alles zu …“ öffnet Kontakt, Deal, letzte Mail und Angebot nebeneinander, mit einer Linie, die zeigt, was zusammengehört.', bereich: 'business', weg: '/os/manni' },

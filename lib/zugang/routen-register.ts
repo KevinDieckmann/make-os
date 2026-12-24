@@ -211,6 +211,7 @@ export const ROUTEN_REGISTER: Record<string, RoutenEintrag> = {
   // ── Manni, Agenten, Brain ────────────────────────────────────────────────────────────────────────────────────
   'kimmi': r('POST', 'haushalt', 'Manni-Gespräch: liest Brain und Bestände des Haushalts — nur Personen im Haushalt (400 ohne Person, S1). Telegram/WhatsApp kommen seit 18.12. mit dem eingeschränkten Kanal-Schlüssel (lib/zugang/kanal.ts: nur POST hierher, nur von innen, Person Pflicht — nie Dienstweg).'),
   'manni/stapel': r('GET,POST', 'haushalt', 'Vorschlags-Stapel des Haushalts (S1).'),
+  'manni/autonomie': r('GET,POST', 'haushalt', 'Autonomie-Stufen (24.12.): NUR die Person der Sitzung liest/setzt ihre eigenen Stufen und sieht ihre selbst erledigten Karten; Dienstweg 403, Stand → 409.'),
   'manni/takt': r('GET,POST', 'haushalt', 'Takt: Dienstweg oder Haushalt (S1).'),
   'manni/auftraege': r('GET,POST', 'haushalt', 'Auftrags-Warteschlange des Haushalts; lesen und einreihen auch als Systemlauf.'),
   'manni/auftraege/lauf': r('POST', 'dienst', 'Arbeiter führt Aufträge aus.'),

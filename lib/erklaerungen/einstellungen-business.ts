@@ -483,6 +483,18 @@ export const EINSTELLUNGEN_BUSINESS = {
     aus: 'Die Bühne bleibt, wie sie ist. Ein Klick auf einen Schritt öffnet seinen Eintrag wie bisher.',
   },
   // 19.12. spät: „Klarer Bildschirm“ — je Gerät (components/os/manni/klar-zustand.ts).
+  'manni.autonomie.aufgaben': {
+    was: 'Ob Manni eigene Aufgaben, die du ihm im Gespräch nennst, direkt anlegt oder erst als Karte zum Freigeben hinlegt. Gilt nur für dich und nur in diesem Bereich.',
+    beispiel: 'Du sagst „Leg mir die Aufgabe Unterlagen sortieren für Freitag an“: mit „selbst“ steht sie sofort in deinen Aufgaben und unten unter „Heute selbst gemacht“.',
+    an: 'Manni legt deine eigenen Aufgaben direkt an (höchstens 30 am Tag). Aufgaben für andere Personen bleiben immer eine Karte.',
+    aus: 'Jede Aufgabe kommt erst als Karte; angelegt wird nach deinem Ja.',
+  },
+  'manni.autonomie.notizen': {
+    was: 'Ob Manni Notizen, die du ihm diktierst, direkt im Brain ablegt oder erst als Karte hinlegt.',
+    beispiel: 'Du sagst „Notiere: Idee für das Treffen im März“: mit „selbst“ liegt die Notiz sofort im Brain.',
+    an: 'Notizen landen direkt im Brain. Hat Manni vorher fremden Text gelesen (Mail, Dokument), bleibt es trotzdem eine Karte.',
+    aus: 'Jede Notiz kommt erst als Karte.',
+  },
   'manni.ansichtKlar': {
     was: 'Wie Vision Control am Rechner aussieht. „Klar“ zeigt nur Manni, den Gruß und eine schwebende Eingabe; Gespräch, Freigaben, „Läuft“ und „Heute wichtig“ erscheinen, wenn sie gebraucht werden oder du oben auf ihr Symbol klickst, und blenden nach etwa zehn Sekunden Ruhe wieder aus. „Alles offen“ ist die frühere Ansicht mit festen Spalten links und rechts. Gilt nur für dieses Gerät.',
     beispiel: 'Du tippst eine Frage: Frage und Antwort stehen als Blase neben Manni. Legt er eine Karte an, bleibt sie stehen, bis du entschieden hast — danach wird der Bildschirm wieder ruhig. Ein roter Punkt am Symbol „Freigaben“ sagt, dass etwas mit Geld oder Löschen wartet.',

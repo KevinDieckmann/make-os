@@ -988,3 +988,12 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
 
 
 Wirkung & Jahr (24.12.): Bilder `wirkung` (Rang 17) und `jahr` (Rang 18) über `gesundheit_lage` Teil `wirkung`/`jahr`; Regeln in `lib/gesundheit/CLAUDE.md`. Rückschau im Privat-Vault: `privat_notizen { rueckschau: true }` (`privatRueckschau`, Fenster ±3 Tage um 1 Jahr / 3 Monate / 1 Monat, Wächter `tests/privat-rueckschau.test.ts`).
+
+## Autonomie-Stufen (24.12., MANNI_AUTONOMIE_PLAN.md Phase A; Wächter `tests/manni-autonomie.test.ts`)
+- Je Person, Bereich (Privat/Business) und Feld (`AUTONOMIE_BEREICHE` in lib/manni/autonomie.ts, rein) Stufe `vorschlag` (Vorgabe) oder `selbst`. Heute nur
+  `create_task` für die Person selbst und `notiz_anlegen`/`notiz_ergaenzen`. „Selbst“ führt eine Karte aus, die ohnehin entstanden wäre, über DENSELBEN Weg wie
+  ein Klick (`selbstErledigen` in autonomie-server.ts: beanspruche → fuehreAus mit `freigegebenVon` → entscheide). Nie `aussen`/`geld`/`loeschen`
+  (`NIE_SELBST_GRUPPEN`/`NIE_SELBST_WERKZEUGE`), nie eine Karte mit `risikoFuerAufruf === 'freigabe'`, höchstens `SELBST_JE_TAG` am Tag.
+- Bestände `manni-autonomie--<person>` (Stufen mit Stand/409) und `manni-selbst--<person>` (Vermerke 30 Tage). Route `/api/manni/autonomie` (Dienstweg 403).
+  Rückgängig gibt es nicht extra: die Karte „Was Manni selbst erledigt“ (`AutonomieKarte.tsx`) verlinkt den Datensatz, gelöscht wird dort (Papierkorb).
+- Neues Feld = Zeile in `AUTONOMIE_BEREICHE` + Erklärung `manni.autonomie.<feld>` + literaler `erklaerung="…"` am Schalter + Fall im Wächter. Nie lockern.
