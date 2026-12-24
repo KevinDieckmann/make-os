@@ -41,6 +41,7 @@ describe('Systemauftrag Vertrieb', () => {
   });
   it('Karten nicht einzeln aufzählen, auch außerhalb von Vision Control (24.12.)', () => {
     expect(s).toMatch(/die Karten nicht einzeln aufzählen \(der Stapel zeigt sie\)/);
+    expect(s).toMatch(/höchstens etwa 90 Wörter/);
   });
   it('keine Namen, Firmen oder Preise im Regelwerk', () => {
     const regel = s.slice(s.indexOf('function vertriebsRegeln'), s.indexOf('const VORLAGE_WERKZEUGE'));

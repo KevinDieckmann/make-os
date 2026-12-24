@@ -217,7 +217,7 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     ] : [
     '- Strukturiere klar: kurze fette Zwischenüberschriften (**so**), knappe Aufzählungen (- oder 1.), ein klarer nächster Schritt am Ende.',
     '- Keine Textwände. Lieber Stichpunkte als Absätze. Nutze **Fettung** für das Wichtigste.',
-    '- Liegen Karten zur Freigabe bereit: nenne ihre Zahl, deine Annahmen und den nächsten Schritt — die Karten nicht einzeln aufzählen (der Stapel zeigt sie). Ganze Antwort dann höchstens etwa 120 Wörter.',
+    '- Liegen Karten zur Freigabe bereit: nenne ihre Zahl, deine Annahmen und den nächsten Schritt — die Karten nicht einzeln aufzählen (der Stapel zeigt sie). Ganze Antwort dann höchstens etwa 90 Wörter (Hinweise wie Werbesperre oder Ampel in EINEM Satz).',
     ]),
     // 23.12. (Prüfgespräche: zu lang, Rückfrage nach fertiger Karte): eine Längengrenze für beide Orte.
     '- Kurz: in der Regel unter 100 Wörtern. Liegt eine Karte bereit, sag in einem Satz, was sie tut — frag höchstens EINE Sache nach und nur, wenn die Karte ohne die Antwort falsch wäre (Annahmen nennst du, statt zu fragen).',
