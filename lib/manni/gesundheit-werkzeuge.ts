@@ -201,7 +201,7 @@ async function koerperTeil(person: string, heute: string): Promise<WerkzeugRueck
     `- Trainings der letzten 14 Tage: ${tr.anzahl} · ${tr.minuten} Min.${tr.strainSumme ? ` · Strain zusammen ${String(tr.strainSumme).replace('.', ',')}` : ''}`,
     ...tr.liste.map(x => `  · ${x.tag} ${wt(x.tag)}: ${x.art} · ${x.minuten} Min.${x.strain !== undefined ? ` · Strain ${String(x.strain).replace('.', ',')}` : ''}${x.quelle === 'hand' ? ' (von Hand)' : ''}`),
     tr.weitere ? `  · und ${tr.weitere} weitere` : '',
-    v.satz,
+    `${v.satz} (Verbindungsstand nur nennen, wenn danach gefragt wird oder etwas zu tun ist — nicht an den Anfang der Antwort.)`,
     'Die Ansicht heißt „gesundheit“ (Gesundheit).',
   ].filter(Boolean).join('\n'), bild ? { bild } : undefined);
 }
@@ -226,7 +226,7 @@ async function heuteTeil(person: string, heute: string): Promise<WerkzeugRueckga
     `- Strain gestern: ${f.strainGestern !== null ? k(f.strainGestern) : 'kein Wert'}${f.strainMittel !== null ? ` (dein Schnitt ${k(f.strainMittel)})` : ''}`,
     f.stufe ? `Einordnung gegen die eigene Grundlinie: ${TAGESFORM_WORT[f.stufe]} — ${TAGESFORM_SATZ[f.stufe]}${f.gruende.length ? ` (${f.gruende.join(', ')})` : ''}` : 'Einordnung: noch zu wenige eigene Werte (mindestens sieben Tage nötig) — nur die Zahlen nennen.',
     karte,
-    v.satz,
+    `${v.satz} (Verbindungsstand nur nennen, wenn danach gefragt wird oder etwas zu tun ist — nicht an den Anfang der Antwort.)`,
   ].join('\n'), bild ? { bild } : undefined);
 }
 

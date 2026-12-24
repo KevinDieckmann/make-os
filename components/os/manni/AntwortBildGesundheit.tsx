@@ -116,8 +116,9 @@ function Koerper({ b }: { b: KoerperBild }) {
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       {linien.map(l => (
-        <div key={l.g} style={{ display: 'grid', gridTemplateColumns: 'minmax(96px, 130px) minmax(0, 1fr)', gap: 10, alignItems: 'center' }}>
-          <div style={{ display: 'grid', gap: 1, fontSize: 12, color: FARBE.inkLeise }}>
+        <div key={l.g} style={{ display: 'grid', gridTemplateColumns: 'minmax(132px, 40%) minmax(0, 1fr)', gap: 12, alignItems: 'center' }}>
+          {/* 24.12. (Bildprüfung): Beschriftung bricht um statt unter die Linie zu laufen */}
+          <div style={{ display: 'grid', gap: 1, fontSize: 12, color: FARBE.inkLeise, minWidth: 0, overflowWrap: 'anywhere' }}>
             <span style={{ fontSize: 13, color: FARBE.ink }}>{l.wort}</span>
             <span style={zahl}>{l.text}</span>
             <span style={{ color: l.ton === 'neutral' ? FARBE.inkLeise : TON[l.ton] }}>{l.lageText}</span>

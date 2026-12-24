@@ -188,7 +188,7 @@ export async function lebenRohFuer(person: string, heute = localDay()): Promise<
     const [{ termineFuerManni }, { spaceVonKalender }] = await Promise.all([import('@/lib/kalender/manni-sicht-server'), import('@/lib/kalender/space')]);
     const k = await termineFuerManni(person, tagePlus(heute, -LEBEN_GRENZEN.tage), tagePlus(heute, LEBEN_GRENZEN.tage));
     const einst = k.einstellungen;
-    return ok(termineZahlen(k.termine, heute, wandzeitJetzt(), kal => (einst ? spaceVonKalender(einst, kal) : 'privat') === 'privat'));
+    return ok(termineZahlen(k.termine, heute, wandzeitJetzt(), kal => (einst ? spaceVonKalender(einst, kal) : 'business') === 'privat'));
   });
 
   const aufgaben = sicher<AufgabenRoh>(async () => {
