@@ -68,6 +68,7 @@ const GUELTIG: Record<string, Record<string, unknown>> = {
   kampagne_reihe_zuruecknehmen: { kampagneId: 'kp-test' },
   // 24.12. (Ausbau mt): Event-Ablauf — Einzelheiten in tests/manni-ausbau-mt.test.ts.
   event_punkt: { event: 'ev-test', text: 'Namensschilder', tageVorher: 2 },
+  event_punkt_entfernen: { event: 'ev-test', punkt: 'cl-1' },
   event_checkliste_aufgaben: { event: 'ev-test' },
   event_zielperson: { event: 'ev-test', op: 'hinzu', kontakt: 'c-test' },
   event_nachfassen: { event: 'ev-test', teilnahme: 't-test', ergebnis: 'gespraech' },
@@ -93,7 +94,7 @@ describe('Katalog Marketing, Events, Übergabe', () => {
 
   it('außen = geht an Dritte, schreibt fest, löscht oder entzieht Zugang — alles andere intern', () => {
     const aussen = AKTIONEN_MARKETING.filter(a => a.wirkung !== 'intern').map(a => a.id).sort();
-    expect(aussen).toEqual(['community_antworten', 'event_gast_weg', 'event_liquiplan', 'event_loeschen', 'kundenlink_verlaengern', 'kundenlink_widerrufen', 'newsletter_brevo_entwurf', 'newsletter_test', 'newsletter_versenden', 'vertrag_fertigstellen', 'vertrag_versenden'].sort());
+    expect(aussen).toEqual(['community_antworten', 'event_gast_weg', 'event_liquiplan', 'event_loeschen', 'event_punkt_entfernen', 'kundenlink_verlaengern', 'kundenlink_widerrufen', 'newsletter_brevo_entwurf', 'newsletter_test', 'newsletter_versenden', 'vertrag_fertigstellen', 'vertrag_versenden'].sort());
     for (const id of aussen) expect(nurMitSitzung(AKTION.get(id)!), id).toBe(true);
     // Löschen und Widerruf sagen in der Vorschau, was und wie viele — und dass es nicht rückholbar ist.
     expect(AKTION.get('event_gast_weg')!.vorschau({ id: 't-1' })).toMatch(/LÖSCHT 1 Teilnahme.*nicht rückholbar.*bleibt in der Kartei/);

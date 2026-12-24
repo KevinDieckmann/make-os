@@ -52,6 +52,10 @@ export const BUEHNEN_DATENSATZ = {
   angebot: { name: 'Angebot', bereich: 'business', weg: f => WEG.angebot({ angebotId: f.kennung }), worte: ['angebot'] },
   kampagne: { name: 'Kampagne', bereich: 'business', weg: f => WEG.kampagne(f.kennung), worte: ['kampagne'] },
   event: { name: 'Event', bereich: 'business', weg: f => eventLink({ id: f.kennung, marke: f.marke }), worte: ['event', 'veranstaltung'] },
+  // 24.12.: ein Lead der Qualifizierung (Kennung = Firma f-… bzw. Person c-… ohne Firma, wie `LeadZeile.id`) und ein besuchtes Event (Netzwerken,
+  // Markttraktion › Events) — beide Business.
+  lead: { name: 'Lead', bereich: 'business', weg: f => WEG.leads(f.kennung), worte: ['lead'] },
+  besuch: { name: 'Besuch', bereich: 'business', weg: f => WEG.besuch(f.kennung), worte: ['besuch', 'netzwerkevent'] },
   // 18.12. (A3): ein Beitrag im Redaktionsplan (Marketing › Redaktion, `k` = Beitrag) — Business.
   beitrag: { name: 'Beitrag', bereich: 'business', weg: f => WEG.marketing('redaktion', f.kennung), worte: ['beitrag', 'post', 'redaktion'] },
   // Produkte & Mandate, Prozesse, Unternehmen — Business.
@@ -71,6 +75,10 @@ export const BUEHNEN_DATENSATZ = {
   vertrag: { name: 'Vertrag', bereich: 'business', weg: f => WEG.unterlagen(f.gesellschaft ?? '', f.kennung), worte: ['vertrag'] },
   // Rechnungen: die der Gesellschaften unter Finanzen › Business, die der Selbstständigkeit unter Privat (lib/finanzen/rechnung/server.ts `rechnungBereich`).
   rechnung: { name: 'Rechnung', bereich: 'beide', weg: (f, sicht) => (sicht === 'privat' ? WEG.rechnungSchreiben(f.kennung, undefined, 'privat') : WEG.rechnung(f.kennung)), worte: ['rechnung'] },
+  // 24.12.: Planposten der Liquiditätsplanung und offene Zahlungen — nur die der Gesellschaften (Business); Posten/Zahlungen einer Privat-Einheit liefert
+  // der Leser nicht (`bereichVonFirma`), Eröffnungs-Zahlungen (`er-…`) haben keine Adresse mit Kennung und fehlen ebenso.
+  planposten: { name: 'Planposten', bereich: 'business', weg: f => WEG.planposten(f.kennung), worte: ['planposten', 'posten'] },
+  zahlung: { name: 'Zahlung', bereich: 'business', weg: f => WEG.zahlung(f.kennung), worte: ['zahlung'] },
   // Gemeinsame Bereiche — der Datensatz trägt seinen Bereich.
   aufgabe: { name: 'Aufgabe', bereich: 'beide', weg: f => WEG.aufgabe(f.kennung), worte: ['aufgabe'] },
   projekt: { name: 'Projekt', bereich: 'beide', weg: f => (f.space ? WEG.aufgaben({ s: f.space, p: f.kennung }) : null), worte: ['projekt'] },
@@ -86,6 +94,8 @@ export const BUEHNEN_DATENSATZ = {
   // A5b (18.12.): ein Gespräch der Inbox — Kennung ist die neutrale `ig-…` (lib/manni/inbox-werkzeuge.ts); geöffnet wird es nur bei Mail (`offen`),
   // ein WhatsApp-Gespräch öffnet die Inbox ohne Auswahl (seine Kennung trägt die Nummer — sie gehört nicht in eine Adresse, die das Modell sieht).
   gespraech: { name: 'Gespräch', bereich: 'beide', weg: f => WEG.inbox(f.offen, f.kennung), worte: ['gespräch', 'gespraech', 'mail', 'nachricht'] },
+  // 24.12.: ein eigener Agenten-Thread (Manni oder Head) — der Bereich des Threads entscheidet (ohne erkennbaren Bereich: nirgends).
+  thread: { name: 'Thread', bereich: 'beide', weg: f => WEG.agenten({ f: f.kennung }), worte: ['thread', 'agententhread'] },
   // Privat — nie im Modus Business.
   rezept: { name: 'Rezept', bereich: 'privat', weg: f => WEG.gericht(f.kennung), worte: ['rezept', 'gericht'] },
   // Gegenprüfung 18.12. (Punkt 5): eine Routine — NUR Privat (Business-Routinen gibt es auf der Bühne nicht; der Leser liefert nur Privat-Routinen).

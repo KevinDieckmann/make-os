@@ -343,6 +343,10 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   `buehne` (Kopfzeile des Fensters) und nie mit dem Namen eines Art.-18-Kontakts (`titelOhneGesperrte`, Datensätze an einem eingeschränkten Kontakt tragen nur die Art).
 - **Neue Art** = Zeile in `BUEHNEN_DATENSATZ` (mit `worte`) + Leser in `LESER` + Fall in `eigene()` des Wächters. Nur Arten mit echter Adresse samt Kennung in `lib/wege.ts`
   (Haushalts-Rechnungen haben keine — nicht aufnehmen, bevor es die Adresse gibt; Routinen seit 18.12. über `WEG.routine`, nur Privat). Privat-Arten (`bereich: 'privat'`) gibt es nie im Modus Business und umgekehrt.
+- **Seit 24.12. auch** `lead` · `besuch` (crmSicht; Besuch = Event mit Netzwerken-Marke) · `planposten` · `zahlung` (nur Business, `privatFinanzZugangFuer` + `nurBusiness`
+  aus lib/make-one/liquiditaet.ts; Titel = eigene Bezeichnung, nie der Empfänger; `er-…` ohne Kennung in der Adresse fehlt) · `thread` (eigener Index + `fadenSichtbar`,
+  Bereich GENAU die Sicht, ohne Bereich nirgends, vertraulich ohne Titel). **Nicht** die Bauplan-Karte: das Board kennt keinen Bereich Privat/Business (Karten zu
+  Gesundheit/Familie liegen neben Business) — erst ein Bereichsfilter am Bauplan, dann die Art.
 - **Ablauf-Schritte** (`ziel: { seite, kennung? }`, lib/ablauf): `buehnenAdresseFuer(ziel, { person, sicht })` — ohne `kennung` eine feste Seite, mit `kennung` ist `seite` die Art.
 - **„öffne <Art> <Name>“ ohne Modell:** `oeffnenWunsch` (lib/manni/oeffnen.ts, rein) zerlegt nur; gesucht wird auf dem Server (`oeffnenAufloesen` in `/api/kimmi`, nur mit
   Bühne) über dieselben Leser — nur Eindeutiges, sonst antwortet Manni wie bisher. Reine Seiten-Befehle löst weiter die Oberfläche (`oeffnenBefehl`).
@@ -1027,7 +1031,8 @@ Wirkung & Jahr (24.12.): Bilder `wirkung` (Rang 17) und `jahr` (Rang 18) über `
   nennt die Seiten mit Kennung).
 - **Bewusst nicht gebaut:** `kampagne_ergebnis` (gibt es als `crm_vorschlag` Art `kampagnen_ergebnis`), `buchungslink_senden` (= `buchungslinks_lesen` + `mail_neu_vorbereiten`),
   `buchungsseite_speichern` (die Route baut die GANZE Seite neu — eine Karte müsste die ganze Seite tragen), `visitenkarte_aendern` (kein Lese-Werkzeug für eigene Karten).
-  Offen: Punkt ENTFERNEN, Aktivität beim Nachfassen (eigener Schritt `crm_vorschlag aktivitaet`), Mandate von Privat-Einheiten schließt `mandat_liquiplan` nicht selbst aus.
+  Punkt entfernen seit 24.12. als eigene Aktion `event_punkt_entfernen` (`op: 'weg'` wie das „×“ der Checkliste, Wirkung `loeschen` = nur Klick).
+  Offen: Aktivität beim Nachfassen (eigener Schritt `crm_vorschlag aktivitaet`), Mandate von Privat-Einheiten schließt `mandat_liquiplan` nicht selbst aus.
 
 ## Ausbau 24.12. · Aufgaben je Firma (Wächter `tests/manni-ausbau-auf.test.ts`)
 - **Spaces der Sicht NUR über `spacesDerSicht`** (lib/manni/projekt-werkzeuge.ts = `spacesFuer` + Bereich + Register-Sicht `einheitenSichtFuer(person).register`, fail-closed):

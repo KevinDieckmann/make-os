@@ -47,6 +47,8 @@ vi.mock('@/lib/kalender/manni-sicht-server', () => ({
 type Server = typeof import('@/lib/manni/buehne-datensatz-server');
 let S: Server;
 let prozessId = '';
+// 24.12.: Agenten-Threads der Personen (Kennungen vom Server).
+const faden: Record<string, string> = {};
 const wer = (person: string, sicht: BuehnenSicht) => ({ person, sicht });
 
 beforeAll(async () => {
@@ -73,7 +75,9 @@ beforeAll(async () => {
     leistungen: [{ id: 'l-1', name: 'Beispiel-Paket', typ: 'paket', stufe: 'kern', gesellschaft: 'kdv' }],
     angebote: [{ id: 'ang-1', gesellschaft: 'kdv', kontaktId: 'k-1', firmaId: 'f-1', titel: 'Beispiel GmbH · Paket', positionen: [], einleitung: '', schluss: '', gueltigBis: '2026-11-01', zahlungszielTage: 14, status: 'entwurf', version: 1 }],
     kampagnen: [{ id: 'ka-1', name: 'Herbstaktion', playbook: 'frei', ziel: 'Termine', zielgruppe: {}, kanal: 'mail', status: 'aktiv', schritte: [] }],
-    events: [{ id: 'ev-1', titel: 'Abend im Herbst', format: 'dinner', ziel: 'Austausch', datum: '2026-11-12' }],
+    events: [{ id: 'ev-1', titel: 'Abend im Herbst', format: 'dinner', ziel: 'Austausch', datum: '2026-11-12' },
+      // 24.12.: ein besuchtes Event (Netzwerken).
+      { id: 'ev-nw', titel: 'Messe Beispiel', marke: 'Netzwerken', format: 'messe', ziel: 'Kontakte', datum: '2026-10-01' }],
     // 18.12. (A3): ein Beitrag des Redaktionsplans.
     beitraege: [{ id: 'b-1', titel: 'Herbstgedanken', kanal: 'linkedin', status: 'geplant', datum: '2026-11-03', wirkung: [], quellen: [] }],
   });
@@ -98,7 +102,16 @@ beforeAll(async () => {
     // A6 (18.12.): ein Beschluss und ein Vertrag für die Bühne.
     beschluesse: [{ id: 'bs-beispiel-1', datum: '2026-09-10', art: 'gesellschafterbeschluss', titel: 'Beispiel-Beschluss', status: 'gefasst' }],
     vertraege: [{ id: 'vt-beispiel-1', art: 'dienstleistung', titel: 'Beispiel-Vertrag', parteien: [], status: 'aktiv' }] }] });
-  await db.saveJson('finanzplan', { firmen: [], zahlungen: [], merkposten: [], rechnungen: [
+  // 24.12.: Zahlungen und Planposten — je eine der Gesellschaft, eine der Privat-Einheit (kdc), eine Eröffnungs-Zahlung ohne Adresse mit Kennung.
+  await db.saveJson('liquiplan', { posten: [
+    { id: 'pp-biz', titel: 'Miete Büro', betrag: -900, rhythmus: 'monatlich', ab: '2026-01-01', firmaId: 'kdv' },
+    { id: 'pp-priv', titel: 'Software Selbstständigkeit', betrag: -30, rhythmus: 'monatlich', ab: '2026-01-01', firmaId: 'kdc' },
+  ] });
+  await db.saveJson('finanzplan', { firmen: [], merkposten: [], zahlungen: [
+    { id: 'za-biz', firmaId: 'kdv', an: 'Gunda Sperrfeld', titel: 'Werkzeug-Abo', betrag: 49, status: 'offen', faellig: '2026-10-20' },
+    { id: 'za-priv', firmaId: 'kdc', an: 'Beispiel', titel: 'Fachbuch', betrag: 30, status: 'offen', faellig: '2026-10-20' },
+    { id: 'er-1', firmaId: 'kdv', an: 'Beispiel', titel: 'Eröffnung', betrag: 100, status: 'offen' },
+  ], rechnungen: [
     { id: 're-biz', firmaId: 'kdv', kunde: 'Beispiel GmbH', titel: 'Sprint Oktober', betrag: 1190, status: 'gestellt', nummer: 'RE-2026-007', datum: '2026-10-01', faellig: '2026-10-15' },
     { id: 're-priv', firmaId: 'kdc', kunde: 'Beispiel GmbH', titel: 'Beratung', betrag: 595, status: 'gestellt', nummer: 'S-2026-003', datum: '2026-10-01', faellig: '2026-10-15' },
   ] });
@@ -113,6 +126,20 @@ beforeAll(async () => {
   notiz('01. Business/Strategie.md', '# Strategie\nText.\n');
   notiz('02. Privat/Urlaub.md', '---\nscope: familie\n---\n# Urlaub\nPlanung.\n');
   notiz('01. Business/Tagebuch.md', '---\nscope: privat\nowner: ben\n---\n# Tagebuch\nNur für eine Person.\n');
+  // 24.12.: Threads — je Person einer pro Bereich, ein vertraulicher, einer ohne erkennbaren Bereich (Manni ohne Bereich zählt nirgends).
+  const { fadenAnlegen } = await import('@/lib/agenten/faeden-server');
+  const { neueKennung } = await import('@/lib/kennung');
+  const fd = async (schluessel: string, person: string, bereich: unknown, titel: string, extra: Record<string, unknown> = {}) => {
+    const id = neueKennung('fd');
+    faden[schluessel] = id;
+    const r = await fadenAnlegen(person, { id, besitzer: person, agent: { art: 'zoe' }, bereich, titel, status: 'fertig', fremdGelesen: false, vertraulich: false, nachrichten: [], erstellt: '2026-10-01T08:00:00.000Z', aktualisiert: '2026-10-01T08:00:00.000Z', ...extra } as never);
+    expect(r.ok, schluessel).toBe(true);
+  };
+  await fd('biz', 'anna', 'business', 'Pipeline durchgehen');
+  await fd('priv', 'anna', 'privat', 'Urlaub planen');
+  await fd('vertraulich', 'anna', 'business', 'Gespräch mit Gunda Sperrfeld', { vertraulich: true });
+  await fd('ohne', 'anna', undefined, 'Ohne Bereich');
+  await fd('ben', 'ben', 'privat', 'Geheime Sache');
   S = await import('@/lib/manni/buehne-datensatz-server');
   prozessId = (await (await import('@/lib/prozesse/server')).landkarteLesen('2026-10-05')).prozesse[0]?.id ?? '';
 });
@@ -121,7 +148,10 @@ afterAll(() => { rmSync(ordner, { recursive: true, force: true }); vi.restoreAll
 /** Je Art ein eigener Datensatz der Inhaberin in der Sicht, in die er gehört. */
 const eigene = (): [BuehnenArt, string, BuehnenSicht][] => [
   ['kontakt', 'k-1', 'business'], ['firma', 'f-1', 'business'], ['deal', 'd-1', 'business'], ['angebot', 'ang-1', 'business'],
-  ['kampagne', 'ka-1', 'business'], ['event', 'ev-1', 'business'], ['beitrag', 'b-1', 'business'], ['mandat', 'mand-1', 'business'], ['produkt', 'l-1', 'business'], ['fall', 'mand-1', 'business'],
+  ['kampagne', 'ka-1', 'business'], ['event', 'ev-1', 'business'],
+  // 24.12.: Lead (Firma bzw. Person ohne Firma), besuchtes Event, Planposten, Zahlung, eigener Agenten-Thread je Bereich.
+  ['lead', 'f-1', 'business'], ['lead', 'k-3', 'business'], ['besuch', 'ev-nw', 'business'], ['planposten', 'pp-biz', 'business'], ['zahlung', 'za-biz', 'business'],
+  ['thread', faden.biz, 'business'], ['thread', faden.priv, 'privat'], ['beitrag', 'b-1', 'business'], ['mandat', 'mand-1', 'business'], ['produkt', 'l-1', 'business'], ['fall', 'mand-1', 'business'],
   ['prozess', prozessId, 'business'], ['gesellschaft', 'g-1234', 'business'],
   // A6 (18.12.): Pflichten-Kalender einer Gesellschaft, Beschluss, Vertrag.
   // 19.12. (Abdeckung P5): Risiken, Pflichtdokumente, Schutz einer Gesellschaft.
@@ -280,6 +310,43 @@ describe('Prüfer: kein Ziel — immer dasselbe null', () => {
     // Mit `art` zählt NUR der Datensatz — eine mitgeschickte Seite rettet eine abgelehnte Kennung nicht.
     expect(await S.buehnenZielAusEingabe({ seite: 'kalender', art: 'kontakt', kennung: 'k-2' }, k)).toBeNull();
     expect(DATENSATZ_NICHT_DA).not.toMatch(/gesperrt|eingeschränkt|Art\. 18|fremd|Haushalt|privat/i);
+  });
+});
+
+describe('24.12.: Lead, Besuch, Planposten, Zahlung, Thread — Gegenproben', () => {
+  const nichts = async (art: BuehnenArt, kennung: string, person: string, sicht: BuehnenSicht, warum: string) =>
+    expect(await S.datensatzFund(art, kennung, wer(person, sicht)), `${warum}: ${art} ${kennung} ${person} ${sicht}`).toBeNull();
+  it('Lead: kein Lead für den Art.-18-Kontakt; ein normales Event ist kein Besuch, ein Besuch auch als Event erreichbar', async () => {
+    await nichts('lead', 'k-2', 'anna', 'business', 'Art. 18');
+    await nichts('besuch', 'ev-1', 'anna', 'business', 'kein Netzwerken-Event');
+    expect(await S.datensatzFund('event', 'ev-nw', wer('anna', 'business'))).not.toBeNull();
+    expect((await S.buehnenAdresseFuer({ seite: 'lead', kennung: 'f-1' }, wer('anna', 'business')))!.href).toContain('k=f-1');
+    expect((await S.buehnenAdresseFuer({ seite: 'besuch', kennung: 'ev-nw' }, wer('anna', 'business')))!.href).toContain('k=ev-nw');
+  });
+  it('Planposten und Zahlung: nur Business, nie die Privat-Einheit, nie die Eröffnung, nie ohne privaten Finanzzugang', async () => {
+    await nichts('planposten', 'pp-priv', 'anna', 'business', 'Privat-Einheit');
+    await nichts('zahlung', 'za-priv', 'anna', 'business', 'Privat-Einheit');
+    await nichts('zahlung', 'er-1', 'anna', 'business', 'Eröffnung ohne Adresse mit Kennung');
+    await nichts('planposten', 'pp-biz', 'partner', 'business', 'nur Business (kein Finanzzugang)');
+    await nichts('zahlung', 'za-biz', 'partner', 'business', 'nur Business (kein Finanzzugang)');
+    expect(await S.datensatzFund('planposten', 'pp-biz', wer('ben', 'business'))).not.toBeNull();
+    const z = await S.buehnenZielAusEingabe({ art: 'zahlung', kennung: 'za-biz' }, { ...wer('anna', 'business'), nurBusiness: false });
+    expect(z!.ziel.href).toContain('z=za-biz');
+    // Titel = eigene Bezeichnung, nie der Empfänger.
+    expect(z!.ziel.titel).toBe('Zahlung · Werkzeug-Abo');
+    expect(JSON.stringify(z)).not.toMatch(/Sperrfeld|Gunda/);
+    expect((await S.buehnenAdresseFuer({ seite: 'planposten', kennung: 'pp-biz' }, wer('anna', 'business')))!.href).toContain('p=pp-biz');
+  });
+  it('Thread: nur eigene, nur im eigenen Bereich, ohne Bereich nirgends, vertraulich ohne Titel', async () => {
+    await nichts('thread', faden.ben, 'anna', 'privat', 'Thread der anderen Person');
+    await nichts('thread', faden.ben, 'anna', 'business', 'Thread der anderen Person');
+    expect(await S.datensatzFund('thread', faden.ben, wer('ben', 'privat'))).not.toBeNull();
+    await nichts('thread', faden.ohne, 'anna', 'business', 'ohne Bereich');
+    await nichts('thread', faden.ohne, 'anna', 'privat', 'ohne Bereich');
+    const v = await S.buehnenZielAusEingabe({ art: 'thread', kennung: faden.vertraulich }, { ...wer('anna', 'business'), nurBusiness: false });
+    expect(v!.ziel.titel).toBe('Thread');
+    expect(v!.ziel.href).toContain(`f=${faden.vertraulich}`);
+    expect(JSON.stringify(v)).not.toMatch(/Sperrfeld|Gunda/);
   });
 });
 

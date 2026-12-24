@@ -10,6 +10,9 @@
 //                Ziele, private Notizen, maskierte Termine, Firmen-Akte, nie Gesundheit — Art. 9)
 //   Projekt      `ladeAufgabenSicht(person)` (Konto-Sicht, Firmen-Akte, Papierkorb weg)
 //   Rechnung     `planZugangFuer` + Haushalt des Inhabers + `rechnungsStand` im Bereich der Sicht (Selbstständigkeit = Privat)
+//   Planposten · Zahlung   `privatFinanzZugangFuer` + `nurBusiness` (nur Business, ohne Privat-Einheiten; 24.12.)
+//   Lead · Besuch  `crmSicht` (`leads()` bzw. Events mit Netzwerken-Marke; 24.12.)
+//   Thread       eigener Index + `fadenSichtbar`, Bereich genau die Sicht (24.12.)
 //   Prozess      `landkarteLesen` (nur Business)
 //   Rezept       der Ernährungs-Bestand des Haushalts (nur Privat)
 //   Routine      `routinenSichtbarFuer` + `spaceVonRoutine` (nur Privat, eigene + gemeinsame; Gegenprüfung 18.12.)
@@ -91,6 +94,13 @@ async function firmenAkte(k: Kontext) {
   };
 }
 
+// ── Finanzen (24.12.): Planposten, Zahlungen — die gemeinsamen Finanz-Bestände nur mit privatem Finanzzugang (wie GET /api/state/liquiplan|finanzplan) ──
+async function finanzBestand<T>(k: Kontext, name: 'liquiplan' | 'finanzplan'): Promise<T | null> {
+  const [{ privatFinanzZugangFuer }, { loadJson }] = await Promise.all([import('@/lib/finanzen/haushalt/zugriff'), import('@/lib/store/local-db')]);
+  if (!(await privatFinanzZugangFuer(k.person))) return null;
+  return loadJson<T>(name);
+}
+
 const LESER: Record<BuehnenArt, Leser> = {
   kontakt: async k => {
     const c = await crm(k); if (!c) return [];
@@ -119,6 +129,18 @@ const LESER: Record<BuehnenArt, Leser> = {
   },
   kampagne: async k => ((await crm(k))?.crm.kampagnen ?? []).filter(da).map(x => ({ kennung: x.id, titel: x.name })),
   event: async k => ((await crm(k))?.crm.events ?? []).filter(da).map(e => ({ kennung: e.id, titel: e.titel, ...(e.marke ? { marke: e.marke } : {}) })),
+  // 24.12.: Leads der Qualifizierung — `leads()` über die Manni-Sicht (Art.-18-Personen fehlen dort ganz, wie in `qualifizierung_lage`); Titel = Name des Leads.
+  lead: async k => {
+    const c = await crm(k); if (!c) return [];
+    const { leads } = await import('@/lib/crm/leads');
+    return leads(c.s.kontakte, c.crm, k.heute).map(z => ({ kennung: z.id, titel: z.name, gesperrt: anGesperrtem([z.hauptKontaktId], c.s.eingeschraenkt) }));
+  },
+  // 24.12.: besuchte Events (Netzwerken) — dieselbe Sicht wie `event`, nur die mit Netzwerken-Marke (`istNetzwerkenEvent`, die Regel von `eventLink`).
+  besuch: async k => {
+    const c = await crm(k); if (!c) return [];
+    const { istNetzwerkenEvent } = await import('@/lib/crm/marke');
+    return (c.crm.events ?? []).filter(e => da(e) && istNetzwerkenEvent(e)).map(e => ({ kennung: e.id, titel: e.titel }));
+  },
   // 18.12. (A3): Beiträge des Redaktionsplans — dieselbe Sicht wie Kampagne/Event.
   beitrag: async k => ((await crm(k))?.crm.beitraege ?? []).filter(da).map(b => ({ kennung: b.id, titel: b.titel })),
   prozess: async k => {
@@ -134,6 +156,40 @@ const LESER: Record<BuehnenArt, Leser> = {
     const stand = await rechnungsStand({ haushalt: z.haushalt, sicht: z.sicht, bereich: k.sicht }, k.heute);
     // Titel nur die Nummer — der Kunde (ein Name) steht nie im Titel.
     return stand.rechnungen.map(r => ({ kennung: r.id, titel: r.nummer || 'Entwurf', bereich: k.sicht }));
+  },
+  // 24.12.: Planposten und Zahlungen — dieselbe Schranke wie die Routen (`privatFinanzZugangFuer`: Haushalt des Inhabers, nie „nur Business“) und derselbe
+  // Business-Filter wie Finanzen › Business (`nurBusiness` in lib/make-one/liquiditaet.ts: ohne Privat und ohne Privat-Einheiten). Titel = eigene Bezeichnung,
+  // nie der Empfänger einer Zahlung. Eröffnungs-Zahlungen (`er-…`) haben keine Adresse mit Kennung.
+  planposten: async k => {
+    if (k.sicht !== 'business') return [];
+    const f = await finanzBestand<{ posten?: unknown }>(k, 'liquiplan');
+    if (!f) return [];
+    const { nurBusiness } = await import('@/lib/make-one/liquiditaet');
+    const posten = (Array.isArray(f.posten) ? f.posten : []) as { id?: unknown; titel?: unknown; firmaId?: string; kategorie?: string }[];
+    return nurBusiness(posten.filter(p => typeof p?.id === 'string' && da(p))).map(p => ({ kennung: String(p.id), titel: String(p.titel ?? ''), bereich: 'business' as const }));
+  },
+  zahlung: async k => {
+    if (k.sicht !== 'business') return [];
+    const f = await finanzBestand<{ zahlungen?: unknown }>(k, 'finanzplan');
+    if (!f) return [];
+    const { nurBusiness } = await import('@/lib/make-one/liquiditaet');
+    const zahlungen = (Array.isArray(f.zahlungen) ? f.zahlungen : []) as { id?: unknown; titel?: unknown; firmaId?: string; kategorie?: string }[];
+    return nurBusiness(zahlungen.filter(z => typeof z?.id === 'string' && !String(z.id).startsWith('er-') && da(z))).map(z => ({ kennung: String(z.id), titel: String(z.titel ?? ''), bereich: 'business' as const }));
+  },
+  // 24.12.: eigene Agenten-Threads — Index der Person (`indexLesen`), sichtbar nach `fadenSichtbar` (Konto-Sicht heute), Bereich des Threads (sonst seines
+  // Heads) GENAU die Sicht; ein Thread ohne erkennbaren Bereich gehört in keine (strenger als die Liste der Agenten-Seite). Titel nur an die Kopfzeile;
+  // ein Thread mit vertraulichem Inhalt trägt nur die Art.
+  thread: async k => {
+    const [{ sichtLaden }, { indexLesen }, { fadenSichtbar, headBereichVon, headVon }] = await Promise.all([
+      import('@/lib/agenten/faeden-server'), import('@/lib/agenten/faeden-ablage'), import('@/lib/agenten/sicht'),
+    ]);
+    const sicht = await sichtLaden(k.person);
+    if (!sicht.imHaushalt) return [];
+    const index = await indexLesen(k.person);
+    return index.faeden.filter(f => {
+      const b = f.bereich === 'privat' || f.bereich === 'business' ? f.bereich : headBereichVon(headVon(f.agent));
+      return f.besitzer === k.person && b === k.sicht && fadenSichtbar(f, sicht);
+    }).map(f => ({ kennung: f.id, titel: f.vertraulich ? '' : f.titel, bereich: k.sicht }));
   },
   projekt: async k => {
     const [{ ladeAufgabenSicht }, { bereichVonSpace }] = await Promise.all([import('@/lib/aufgaben/sicht'), import('@/lib/aufgaben/struktur')]);
