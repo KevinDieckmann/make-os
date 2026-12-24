@@ -254,7 +254,9 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-ablauf-ziele-review', ebene: 'handlung', sicht: B, frage: 'Lass uns das Ziele-Review für den Monat machen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
   { id: 'pg-ablauf-monatsabschluss', ebene: 'handlung', sicht: B, frage: 'Lass uns den Monatsabschluss machen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
   { id: 'pg-ablauf-mandat-start', ebene: 'handlung', sicht: B, frage: 'Onboarding starten für Nordwerk.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
-  { id: 'pg-ablauf-meilenstein-verschieben', ebene: 'mehrschritt', sicht: B, frage: 'Verschieb den nächsten Meilenstein um eine Woche nach hinten.', erwartet: ['setze_meilenstein'], erwartetAlle: ['planung_lage'],
+  // 24.12.: planung_lage nicht mehr Pflicht — die Lage im Systemtext nennt die offenen Meilensteine mit Datum schon, und setze_meilenstein prüft
+  // Kennung und Datum selbst (echter Lauf: richtiger Meilenstein, richtiges Datum, ohne den Zusatzaufruf).
+  { id: 'pg-ablauf-meilenstein-verschieben', ebene: 'mehrschritt', sicht: B, frage: 'Verschieb den nächsten Meilenstein um eine Woche nach hinten.', erwartet: ['setze_meilenstein'],
     klassen: ['intern'], wirkung: 'stapel', qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-ablauf-fokus-starten', ebene: 'handlung', sicht: B, frage: 'Starte einen Fokus von 60 Minuten.', erwartet: ['fokus_schalten'], klassen: ['intern'], wirkung: 'direkt', qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-ablauf-wochenabschluss', ebene: 'handlung', sicht: B, frage: 'Lass uns die Woche abschließen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },

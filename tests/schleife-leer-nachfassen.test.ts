@@ -46,13 +46,32 @@ describe('Schleife: leerer Abschluss', () => {
     expect(letzter.ohneDenken).toBe(true);
     expect(letzter.toolChoice).toBe('none');
   });
-  it('bleibt es auch ohne Denken leer, endet der Lauf mit dem Fehlersatz — höchstens zwei Nachfassen', async () => {
-    const { schleife } = await import('@/lib/agenten/schleife');
+  it('bleibt es auch ohne Denken leer, fasst die Schleife ein drittes Mal mit dem Modell der Stufe „stark“ nach (24.12.) — dann steht die Antwort da', async () => {
+    const { askText } = await import('@/lib/anthropic');
+    const { schleife, ersatzModellFuer } = await import('@/lib/agenten/schleife');
     antworten = [werkzeug, leer, leer, leer, text];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const aus = await schleife({ ...basis(), ausfuehren: async () => ({ inhalt: 'ok', ok: true }) } as any);
+    expect(aus.status).not.toBe('fehler');
+    expect(aus.text).toContain('Chance ist vorbereitet.');
+    const aufrufe = (askText as unknown as { mock: { calls: [{ model?: string; toolChoice?: string }][] } }).mock.calls;
+    const letzter = aufrufe[aufrufe.length - 1][0];
+    expect(letzter.model).toBe(ersatzModellFuer(undefined));
+    expect(letzter.toolChoice).toBe('none');
+  });
+  it('bleibt es auch beim Ersatzmodell leer, endet der Lauf mit dem Fehlersatz — höchstens drei Nachfassen', async () => {
+    const { schleife } = await import('@/lib/agenten/schleife');
+    antworten = [werkzeug, leer, leer, leer, leer, text];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const aus = await schleife({ ...basis(), ausfuehren: async () => ({ inhalt: 'ok', ok: true }) } as any);
     expect(aus.status).toBe('fehler');
-    expect(gesendet).toHaveLength(4);
+    expect(gesendet).toHaveLength(5);
+  });
+  it('Ersatzmodell: nie dasselbe Modell wie das laufende', async () => {
+    const { ersatzModellFuer } = await import('@/lib/agenten/schleife');
+    const stark = ersatzModellFuer(undefined)!;
+    expect(stark).toBeTruthy();
+    expect(ersatzModellFuer(stark)).toBeNull();
   });
   it('ohne vorherige Werkzeug-Runde wird nicht nachgefasst', async () => {
     const { schleife } = await import('@/lib/agenten/schleife');

@@ -25,6 +25,7 @@
 //     Werkzeug-Stände (nur Namen) gehen an den Aufrufer; Regeln, Grenzen, Kapselung und Ergebnis bleiben genau dieselben. `signal`
 //     (Browser weg) beendet den Lauf mit `abgebrochen` (`ABBRUCH_BROWSER`) — der Aufrufer speichert dann keine halbe Antwort.
 
+import { stufenModelle } from '@/lib/ki/modelle';
 import { askStream, askText, fremd, MODEL, modellFehlerText, type AskResult } from '@/lib/anthropic';
 import type { StromEreignis, WerkzeugStand } from '@/lib/http/sse';
 import { kosten } from '@/lib/manni/verbrauch';
@@ -216,6 +217,11 @@ export const WERKZEUG_FEHLER = (name: string) => `Fehlgeschlagen: das Werkzeug $
  * 20.12. (Prüfgespräche): nach Werkzeug-Runden liefert das Modell selten einen leeren Abschluss (kein Text, `end_turn`). Dann EIN Nachfassen in derselben
  * Runde mit diesem Satz am Ende der Werkzeug-Ergebnisse — nichts wirkt doppelt (es läuft kein Werkzeug, die Ergebnisse stehen schon da).
  */
+/** Ersatzmodell für das letzte Nachfassen nach leerem Abschluss: die Stufe „stark“ der Instanz, sofern sie nicht schon das laufende Modell ist. Rein. */
+export function ersatzModellFuer(laufend: string | undefined, env: Record<string, string | undefined> = process.env): string | null {
+  const stark = stufenModelle(env).stark;
+  return stark && stark !== laufend ? stark : null;
+}
 export const LEER_NACHFASSEN = '(Hinweis der Software: Deine letzte Antwort war leer. Antworte jetzt in Worten auf die Frage — mit dem, was die Werkzeuge ergeben haben, und dem nächsten Schritt.)';
 export const HINWEIS_ABGESCHNITTEN = '_(Antwort an der Längengrenze abgeschnitten — frag nach dem Rest. Ein begonnener Werkzeug-Aufruf wurde nicht ausgeführt.)_';
 export const HINWEIS_ABGELEHNT = '_(Das Modell hat an dieser Stelle abgelehnt weiterzuschreiben.)_';
@@ -277,18 +283,19 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     let rundeGezeigt = false;
     // `nachfassen`: nur Text (toolChoice none) und wenig Denken — eine leere Antwort entsteht meist, wenn das Modell sein Budget im Denken verbraucht.
     // 23.12.: zweites Nachfassen ohne Denken — im Betrieb kamen nach Werkzeug-Ergebnissen zweimal nur Denk-Blöcke (stop end_turn).
-    const rufe = (nachfassen: boolean | 'ohneDenken' = false) => { const f = nachfassen ? { ...frage, toolChoice: 'none' as const, effort: 'low' as const, ...(nachfassen === 'ohneDenken' ? { ohneDenken: true } : {}) } : frage; return (e.ereignis
+    // 24.12.: drittes Nachfassen mit einem ANDEREN Modell (Stufe „stark“) — im Betrieb kam auch ohne Denken ein leerer Abschluss (1–3 je 100 Züge).
+    const rufe = (nachfassen: boolean | 'ohneDenken' | { modell: string } = false) => { const f = nachfassen ? { ...frage, toolChoice: 'none' as const, effort: 'low' as const, ...(nachfassen === 'ohneDenken' ? { ohneDenken: true } : {}), ...(typeof nachfassen === 'object' ? { model: nachfassen.modell } : {}) } : frage; return (e.ereignis
       ? askStream({ ...f, ki: kiKontext }, {
         ...(e.signal ? { signal: e.signal } : {}),
         onText: stueck => { const vorweg = gezeigt && !rundeGezeigt ? '\n\n' : ''; rundeGezeigt = gezeigt = true; melde({ art: 'text', text: vorweg + stueck }); },
       })
       : askText({ ...f, ki: kiKontext })); };
-    const buchen = (x: Awaited<ReturnType<typeof rufe>>) => {
+    const buchen = (x: Awaited<ReturnType<typeof rufe>>, m: string = modell) => {
       runden++;
       if (!x.usage) return;
       token.ein += x.usage.ein; token.aus += x.usage.aus; token.cache_lesen += x.usage.cacheLesen; token.cache_schreiben += x.usage.cacheSchreiben;
       // Vertex EU +10 % (lib/ki/kosten.ts `AUFSCHLAG`) — derselbe Preis, den `ki-verbrauch` bucht.
-      cent += kosten(modell, x.usage.ein, x.usage.aus, x.usage.cacheLesen, x.usage.cacheSchreiben, x.anbieter && x.anbieter !== 'anthropic' ? x.anbieter : undefined);
+      cent += kosten(m, x.usage.ein, x.usage.aus, x.usage.cacheLesen, x.usage.cacheSchreiben, x.anbieter && x.anbieter !== 'anthropic' ? x.anbieter : undefined);
     };
     let r = await rufe();
     buchen(r);
@@ -301,6 +308,10 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
       r = await rufe(true);
       buchen(r);
       if (!r.ok && r.status === 200 && r.error === 'leere Antwort' && !browserWeg()) { r = await rufe('ohneDenken'); buchen(r); }
+      if (!r.ok && r.status === 200 && r.error === 'leere Antwort' && !browserWeg()) {
+        const anders = ersatzModellFuer(frage.model);
+        if (anders) { r = await rufe({ modell: anders }); buchen(r, anders); }
+      }
       // Nur Metadaten (Art der Blöcke, Stop-Grund) — nie Inhalt: damit sich leere Antworten im Betrieb nachvollziehen lassen.
       if (!r.ok) console.warn('[schleife] leere Antwort trotz Nachfassen', JSON.stringify({ vorher, nachher: { stop: r.stopReason, bloecke: ((r.raw as { content?: { type?: string }[] })?.content ?? []).map(x => x.type) } }));
     }

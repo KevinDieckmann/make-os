@@ -1037,12 +1037,22 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
   ] });
   const eStand = e1.erholung as { programme: { id: string }[]; behandlungen: { id: string }[] };
   const programmId = eStand.programme[0].id, behandlungId = eStand.behandlungen[0].id;
-  await rufe(R.erholung(), 'PATCH', '/api/gesundheit/erholung', LENA, { stand: e1.stand, ops: [
+  const e2 = await rufe(R.erholung(), 'PATCH', '/api/gesundheit/erholung', LENA, { stand: e1.stand, ops: [
     ...[1, 2, 4].map(n => ({ op: 'einheit', einheit: { tag: tagPlus(heute, -n), programmId } })),
     { op: 'einheit', einheit: { tag: tagPlus(heute, -3), art: 'spaziergang', minuten: 25 } },
     { op: 'behandlung-termin', id: behandlungId, termin: { tag: tagPlus(heute, -14), uhr: '17:00', erledigt: true } },
     { op: 'behandlung-termin', id: behandlungId, termin: { tag: tagPlus(heute, -7), uhr: '17:00', erledigt: true } },
     { op: 'behandlung-termin', id: behandlungId, termin: { tag: tagPlus(heute, 7), uhr: '17:00' } },
+  ] });
+  // 24.12.: ein Gesundheitsplan (erfunden, neutral — keine Beschwerde) mit drei Stufen und einem Check-in, damit „Wo stehe ich?“,
+  // Check-in und „Stufe geschafft“ in der Demo etwas zum Zeigen haben. Nur über die Route der Person selbst (mit ihrer Einwilligung aus der Saat).
+  const e3 = await rufe(R.erholung(), 'PATCH', '/api/gesundheit/erholung', LENA, { stand: e2.stand, ops: [
+    { op: 'plan', plan: { titel: 'Wiedereinstieg Bewegung (Beispiel)', art: 'wiedereinstieg', start: tagPlus(heute, -21), checkinAlleTage: 7, abgestimmt: true,
+      stufen: [{ name: 'Phase 1 · locker (Beispiel)', bis: tagPlus(heute, -3) }, { name: 'Phase 2 · aufbauen (Beispiel)', bis: tagPlus(heute, 25) }, { name: 'Phase 3 · halten (Beispiel)' }] } },
+  ] });
+  const gPlan = (e3.erholung as { plaene?: { id: string }[] }).plaene?.[0];
+  if (gPlan) await rufe(R.erholung(), 'PATCH', '/api/gesundheit/erholung', LENA, { stand: e3.stand, ops: [
+    { op: 'plan-checkin', id: gPlan.id, checkin: { tag: tagPlus(heute, -7), befinden: 4, belastbar: 3 } },
   ] });
   schritt('Erholung', 1);
 
