@@ -23,7 +23,7 @@ export const WOCHENCHECK_OHNE_EINWILLIGUNG = 'Nicht vorbereitet: Gesundheit und 
 export const PRIVAT_KEIN_ZUGANG = 'Nicht vorbereitet: Dieses Konto hat keinen Privat-Bereich.';
 
 /** Felder, die NUR der Server setzt — aus der Eingabe des Modells werden sie immer entfernt. */
-const SYSTEM_FELDER = ['postenText', 'owner', 'planer', 'an', 'notizGanz', 'heute', 'katId', 'katTyp', 'katSortierung', 'zeilenStand', 'zielId', 'zielStand', 'termin'] as const;
+const SYSTEM_FELDER = ['postenText', 'owner', 'planer', 'an', 'notizGanz', 'heute', 'katId', 'katTyp', 'katSortierung', 'zeilenStand', 'zielId', 'zielStand', 'termin', 'ritualId', 'ritualTitel'] as const;
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
@@ -192,6 +192,17 @@ export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<strin
       const z = treffer[0];
       Object.assign(f, { ziel: String(z.titel), zielId: String(z.id), zielStand: String(z.geaendert ?? '') });
       if (!f.zielStand) return nein('intern', 'Nicht vorbereitet: Der Stand des Sparziels ist nicht lesbar.');
+      return { ok: true, felder: f };
+    }
+    // 24.12. (Ausbau Kalender & Planung): das Ritual muss es in der Familie der Person geben — Titel oder Kennung, nur eindeutig, nie geraten.
+    case 'ritual_gehalten': {
+      const r = await lesen('/api/familie', person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const alle = liste((r.json.familie as { rituale?: unknown } | undefined)?.rituale).filter(x => !x.archiviertAm);
+      const genau = alle.filter(x => x.id === f.ritual);
+      const treffer = genau.length ? genau : alle.filter(x => gleich(x.titel, f.ritual));
+      if (treffer.length !== 1) return nein(treffer.length ? 'eingabe' : 'nicht_gefunden', `Nicht vorbereitet: ${treffer.length ? 'Mehrere Rituale heißen so — nenne die Kennung' : 'Dieses Ritual gibt es nicht'}. Vorhanden: ${alle.map(x => `${String(x.titel)} (${String(x.id)})`).join(', ').slice(0, 800) || 'keins'}.`);
+      Object.assign(f, { ritualId: String(treffer[0].id), ritualTitel: String(treffer[0].titel ?? '').slice(0, 120) });
       return { ok: true, felder: f };
     }
     default:

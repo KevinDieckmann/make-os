@@ -46,6 +46,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'notiz_aendern', 'notiz_verknuepfen', 'manni_woche', 'tagesbilanz_lesen', 'buchungslinks_lesen', 'recht_lage', 'vertrag_checkliste', 'recht_vorschlag',
   // 13.12. Vision Control: Manni öffnet eine Ansicht auf der Bühne (nur Navigation).
   'ansicht_zeigen',
+  // 24.12. (Ausbau Kalender & Planung): Kalender-Zuordnung und Wochenvorschlag lesen.
+  'kalender_zuordnung_lage', 'wochenvorschlag_lage',
   // 13.12. Vision Control A2: Manni liest die Aufgaben-Lage und ändert eine Aufgabe.
   'aufgaben_lage', 'aufgabe_aendern',
   // 10.10. Fulfillment C3: drei Werkzeuge NUR für den Analyse-Handler + die Manni-Lese-Tür.

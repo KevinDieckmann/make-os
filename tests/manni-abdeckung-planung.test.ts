@@ -85,8 +85,9 @@ beforeEach(async () => { termine = frischeTermine(); aufrufe = []; antwort = { s
 describe('Katalog P4: Form, Bereich, Gleichlauf', () => {
   it('alle Aktionen sind intern, gehören zur Planung (im Modus Privat zugelassen) und tragen nichts Persönliches', async () => {
     const { AKTIONEN_PLANUNG } = await import('@/lib/manni/aktionen/planung');
-    expect(AKTIONEN_PLANUNG.map(a => a.id).sort()).toEqual(['fokus_soll', 'kapazitaet_ausnahme', 'kapazitaet_grundwert', 'routine_aendern', 'routine_anlegen', 'zeit_umbuchen', 'zeit_zuordnen', 'ziel_abschliessen', 'ziel_aendern', 'ziel_archivieren']);
-    for (const a of AKTIONEN_PLANUNG) { expect(a.bereich, a.id).toBe('planung'); expect(a.wirkung, a.id).toBe('intern'); }
+    // 24.12. (Ausbau Kalender & Planung, tests/manni-ausbau-kal.test.ts): kalender_zuordnen, woche_planen/_uebernehmen, labels_setzen; ritual_gehalten = nur Privat.
+    expect(AKTIONEN_PLANUNG.map(a => a.id).sort()).toEqual(['fokus_soll', 'kalender_zuordnen', 'kapazitaet_ausnahme', 'kapazitaet_grundwert', 'labels_setzen', 'ritual_gehalten', 'routine_aendern', 'routine_anlegen', 'woche_planen', 'woche_uebernehmen', 'zeit_umbuchen', 'zeit_zuordnen', 'ziel_abschliessen', 'ziel_aendern', 'ziel_archivieren']);
+    for (const a of AKTIONEN_PLANUNG) { expect(a.bereich, a.id).toBe(a.id === 'ritual_gehalten' ? 'privat' : 'planung'); expect(a.wirkung, a.id).toBe('intern'); }
     expect(readFileSync('lib/manni/aktionen/planung.ts', 'utf8')).not.toMatch(/kevin|malin|kemaris|make innovation|@makeinnovation/i);
     // Die Einwilligung „Erholung zählt in der Kapazität“ (Art. 9) ist nie eine Aktion.
     expect(text(AKTIONEN_PLANUNG.map(a => a.anfrage({ person: 'p', art: 'urlaub', von: '2027-01-01', bis: '2027-01-02', horizont: 'jahr', id: 'z', thema: 't', block: '2027-01-01T08:00:00.000Z' }, 'k')))).not.toContain('"erholung"');

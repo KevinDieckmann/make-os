@@ -62,6 +62,8 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   ablauf_lage: 'liest den Stand des Ablaufs',
   // ── Kalender und Planung ──
   termine_lesen: 'liest die Termine',
+  kalender_zuordnung_lage: 'liest die Kalender-Zuordnung',
+  wochenvorschlag_lage: 'liest den Wochenvorschlag',
   termin_vorbereiten: 'bereitet einen Termin vor',
   termin_verknuepfen: 'bereitet die Verknüpfung eines Termins vor',
   termin_brief: 'liest den Termin-Brief',

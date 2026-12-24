@@ -10,12 +10,19 @@
 //   Kapazität  kapazitaet_grundwert · kapazitaet_ausnahme            PATCH /api/kapazitaet     (eigene bzw. als Inhaber die des Teams)
 //   Fokus      fokus_soll                                            PUT   /api/fokus/steuerung (eigene Soll-Zeit je Thema des Bereichs)
 //   Zeit       zeit_umbuchen · zeit_zuordnen                         POST  /api/state/zeit     (nur eigene Blöcke)
+// Ausbau 24.12. (Kalender & Planung, Kürzel kal):
+//   Kalender   kalender_zuordnen                                     PUT   /api/state/kalender-einstellungen (`teil.space`, nur Sitzung, Fingerabdruck)
+//   Woche      woche_planen · woche_uebernehmen                      POST  /api/planung/wochenvorschlag (nur die Person selbst, Stand des Vorschlags)
+//   Labels     labels_setzen                                         PUT   /api/state/labels (eine ganze Liste, Karte zeigt vorher/nachher, Fingerabdruck)
+//   Rituale    ritual_gehalten (bereich privat)                      PUT   /api/state/rituale (Kennung löst lib/manni/privat-aufloesen.ts aus der Familie)
+// Meilenstein-Notiz: bewusst KEINE Aktion — `meilenstein_austausch` (lib/manni/planung-werkzeuge.ts) schreibt Notiz/Verlauf/Link mit Stand schon.
 // Nicht hier (eigene Werkzeuge, ein Weg statt zwei): Termin ändern = `termin_vorbereiten` (aendern), Aufgabe/Projekt = `aufgabe_aendern` bzw.
 // `projekt_ablegen`, Fokus starten/beenden = `fokus_schalten`, Inbox = `inbox_aktion`. Die Einwilligung „Erholung zählt in der Kapazität“ (Art. 9)
 // gibt es bewusst NICHT als Aktion — sie erklärt nur die Person selbst in der Oberfläche.
 import type { AktionDef } from './typen';
 import { WEG } from '@/lib/wege';
 import { localDay } from '@/lib/zeit';
+import { PRIVAT_SYSTEM_FELD } from './privat';
 
 const t = (v: unknown, n = 80) => String(v ?? '').slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
@@ -23,6 +30,7 @@ const SPACE = { typ: 'wahl', werte: ['business', 'privat'], beschreibung: 'Setzt
 const HORIZONTE = ['jahr', 'quartal', 'monat', 'woche', 'tag'] as const;
 const KENNUNG = /^[A-Za-z0-9][A-Za-z0-9_.:~-]{0,79}$/;
 const ISO_ZEIT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
+const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const kennungFehler = (v: unknown, was: string) => (typeof v === 'string' && KENNUNG.test(v) ? null : `${was}: das ist keine Kennung — lies sie mit planung_lage bzw. kapazitaet_lage.`);
 const wohin = (f: Readonly<Record<string, unknown>>) => WEG.ziel(String(f.id));
 const zielStand = { liste: '{horizont}', feld: 'stand', idFeld: 'id', abfrage: 'space={space}&fuer={fuer}' } as const;
@@ -51,6 +59,17 @@ const routinePruefen = (f: Readonly<Record<string, unknown>>): string | null => 
   if (f.space === 'business' && (f.kategorie === 'gesundheit' || f.kategorie === 'erholung')) return ROUTINE_NUR_PRIVAT;
   if (f.space === 'privat' && f.kategorie === 'business') return 'Eine Business-Routine lege ich nur im Modus Business an.';
   return null;
+};
+
+/** Kalender-Name für Karte und Teil — wie der Kalender ihn zeigt (≤ 60 Zeichen, wie der Säuberer der Route). */
+const kalName = (v: unknown) => String(v ?? '').trim().slice(0, 60);
+const listeAus = (v: unknown) => Array.from(new Set(String(v ?? '').split(/[,;\n]/).map(x => x.trim().slice(0, 60)).filter(Boolean)));
+export const LABEL_LISTEN = ['themen', 'orte', 'kategorien', 'versteckt'] as const;
+const LABEL_NAME: Record<string, string> = { themen: 'Themen-Namen', orte: 'Orts-Namen', kategorien: 'eigene Kategorien', versteckt: 'versteckte Kategorien' };
+const labelText = (liste: unknown, wert: unknown): string => {
+  if (Array.isArray(wert)) return wert.length ? wert.map(x => String(x)).join(', ') : '(leer)';
+  if (wert && typeof wert === 'object') { const e = Object.entries(wert as Record<string, unknown>); return e.length ? e.map(([k, v]) => `${k} = „${String(v)}“`).join(', ') : '(nur Standard)'; }
+  return liste === 'kategorien' || liste === 'versteckt' ? '(leer)' : '(nur Standard)';
 };
 
 export const AKTIONEN_PLANUNG: readonly AktionDef[] = [
@@ -205,4 +224,107 @@ export const AKTIONEN_PLANUNG: readonly AktionDef[] = [
     vorschau: f => `Block vom ${t(f.block, 16).replace('T', ' ')} ${f.aufgabe ? `→ Aufgabe ${t(f.aufgabe, 60)}` : '→ ohne Zuordnung'}`,
     zeigen: () => WEG.fokus('zeit'),
   },
+  ...AKTIONEN_PLANUNG_AUSBAU(),
 ];
+
+/** Die Aktionen des Ausbaus 24.12. (Funktion, damit die Hilfen oben schon stehen). */
+function AKTIONEN_PLANUNG_AUSBAU(): AktionDef[] {
+  return [
+    // ── Kalender einem Bereich zuordnen (welche eigenen Kalender sind Business, welche Privat) ─────────────────────────────────────────
+    {
+      id: 'kalender_zuordnen', bereich: 'planung', titel: 'Kalender einem Bereich zuordnen',
+      beschreibung: 'Legt fest, ob ein EIGENER Kalender (Name genau wie in kalender_zuordnung_lage) zu Business oder Privat gehört — danach zählen seine Termine in diesem Bereich (in der anderen Sicht nur „Belegt“). Kalender anderer Personen gibt es dort nicht.',
+      route: '/api/state/kalender-einstellungen', methode: 'PUT', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'kalender_zuordnung_lage',
+      felder: {
+        kalender: { typ: 'text', max: 60, beschreibung: 'Name des Kalenders, genau wie in kalender_zuordnung_lage' },
+        zuordnung: { typ: 'wahl', werte: ['business', 'privat'], beschreibung: 'Bereich, zu dem der Kalender gehören soll' },
+      },
+      pflicht: ['kalender', 'zuordnung'],
+      standDokument: {
+        pfad: 'space', fingerabdruck: true,
+        vorher: (w, f) => { const alt = w && typeof w === 'object' ? (w as Record<string, unknown>)[kalName(f.kalender)] : undefined; return `„${kalName(f.kalender)}“: ${alt === 'business' ? 'Business' : alt === 'privat' ? 'Privat' : 'nicht fest zugeordnet'}`; },
+      },
+      pruefen: f => (kalName(f.kalender) ? null : 'kalender: der Name fehlt.'),
+      anfrage: f => ({ teil: { space: { [kalName(f.kalender)]: f.zuordnung === 'privat' ? 'privat' : 'business' } } }),
+      vorschau: f => `„${kalName(f.kalender)}“ → ${f.zuordnung === 'privat' ? 'Privat' : 'Business'}`,
+      zeigen: () => WEG.kalender(),
+    },
+    // ── Wochenvorschlag (Regelwerk der Planung: Fokus-Blöcke für die Woche) ───────────────────────────────────────────────────────────────
+    {
+      id: 'woche_planen', bereich: 'planung', titel: 'Woche planen lassen',
+      beschreibung: 'Rechnet den Wochenvorschlag (Fokus-Blöcke aus Aufgaben und Meilensteinen in freier Zeit) für den Bereich des Modus neu und legt ihn bereit — es entsteht noch KEIN Termin. Danach mit wochenvorschlag_lage ansehen und mit woche_uebernehmen eintragen.',
+      route: '/api/planung/wochenvorschlag', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung',
+      felder: {
+        woche: { typ: 'datum', beschreibung: 'Ein Tag der Woche JJJJ-MM-TT (diese oder eine der nächsten acht Wochen)' },
+        formulieren: { typ: 'bool', beschreibung: 'Sätze von der KI umformulieren lassen (Vorgabe nein — dann Regelwerk)' },
+        space: SPACE,
+      },
+      pflicht: ['woche'],
+      anfrage: f => ({ aktion: 'planen', woche: f.woche, space: f.space === 'privat' ? 'privat' : 'business', ...(f.formulieren === true ? { formulieren: true } : {}) }),
+      vorschau: f => `Woche ab ${t(f.woche, 10)} (${f.space === 'privat' ? 'Privat' : 'Business'}) neu planen — noch ohne Termine`,
+      zeigen: f => WEG.woche(String(f.woche)),
+    },
+    {
+      id: 'woche_uebernehmen', bereich: 'planung', titel: 'Wochenvorschlag eintragen',
+      beschreibung: 'Trägt die Blöcke des bereitgelegten Wochenvorschlags als Fokus-Blöcke in den eigenen Kalender ein (belegte Zeit wird ausgelassen, nichts doppelt). Ohne bloecke: alle; sonst nur die Kennungen block=… aus wochenvorschlag_lage. Hat sich der Vorschlag inzwischen geändert, wird nichts eingetragen.',
+      route: '/api/planung/wochenvorschlag', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'wochenvorschlag_lage',
+      abfrage: 'woche={woche}&space={space}',
+      felder: {
+        woche: { typ: 'datum', beschreibung: 'Ein Tag der Woche JJJJ-MM-TT (wie in wochenvorschlag_lage)' },
+        bloecke: { typ: 'text', max: 600, beschreibung: 'Optional: Kennungen der Blöcke (block=…), mit Komma getrennt — ohne = alle' },
+        space: SPACE,
+      },
+      pflicht: ['woche'],
+      standDokument: { pfad: 'vorschlag.stand' },
+      pruefen: f => (listeAus(f.bloecke).some(id => !KENNUNG.test(id)) ? 'bloecke: nur Kennungen aus wochenvorschlag_lage (block=…).' : null),
+      anfrage: (f, _k, stand) => { const ids = listeAus(f.bloecke); return { aktion: 'uebernehmen', woche: f.woche, space: f.space === 'privat' ? 'privat' : 'business', stand, ...(ids.length ? { ids } : {}) }; },
+      vorschau: f => { const n = listeAus(f.bloecke).length; return `Woche ab ${t(f.woche, 10)}: ${n ? `${n} ${n === 1 ? 'Block' : 'Blöcke'}` : 'alle Blöcke'} als Fokuszeit in den Kalender`; },
+      zeigen: f => WEG.woche(String(f.woche)),
+    },
+    // ── Eigene Bezeichnungen (eine ganze Liste) ────────────────────────────────────────────────────────────────────────────────────────
+    {
+      id: 'labels_setzen', bereich: 'planung', titel: 'Eigene Bezeichnungen setzen',
+      beschreibung: 'Setzt EINE Liste der eigenen Bezeichnungen (Fokus › Wie wir arbeiten) ganz: themen bzw. orte = Umbenennungen „kennung=Name“ (kommagetrennt; leerer Name = zurück zum Standard), kategorien bzw. versteckt = die ganze Liste der eigenen bzw. ausgeblendeten Kategorien für Buchungen (kommagetrennt). Die Karte zeigt vorher und nachher.',
+      route: '/api/state/labels', methode: 'PUT', wirkung: 'intern', freigabe: 'sitzung',
+      felder: {
+        liste: { typ: 'wahl', werte: LABEL_LISTEN, beschreibung: 'Welche Liste: themen · orte · kategorien · versteckt' },
+        werte: { typ: 'text', max: 4000, beschreibung: 'Die GANZE neue Liste, kommagetrennt (themen/orte: kennung=Name)' },
+      },
+      pflicht: ['liste'],
+      standDokument: { pfad: '{liste}', fingerabdruck: true, vorher: (w, f) => `${LABEL_NAME[String(f.liste)] ?? 'Liste'}: ${labelText(f.liste, w)}` },
+      pruefen: f => {
+        const teile = listeAus(f.werte);
+        if (f.liste === 'themen' || f.liste === 'orte') {
+          if (teile.length > 40) return 'werte: höchstens 40 Umbenennungen.';
+          return teile.some(x => !/^[A-Za-z0-9_-]{1,40}\s*=/.test(x)) ? 'werte: je Eintrag „kennung=Name“ (die Kennung wie in der Oberfläche).' : null;
+        }
+        return teile.length > 80 ? 'werte: höchstens 80 Einträge.' : null;
+      },
+      anfrage: f => {
+        const teile = listeAus(f.werte);
+        if (f.liste === 'themen' || f.liste === 'orte') return { [String(f.liste)]: Object.fromEntries(teile.map(x => { const i = x.indexOf('='); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; })) };
+        return { [String(f.liste)]: teile };
+      },
+      vorschau: f => `${LABEL_NAME[String(f.liste)] ?? 'Liste'}: ${listeAus(f.werte).join(', ').slice(0, 600) || '(leer)'}`,
+      zeigen: () => WEG.fokus(),
+    },
+    // ── Ritual gehalten (nur Modus Privat; Kennung und Titel setzt der Server aus der Familie) ─────────────────────────────────────────
+    {
+      id: 'ritual_gehalten', bereich: 'privat', titel: 'Ritual gehalten',
+      beschreibung: 'Hakt ein Ritual der Familie & Partnerschaft für einen Tag als gehalten ab (oder nimmt den Haken mit gehalten=false zurück) — im eigenen Ritual-Log. ritual = Titel oder Kennung, wie die Person es nennt; mehrdeutig → Rückfrage.',
+      route: '/api/state/rituale', methode: 'PUT', wirkung: 'intern', liestAus: 'familie_lage',
+      felder: {
+        ritual: { typ: 'text', max: 120, beschreibung: 'Titel oder Kennung des Rituals' },
+        datum: { typ: 'datum', beschreibung: 'Tag JJJJ-MM-TT (Vorgabe heute, nie in der Zukunft)' },
+        gehalten: { typ: 'bool', beschreibung: 'false = Haken zurücknehmen (Vorgabe: gehalten)' },
+        ritualId: { typ: 'text', max: 80, beschreibung: PRIVAT_SYSTEM_FELD },
+        ritualTitel: { typ: 'text', max: 120, beschreibung: PRIVAT_SYSTEM_FELD },
+      },
+      pflicht: ['ritual'],
+      pruefen: f => (f.datum !== undefined && (typeof f.datum !== 'string' || !TAG.test(f.datum) || f.datum > localDay()) ? 'datum: JJJJ-MM-TT, heute oder früher.' : null),
+      anfrage: f => ({ id: f.ritualId, ...(f.datum ? { date: f.datum } : {}), ...(f.gehalten === false ? { an: false } : {}) }),
+      vorschau: f => `„${t(f.ritualTitel ?? f.ritual)}“ ${f.gehalten === false ? 'nicht' : ''} gehalten${f.datum ? ` am ${t(f.datum, 10)}` : ' heute'}`.replace('  ', ' '),
+      zeigen: () => WEG.familie('wir'),
+    },
+  ];
+}

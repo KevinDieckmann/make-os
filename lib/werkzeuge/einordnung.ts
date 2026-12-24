@@ -65,6 +65,9 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // verschieben · absagen) — die Karte trägt die Rechteklasse der Wirkung (mit Gästen `aussen`, Absagen `loeschen`), lib/manni/termin-werkzeug.ts.
   termine_lesen: z('lesen', { fremd: 'kalender' }),
   termin_vorbereiten: z('vorschlag'),
+  // 24.12. (Ausbau Kalender & Planung): Kalender-Zuordnung und Wochenvorschlag lesen.
+  kalender_zuordnung_lage: z('lesen', { fremd: 'kalender' }),
+  wochenvorschlag_lage: z('lesen', { fremd: 'aufgaben' }),
   // Gegenprüfung 18.12. (Punkt 4): Termin ↔ Kontakt — wirkt auf das CRM über PATCH /api/kalender/termin (Register: freigabe, immer Karte).
   termin_verknuepfen: z('intern'),
   // A5a (18.12., lib/manni/planung-werkzeuge.ts): Planung lesen — Ziel-/Meilenstein-Titel sind Text des Haushalts (wie aufgaben_lage); Kapazität trägt

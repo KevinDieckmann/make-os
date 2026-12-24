@@ -220,19 +220,22 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12. (A7): Familie & Partnerschaft — nur im Modus Privat (lib/manni/modus.ts); „Partner“ meint hier die Partnerschaft.
   { id: 'familie', muster: W('familie', 'wertsch(ä|ae)tz', 'w(u|ü)nsch', 'zielkarte', 'familienrunde', 'menschen', 'freund', 'kontakte? privat', 'thema f(ü|ue)r', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch',
       // 23.12.: Wochen-Check, Monats-Check-up und „Unser Rhythmus“ (familie_lage teil wochencheck · rhythmus; eintragen als Karte über aktion_vorbereiten).
-      'wochen-?check', 'monats-?check', 'check-?up', 'wie war unsere woche', 'wie geht es uns', 'unser(en)? rhythmus'),
+      'wochen-?check', 'monats-?check', 'check-?up', 'wie war unsere woche', 'wie geht es uns', 'unser(en)? rhythmus', 'ritual'),
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
   // 24.12.: eigener Privat-Vault (nur Modus Privat) — private Notizen lesen, anlegen, ergänzen.
   { id: 'privat-notizen', muster: W('meine notiz', 'private notiz', 'private[nm]? notizen', 'meine[nm]? (privaten )?notizen', 'privat notier', 'notier (mir|das)', 'schreib (mir|das) auf', 'aufschreiben', 'tagebuch', 'journal', 'privat-?vault', 'mein vault', 'in obsidian', 'in meinen notizen', 'gespr(ä|ae)chszettel', 'heute vor einem jahr', 'vor einem jahr', 'vor (drei|3) monaten', 'r(ü|ue)ckschau', 'was war (damals|vor)'),
     werkzeuge: ['privat_notizen', 'privat_notiz'] },
   { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, `block(e|en|st|t)${E}`, 'reservier', 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer',
       // 19.12. (Paket „Kette“): „Anruf am Dienstag um 14:30“, „Rückruf“, „Telefonat“ — der Termin als Karte (termin_vorbereiten mit kontakt) steht dann mit im Zug.
-      'um \\d{1,2}([:.]\\d{2})?', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'telefonat'),
+      'um \\d{1,2}([:.]\\d{2})?', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'telefonat',
+      // 24.12. (Ausbau Kalender & Planung): Wochenvorschlag/-plan, Serie, Fokuszeit, Abwesenheit, Arbeitsort.
+      'wochen-?vorschlag', 'wochen-?plan', 'woche planen', 'serie', 'jeden (montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|tag|morgen)', 'arbeitsort', 'home-?office'),
       // 19.12.: „Fokusblock“, „Sportblock“, „Arbeitsblock“, „Kundentermin“ — Zusammensetzungen.
       T('\\p{L}{2,}block', '\\p{L}{2,}termin')),
     // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business — in Privat lehnt die Hülle es ab) direkt nach termine_lesen.
-    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'termin_brief', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen'] },
+    // 24.12. (Ausbau Kalender & Planung): Kalender-Zuordnung und Wochenvorschlag lesen (Aktionen kalender_zuordnen · woche_planen · woche_uebernehmen).
+    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'termin_brief', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen', 'kalender_zuordnung_lage', 'wochenvorschlag_lage'] },
   { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng', 'archivier', 'papierkorb',
       // 19.12.: getrennte Verbform „Hake die Meditation ab“, „Hak das mal ab“.
       `hak(e|t|en)?\\s.{1,60}?\\sab${E}`),
@@ -253,7 +256,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // A5a (18.12.): Planung und Kapazität lesen.
     // 19.12. (Abdeckung P4): Fokus-Zähler starten/beenden (fokus_schalten, Karte); Ziel/Routine/Kapazität/Soll/Zeit ändern = aktion_vorbereiten.
     // 23.12.: setze_ziele (Controlling-Umsatzziele) gehört zu finanzen — hier verwechselte es sich mit Planungszielen (ziel_anlegen über aktion_vorbereiten).
-    werkzeuge: ['planung_lage', 'kapazitaet_lage', 'plan_pruefen', 'setze_meilenstein', 'setze_fokus', 'fokus_schalten', 'meilenstein_austausch'] },
+    // 24.12.: meilenstein_austausch nach vorn — Notiz/Verlauf/Link am Meilenstein (sonst fiel es bei „Meilenstein … Notiz“ hinter die Grenze 20).
+    werkzeuge: ['setze_meilenstein', 'meilenstein_austausch', 'setze_fokus', 'planung_lage', 'kapazitaet_lage', 'plan_pruefen', 'fokus_schalten'] },
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
     // 20.12. (Prüfgespräche): notiz_anlegen an zweiter Stelle — trifft ein Satz vier Bereiche, bekommt jeder nur drei Plätze, und „Leg im Brain eine Notiz an“

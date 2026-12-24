@@ -75,7 +75,8 @@ describe('Katalog Privat', () => {
     }
     // Außerhalb der Teil-Liste trägt keine Aktion den Bereich privat — außer den sechs Privat-Punkten aus Runde 2 · D (lib/manni/aktionen/dateien.ts,
     // Wächter tests/manni-abdeckung2-dateien.test.ts): eigene Meilensteine, eigene Business-freie Zeiten, Trainings-Block, Rücklage, Schwelle.
-    const RUNDE2_D = ['arbeitsrahmen_setzen', 'eigener_meilenstein_aendern', 'eigener_meilenstein_anlegen', 'privat_schwelle', 'ruecklage_setzen', 'sport_block'];
+    // 24.12. (Ausbau Kalender & Planung, lib/manni/aktionen/planung.ts): ritual_gehalten — Ritual-Log der eigenen Person (tests/manni-ausbau-kal.test.ts).
+    const RUNDE2_D = ['arbeitsrahmen_setzen', 'eigener_meilenstein_aendern', 'eigener_meilenstein_anlegen', 'privat_schwelle', 'ritual_gehalten', 'ruecklage_setzen', 'sport_block'];
     expect(AKTIONEN.filter(a => a.bereich === 'privat' && !AKTIONEN_PRIVAT.includes(a)).map(a => a.id).sort()).toEqual(RUNDE2_D);
     // `sport_block` (Runde 2 · D) zählt als Gesundheit (Einwilligung „An die KI geben“), schreibt aber über /api/sport/kalender ohne Bestands-Stand.
     // `reha_rezept_aufgabe` (24.12., Reha betreuen) zählt als Gesundheit (Einwilligung (b)), legt aber nur eine private Aufgabe „nur ich“ mit festem Titel über /api/tasks/create an.
