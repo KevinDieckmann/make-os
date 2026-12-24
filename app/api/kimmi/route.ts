@@ -665,6 +665,7 @@ export async function POST(req: Request) {
         // Aufruf läuft je Zug nur einmal (ein Modell, das `create_task` in Runde 2 wiederholt, legt nichts doppelt an). Lesen darf sich wiederholen.
         deadline: Date.now() + 5 * 60_000,
         doppeltErkennen: name => !LESEND.has(name),
+        leseWiederholung: name => LESEND.has(name),
         // 20.12. (Rundgang): öffnet Manni eine Ansicht, ohne vorher ein Wort zu schreiben, bekommt er noch EINE Runde — sonst lautete die Antwort auf
         // „Was steht diese Woche an?“ nur „Ich habe dir … geöffnet.“ (ansicht_zeigen zählt nicht als Werkzeug; doppelte Aufrufe fängt die Schleife ab).
         weiterBei: (name, o) => name === 'run_agent' || !!WERKZEUGE[name] || name === BEREICH_ANFORDERN || (name === 'ansicht_zeigen' && buehne && !o.text),

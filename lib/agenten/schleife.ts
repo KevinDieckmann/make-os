@@ -98,6 +98,11 @@ export interface SchleifenEingabe {
    * Modell, das in Runde 2 denselben `create_task` noch einmal ruft, die Aufgabe doppelt an). Innerhalb EINER Runde gilt es immer.
    */
   doppeltErkennen?: boolean | ((name: string) => boolean);
+  /**
+   * 24.12. (Prüfgespräche: Manni las dieselbe Übersicht dreimal und gab dann keine Antwort): für diese (lesenden) Werkzeuge läuft derselbe Aufruf
+   * (Name + Eingabe) höchstens `LESE_WIEDERHOLUNG_MAX`-mal je Lauf, solange dazwischen kein anderes Werkzeug etwas geschrieben hat — danach nur ein Satz.
+   */
+  leseWiederholung?: (name: string) => boolean;
   /** Höchstens so viele Werkzeug-Aufrufe je Lauf (darüber „Budget erschöpft“, nichts ausgeführt). */
   werkzeugBudget?: number;
   /** Nur weitermachen, wenn mindestens ein Aufruf einer Runde hiervon erfasst ist (Manni: Register-Werkzeuge und run_agent). */
@@ -198,6 +203,9 @@ export function ergebnisBegrenzt(inhalt: string, max = ERGEBNIS_ZEICHEN_MAX): st
  * behält die volle Grenze. Gekürzt wird weiter sichtbar („Teil 1 von n“, das Modell fragt gezielter).
  */
 export const ERGEBNIS_LISTE_MAX = 16_000;
+/** Derselbe Lese-Aufruf läuft je Lauf höchstens so oft (ohne Schreiben dazwischen); danach nur `LESE_WIEDERHOLUNG_SATZ`. */
+export const LESE_WIEDERHOLUNG_MAX = 2;
+export const LESE_WIEDERHOLUNG_SATZ = 'Nicht noch einmal gelesen: dieser Aufruf lief schon zweimal mit derselben Eingabe, das Ergebnis steht oben. Antworte jetzt damit oder nimm ein anderes Werkzeug (z. B. mit „teil“ oder einer Kennung).';
 const VOLLE_LESER = new Set(['lies_notiz', 'datei_lesen', 'crm_datei_lesen', 'projekt_unterlagen', 'mail_faden_lesen', 'lies_postfach', 'datei_eingang', 'suche_wissen', 'run_agent', 'fach_agent', 'frag_gedaechtnis', 'unternehmen_akte', 'kontakt_akte', 'firma_akte']);
 export const ergebnisGrenzeFuer = (name: string): number => (VOLLE_LESER.has(name) ? ERGEBNIS_ZEICHEN_MAX : ERGEBNIS_LISTE_MAX);
 
@@ -248,6 +256,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
   const schritte: LaufSchritt[] = [];
   const blocks: Block[] = [];
   const frueher = new Map<string, string>();
+  const gelesen = new Map<string, number>();
   // Ohne eigenes Modell rechnet die Schleife mit dem Modell, das askText wirklich ruft (Härtetest 09.10.: vorher „standard“ → als
   // unbekanntes Modell mit dem teuersten Preis gerechnet — Manni-Züge erschienen zu teuer).
   const modell = e.ask.model ?? MODEL;
@@ -349,6 +358,7 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
     const vorab = (u: Aufruf): { inhalt: string; gestapelt?: boolean } | null => {
       if (plan.zurueck.has(u.id)) return { inhalt: plan.text ?? 'Wartet auf die Plan-Freigabe per Klick.', gestapelt: true };
       if (doppelt(u.name)) { const s = schluessel(u); if (frueher.has(s)) return { inhalt: `(Gleicher Aufruf wie vorhin — dieselbe Antwort.)\n${frueher.get(s)}` }; }
+      if (e.leseWiederholung?.(u.name) && (gelesen.get(schluessel(u)) ?? 0) >= LESE_WIEDERHOLUNG_MAX) return { inhalt: LESE_WIEDERHOLUNG_SATZ };
       if (budget <= 0) return { inhalt: `Nicht ausgeführt: Werkzeug-Budget dieses Laufs erschöpft (${e.werkzeugBudget}).` };
       // Kein neues Werkzeug mehr kurz vor der Zeitgrenze (Härtetest 09.10.) — der Lauf endet sonst über seinen 5 Minuten.
       if (e.deadline !== undefined && e.deadline - jetzt() <= 5_000) return { inhalt: 'Nicht ausgeführt: Zeitgrenze des Laufs erreicht.' };
@@ -361,6 +371,8 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
       if (erg.wartet) wartet = erg.wartet;
       const inhalt = inhaltFuerModell(u.name, erg);
       if (doppelt(u.name)) frueher.set(schluessel(u), inhalt);
+      if (e.leseWiederholung?.(u.name)) gelesen.set(schluessel(u), (gelesen.get(schluessel(u)) ?? 0) + 1);
+      else if (erg.ok) gelesen.clear();
       return inhalt;
     };
 

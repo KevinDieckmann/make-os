@@ -97,6 +97,18 @@ describe('(2) Die gemeinsamen Regeln der Schleife', () => {
     expect(await lauf(true)).toEqual([false, false]);
     expect(await lauf(false)).toEqual([false, true]);
   });
+  it('Lese-Bremse (24.12.): derselbe Lese-Aufruf höchstens zweimal, ein Schreiben dazwischen setzt zurück', async () => {
+    const { schleife, LESE_WIEDERHOLUNG_SATZ } = await import('@/lib/agenten/schleife');
+    const gelaufen: string[] = [];
+    antworten = [
+      { content: [tu('l1', 'lage', { m: 1 })] }, { content: [tu('l2', 'lage', { m: 1 })] }, { content: [tu('l3', 'lage', { m: 1 })] },
+      { content: [tu('w1', 'schreib')] }, { content: [tu('l4', 'lage', { m: 1 })] }, { content: [tu('l5', 'lage', { m: 2 })] },
+      { content: [{ type: 'text', text: 'Ende.' }] },
+    ];
+    await schleife({ ...basis(), runden: 8, leseWiederholung: n => n === 'lage', ausfuehren: async u => { gelaufen.push(`${u.name}:${JSON.stringify(u.input)}`); return { inhalt: 'ok', ok: true }; } });
+    expect(gelaufen).toEqual(['lage:{"m":1}', 'lage:{"m":1}', 'schreib:{}', 'lage:{"m":1}', 'lage:{"m":2}']);
+    expect(ergebnisInhalte(aufrufe[3])[0]).toBe(LESE_WIEDERHOLUNG_SATZ);
+  });
   it('Budget, gleiche Aufrufe nur einmal, letzte Runde ohne Werkzeuge, weiterBei', async () => {
     const { schleife } = await import('@/lib/agenten/schleife');
     let n = 0;
