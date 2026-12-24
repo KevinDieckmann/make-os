@@ -604,8 +604,8 @@ function ErinnerungenKarte({ d, aendern }: { d: ErholungAntwort; aendern: (ops: 
 
 // ── Schübe (24.12.): Beginn, Bereich in eigenen Worten, Seite, Stärke, Ende — offene zuerst; nur Eingetragenes, keine Bewertung ─────────
 
-interface SchubEntwurf { beginn: string; ende: string; bereich: string; seite: SchubSeite | ''; staerke: number | '' }
-const schubEntwurf = (heute: string, x?: Schub): SchubEntwurf => ({ beginn: x?.beginn ?? heute, ende: x?.ende ?? '', bereich: x?.bereich ?? '', seite: x?.seite ?? '', staerke: x?.staerke ?? '' });
+interface SchubEntwurf { beginn: string; ende: string; bereich: string; seite: SchubSeite | ''; staerke: number | ''; ausloeser: string; notiz: string }
+const schubEntwurf = (heute: string, x?: Schub): SchubEntwurf => ({ beginn: x?.beginn ?? heute, ende: x?.ende ?? '', bereich: x?.bereich ?? '', seite: x?.seite ?? '', staerke: x?.staerke ?? '', ausloeser: x?.ausloeser ?? '', notiz: x?.notiz ?? '' });
 
 function SchubFormular({ start, heute, speichern, abbrechen }: { start?: Schub; heute: string; speichern: (schub: Record<string, unknown>) => Promise<boolean>; abbrechen?: () => void }) {
   const [e, setE] = useState<SchubEntwurf>(() => schubEntwurf(heute, start));
@@ -617,7 +617,8 @@ function SchubFormular({ start, heute, speichern, abbrechen }: { start?: Schub; 
       if (!e.bereich.trim() || e.staerke === '') { setFehlt('Bereich und Stärke (0–10) eintragen.'); return; }
       if (e.ende && e.ende < e.beginn) { setFehlt('Das Ende liegt vor dem Beginn.'); return; }
       setFehlt(null);
-      const ok = await speichern({ beginn: e.beginn, bereich: e.bereich.trim(), staerke: e.staerke, seite: e.seite || null, ...(start ? { ende: e.ende || null } : e.ende ? { ende: e.ende } : {}) });
+      const zusatz = (k: 'ausloeser' | 'notiz') => { const t = e[k].trim(); return t ? { [k]: t } : start?.[k] ? { [k]: null } : {}; };
+      const ok = await speichern({ beginn: e.beginn, bereich: e.bereich.trim(), staerke: e.staerke, seite: e.seite || null, ...(start ? { ende: e.ende || null } : e.ende ? { ende: e.ende } : {}), ...zusatz('ausloeser'), ...zusatz('notiz') });
       if (ok) { if (abbrechen) abbrechen(); else setE(schubEntwurf(heute)); }
     }} style={{ display: 'grid', gap: 6, padding: '8px 0' }}>
       <input value={e.bereich} onChange={x => set('bereich', x.target.value)} maxLength={80} placeholder="Bereich in deinen Worten" aria-label="Bereich" style={feld} />
@@ -627,6 +628,8 @@ function SchubFormular({ start, heute, speichern, abbrechen }: { start?: Schub; 
         <Feldzeile label="Seite"><select value={e.seite} onChange={x => set('seite', x.target.value as SchubSeite | '')} style={auswahl}><option value="">—</option>{SCHUB_SEITEN.map(sd => <option key={sd} value={sd}>{SCHUB_SEITE_WORT[sd]}</option>)}</select></Feldzeile>
         <Feldzeile label="Stärke 0–10"><Zahlfeld wert={e.staerke} setzen={n => set('staerke', n)} label="Stärke" min={0} max={10} /></Feldzeile>
       </Reihe>
+      <input value={e.ausloeser} onChange={x => set('ausloeser', x.target.value)} maxLength={300} placeholder="Auslöser in deinen Worten (optional)" aria-label="Auslöser" style={feld} />
+      <input value={e.notiz} onChange={x => set('notiz', x.target.value)} maxLength={1000} placeholder="Notiz (optional)" aria-label="Notiz" style={feld} />
       {fehlt && <Klein>{fehlt}</Klein>}
       <Reihe><Knopf typ="submit" farbe={ERHOLUNG_FARBE}>{start ? 'Speichern' : '+ Schub'}</Knopf>{abbrechen && <Knopf leise onClick={abbrechen}>Abbrechen</Knopf>}</Reihe>
     </form>
