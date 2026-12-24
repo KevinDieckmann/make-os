@@ -106,7 +106,8 @@ beforeAll(async () => {
 
 describe('Katalog Finanzen', () => {
   it('zwölf Aktionen, alle Bereich Finanzen, Routen freigeschaltet, Geld nur mit Sitzung', () => {
-    expect(AKTIONEN_FINANZEN.map(a => a.id).sort()).toEqual([...IDS].sort());
+    // 24.12. (Ausbau mt): die zwei Entwurfs-Aktionen prüft tests/manni-ausbau-mt.test.ts.
+    expect(AKTIONEN_FINANZEN.map(a => a.id).sort()).toEqual([...IDS, 'rechnung_entwurf_aendern', 'rechnung_entwurf_loeschen'].sort());
     for (const a of AKTIONEN_FINANZEN) {
       expect(a.bereich, a.id).toBe('finanzen');
       expect(AKTION.get(a.id), a.id).toBe(a);

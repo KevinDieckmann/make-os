@@ -26,4 +26,29 @@ export const AKTIONEN_MANDATE: readonly AktionDef[] = [
     vorschau: f => `Mandat ${String(f.id)} zum ${ISO.test(String(f.ende ?? '')) ? tagDe(String(f.ende)) : String(f.ende)} beenden und die geplanten Einnahmen im Liquiditätsplan an das Ende angleichen`,
     zeigen: f => WEG.mandat(String(f.id)),
   },
+  {
+    // 24.12. (Ausbau mt): die drei Knöpfe „Liquiditätsplan“ der Mandatsakte (Kunden.tsx `liquiplan(aktion, postenId)`) — derselbe Körper
+    // `{ mandatId, aktion, postenId }`. Der Stand des Mandats wird beim Vorbereiten festgehalten (gibt es das Mandat noch?) und beim Ja erneut gelesen;
+    // die Route selbst nimmt für diese drei keinen Stand. Betrag und Monate rechnet allein der Server aus dem Mandat (`mandatLiquiplanEintragen`).
+    id: 'mandat_liquiplan', bereich: 'vertrieb', titel: 'Mandat im Liquiditätsplan',
+    beschreibung: 'Trägt ein Mandat in den Liquiditätsplan ein bzw. gleicht den Plan an (anlegen — Monatsposten aus dem Mandat), verknüpft es mit einem vorhandenen Planposten (verknuepfen, postenId aus liquiplan_lage) oder lässt die Posten eines BEENDETEN Mandats mit ihm enden (beenden). Beträge kommen nur aus dem Mandat.',
+    route: '/api/crm/liquiplan', methode: 'POST', wirkung: 'geld', liestAus: 'mandate_lage',
+    felder: {
+      id: { typ: 'text', max: 80, beschreibung: 'Kennung des Mandats aus mandate_lage' },
+      art: { typ: 'wahl', werte: ['anlegen', 'verknuepfen', 'beenden'], beschreibung: 'anlegen · verknuepfen · beenden' },
+      postenId: { typ: 'text', max: 80, beschreibung: 'Nur bei verknuepfen: Kennung des Planpostens (aus liquiplan_lage)' },
+    },
+    pflicht: ['id', 'art'],
+    pruefen: f => {
+      if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/.test(String(f.id ?? ''))) return 'id als Kennung des Mandats aus mandate_lage — nie ein Name.';
+      if (f.art === 'verknuepfen') return /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,79}$/.test(String(f.postenId ?? '')) ? null : 'verknuepfen braucht postenId (Kennung aus liquiplan_lage).';
+      return f.postenId !== undefined ? 'postenId nur bei verknuepfen.' : null;
+    },
+    stand: { liste: 'mandate', feld: 'stand', idFeld: 'id' },
+    anfrage: f => ({ mandatId: String(f.id), aktion: f.art, ...(f.art === 'verknuepfen' ? { postenId: String(f.postenId) } : {}) }),
+    vorschau: f => (f.art === 'anlegen' ? `Mandat ${String(f.id)}: Monatsposten im Liquiditätsplan anlegen bzw. angleichen (Beträge aus dem Mandat)`
+      : f.art === 'verknuepfen' ? `Mandat ${String(f.id)} mit dem Planposten ${String(f.postenId)} verknüpfen`
+      : `Posten des beendeten Mandats ${String(f.id)} enden mit dem Mandat (letzter Monat anteilig)`),
+    zeigen: f => WEG.mandat(String(f.id)),
+  },
 ];

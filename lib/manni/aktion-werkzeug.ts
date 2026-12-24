@@ -54,6 +54,10 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   // und Mandat beenden samt Liquiditätsplan (lib/manni/aktionen/buchung.ts, mandate.ts).
   '/api/kalender/buchung': () => import('@/app/api/kalender/buchung/route'),
   '/api/crm/liquiplan': () => import('@/app/api/crm/liquiplan/route'),
+  // 24.12. (Ausbau mt): Event-Ablauf (Checkliste, Zielpersonen, Nachfassen, Budget), Prüfliste der Entflechtung (Privat), Personenteil des Dossiers.
+  '/api/crm/events': () => import('@/app/api/crm/events/route'),
+  '/api/haushalt/pruefliste': () => import('@/app/api/haushalt/pruefliste/route'),
+  '/api/fulfillment/personen': () => import('@/app/api/fulfillment/personen/route'),
   // 19.12. (Abdeckung P3 Finanzen, lib/manni/aktionen/finanzen.ts): Buchung zuordnen, Buchungs-Regel lernen, Konten und Kontostände,
   // Finanzplanung Business, Steuer-Fristen, Beleg übernehmen — alle nur per Sitzung (keine Zeile in lib/manni/innen.ts).
   '/api/state/buchungen': () => import('@/app/api/state/buchungen/route'),

@@ -76,6 +76,10 @@ const GUELTIG: Record<string, Record<string, unknown>> = {
   analyse_zusatz: { agent: 'a1', text: 'Achte besonders auf den Vertrieb.' },
   neukunde_projekt_starten: { id: KARTE },
   neukunde_verwerfen: { id: KARTE },
+  // 24.12. (Ausbau mt): Personenteil des Dossiers — Einzelheiten in tests/manni-ausbau-mt.test.ts.
+  mandat_person_pruefen: { mandat: 'm-1', karte: 'pk-1' },
+  mandat_person_art14: { mandat: 'm-1', karte: 'pk-1', gegebenAm: '2027-01-10', wie: 'mail' },
+  mandat_person_verknuepfen: { mandat: 'm-1', karte: 'pk-1', kontakt: 'c-test' },
 };
 
 describe('Katalog Lieferung', () => {

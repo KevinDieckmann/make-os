@@ -164,6 +164,126 @@ const AKTIONEN_KAMPAGNEN_MOTOR: readonly AktionDef[] = [
 
 const mindestensEins = (f: Readonly<Record<string, unknown>>, ...namen: string[]) => (namen.some(n => f[n] !== undefined) ? null : `Nichts zu ändern — nenne mindestens eins von: ${namen.join(', ')}.`);
 
+// ── Events im Ablauf (24.12., Ausbau mt): Checkliste, Zielpersonen, Nachfassen, Budget → Liquiplan, Löschen — POST /api/crm/events ─────────
+// Der Körper ist wörtlich der der Oberfläche (Checkliste.tsx, besuche/gemeinsam.tsx, events/gemeinsam.tsx, Budget.tsx, Event-Akte „Löschen“).
+// Der Stand: die Route wendet jede Änderung auf den AKTUELLEN Stand an (Einzeländerung, nie die ganze Liste) — wie der Klick, ohne Stand im Körper.
+const EVENT_ID = /^[a-z0-9][a-z0-9-]{1,63}$/;
+const PUNKT_ID = /^[a-z0-9][a-z0-9-]{0,39}$/i;
+const KONTAKT_ID = /^(c-[0-9a-f-]{36}|c-[a-z0-9][a-z0-9._:@-]{0,118})$/i;
+const FIRMA_ID = /^f-[a-z0-9-]{2,63}$/;
+const TEILNAHME_ID = /^[a-z0-9][a-z0-9:_-]{0,79}$/i;
+export const NACHFASS_ERGEBNISSE = ['gespraech', 'termin', 'erledigt'] as const;
+const eventOk = (f: Readonly<Record<string, unknown>>) => (EVENT_ID.test(String(f.event ?? '')) ? null : 'event: Kennung des Events (aus events_lage) erwartet.');
+/** Kennung eines neuen Checklisten-Punkts aus der Karte — dieselbe Form wie die Oberfläche (≤ 40 Zeichen, a–z/0–9/-), je Karte fest (wiederholbar). */
+export const neuerPunktId = (kennung: string) => `cl-${kennung.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(-36)}`.replace(/-+$/, '');
+
+const AKTIONEN_EVENT_ABLAUF: readonly AktionDef[] = [
+  {
+    id: 'event_punkt', bereich: 'marketing', titel: 'Checklisten-Punkt eines Events',
+    beschreibung: 'Legt einen Punkt der Event-Checkliste an, ändert ihn oder hakt ihn ab — wie in der Event-Akte › Checkliste. Ohne „punkt“ entsteht ein neuer Punkt (text und tageVorher Pflicht), mit „punkt“ (Kennung aus events_lage mit event) wird er geändert. Eine verknüpfte Aufgabe zieht die Route mit. Punkte entfernen nur in der Oberfläche.',
+    route: '/api/crm/events', methode: 'POST', wirkung: 'intern', liestAus: 'events_lage',
+    felder: {
+      event: { typ: 'text', max: 64, beschreibung: 'Kennung des Events' },
+      punkt: { typ: 'text', max: 40, beschreibung: 'Kennung des Punkts (nur beim Ändern)' },
+      text: { typ: 'text', max: 200, beschreibung: 'Was zu tun ist' },
+      tageVorher: { typ: 'zahl', beschreibung: 'Wie viele Tage vor dem Event fällig, −30 bis 120' },
+      erledigt: { typ: 'bool', beschreibung: 'Abhaken (true) bzw. wieder öffnen (false) — nur beim Ändern' },
+    },
+    pflicht: ['event'],
+    pruefen: f => {
+      const e = eventOk(f); if (e) return e;
+      if (f.tageVorher !== undefined && !ganz(f.tageVorher, -30, 120)) return 'tageVorher: ganze Zahl von −30 bis 120.';
+      if (f.punkt === undefined) return f.text && f.tageVorher !== undefined && f.erledigt === undefined ? null : 'Neuer Punkt: text und tageVorher angeben (erledigt nur beim Ändern).';
+      if (!PUNKT_ID.test(String(f.punkt))) return 'punkt: Kennung des Punkts aus events_lage erwartet.';
+      return f.text !== undefined || f.tageVorher !== undefined || f.erledigt !== undefined ? null : 'Was soll sich am Punkt ändern (text, tageVorher, erledigt)?';
+    },
+    anfrage: (f, kennung) => ({
+      aktion: 'punkt', eventId: f.event,
+      aenderung: f.punkt === undefined
+        ? { op: 'neu', punkt: { id: neuerPunktId(kennung), text: f.text, tageVorher: f.tageVorher } }
+        : { op: 'aendern', id: f.punkt, felder: mitWert({ text: f.text, tageVorher: f.tageVorher, erledigt: f.erledigt }) },
+    }),
+    vorschau: f => (f.punkt === undefined
+      ? `Neuer Punkt „${t(f.text, 80)}“, fällig ${f.tageVorher} Tage vorher`
+      : [`Punkt ${t(f.punkt, 40)}`, f.text && `Text „${t(f.text, 80)}“`, f.tageVorher !== undefined && `${f.tageVorher} Tage vorher`, f.erledigt === true && 'abgehakt', f.erledigt === false && 'wieder offen'].filter(Boolean).join(' · ')),
+    zeigen: f => WEG.event(String(f.event), 'checkliste'),
+  },
+  {
+    id: 'event_checkliste_aufgaben', bereich: 'marketing', titel: 'Checkliste als Aufgaben anlegen',
+    beschreibung: 'Legt für die offenen Punkte der Event-Checkliste Aufgaben bei den Zuständigen an (schon verknüpfte bleiben, in der Aufgabenliste erledigte werden hier abgehakt) — wie „Als Aufgaben anlegen“ in der Checkliste. Wiederholbar.',
+    route: '/api/crm/events', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'events_lage',
+    felder: { event: { typ: 'text', max: 64, beschreibung: 'Kennung des Events' } },
+    pflicht: ['event'],
+    pruefen: eventOk,
+    anfrage: f => ({ aktion: 'checkliste-aufgaben', eventId: f.event }),
+    vorschau: () => 'Offene Checklisten-Punkte werden Aufgaben bei den Zuständigen (schon angelegte bleiben, nichts doppelt)',
+    zeigen: f => WEG.event(String(f.event), 'checkliste'),
+  },
+  {
+    id: 'event_zielperson', bereich: 'marketing', titel: 'Zielperson eines besuchten Events',
+    beschreibung: 'Setzt eine Person oder Firma auf die Zielliste eines BESUCHTEN Events (Messe, fremde Veranstaltung), nimmt sie herunter oder vermerkt „getroffen“ — wie in der Besuchs-Akte. Genau eins von kontakt (c-…) oder firma (f-…). Eingeschränkte Personen (Art. 18) lehnt die Route ab.',
+    route: '/api/crm/events', methode: 'POST', wirkung: 'intern', liestAus: 'besuche_lage',
+    felder: {
+      event: { typ: 'text', max: 64, beschreibung: 'Kennung des besuchten Events' },
+      op: { typ: 'wahl', werte: ['hinzu', 'weg', 'getroffen'], beschreibung: 'hinzu · weg · getroffen' },
+      kontakt: { typ: 'text', max: 120, beschreibung: 'Kennung des Kontakts (c-…, aus crm_suche) — oder firma' },
+      firma: { typ: 'text', max: 64, beschreibung: 'Kennung der Firma (f-…) — oder kontakt' },
+      getroffen: { typ: 'bool', beschreibung: 'Nur bei op=getroffen: getroffen (true) bzw. doch nicht (false)' },
+    },
+    pflicht: ['event', 'op'],
+    pruefen: f => {
+      const e = eventOk(f); if (e) return e;
+      if ((f.kontakt === undefined) === (f.firma === undefined)) return 'Genau eins: kontakt (c-…) oder firma (f-…).';
+      if (f.kontakt !== undefined && !KONTAKT_ID.test(String(f.kontakt))) return 'kontakt: Kennung c-… erwartet.';
+      if (f.firma !== undefined && !FIRMA_ID.test(String(f.firma))) return 'firma: Kennung f-… erwartet.';
+      if (f.op === 'getroffen' && typeof f.getroffen !== 'boolean') return 'getroffen: true oder false angeben.';
+      return null;
+    },
+    anfrage: f => ({ aktion: 'ziel', eventId: f.event, aenderung: { op: f.op, ...(f.kontakt !== undefined ? { kontaktId: f.kontakt } : { firmaId: f.firma }), ...(f.op === 'getroffen' ? { wert: f.getroffen } : {}) } }),
+    vorschau: f => `${f.kontakt !== undefined ? `Kontakt ${t(f.kontakt, 60)}` : `Firma ${t(f.firma, 60)}`} ${f.op === 'hinzu' ? 'kommt auf die Zielliste' : f.op === 'weg' ? 'geht von der Zielliste' : f.getroffen ? 'gilt als getroffen' : 'gilt als nicht getroffen'}`,
+    zeigen: f => WEG.event(String(f.event)),
+  },
+  {
+    id: 'event_nachfassen', bereich: 'marketing', titel: 'Gast nachgefasst',
+    beschreibung: 'Vermerkt das Nachfassen bei einem Gast, der da war (Status „da“): Gespräch · Termin · erledigt — schließt das offene Event-Follow-up und hebt bei Gespräch/Termin den Lead wie in der Event-Akte › Nachfassen. Kennung der Teilnahme (teilnahme=… aus marketing_stand mit nur=gaeste). Die Notiz zum Gespräch ist ein eigener Schritt (crm_vorschlag Art aktivitaet).',
+    route: '/api/crm/events', methode: 'POST', wirkung: 'intern', liestAus: 'marketing_stand',
+    felder: {
+      event: { typ: 'text', max: 64, beschreibung: 'Kennung des Events' },
+      teilnahme: { typ: 'text', max: 80, beschreibung: 'Kennung der Teilnahme (aus marketing_stand nur=gaeste)' },
+      ergebnis: { typ: 'wahl', werte: NACHFASS_ERGEBNISSE, beschreibung: 'gespraech · termin · erledigt' },
+    },
+    pflicht: ['event', 'teilnahme', 'ergebnis'],
+    pruefen: f => eventOk(f) ?? (TEILNAHME_ID.test(String(f.teilnahme)) ? null : 'teilnahme: Kennung der Teilnahme erwartet.'),
+    anfrage: f => ({ aktion: 'nachfassen', eventId: f.event, teilnahmeId: f.teilnahme, ergebnis: f.ergebnis }),
+    vorschau: f => `Teilnahme ${t(f.teilnahme, 40)} nachgefasst: ${f.ergebnis === 'gespraech' ? 'Gespräch geführt' : f.ergebnis === 'termin' ? 'Termin vereinbart' : 'erledigt'}`,
+    zeigen: f => WEG.event(String(f.event), 'nachfassen'),
+  },
+  {
+    id: 'event_liquiplan', bereich: 'marketing', titel: 'Event-Budget in den Liquiplan',
+    beschreibung: 'Übernimmt das Budget eines Events als Planposten in den Liquiplan (bzw. zieht Betrag, Datum, Sicherheit eines schon übernommenen nach) — wie „In den Liquiplan“ im Reiter Budget. Der Betrag kommt nur aus dem Budget des Events.',
+    route: '/api/crm/events', methode: 'POST', wirkung: 'geld', liestAus: 'events_lage',
+    felder: { event: { typ: 'text', max: 64, beschreibung: 'Kennung des Events' } },
+    pflicht: ['event'],
+    pruefen: eventOk,
+    anfrage: f => ({ aktion: 'liquiplan', eventId: f.event }),
+    vorschau: () => 'Das Budget des Events steht danach als Planposten im Liquiplan (Betrag aus dem Event-Budget)',
+    zeigen: f => WEG.event(String(f.event), 'budget'),
+  },
+  {
+    id: 'event_loeschen', bereich: 'marketing', titel: 'Event in den Papierkorb',
+    beschreibung: 'Legt ein Event in den Papierkorb (30 Tage wiederherstellbar) — wie „Löschen“ in der Event-Liste: Gäste, Follow-ups, Kalender-Termin und Übergabe-Protokoll bleiben unverändert, das Event ist nur ausgeblendet. Endgültig löschen (aus dem Papierkorb) und Archivieren nur in der Oberfläche. Nur per Klick der Person.',
+    route: '/api/crm/bestand', methode: 'PATCH', wirkung: 'loeschen', liestAus: 'events_lage',
+    felder: { event: { typ: 'text', max: 64, beschreibung: 'Kennung des Events' } },
+    pflicht: ['event'],
+    stand: { liste: 'stand.events', feld: 'stand', idFeld: 'event' },
+    pruefen: eventOk,
+    // Der Zeitpunkt entsteht erst beim Ja (wie `jetzt()` der Oberfläche in lib/crm/ablage.ts).
+    anfrage: (f, _kennung, stand) => ({ ops: [{ liste: 'events', op: 'teil', id: f.event, felder: { geloeschtAm: new Date().toISOString() }, ...(stand ? { stand } : {}) }] }),
+    vorschau: () => 'LEGT das Event IN DEN PAPIERKORB — 30 Tage wiederherstellbar, Gäste und Follow-ups bleiben unverändert',
+    zeigen: f => WEG.event(String(f.event)),
+  },
+];
+
 export const AKTIONEN_MARKETING: readonly AktionDef[] = [
   // ── Kampagnen (POST /api/crm/kampagnen) ────────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -541,5 +661,6 @@ export const AKTIONEN_MARKETING: readonly AktionDef[] = [
     vorschau: f => `Gespräch ${t(f.faden, 60)} gilt als erledigt`,
     zeigen: () => WEG.marketing('social'),
   },
+  ...AKTIONEN_EVENT_ABLAUF,
   ...AKTIONEN_KAMPAGNEN_MOTOR,
 ];

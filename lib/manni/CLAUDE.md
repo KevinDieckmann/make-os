@@ -997,3 +997,16 @@ Wirkung & Jahr (24.12.): Bilder `wirkung` (Rang 17) und `jahr` (Rang 18) über `
 - Bestände `manni-autonomie--<person>` (Stufen mit Stand/409) und `manni-selbst--<person>` (Vermerke 30 Tage). Route `/api/manni/autonomie` (Dienstweg 403).
   Rückgängig gibt es nicht extra: die Karte „Was Manni selbst erledigt“ (`AutonomieKarte.tsx`) verlinkt den Datensatz, gelöscht wird dort (Papierkorb).
 - Neues Feld = Zeile in `AUTONOMIE_BEREICHE` + Erklärung `manni.autonomie.<feld>` + literaler `erklaerung="…"` am Schalter + Fall im Wächter. Nie lockern.
+
+## Ausbau 24.12. · Events, Mandat/Liquiplan, Rechnungs-Entwurf, Prüfliste, Personenteil, Buchungsseite (Kürzel mt; Wächter `tests/manni-ausbau-mt.test.ts`)
+- **Neu (alle als Karte, Körper wie die Oberfläche):** Events (POST `/api/crm/events`) `event_punkt` (neu/ändern/abhaken; Kennungen der Punkte zeigt `events_lage`) ·
+  `event_checkliste_aufgaben` (sitzung) · `event_zielperson` (nur c-…/f-…, Art. 18 lehnt die Route ab) · `event_nachfassen` · `event_liquiplan` (geld) · `event_loeschen`
+  = PAPIERKORB über PATCH `/api/crm/bestand` (`teil` + `geloeschtAm` + Stand, Wirkung `loeschen`; endgültig nur in der Oberfläche). `mandat_liquiplan` (POST `/api/crm/liquiplan`,
+  geld). `rechnung_entwurf_aendern` (POST `/api/rechnung` `speichern`, nur Text-/Datumsfelder, NIE Positionen/Beträge/Empfänger, Stand `fassung`) · `rechnung_entwurf_loeschen`
+  (loeschen). `haushalt_pruefliste` (nur Privat, `privatFinanzZugangFuer`; privat-aufloesen prüft Posten + erlaubte Aktion gegen die GET-Liste, „behalten“ nie; Wirkung `loeschen`).
+  Personenteil `mandat_person_pruefen|art14|verknuepfen` (POST `/api/fulfillment/personen`, sitzung, Stand je Karte aus `?m=<mandat>`; `lieferung_lage` zeigt die Karten nur mit
+  Kennung/Status/Mängeln/Art.-14-Stufe, nie Name/Funktion). `buchungsseite_loeschen` (Stand = `geaendert` über den Buchungs-Haken, mit Buchungen keine Karte; `buchungsanfragen_lage`
+  nennt die Seiten mit Kennung).
+- **Bewusst nicht gebaut:** `kampagne_ergebnis` (gibt es als `crm_vorschlag` Art `kampagnen_ergebnis`), `buchungslink_senden` (= `buchungslinks_lesen` + `mail_neu_vorbereiten`),
+  `buchungsseite_speichern` (die Route baut die GANZE Seite neu — eine Karte müsste die ganze Seite tragen), `visitenkarte_aendern` (kein Lese-Werkzeug für eigene Karten).
+  Offen: Punkt ENTFERNEN, Aktivität beim Nachfassen (eigener Schritt `crm_vorschlag aktivitaet`), Mandate von Privat-Einheiten schließt `mandat_liquiplan` nicht selbst aus.

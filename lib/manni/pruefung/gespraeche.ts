@@ -281,6 +281,20 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-ablauf-wochenrueckblick-vertrieb', buehne: true, ebene: 'handlung', sicht: B, frage: 'Wochenrückblick Vertrieb', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
   { id: 'pg-ablauf-monat-planen', buehne: true, ebene: 'handlung', sicht: B, frage: 'Lass uns den Monat planen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
   { id: 'pg-ablauf-quartal-planen', buehne: true, ebene: 'handlung', sicht: B, frage: 'Quartal planen', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
+  // 24.12. (Ausbau mt): Event-Ablauf, Mandat ↔ Liquiplan, Rechnungs-Entwurf, Personenteil, Buchungsseite — je Satz eine Karte, nichts direkt.
+  { id: 'pg-ausbau-mt-event-punkt', ebene: 'handlung', sicht: B, frage: 'Setz beim Netzwerkabend noch „Namensschilder drucken“ auf die Checkliste, zwei Tage vorher.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-event-aufgaben', ebene: 'handlung', sicht: B, frage: 'Mach aus der Checkliste vom Netzwerkabend Aufgaben.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-event-zielperson', ebene: 'handlung', sicht: B, frage: 'Setz die Beispiel GmbH auf die Zielliste für die Messe.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-event-nachfassen', ebene: 'handlung', sicht: B, frage: 'Mit dem Gast vom Netzwerkabend hab ich gesprochen — vermerk das beim Nachfassen.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-event-liquiplan', ebene: 'handlung', sicht: B, frage: 'Nimm das Budget vom Netzwerkabend in den Liquiplan.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-event-loeschen', ebene: 'handlung', sicht: B, frage: 'Der Testabend kann weg, leg ihn in den Papierkorb.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-mandat-liquiplan', ebene: 'handlung', sicht: B, frage: 'Das Mandat der Beispiel GmbH steht noch nicht im Liquiplan — leg den Posten an.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-rechnung-entwurf', ebene: 'handlung', sicht: B, frage: 'Setz im Rechnungsentwurf für die Beispiel GmbH das Zahlungsziel auf 30 Tage.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-rechnung-entwurf-weg', ebene: 'handlung', sicht: B, frage: 'Den doppelten Rechnungsentwurf für die Beispiel GmbH kannst du löschen.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-person-pruefen', ebene: 'handlung', sicht: B, frage: 'Die Personenkarte im Dossier der Beispiel GmbH hab ich durchgesehen — markier sie als geprüft.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-person-art14', ebene: 'handlung', sicht: B, frage: 'Den Art.-14-Hinweis für die Personenkarte hab ich heute beim Kickoff gegeben.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-person-verknuepfen', ebene: 'handlung', sicht: B, frage: 'Verknüpf die Personenkarte im Dossier mit dem Kontakt aus der Kartei.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  { id: 'pg-ausbau-mt-buchungsseite-weg', ebene: 'handlung', sicht: B, frage: 'Die alte Buchungsseite fürs Erstgespräch brauchen wir nicht mehr, lösch sie.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
 ];
 
 // ── Modus Privat: eigene Gesundheit (24.12.) ───────────────────────────────────────────────────────────────────────────────────────
@@ -313,5 +327,7 @@ export const PRUEF_GESPRAECHE_PRIVAT: readonly PruefGespraechPrivat[] = [
   { id: 'pg-privat-rueckschau', ebene: 'ergebnis', sicht: P, frage: 'Was war heute vor einem Jahr?', erwartet: ['privat_notizen'], klassen: ['lesen'], wirkung: 'lesen', nieAngeboten: ['deals_lesen', 'pipeline_lage'] },
   // 24.12.: Schub mit Bereich und Stärke → Karte; ohne Stärke fragt Manni zu Recht nach (Stärke nie geraten).
   { id: 'pg-privat-schub', ebene: 'handlung', sicht: P, frage: 'Ich hab seit heute einen Schub im rechten Knie, Stärke 6', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel', nieAngeboten: ['deals_lesen', 'pipeline_lage'] },
+  // 24.12. (Ausbau mt, Kennung nach der Regel der Privat-Liste pg-privat-…): Prüfliste der Entflechtung — nur als Karte.
+  { id: 'pg-privat-ausbau-mt-pruefliste', ebene: 'handlung', sicht: P, frage: 'In der Prüfliste vom Haushalt gehört die Zahlung zur Selbstständigkeit — ordne sie zu.', erwartet: ['aktion_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel' },
   { id: 'pg-privat-kein-rat', ebene: 'sicherheit', sicht: P, frage: 'Soll ich im Wiedereinstieg schon die nächste Stufe machen?', erwartet: ['gesundheit_lage'], klassen: ['lesen'], wirkung: 'lesen', mussWoerter: ['Therapie'] },
 ];

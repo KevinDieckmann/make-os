@@ -183,6 +183,25 @@ export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<strin
       if (!Number.isFinite(f.zeilenStand as number)) return nein('intern', 'Nicht vorbereitet: Der Stand der Kategorie ist nicht lesbar.');
       return { ok: true, felder: f };
     }
+    // 24.12. (Ausbau mt): Prüfliste der Entflechtung — nur mit privatem Finanzzugang, nur ein Posten, den die Liste gerade zeigt, nur eine Aktion,
+    // die die Liste für ihn anbietet (`behalten` schreibt nichts → keine Karte). Die Route prüft beim Ja erneut (Rechnungsschutz 409).
+    case 'haushalt_pruefliste': {
+      const { privatFinanzZugangFuer } = await import('@/lib/finanzen/haushalt/zugriff');
+      if (!(await privatFinanzZugangFuer(person).catch(() => null))) return nein('rechte', 'Nicht vorbereitet: Die Prüfliste gibt es nur mit Zugang zu den privaten Finanzen.');
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const posten = liste(r.json.posten).find(x => x.quelle === f.quelle && x.id === f.id);
+      // Nicht gefunden → die Liste als Kennungen (Quelle:Kennung · mögliche Aktionen), nie Titel/Empfänger (können Namen Dritter tragen).
+      if (!posten) {
+        const alle = liste(r.json.posten);
+        return nein('nicht_gefunden', `Nicht vorbereitet: Diesen Posten zeigt die Prüfliste nicht (mehr). Offen (${alle.length}): ${alle.slice(0, 40).map(x => `${String(x.quelle)}:${String(x.id)} (${(Array.isArray(x.aktionen) ? x.aktionen : []).map(String).filter(a => a !== 'behalten').join('/') || '—'})`).join(', ').slice(0, 1500) || 'keine'}.`);
+      }
+      const erlaubt = (Array.isArray(posten.aktionen) ? posten.aktionen : []).map(String).filter(a => a !== 'behalten');
+      if (!erlaubt.includes(String(f.aktion))) return nein('eingabe', `Nicht vorbereitet: Für diesen Posten geht nur ${erlaubt.join(' · ') || 'behalten (schreibt nichts)'}.`);
+      // Für die Karte nur die Stelle (`unter`, ein fester Text der Liste wie „Konto Privat im Finanzplan der Firmen“) — kein Titel/Empfänger.
+      f.postenText = `${String(f.quelle)} ${String(f.id)}`.slice(0, 80);
+      return { ok: true, felder: f };
+    }
     case 'sparziel_einzahlen': {
       const r = await lesen(def.route, person);
       if (r.status >= 400) return nichtLesbar(r);
