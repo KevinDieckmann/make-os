@@ -361,6 +361,15 @@ laufend}` nur Business über `ROUTEN_BEREICH`“. Geblieben ist: die festen CEO-
   `wochen-rueckblick-privat.ts` (Routinen-/Familien-Zahlen, Finanz-Schritt nur mit `privatFinanzZugangFuer`, „gut“ → Journal, Vorsatz → private Aufgabe „nur ich“).
   Gespeichert nur Kennungen, Zahlen, die kurzen eigenen Sätze; nach fremdem Text Karte (Gruppe `gesundheit`, `{ gespraech: 'privat' }`).
 - **Offen:** keine neuen Bühnen-Datensätze (Routinen, Training, Vereinbarungen haben keine Adresse mit Kennung — erst die Adresse in `lib/wege.ts`, dann `BUEHNEN_DATENSATZ`).
+- **WHOOP an Manni (24.12.; Wächter `tests/manni-gesundheit-whoop.test.ts`):** `gesundheit_lage` Teile `koerper` (30 Tage gegen die eigenen 30 davor, Schlafschuld,
+  Trainings 14 Tage, Verbindungsstand ohne Adresse/Kennung) und `heute` (Tagesform ruhig · normal · kräftig NUR gegen die eigene Grundlinie, Vorschlag für den Tag
+  über `freie_zeit` → `plan_block`). Rechnung rein in `lib/manni/koerper-lage.ts`; gelesen NUR der WHOOP-Spiegel der fragenden Person (Rückfall `vitals--`), nie live
+  bei WHOOP. Keine Normwerte, keine Befunde; zu Stufen/Belastung/Pausen eines Plans nie eine eigene Empfehlung (`RAT`), die Therapie entscheidet.
+- **Lebens-Überblick `leben_lage` (24.12.; Wächter `tests/manni-leben.test.ts`):** sieben Bereiche (Gesundheit · Routinen · Familie · Haushalt · Ziele · Termine ·
+  Aufgaben), je Ampel + Zahl + was dran ist, höchstens drei Handgriffe; Teil `woche` = Rückblick. Regeln rein in `lib/manni/leben.ts`, Leser in `leben-server.ts`
+  NUR über die vorhandenen Leser/Sichtfilter; Gesundheit/Routinen nur mit (b), sonst „nicht freigegeben“; Rot nur bei kritisch Überfälligem oder wichtigem Tag
+  ohne Vorbereitung, Gesundheit und Haushalt nie rot. Nur Zahlen, Tage, feste Wörter, Kennungen (`OHNE_FREMDTEXT`); Kategorien je Bereich mit Werten
+  (`lebenKategorienAus`). Neuer Lebensbereich = Eintrag in `LEBEN_BEREICHE` + Leser + Test.
 
 ## Vision Control — die neue Hülle (18.12., Paket F3b; Wächter `tests/vision-huelle.test.ts`)
 - **Reine Darstellung, kein Bestand:** `components/os/manni/VisionHuelle.tsx` (Erde dahinter, Stimmung `data-vision-modus` + Variablen `--vision-*` aus dem
