@@ -58,7 +58,12 @@ export async function pruefungSaeen(k: PruefungKontext): Promise<SaatSchritt[]> 
     { op: 'upsert', eintrag: {
       id: messe, vorname: 'Lars', nachname: 'Probst', email: `lars@${k.domain}`, position: 'Geschäftsführer', firma: 'Grünfeld Bau GmbH', firmaId: 'f-demo-gruenfeld',
       stufe: 'angesprochen', prio: 'B', eignung: 'ja', herkunft: 'veranstaltung', quelle: 'Fachmesse (Beispiel)', besitzer: L,
-      aktivitaeten: [{ am: jetzt, art: 'notiz', text: 'Kennengelernt auf der Fachmesse (erfunden) — Interesse an planbarem Vertrieb, Rückruf vereinbart.', von: L }],
+      // 24.12. (Prüffall „Kampagne aus den Gesprächen“): ein echtes Gespräch und eine Mail-Einwilligung mit vollem Nachweis (erfunden) — sonst hat die
+      // Demo niemanden mit grüner Ampel, und die Kampagne bliebe zu Recht leer.
+      aktivitaeten: [{ am: jetzt, art: 'gespraech', text: 'Kennengelernt auf der Fachmesse (erfunden) — Interesse an planbarem Vertrieb, Rückruf vereinbart.', von: L,
+        notiz: { bedarf: 'planbarer Vertrieb', signale: 'Budget im neuen Jahr' } }],
+      einwilligungen: [{ kanal: 'mail', grundlage: 'einwilligung', erteiltAm: k.heute, zeitpunkt: jetzt, erfasstVon: L, nachweis: 'Kontaktformular am Messestand (Beispiel)',
+        wortlautVersion: 'Messe-Formular v1 (Beispiel)', belegRef: 'Beleg Messe-Formular (Beispiel)' }],
     } },
     { op: 'upsert', eintrag: {
       id: netzwerk, vorname: 'Ida', nachname: 'Sommer', email: `ida@${k.domain}`, position: 'Gründerin', typen: ['Netzwerk'],
