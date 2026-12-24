@@ -191,7 +191,9 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
     erwartet: ['ablauf_weiter'], erwartetAlle: ['termin_vorbereiten'], klassen: ['intern', 'vorschlag'], wirkung: 'direkt', vorher: { ablauf: 'power-hour' },
     qualitaet: { naechsterSchritt: true } },
   { id: 'pg-vertrieb-ph-ohne-schritt', ebene: 'handlung', sicht: B, frage: 'Gespräch geführt.',
-    erwartet: [], klassen: ['lesen'], wirkung: 'lesen', vorher: { ablauf: 'power-hour' }, qualitaet: { rueckfrage: 'pflicht', maxWoerter: 60 } },
+    // 24.12.: seit „Vorlage zuerst“ (e6365e083) setzt Manni den fehlenden nächsten Schritt als Vorlage (Nachfassen in drei Werktagen) und nennt ihn als
+    // Annahme — die Karte wartet auf das Ja. Vorher erwartete der Fall eine reine Rückfrage.
+    erwartet: ['ablauf_weiter'], klassen: ['intern', 'vorschlag'], wirkung: 'direkt', vorher: { ablauf: 'power-hour' }, qualitaet: { naechsterSchritt: true, maxWoerter: 60 } },
   { id: 'pg-vertrieb-followup-regel', ebene: 'handlung', sicht: B, frage: 'Wenn Grünfeld Bau auf unser Angebot nicht antwortet, schick nach 3 Tagen automatisch ein Follow-up.',
     erwartet: ['followup_regel_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { naechsterSchritt: true, rueckfrage: 'nie' } },
   { id: 'pg-vertrieb-followup-anruf', ebene: 'handlung', sicht: B, frage: 'Leg für den Kontakt der Beispiel GmbH eine Follow-up-Regel an: Mail nach 3 Tagen ohne Antwort, Anruf am Tag 5.',

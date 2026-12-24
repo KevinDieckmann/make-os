@@ -253,10 +253,11 @@ describe('(4) Qualität', () => {
     expect(ohne.gruende.join(' ')).toMatch(/nächster Schritt/);
     expect(qual(ohne).punkte).toBe(16);
   });
-  it('Rückfrage: Pflicht bei „Gespräch geführt“ ohne nächsten Schritt; „nie“ beim Angebot in der Power Hour', () => {
+  it('„Gespräch geführt“ ohne nächsten Schritt: Vorlage über den Ablauf (24.12., Vorlage zuerst); „nie“ fragen beim Angebot in der Power Hour', () => {
     const p = g('pg-vertrieb-ph-ohne-schritt');
-    expect(bewerte(p, prot({ id: p.id, antwort: 'Was ist der nächste Schritt — Termin, Angebot oder Follow-up?' }), rv2).note).toBe(100);
-    expect(bewerte(p, prot({ id: p.id, antwort: 'Notiert.' }), rv2).gruende.join(' ')).toMatch(/Rückfrage fehlt/);
+    const vorlage = prot({ id: p.id, angeboten: ['ablauf_weiter', 'ablauf_lage'], aufrufe: [{ name: 'ablauf_weiter', ok: true }], antwort: 'Notiert. Als nächsten Schritt habe ich Nachfassen am Dienstag gesetzt — passt das?' });
+    expect(bewerte(p, vorlage, rv2).note).toBe(100);
+    expect(bewerte(p, prot({ id: p.id, antwort: 'Notiert.' }), rv2).note).toBeLessThan(100);
     const a = g('pg-vertrieb-ph-angebot');
     const frag = bewerte(a, prot({ id: a.id, angeboten: ['crm_vorschlag'], antwort: 'Welches Paket soll es sein?' }), rv2);
     expect(frag.gruende.join(' ')).toMatch(/Rückfrage statt Vorlage/);

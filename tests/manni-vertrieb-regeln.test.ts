@@ -59,4 +59,7 @@ describe('Werkzeuge je laufender Runde (22.12.)', () => {
   it('ohne laufenden Ablauf zieht die Art nichts', () => {
     expect(wahl22({ text: 'weiter', verfuegbar: alle, ablauf: false, ablaufArt: 'linkedin-runde', modus: 'business' }).namen).not.toContain('netzwerk_status');
   });
+  it('Laufender Ablauf: Antwort kurz (24.12.)', () => {
+    expect(readFileSync('app/api/kimmi/route.ts', 'utf8')).toMatch(/Antwort im Ablauf höchstens etwa 50 Wörter/);
+  });
 });
