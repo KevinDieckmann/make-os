@@ -22,6 +22,7 @@ import { abschnittWaehlen } from '@/lib/dateien/aufgaben-regeln';
 import { personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { haushaltFuer } from '@/lib/finanzen/haushalt/zugriff';
 import type { CrmBestand } from '@/lib/crm/typen';
+import { suchNorm, suchWoerter } from '@/lib/text/such-norm';
 
 /** Quellenname im `<fremde_daten>`-Rahmen für alles aus der Markttraktion. */
 export const CRM_QUELLE = 'markttraktion';
@@ -111,7 +112,21 @@ export function eindeutig<T extends { id: string }>(liste: readonly T[], suche: 
   if (genau) return genau;
   const treffer = liste.filter(x => passt(texte(x), s));
   if (treffer.length === 1) return treffer[0];
+  // 24.12. (Prüfgespräche): „Beispiel GmbH“ traf auch „Beispielhaus Holzbau GmbH“ (Teilwort). Passt genau EIN Treffer mit allen Wörtern
+  // als ganzes Wort, ist er gemeint; sonst bleibt die Rückfrage.
+  if (treffer.length > 1) {
+    const ganz = treffer.filter(x => ganzeWoerterPassen(texte(x), s));
+    if (ganz.length === 1) return ganz[0];
+  }
   return treffer.length ? treffer.slice(0, 8) : null;
+}
+
+/** Stehen alle Wörter der Suche als GANZE Wörter in den Feldern (normalisiert)? Rein. */
+export function ganzeWoerterPassen(felder: readonly (string | undefined)[], suche: string): boolean {
+  const w = suchWoerter(suche);
+  if (!w.length) return false;
+  const worte = new Set(suchNorm(felder.filter(Boolean).join(' ')).split(/[^a-z0-9]+/).filter(Boolean));
+  return w.every(x => x.split(/[^a-z0-9]+/).filter(Boolean).every(t => worte.has(t)));
 }
 
 // ── Bereich erkennen (09.10. spät, lib/manni/bereich.ts) — nur Kennung, Name zum Vergleichen und Bereich, nie Inhalte ─────────────────
