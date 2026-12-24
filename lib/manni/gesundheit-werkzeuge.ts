@@ -131,7 +131,8 @@ async function behandlungenTeil(person: string, heute: string): Promise<Werkzeug
 
 async function gesundheitLage(i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
-  if (kontext?.sicht === 'business') return fehlschlag('sperre', andererModusSatz('business'));
+  // 24.12. (Sicherheitsprüfung): streng „nur Privat“ wie die Karten (aktion-werkzeug) — ein Gespräch ohne festen Bereich bekommt keine Gesundheitswerte.
+  if (kontext?.sicht !== 'privat') return fehlschlag('sperre', andererModusSatz('business'));
   const teil = (i.teil ?? 'woche') as GesundheitTeil;
   if (!GESUNDHEIT_TEILE.includes(teil)) return fehlschlag('eingabe', `Nicht ausgeführt: teil ist ${GESUNDHEIT_TEILE.map(t => `„${t}“`).join(', ')}.`);
   const [{ gesundheitAnKi }, { localDay }] = await Promise.all([import('@/lib/datenschutz/gesundheit-einwilligung'), import('@/lib/zeit')]);

@@ -162,6 +162,8 @@ describe('gesundheit_lage — eigene Gesundheit mit Bild', () => {
       const r = JSON.stringify(await lage({ teil }, 'http://test', 'person-a', BUSINESS));
       expect(r, teil).not.toMatch(/bild|Zurück|Therapie|66/);
     }
+    // 24.12. (Sicherheitsprüfung): ohne festen Bereich ebenfalls nichts — „nur Privat“ streng.
+    for (const k of [undefined, {} as Kontext]) expect(JSON.stringify(await lage({ teil: 'woche' }, 'http://test', 'person-a', k))).not.toMatch(/bild|Zurück|Therapie|66/);
     expect(JSON.stringify(await lage({}, 'http://test', 'person-b', PRIVAT))).toContain(GESUNDHEIT_OHNE_EINWILLIGUNG.slice(0, 40));
     expect(JSON.stringify(await lage({}, 'http://test', undefined, PRIVAT))).toMatch(/angemeldete Person/);
     expect(JSON.stringify(await lage({ teil: 'alles' }, 'http://test', 'person-a', PRIVAT))).toMatch(/teil ist/);

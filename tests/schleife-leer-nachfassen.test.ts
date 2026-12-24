@@ -95,4 +95,11 @@ describe('Schleife: Nachfassen fragt nur Text ab', () => {
     expect(letzter.toolChoice).toBe('none');
     expect(letzter.effort).toBe('low');
   });
+  it('Ersatzmodell beachtet die Inhaber-Einstellung der Stufen (24.12.)', async () => {
+    const [{ ersatzModellFuer }, { stufenModelle }] = await Promise.all([import('@/lib/agenten/schleife'), import('@/lib/ki/modelle')]);
+    const einst = 'neu' as const;
+    const stark = stufenModelle({}, einst).stark;
+    expect(ersatzModellFuer('anderes-modell', {}, einst)).toBe(stark);
+    expect(ersatzModellFuer(stark, {}, einst)).toBeNull();
+  });
 });

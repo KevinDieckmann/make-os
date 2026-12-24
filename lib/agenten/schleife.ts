@@ -218,8 +218,8 @@ export const WERKZEUG_FEHLER = (name: string) => `Fehlgeschlagen: das Werkzeug $
  * Runde mit diesem Satz am Ende der Werkzeug-Ergebnisse — nichts wirkt doppelt (es läuft kein Werkzeug, die Ergebnisse stehen schon da).
  */
 /** Ersatzmodell für das letzte Nachfassen nach leerem Abschluss: die Stufe „stark“ der Instanz, sofern sie nicht schon das laufende Modell ist. Rein. */
-export function ersatzModellFuer(laufend: string | undefined, env: Record<string, string | undefined> = process.env): string | null {
-  const stark = stufenModelle(env).stark;
+export function ersatzModellFuer(laufend: string | undefined, env: Record<string, string | undefined> = process.env, einstellung?: Parameters<typeof stufenModelle>[1]): string | null {
+  const stark = stufenModelle(env, einstellung).stark;
   return stark && stark !== laufend ? stark : null;
 }
 export const LEER_NACHFASSEN = '(Hinweis der Software: Deine letzte Antwort war leer. Antworte jetzt in Worten auf die Frage — mit dem, was die Werkzeuge ergeben haben, und dem nächsten Schritt.)';
@@ -309,7 +309,9 @@ export async function schleife(e: SchleifenEingabe): Promise<SchleifenAusgang> {
       buchen(r);
       if (!r.ok && r.status === 200 && r.error === 'leere Antwort' && !browserWeg()) { r = await rufe('ohneDenken'); buchen(r); }
       if (!r.ok && r.status === 200 && r.error === 'leere Antwort' && !browserWeg()) {
-        const anders = ersatzModellFuer(frage.model);
+        // 24.12. (Sicherheitsprüfung): mit dem LAUFENDEN Modell vergleichen und die Inhaber-Einstellung der Stufen beachten.
+        const einst = await import('@/lib/datenschutz/ki-einstellungen').then(m => m.ladeKiEinstellungen()).catch(() => null);
+        const anders = ersatzModellFuer(modell, process.env, einst?.instanz?.modellStufen ?? null);
         if (anders) { r = await rufe({ modell: anders }); buchen(r, anders); }
       }
       // Nur Metadaten (Art der Blöcke, Stop-Grund) — nie Inhalt: damit sich leere Antworten im Betrieb nachvollziehen lassen.
