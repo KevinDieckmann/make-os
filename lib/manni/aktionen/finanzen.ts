@@ -46,6 +46,49 @@ const RECHNUNG_STAND = { liste: 'rechnungen', feld: 'fassung', idFeld: 'id', abf
 const RECHNUNG_ID = { typ: 'text', max: 40, beschreibung: 'Rechnung: Kennung oder Nummer (aus rechnungen_lage)' } as const;
 
 export const AKTIONEN_FINANZEN: readonly AktionDef[] = [
+  // ── Rechnungs-ENTWURF ändern · löschen (24.12., Ausbau mt) — POST /api/rechnung `speichern` bzw. `loeschen` wie der Editor ─────────────────
+  // Nur Entwürfe („geplant“): die Route lehnt Festgeschriebenes mit 409 ab (`entwurfSpeichern`, `rechnungSchutz`). Der Stand (`fassung`) wird beim
+  // Vorbereiten aus der Business-Sicht gelesen — eine Rechnung einer Privat-Einheit wird so nie gefunden. KEINE Beträge, Positionen, Empfänger oder
+  // Steuerangaben im Gespräch: die kommen aus Mandat/Angebot (rechnung_entwurf) bzw. aus dem Editor. Teil-Felder reichen — die Route legt nur die
+  // mitgeschickten Felder auf den Entwurf.
+  {
+    id: 'rechnung_entwurf_aendern', bereich: 'finanzen', titel: 'Rechnungs-Entwurf ändern',
+    beschreibung: 'Ändert Angaben eines Rechnungs-ENTWURFS (Titel, Leistungszeitraum, Zahlungsziel, Einleitung, Schlusstext, interne Notiz) — wie Speichern im Editor. Beträge und Positionen nie hier (die kommen aus Mandat/Angebot; anders nur im Editor). Gestellte Rechnungen ändern sich nie (Storno). Kennung aus rechnungen_lage — nicht die Nummer.',
+    route: '/api/rechnung', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'rechnungen_lage',
+    felder: {
+      id: { typ: 'text', max: 64, beschreibung: 'Kennung des Entwurfs (aus rechnungen_lage)' },
+      titel: { typ: 'text', max: 200, beschreibung: 'Titel der Rechnung (optional)' },
+      leistungVon: { typ: 'datum', beschreibung: 'Leistungszeitraum ab JJJJ-MM-TT (optional)' },
+      leistungBis: { typ: 'datum', beschreibung: 'Leistungszeitraum bis JJJJ-MM-TT (optional)' },
+      zahlungszielTage: { typ: 'zahl', beschreibung: 'Zahlungsziel in Tagen, 0 bis 365 (optional)' },
+      einleitung: { typ: 'text', max: 3000, beschreibung: 'Einleitungstext (optional)' },
+      schluss: { typ: 'text', max: 3000, beschreibung: 'Schlusstext (optional)' },
+      notiz: { typ: 'text', max: 300, beschreibung: 'Interne Notiz (optional, nicht auf der Rechnung)' },
+    },
+    pflicht: ['id'],
+    stand: RECHNUNG_STAND,
+    pruefen: f => {
+      if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(f.id ?? ''))) return 'id als Kennung des Entwurfs aus rechnungen_lage — nie die Nummer.';
+      if (f.zahlungszielTage !== undefined && !(typeof f.zahlungszielTage === 'number' && Number.isInteger(f.zahlungszielTage) && f.zahlungszielTage >= 0 && f.zahlungszielTage <= 365)) return 'zahlungszielTage: ganze Zahl von 0 bis 365.';
+      if (f.leistungVon && f.leistungBis && String(f.leistungBis) < String(f.leistungVon)) return 'leistungBis liegt vor leistungVon.';
+      return ['titel', 'leistungVon', 'leistungBis', 'zahlungszielTage', 'einleitung', 'schluss', 'notiz'].some(k => f[k] !== undefined) ? null : 'Was soll sich am Entwurf ändern?';
+    },
+    anfrage: (f, _k, stand) => ({ aktion: 'speichern', id: f.id, ...(stand ? { stand } : {}), felder: mitWert({ titel: f.titel, leistungVon: f.leistungVon, leistungBis: f.leistungBis, zahlungszielTage: f.zahlungszielTage, einleitung: f.einleitung, schluss: f.schluss, notiz: f.notiz }) }),
+    vorschau: f => [f.titel && `Titel „${t(f.titel, 80)}“`, (f.leistungVon || f.leistungBis) && `Leistung ${f.leistungVon ? tag(f.leistungVon) : '…'} – ${f.leistungBis ? tag(f.leistungBis) : '…'}`, f.zahlungszielTage !== undefined && `Zahlungsziel ${f.zahlungszielTage} Tage`, f.einleitung && 'Einleitung neu', f.schluss && 'Schlusstext neu', f.notiz && 'Notiz neu'].filter(Boolean).join(' · ') + ' — Beträge bleiben, wie sie sind',
+    zeigen: f => WEG.rechnung(String(f.id)),
+  },
+  {
+    id: 'rechnung_entwurf_loeschen', bereich: 'finanzen', titel: 'Rechnungs-Entwurf löschen',
+    beschreibung: 'Löscht einen Rechnungs-ENTWURF (noch ohne Nummer, ohne PDF, nicht aus einem laufenden Lauf) — wie „Entwurf löschen“ im Editor. Gestellte Rechnungen werden nie gelöscht (rechnung_stornieren). Ein Entwurf aus dem Morgenlauf kommt für diesen Monat nicht wieder. Nur per Klick der Person.',
+    route: '/api/rechnung', methode: 'POST', wirkung: 'loeschen', liestAus: 'rechnungen_lage',
+    felder: { id: { typ: 'text', max: 64, beschreibung: 'Kennung des Entwurfs (aus rechnungen_lage)' } },
+    pflicht: ['id'],
+    stand: RECHNUNG_STAND,
+    pruefen: f => (/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(f.id ?? '')) ? null : 'id als Kennung des Entwurfs aus rechnungen_lage — nie die Nummer.'),
+    anfrage: (f, _k, stand) => ({ aktion: 'loeschen', id: f.id, ...(stand ? { stand } : {}) }),
+    vorschau: f => `LÖSCHT den Rechnungs-Entwurf ${t(f.id, 40)} (noch ohne Nummer) — nicht rückholbar`,
+    zeigen: () => WEG.rechnungen(),
+  },
   // ── Rechnung: stornieren · zurückziehen · kopieren · zuordnen (POST /api/rechnung — dieselben Wege wie die Knöpfe an der Rechnung) ──────────
   {
     // Rechnungen ab „gestellt“ werden nie gelöscht oder geändert — nur Storno (lib/finanzen/CLAUDE.md, `rechnungSchutz`). Die Route legt die

@@ -526,7 +526,7 @@ async function eventsLage(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
     return `- ${e.id} · ${eventName(e)} · ${e.datum}${e.uhrzeit ? ` ${e.uhrzeit}` : ''} · ${e.status} · ${e.format}${e.ort ? ` · ${e.ort}` : ''}${e.kapazitaet ? ` · ${e.kapazitaet} Plätze` : ''} · Ziel ${e.ziel}`
       + `\n  eingeladen ${z.eingeladen} · zugesagt ${z.zugesagt} · da ${z.da} · no show ${z.noShow} · nachgefasst ${z.nachgefasst} (offen ${z.nachfassenOffen}${rest > 0 ? `, noch ${Math.ceil(rest / 36e5)} h` : ''}) · Folgegespräche ${z.folgegespraeche} · Kosten ${eur(z.kosten)}${z.noteSchnitt !== null ? ` · Note ${z.noteSchnitt}` : ''}`
       + `${l.length <= 3 ? `\n  Gäste: ${gaeste.filter(t => !s.eingeschraenkt.has(t.kontaktId)).map(t => `${t.kontaktId} ${s.name(t.kontaktId)} (${t.status}${t.einladenDurch ? `, lädt ${t.einladenDurch}` : ''}${t.followUpAm ? `, nachfassen ${t.followUpAm}` : ''}${t.feedback?.note ? `, Note ${t.feedback.note}` : ''})`).join(', ') || 'keine'}${ausgeblendet ? ` · ${ausgeblendet} eingeschränkte ausgeblendet` : ''}`
-      + `${e.checkliste?.length ? `\n  Checkliste: ${e.checkliste.map(c => `${c.text}${c.erledigt ? ' ✓' : ` (−${c.tageVorher} T)`}`).join(' | ')}` : ''}${e.notiz ? `\n  Notiz: ${e.notiz}` : ''}` : ''}`;
+      + `${e.checkliste?.length ? `\n  Checkliste: ${e.checkliste.map(c => `${c.id}: ${c.text}${c.erledigt ? ' ✓' : ` (−${c.tageVorher} T)`}`).join(' | ')}` : ''}${e.notiz ? `\n  Notiz: ${e.notiz}` : ''}` : ''}`;
   });
   return crmAntwort(`EVENTS (${MARKE_EVENTS}) · ${l.length} · kommend ${l.filter(e => e.datum >= s.heute).length}`, block('Events', zeilen), i.teil, t => `events_lage mit teil: ${t}`);
 }

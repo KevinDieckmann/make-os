@@ -207,6 +207,11 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       // alle nur per Sitzung; endgültig von der Zielliste löschen = Wirkung `loeschen`.
       'kampagne_reihe_setzen:intern', 'kampagne_ziel_stoppen:intern', 'kampagne_reihe_zuruecknehmen:intern',
       'zielliste_setzen:intern', 'zielliste_aendern:intern', 'zielliste_entfernen:loeschen', 'prospect_uebernehmen:intern',
+      // 24.12. (Ausbau mt): Event-Ablauf (Budget = Geld, Papierkorb = Löschen), Mandat ↔ Liquiplan (Geld), Rechnungs-ENTWURF ändern/löschen, Prüfliste der
+      // Entflechtung (nimmt aus dem Firmen-Speicher = Löschen), Personenteil des Dossiers (intern, nur Sitzung), Buchungsseite löschen.
+      'event_punkt:intern', 'event_checkliste_aufgaben:intern', 'event_zielperson:intern', 'event_nachfassen:intern', 'event_liquiplan:geld', 'event_loeschen:loeschen',
+      'mandat_liquiplan:geld', 'rechnung_entwurf_aendern:intern', 'rechnung_entwurf_loeschen:loeschen', 'haushalt_pruefliste:loeschen',
+      'mandat_person_pruefen:intern', 'mandat_person_art14:intern', 'mandat_person_verknuepfen:intern', 'buchungsseite_loeschen:loeschen',
     ].sort());
   });
   it('nach außen und Geld nie über den Dienstweg', () => {

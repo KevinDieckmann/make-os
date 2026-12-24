@@ -73,6 +73,52 @@ const bausteinEintrag = (f: Readonly<Record<string, unknown>>) => ({
 });
 const nachsorgeTage = (v: unknown): number[] => liste(v).map(Number);
 
+const PERSONEN_KARTE = /^[A-Za-z0-9][A-Za-z0-9_.:~-]{0,99}$/;
+const personOk = (f: Readonly<Record<string, unknown>>): string | null => mandatOk(f) ?? (PERSONEN_KARTE.test(String(f.karte ?? '')) ? null : 'karte: Kennung der Personenkarte (lieferung_lage teil=analyse mit mandat).');
+const PERSON_STAND = { liste: 'karten', feld: 'stand', idFeld: 'karte', abfrage: `m={mandat}&${SPACE}` } as const;
+const PERSON_FELDER = {
+  mandat: { typ: 'text', max: 100, beschreibung: 'Kennung des Mandats' },
+  karte: { typ: 'text', max: 100, beschreibung: 'Kennung der Personenkarte (lieferung_lage teil=analyse mit mandat)' },
+} as const;
+export const ART14_WEGE = ['kickoff', 'mail', 'erster-kontakt'] as const;
+const PERSON_AKTIONEN: readonly AktionDef[] = [
+  {
+    id: 'mandat_person_pruefen', bereich: 'prozesse', titel: 'Personenkarte als geprüft vermerken',
+    beschreibung: 'Vermerkt eine berufliche Personenkarte im Dossier eines Mandats als „geprüft“ (setzt die Löschfrist ab Mandatsende) — wie „Karte geprüft“. Hat die Karte noch Mängel (unsichere Zuordnung, Angabe ohne Quelle, Art.-14-Plan fehlt), lehnt die Route ab. Den Inhalt prüft die Person — Manni nicht.',
+    route: '/api/fulfillment/personen', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'lieferung_lage', abfrage: SPACE,
+    felder: PERSON_FELDER, pflicht: ['mandat', 'karte'],
+    stand: PERSON_STAND,
+    pruefen: personOk,
+    anfrage: (f, _k, stand) => ({ aktion: 'pruefen', mandatId: f.mandat, id: f.karte, stand }),
+    vorschau: f => `Personenkarte ${t(f.karte, 40)} gilt als geprüft (Prüfung durch die Person, nicht durch Manni)`,
+    zeigen: f => WEG.mandat(String(f.mandat)),
+  },
+  {
+    id: 'mandat_person_art14', bereich: 'prozesse', titel: 'Art.-14-Hinweis als gegeben vermerken',
+    beschreibung: 'Vermerkt, dass die Person der Karte den Hinweis nach Art. 14 DSGVO bekommen hat (am Tag · wie: kickoff · mail · erster-kontakt) — wie das Formular an der Personenkarte. Verschickt nichts; den Hinweis gibt die Person selbst.',
+    route: '/api/fulfillment/personen', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'lieferung_lage', abfrage: SPACE,
+    felder: { ...PERSON_FELDER, gegebenAm: { typ: 'datum', beschreibung: 'Tag, an dem der Hinweis gegeben wurde JJJJ-MM-TT' }, wie: { typ: 'wahl', werte: ART14_WEGE, beschreibung: 'kickoff · mail · erster-kontakt' } },
+    pflicht: ['mandat', 'karte', 'gegebenAm', 'wie'],
+    stand: PERSON_STAND,
+    pruefen: personOk,
+    anfrage: (f, _k, stand) => ({ aktion: 'art14', mandatId: f.mandat, id: f.karte, stand, gegebenAm: f.gegebenAm, wie: f.wie }),
+    vorschau: f => `Art.-14-Hinweis an Personenkarte ${t(f.karte, 40)} gegeben am ${t(f.gegebenAm, 10)} (${f.wie === 'erster-kontakt' ? 'beim ersten Kontakt' : f.wie === 'kickoff' ? 'im Kickoff' : 'per Mail'}) — es wird nichts verschickt`,
+    zeigen: f => WEG.mandat(String(f.mandat)),
+  },
+  {
+    id: 'mandat_person_verknuepfen', bereich: 'prozesse', titel: 'Personenkarte mit Kontakt verknüpfen',
+    beschreibung: 'Verknüpft eine Personenkarte mit einem Kontakt der Kartei (c-…, aus crm_suche) bzw. löst die Verknüpfung (loesen: true) — wie „Verknüpfen“ an der Karte. Eingeschränkte Kontakte (Art. 18) lehnt die Route ab.',
+    route: '/api/fulfillment/personen', methode: 'POST', wirkung: 'intern', freigabe: 'sitzung', liestAus: 'lieferung_lage', abfrage: SPACE,
+    felder: { ...PERSON_FELDER, kontakt: { typ: 'text', max: 120, beschreibung: 'Kennung des Kontakts (c-…) — oder loesen' }, loesen: { typ: 'bool', beschreibung: 'true = Verknüpfung lösen' } },
+    pflicht: ['mandat', 'karte'],
+    stand: PERSON_STAND,
+    pruefen: f => personOk(f) ?? (f.loesen === true ? (f.kontakt !== undefined ? 'Entweder kontakt oder loesen.' : null) : /^c-[A-Za-z0-9][A-Za-z0-9._:@-]{0,118}$/.test(String(f.kontakt ?? '')) ? null : 'kontakt: Kennung c-… (aus crm_suche) oder loesen: true.'),
+    anfrage: (f, _k, stand) => ({ aktion: 'verknuepfen', mandatId: f.mandat, id: f.karte, stand, kontaktId: f.loesen === true ? null : f.kontakt }),
+    vorschau: f => (f.loesen === true ? `Personenkarte ${t(f.karte, 40)}: Verknüpfung zum Kontakt lösen` : `Personenkarte ${t(f.karte, 40)} mit Kontakt ${t(f.kontakt, 60)} verknüpfen`),
+    zeigen: f => WEG.mandat(String(f.mandat)),
+  },
+];
+
 export const AKTIONEN_LIEFERUNG: readonly AktionDef[] = [
   // ── Leistungstreppe: Fortschritt je Mandat (PATCH /api/crm/treppe { ops }) ─────────────────────────────────────────────────────────────
   {
@@ -578,4 +624,10 @@ export const AKTIONEN_LIEFERUNG: readonly AktionDef[] = [
     vorschau: f => `VERWIRFT 1 Karte „Neuer Kunde“ (${t(f.id, 40)}) — nichts wird angelegt, nicht rückholbar (der Deal in Brevo bleibt)`,
     zeigen: () => WEG.fulfillment('onboarding'),
   },
+  // ── Personenteil des Dossiers (24.12., Ausbau mt) — POST /api/fulfillment/personen wie components/os/fulfillment/analyse/Personen.tsx ───────
+  // Körper `{ aktion, mandatId, id, stand, … }`; der Stand der Karte kommt aus GET `?m=<mandat>` (geändert → 409). Nur per Sitzung (die Route lehnt den
+  // Dienstweg ab), nur Personen mit Zugang zum Personenteil (Konto „nur Business“ → 403). Karten-Kennungen: lieferung_lage teil=analyse mit mandat.
+  // Nicht hier: Angabe entfernen und Karte löschen (Löschen — nur in der Oberfläche, dort mit Rückfrage).
+  ...PERSON_AKTIONEN,
 ];
+

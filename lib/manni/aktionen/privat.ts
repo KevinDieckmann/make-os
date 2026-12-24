@@ -19,6 +19,8 @@ import { REHA_ERINNERUNG_WORT, REZEPT_AUFGABE_TITEL } from '@/lib/gesundheit/reh
 const t = (v: unknown, n = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
 const SYSTEM = 'Setzt das System — nicht angeben';
+/** Aktionen der Prüfliste, die etwas schreiben (`behalten` nicht) — wie `Aktion` in lib/finanzen/haushalt/entflechtung.ts (Gleichlauf im Wächter). */
+export const HAUSHALT_PRUEF_AKTIONEN = ['uebernehmen', 'dublette', 'entfernen', 'kdc', 'kdv', 'ug'] as const;
 /** Marke eines Felds, das NUR der Server setzt (lib/manni/privat-aufloesen.ts entfernt genau diese aus der Eingabe des Modells). */
 export const PRIVAT_SYSTEM_FELD = SYSTEM;
 const UHR = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -760,6 +762,24 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
     zeigen: () => WEG.familie(),
   },
   // ── Haushalt: Budget, Sparziele, Fixkosten (private Finanzen — die Routen prüfen den Zugang der Person) ──────────────────────
+  // 24.12. (Ausbau mt): Prüfliste der Entflechtung (Haushalt › Prüfliste) — EINE Entscheidung je Karte, Körper wie components/os/haushalt/Pruefliste.tsx
+  // `{ entscheidungen: [{ quelle, id, aktion }] }`. Nur mit privatem Finanzzugang (privat-aufloesen), Posten und Aktion müssen so in der Liste stehen.
+  // Wirkung `loeschen`: verschieben/entfernen nimmt den Posten aus dem Firmen-Speicher (die Route legt vorher ein Archiv an) — nur per Klick.
+  {
+    id: 'haushalt_pruefliste', bereich: 'privat', titel: 'Prüfliste: Posten aus den Firmen-Speichern entscheiden',
+    beschreibung: 'Entscheidet EINEN Posten der Prüfliste (Privates in den Firmen-Speichern): uebernehmen (in den Haushalt), dublette/entfernen (aus dem Firmen-Speicher nehmen) oder einer Gesellschaft zuordnen (Kennung kdc · kdv · ug). Quelle und Kennung aus der Prüfliste (Haushalt › Prüfliste; mit falscher Kennung nennt die Antwort die offenen Posten als Quelle:Kennung). Gestellte Rechnungen werden nie gelöscht. Nur per Klick.',
+    route: '/api/haushalt/pruefliste', methode: 'POST', wirkung: 'loeschen', liestAus: 'haushalt_stand',
+    felder: {
+      quelle: { typ: 'wahl', werte: ['firma', 'zahlung', 'merkposten', 'rechnung', 'buchung', 'planposten'], beschreibung: 'Quelle des Postens' },
+      id: { typ: 'text', max: 120, beschreibung: 'Kennung des Postens' },
+      aktion: { typ: 'wahl', werte: HAUSHALT_PRUEF_AKTIONEN, beschreibung: 'uebernehmen · dublette · entfernen · kdc · kdv · ug' },
+      postenText: { typ: 'text', max: 80, beschreibung: SYSTEM },
+    },
+    pflicht: ['quelle', 'id', 'aktion'],
+    anfrage: f => ({ entscheidungen: [{ quelle: f.quelle, id: f.id, aktion: f.aktion }] }),
+    vorschau: f => `Prüfliste: „${t(f.postenText || f.id, 60)}“ → ${f.aktion === 'uebernehmen' ? 'in den Haushalt übernehmen' : f.aktion === 'dublette' ? 'als Doppel aus dem Firmen-Speicher nehmen' : f.aktion === 'entfernen' ? 'aus dem Firmen-Speicher entfernen' : `der Gesellschaft ${t(f.aktion, 8)} zuordnen`} (vorher Archiv)`,
+    zeigen: () => WEG.privat('fixkosten'),
+  },
   {
     id: 'haushalt_budget', bereich: 'privat', titel: 'Monatsbudget einer Kategorie',
     beschreibung: 'Setzt das Monatsbudget einer Haushalts-Kategorie (Name der Kategorie wie in haushalt_stand; Betrag in Euro, 0 = kein Budget). Ein Planwert der eigenen Buchführung — es wird nichts überwiesen.',

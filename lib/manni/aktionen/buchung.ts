@@ -13,7 +13,11 @@ import { WEG } from '@/lib/wege';
 export const BUCHUNG_ID = /^[a-z]{1,4}-[a-z0-9-]{8,80}$/;
 /** 23.12. (Härtung 3): die Aktionen auf eine Buchungsanfrage — beim Vorbereiten UND beim Klick liest der Server die Anfrage (nur Business-Seiten,
  *  Status als Stand; lib/manni/buchungsanfragen.ts `buchungFuerKarte`). */
-export const BUCHUNG_KARTEN: ReadonlySet<string> = new Set(['buchungsanfrage_annehmen', 'buchungsanfrage_ablehnen', 'buchungsanfrage_uebernehmen']);
+/** 24.12. (Ausbau mt): Karten auf eine Buchungs-SEITE — derselbe Haken (Stand = `geaendert` der Seite, beim Klick erneut gelesen). */
+export const BUCHUNGSSEITE_KARTEN: ReadonlySet<string> = new Set(['buchungsseite_loeschen']);
+export const BUCHUNG_KARTEN: ReadonlySet<string> = new Set(['buchungsanfrage_annehmen', 'buchungsanfrage_ablehnen', 'buchungsanfrage_uebernehmen', ...BUCHUNGSSEITE_KARTEN]);
+/** Kennung einer Buchungsseite — dieselbe Form wie `ID` der Route. */
+const SEITE_ID = BUCHUNG_ID;
 /** Satz an der Karte, wenn die Einladung an eine nicht bestätigte Adresse gehen soll. */
 export const ADRESSE_UNBESTAETIGT_SATZ = 'ACHTUNG: Die Einladung geht an eine NICHT bestätigte Adresse, die jemand im öffentlichen Formular eingetragen hat';
 const idPruefen = (f: Readonly<Record<string, unknown>>) => (BUCHUNG_ID.test(String(f.id ?? '')) ? null : 'id als Kennung der Buchungsanfrage aus buchungsanfragen_lage (die Kennung in [ ]) — nie ein Name.');
@@ -62,6 +66,21 @@ export const AKTIONEN_BUCHUNG: readonly AktionDef[] = [
     pruefen: idPruefen,
     anfrage: f => ({ aktion: 'anfrage-uebernehmen', id: String(f.id) }),
     vorschau: f => `Verfallene Terminanfrage ${String(f.id)} als Anfrage ins CRM übernehmen (Kontakt + Follow-up)`,
+    zeigen: () => WEG.kalender(),
+  },
+  // ── Buchungsseite löschen (24.12., Ausbau mt) — POST /api/kalender/buchung `seite-loeschen` mit `stand` = `geaendert`, wie „Löschen“ im Editor
+  // (components/os/kalender/Buchungsseiten.tsx). Die Route nimmt es NUR aus der Sitzung (`NUR_VON_HAND`, Dienstweg 403) — Wirkung `loeschen`, also nur
+  // der Klick der Person. Mit Buchungen keine Karte (die Route lehnt ohnehin ab). Bewusst NICHT: Seite speichern — die Route baut die GANZE Seite neu
+  // (`seiteSauber`), eine Karte müsste die volle Seite tragen; Ändern bleibt im Editor.
+  {
+    id: 'buchungsseite_loeschen', bereich: 'kalender', titel: 'Buchungsseite löschen',
+    beschreibung: 'Löscht eine eigene Business-Buchungsseite, an der keine Buchungen mehr hängen — wie „Löschen“ im Editor der Buchungsseiten. Der öffentliche Link geht danach ins Leere. Mit Buchungen geht es nicht (erst deaktivieren). Kennung aus buchungsanfragen_lage (Zeile BUCHUNGSSEITEN). Nur per Klick.',
+    route: '/api/kalender/buchung', methode: 'POST', wirkung: 'loeschen', liestAus: 'buchungsanfragen_lage',
+    felder: { id: { typ: 'text', max: 90, beschreibung: 'Kennung der Buchungsseite' } },
+    pflicht: ['id'],
+    pruefen: f => (SEITE_ID.test(String(f.id ?? '')) ? null : 'id als Kennung der Buchungsseite aus buchungsanfragen_lage (die Kennung in [ ]) — nie ein Name.'),
+    anfrage: (f, _k, stand) => ({ aktion: 'seite-loeschen', id: String(f.id), ...(stand ? { stand } : {}) }),
+    vorschau: f => `LÖSCHT die Buchungsseite ${String(f.id)} — nicht rückholbar`,
     zeigen: () => WEG.kalender(),
   },
 ];

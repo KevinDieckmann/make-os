@@ -69,7 +69,8 @@ describe('Katalog Privat', () => {
     expect(AKTIONEN_PRIVAT.length).toBeGreaterThanOrEqual(24);
     for (const a of AKTIONEN_PRIVAT) {
       expect(a.bereich, a.id).toBe('privat');
-      expect(a.wirkung, a.id).toBe('intern');
+      // 24.12. (Ausbau mt): die Prüfliste nimmt Posten aus dem Firmen-Speicher — strenger als intern (`loeschen`, nur Klick).
+      expect(a.wirkung, a.id).toBe(a.id === 'haushalt_pruefliste' ? 'loeschen' : 'intern');
       expect(AKTION.get(a.id), a.id).toBe(a);
       expect(AKTION_ROUTEN[a.route], `${a.id}: Route`).toBeTypeOf('function');
     }

@@ -20,6 +20,7 @@ const ROUTEN = {
   '/api/fulfillment/dossier': () => import('@/app/api/fulfillment/dossier/route'),
   '/api/fulfillment/analyse': () => import('@/app/api/fulfillment/analyse/route'),
   '/api/brevo/gewonnen': () => import('@/app/api/brevo/gewonnen/route'),
+  '/api/fulfillment/personen': () => import('@/app/api/fulfillment/personen/route'),
 } as const;
 
 async function lesen(route: keyof typeof ROUTEN, person: string, abfrage = ''): Promise<{ status: number; json: Record<string, unknown> }> {
@@ -38,6 +39,14 @@ const mehr = (n: number, was: string) => (n > ZEILEN ? `\n… und ${n - ZEILEN} 
 export interface TeilAntwort { ok: true; kopf: string; inhalt: string }
 export interface TeilFehler { ok: false; status: number; fehler: string }
 const nein = (status: number, was: string): TeilFehler => ({ ok: false, status, fehler: status === 401 || status === 403 ? `${was} ist für dieses Konto nicht freigegeben.` : status === 404 ? `${was}: nicht (mehr) da.` : `${was} gerade nicht lesbar (${status}).` });
+
+/** Personenkarten eines Mandats als Kennungs-Zeilen (rein) — nie Name, Funktion oder Angaben der Person. */
+export function personenKartenText(json: Record<string, unknown>): string {
+  const k = liste(json.karten);
+  if (!k.length) return '\nPersonenkarten: keine.';
+  const art14 = (x: unknown) => { const o = obj(x); return o.stufe ? `${kurz(o.stufe, 20)}${typeof o.faelligAm === 'string' ? ` (fällig ${kurz(o.faelligAm, 10)})` : ''}` : '—'; };
+  return `\nPersonenkarten (Aktionen mandat_person_pruefen · mandat_person_art14 · mandat_person_verknuepfen):${k.slice(0, ZEILEN).map(x => `\n- karte=${kurz(x.id, 80)} · ${kurz(x.status, 20) || 'offen'} · Mängel ${Array.isArray(x.maengel) ? x.maengel.length : 0} · Art. 14 ${art14(x.art14Stand)} · ${x.kontaktId ? 'Kontakt verknüpft' : 'ohne Kontakt'}`).join('')}${mehr(k.length, 'Karten')}`;
+}
 
 // ── Rein ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -121,7 +130,10 @@ export async function lieferungTeilLesen(teil: LieferungTeil, person: string, ma
     if (d.status >= 400) return nein(d.status, 'Das Dossier');
     const dossier = d.json.dossier && typeof d.json.dossier === 'object' ? obj(d.json.dossier) : null;
     const a = dossier ? await lesen('/api/fulfillment/analyse', person, q) : null;
-    return { ok: true, kopf: `ANALYSE Mandat ${mandat} · ${dossier ? 'Dossier da' : 'kein Dossier'}`, inhalt: analyseText(mandat, dossier, a && a.status < 400 ? a.json : null) };
+    // 24.12. (Ausbau mt): die Personenkarten des Mandats — NUR Kennung, Status, Zahl der Mängel, Art.-14-Stand, ob ein Kontakt verknüpft ist (nie Name,
+    // Funktion, Angaben). Ohne Zugang zum Personenteil (Konto „nur Business“) fehlt der Abschnitt; dafür sind die Aktionen mandat_person_*.
+    const p = dossier ? await lesen('/api/fulfillment/personen', person, `m=${encodeURIComponent(mandat)}`) : null;
+    return { ok: true, kopf: `ANALYSE Mandat ${mandat} · ${dossier ? 'Dossier da' : 'kein Dossier'}`, inhalt: analyseText(mandat, dossier, a && a.status < 400 ? a.json : null) + (p && p.status < 400 ? personenKartenText(p.json) : '') };
   }
   if (teil === 'bibliothek') {
     const r = await lesen('/api/fulfillment', person, 'space=business');
