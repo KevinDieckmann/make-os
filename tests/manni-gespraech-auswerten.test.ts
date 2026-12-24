@@ -293,4 +293,8 @@ describe('mehrdeutigUeberAblauf — Schritt an einem Deal', () => {
     expect(andereFirmaImDiktat('Termin war gut, die wollen ein Angebot.', firmen, ['f-gruen'])).toEqual([]);
     expect(andereFirmaImDiktat('Alles digital besprochen, Nordlichter am Himmel.', firmen, [])).toEqual([]);
   });
+  it('Auswertung verlangt den nächsten Schritt mit Datum in der Antwort (24.12.)', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('lib/manni/gespraech-auswerten-server.ts', 'utf8')).toMatch(/nächste Schritt mit Datum oder Wochentag/);
+  });
 });
