@@ -24,7 +24,7 @@ const ordner = await vi.hoisted(async () => {
 import { AKTION_WERKZEUGE, AKTION_WERKZEUG, MANNI_STAPEL_ART } from '@/lib/manni/aktion-werkzeug';
 import { PRIVAT_OHNE_EINWILLIGUNG } from '@/lib/manni/privat-aufloesen';
 import { GESUNDHEIT_WERKZEUGE, GESUNDHEIT_OHNE_EINWILLIGUNG } from '@/lib/manni/gesundheit-werkzeuge';
-import { gesundheitBildAus, gesundheitBildSatz, gesundheitBildZiel, rehaTeile, type RehaWocheBild } from '@/lib/manni/antwort-bild-gesundheit';
+import { gesundheitBildAus, gesundheitBildSatz, gesundheitBildZiel, rehaTeile, rehaWocheBild, type RehaWocheBild } from '@/lib/manni/antwort-bild-gesundheit';
 import { REHA_ERINNERUNG_TITEL, REZEPT_REST_AB, REZEPT_AUFGABE_TITEL, rehaErinnerungenFaellig, rezeptReste, rehaWoche } from '@/lib/gesundheit/reha';
 import { erholungSaeubern, erholungFuerBetrachter, erholungAnwenden, type ErholungStand } from '@/lib/gesundheit/erholung';
 import { WEG } from '@/lib/wege';
@@ -273,6 +273,24 @@ describe('Reha-Woche (gesundheit_lage teil „reha“)', () => {
     expect(w.woche).toEqual({ ist: 0, soll: 2 });
     expect(w.naechsterTermin).toMatchObject({ tag: '2026-12-26', uhr: '10:00' });
     expect(w.termineOffenVorbei).toBe(1);
+  });
+
+  it('Serie: Wochen in Folge mit erfülltem Soll, die laufende erst wenn erfüllt; nur gezählt', () => {
+    let s = stand([{ op: 'programm', programm: { name: 'A', proWoche: 2, tage: [] } }]);
+    const pid = s.programme[0].id;
+    s = { ...s, programme: s.programme.map(p => ({ ...p, angelegt: '2026-11-01T10:00:00.000Z' })) };
+    const ein = (tag: string) => ({ op: 'einheit', einheit: { tag, programmId: pid } });
+    // KW 49 (30.11.) zwei, KW 50 (07.12.) eine — Lücke, KW 51 (14.12.) zwei, KW 52 (21.12.) zwei
+    s = stand([ein('2026-12-01'), ein('2026-12-02'), ein('2026-12-08'), ein('2026-12-15'), ein('2026-12-16'), ein('2026-12-21'), ein('2026-12-22')], s);
+    expect(rehaWoche(s, '2026-12-24').serie).toEqual({ wochen: 2, laufend: true });
+    const ohne22 = { ...s, einheiten: s.einheiten.filter(e => e.tag !== '2026-12-22') };
+    expect(rehaWoche(ohne22, '2026-12-21').serie).toEqual({ wochen: 1, laufend: false });
+    const b = rehaWocheBild(rehaWoche(s, '2026-12-24'))!;
+    expect(b.serie).toEqual({ wochen: 2, laufend: true });
+    expect(rehaTeile(b).zeilen.find(z => z.id === 'serie')).toMatchObject({ text: '2 Wochen', ton: 'neutral' });
+    expect(gesundheitBildAus({ ...b, serie: { wochen: 99, laufend: true } })).toBeNull();
+    // ohne Programm: nichts
+    expect(rehaWoche({ ...s, programme: [] }, '2026-12-24').serie).toEqual({ wochen: 0, laufend: false });
   });
 
   it('Sicht Business, andere Person, ohne Einwilligung (b), ohne Person: nichts', async () => {

@@ -91,6 +91,8 @@ export interface RehaWocheBild {
   termineVorbei: number;
   rezept: { id: string; offen: number; geplant: number }[];
   erinnerungen: { uebungen: boolean; checkin: boolean; termin: boolean };
+  /** Wochen in Folge geschafft (nur gezählt). */
+  serie?: { wochen: number; laufend: boolean };
 }
 /** Wirkungs-Liste (24.12.) — nur Zahlen, feste Wörter; Routinen heißen „Routine 1 …“ in der Reihenfolge der Antwort, nie mit Namen. */
 export interface WirkungBildZeile { art: VerhaltenArt; nr: number; erholung?: ErholungArt; ja: number; nein: number; mittelJa: number; mittelNein: number; klasse: WirkungKlasse }
@@ -233,7 +235,15 @@ export function gesundheitBildAus(x: unknown): GesundheitBild | null {
         rezept.push({ id: r.id, offen, geplant });
       }
       const e = x.erinnerungen;
+      let serie: { wochen: number; laufend: boolean } | undefined;
+      if (x.serie !== undefined) {
+        if (!istObj(x.serie) || typeof x.serie.laufend !== 'boolean') return null;
+        const sw = ganz(x.serie.wochen, 52);
+        if (sw === null) return null;
+        serie = { wochen: sw, laufend: x.serie.laufend };
+      }
       return {
+        ...(serie ? { serie } : {}),
         art: 'reha-woche', von: x.von, heute: x.heute, tage, woche: { ist: wIst, soll: wSoll }, ...(plan ? { plan } : {}), ...(termin ? { termin } : {}),
         termineVorbei: vorbei, rezept, erinnerungen: { uebungen: e.uebungen === true, checkin: e.checkin === true, termin: e.termin === true },
       };
@@ -304,6 +314,7 @@ export function rehaWocheBild(w: import('@/lib/gesundheit/reha').RehaWoche): Reh
     ...(w.plan ? { plan: { id: w.plan.id, stufe: w.plan.stufe, stufen: w.plan.stufen, checkins: w.plan.checkins.slice(-5), ...(w.plan.naechsterCheckin ? { checkin: w.plan.naechsterCheckin } : {}), checkinUeberfaellig: w.plan.checkinUeberfaellig } } : {}),
     ...(w.naechsterTermin ? { termin: { tag: w.naechsterTermin.tag, ...(w.naechsterTermin.uhr ? { uhr: w.naechsterTermin.uhr } : {}) } } : {}),
     termineVorbei: w.termineOffenVorbei, rezept: w.rezept.slice(0, GESUNDHEIT_BILD_GRENZEN.rezept).map(r => ({ id: r.id, offen: r.offen, geplant: r.geplant })), erinnerungen: w.erinnerungen,
+    ...(w.serie ? { serie: w.serie } : {}),
   }) as RehaWocheBild | null;
 }
 
@@ -493,7 +504,7 @@ export function tagesformTeile(b: TagesformBild): { stufe: string | null; teile:
   };
 }
 
-export interface RehaZeile { id: 'woche' | 'checkin' | 'stufe' | 'termin' | 'rezept' | 'erinnerung'; wort: string; text: string; ton: GTon }
+export interface RehaZeile { id: 'serie' | 'woche' | 'checkin' | 'stufe' | 'termin' | 'rezept' | 'erinnerung'; wort: string; text: string; ton: GTon }
 /** Reha-Woche für den Zeichner: Spalten (Anteil, Ton), Zeilen (Wort, Text, Ton) — Rot NUR für Überfälliges. */
 export function rehaTeile(b: RehaWocheBild): {
   leer: boolean;
@@ -512,6 +523,7 @@ export function rehaTeile(b: RehaWocheBild): {
   const ER_WORT = { uebungen: 'Übungen', checkin: 'Check-in', termin: 'Termin' } as const;
   const knapp = b.rezept.filter(r => r.offen <= 2);
   const zeilen: RehaZeile[] = [
+    ...(b.serie && b.serie.wochen > 0 ? [{ id: 'serie' as const, wort: 'In Folge geschafft', text: `${b.serie.wochen} ${b.serie.wochen === 1 ? 'Woche' : 'Wochen'}`, ton: 'neutral' as GTon }] : []),
     { id: 'woche', wort: 'Übungen diese Woche', text: b.woche.soll ? `${b.woche.ist} von ${b.woche.soll}` : `${b.woche.ist} erledigt`, ton: b.woche.soll && b.woche.ist >= b.woche.soll ? 'gut' : 'neutral' },
     ...(b.plan ? [
       { id: 'stufe' as const, wort: 'Stufe', text: b.plan.stufe ? `${b.plan.stufe} von ${b.plan.stufen}` : b.plan.stufen ? 'alle geschafft' : 'keine Stufen', ton: 'neutral' as GTon },

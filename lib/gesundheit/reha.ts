@@ -100,6 +100,37 @@ export interface RehaWoche {
   termineOffenVorbei: number;
   rezept: RezeptRest[];
   erinnerungen: Record<RehaErinnerungArt, boolean>;
+  /** Wochen in Folge mit erfülltem Wochen-Soll — nur gezählt, nie bewertet. `laufend` = diese Woche ist schon erfüllt. */
+  serie: { wochen: number; laufend: boolean };
+}
+
+/** Höchstens so viele Wochen zählt die Serie zurück. */
+export const REHA_SERIE_MAX = 52;
+
+/** Wochen in Folge, in denen die aktiven Programme ihr Wochen-Soll erreicht haben (ab der Vorwoche rückwärts, die laufende zählt erst, wenn erfüllt). */
+export function rehaSerie(s: ErholungStand, heute: string): { wochen: number; laufend: boolean } {
+  const aktiv = s.programme.filter(p => p.status === 'aktiv');
+  const erfuellt = (tage: string[]) => {
+    const ende = tage[tage.length - 1];
+    const gilt = aktiv.filter(p => !p.angelegt || p.angelegt.slice(0, 10) <= ende);
+    const soll = gilt.reduce((a, p) => a + p.proWoche, 0);
+    if (soll <= 0) return false;
+    const ids = new Set(gilt.map(p => p.id));
+    const set = new Set(tage);
+    const ist = s.einheiten.filter(e => set.has(e.tag) && e.programmId && ids.has(e.programmId)).length;
+    return ist >= soll;
+  };
+  const diese = wocheVon(heute);
+  const laufend = erfuellt(diese);
+  let wochen = 0;
+  let tag = tagPlus(diese[0], -1);
+  while (wochen < REHA_SERIE_MAX) {
+    const w = wocheVon(tag);
+    if (!erfuellt(w)) break;
+    wochen++;
+    tag = tagPlus(w[0], -1);
+  }
+  return { wochen: Math.min(REHA_SERIE_MAX, wochen + (laufend ? 1 : 0)), laufend };
 }
 
 export function rehaWoche(s: ErholungStand, heute: string): RehaWoche {
@@ -124,6 +155,7 @@ export function rehaWoche(s: ErholungStand, heute: string): RehaWoche {
     termineOffenVorbei: offen.filter(t => t.tag < heute).length,
     rezept: rezeptReste(s),
     erinnerungen: { uebungen: er.uebungen?.an === true, checkin: er.checkin?.an === true, termin: er.termin?.an === true },
+    serie: rehaSerie(s, heute),
   };
 }
 
