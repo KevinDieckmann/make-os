@@ -282,4 +282,15 @@ describe('mehrdeutigUeberAblauf — Schritt an einem Deal', () => {
     expect(mehrdeutigUeberAblauf(k, { dealKontakte: ['c-a', 'c-b'] })).toBeNull();
     expect(mehrdeutigUeberAblauf(k, { dealKontakte: [] })).toBeNull();
   });
+  it('24.12.: andere Firma im Diktat — Kennwort als ganzes Wort, Bezugsfirma (Kennung oder Anzeigename) hebt die Rückfrage auf', async () => {
+    const { andereFirmaImDiktat, firmenKennwort } = await import('@/lib/manni/gespraech-auswerten');
+    const firmen = [{ id: 'f-nord', name: 'Nordlicht Technik GmbH' }, { id: 'f-gruen', name: 'Grünfeld Bau GmbH (Beispiel)' }, { id: 'f-x', name: 'Digital GmbH' }];
+    expect(firmenKennwort('Grünfeld Bau GmbH (Beispiel)')).toBe('gruenfeld');
+    expect(firmenKennwort('Digital GmbH')).toBeNull();
+    expect(andereFirmaImDiktat('Gutes Gespräch mit Nordlicht, sie wollen im März starten.', firmen, ['f-gruen']).map(f => f.id)).toEqual(['f-nord']);
+    expect(andereFirmaImDiktat('Gutes Gespräch mit Grünfeld, Angebot bis Freitag.', firmen, ['f-gruen'])).toEqual([]);
+    expect(andereFirmaImDiktat('Gutes Gespräch mit Grünfeld, Angebot bis Freitag.', firmen, [], ['Grünfeld Bau'])).toEqual([]);
+    expect(andereFirmaImDiktat('Termin war gut, die wollen ein Angebot.', firmen, ['f-gruen'])).toEqual([]);
+    expect(andereFirmaImDiktat('Alles digital besprochen, Nordlichter am Himmel.', firmen, [])).toEqual([]);
+  });
 });

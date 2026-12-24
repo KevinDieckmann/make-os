@@ -603,7 +603,7 @@ export const GESPRAECH_AUSWERTEN_DEFS = [
         text: { type: 'string', maxLength: GESPRAECH_GRENZEN.textEingabe, description: 'Transkript bzw. diktierte Gesprächsnotiz aus der Nachricht der Person, unverändert (höchstens 20.000 Zeichen)' },
         meeting: { type: 'string', maxLength: 60, description: 'Kennung eines Protokolls (mt-…) aus der Liste' },
         termin: { type: 'string', maxLength: 300, description: 'Kennung des Termins (aus termine_lesen), an dem das Protokoll hängt' },
-        kontakt: { type: 'string', maxLength: 160, description: 'Kontakt (Kennung c-… oder Name) — optional, sonst aus dem Termin' },
+        kontakt: { type: 'string', maxLength: 160, description: 'Kontakt (Kennung c-… oder Name) — nennt die Person eine Firma oder einen Namen („Gespräch mit Nordwerk …“), IMMER hier mitgeben; nur ohne Nennung gilt der letzte Termin' },
         deal: { type: 'string', maxLength: 160, description: 'Deal (Kennung oder Titel) — optional' },
         datum: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Tag des Gesprächs (YYYY-MM-DD) — optional, wenn die Person ihn nennt' },
         mail: { type: 'boolean', description: 'false = keinen Mail-Entwurf vorbereiten (Vorgabe: mit Entwurf)' },
@@ -612,3 +612,30 @@ export const GESPRAECH_AUSWERTEN_DEFS = [
     },
   },
 ];
+
+// ── Genannte Firma gegen den angenommenen Bezug (24.12., Prüfgespräch „Gutes Gespräch mit Nordwerk …“) ─────────────────────────────
+// Nennt das EIGENE Diktat der Person eine Firma aus der Kartei, die nicht zum angenommenen Bezug (letzter Termin, laufender Ablauf) gehört,
+// darf die Annahme nicht still greifen — sonst landen Notiz, Regel und Einstufung bei der falschen Firma. Der Name wird NIE als Bezug
+// übernommen (fremder Text darf keinen Bezug setzen): er löst nur die Rückfrage aus, Manni ruft dann mit `kontakt`/`deal` neu auf. Rein.
+const RECHTSFORM_WORT = new Set(['gmbh', 'mbh', 'ag', 'ug', 'kg', 'ohg', 'gbr', 'se', 'ltd', 'limited', 'inc', 'llc', 'co', 'ek', 'ev', 'haftungsbeschraenkt']);
+const ALLGEMEIN_WORT = new Set(['beispiel', 'gruppe', 'holding', 'consulting', 'digital', 'service', 'services', 'partner', 'solutions', 'group', 'bau', 'haus', 'werk', 'technik', 'management', 'ventures', 'innovation']);
+const worte = (t: string) => t.toLowerCase().normalize('NFC').replace(/[äöüß]/g, c => ({ 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss' }[c] ?? c))
+  .normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, ' ').split(/[^a-z0-9-]+/).filter(Boolean);
+
+/** Kennwort einer Firma: das erste Wort mit ≥ 4 Zeichen, das weder Rechtsform noch Allerweltswort ist (sonst keins → nie ausgelöst). */
+export function firmenKennwort(name: string): string | null {
+  return worte(name).find(w => w.length >= 4 && !RECHTSFORM_WORT.has(w) && !ALLGEMEIN_WORT.has(w)) ?? null;
+}
+
+/** Firmen aus der Kartei, deren Kennwort im Diktat als ganzes Wort steht und die NICHT zum angenommenen Bezug gehören. Höchstens drei. */
+export function andereFirmaImDiktat(text: string, firmen: readonly { id: string; name: string }[], bezugFirmaIds: readonly string[], bezugFirmaNamen: readonly string[] = []): { id: string; name: string }[] {
+  const imText = new Set(worte(text));
+  const bezug = new Set(bezugFirmaIds);
+  // Auch Kontakte ohne firmaId (nur der Anzeigename „firma“) zählen: deren Kennwort gehört zum Bezug.
+  const bezugWorte = new Set(bezugFirmaNamen.map(firmenKennwort).filter((w): w is string => !!w));
+  const istBezug = (f: { id: string; name: string }) => bezug.has(f.id) || bezugWorte.has(firmenKennwort(f.name) ?? '');
+  const treffer = firmen.filter(f => { const w = firmenKennwort(f.name); return !!w && imText.has(w); });
+  // Nennt das Diktat (auch) die Firma des Bezugs, passt die Annahme — dann keine Rückfrage.
+  if (treffer.some(istBezug)) return [];
+  return treffer.slice(0, 3);
+}

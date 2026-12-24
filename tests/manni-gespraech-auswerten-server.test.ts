@@ -293,6 +293,19 @@ describe('Quellen und Bezug', () => {
     expect(text(await lauf({ text: t, kontakt: 'Probe Werke', mail: false }, 'anna', 'business'))).toMatch(/Rückfrage nötig: Der Kontakt ist mehrdeutig/);
     expect(aufrufe).toHaveLength(0);
   });
+  it('24.12.: Bezug nur angenommen (Ablauf), Diktat nennt eine andere Firma der Kartei → Rückfrage, kein Modellaufruf, keine Karte', async () => {
+    const vorher = await db.loadJson<Record<string, unknown> & { firmen?: unknown[] }>('crm');
+    await db.updateJson<Record<string, unknown> & { firmen?: unknown[] }>('crm', cur => ({ ...(cur ?? {}), firmen: [...(cur?.firmen ?? []), { id: 'f-nordlicht', name: 'Nordlicht Technik GmbH' }] }));
+    try {
+      ablaufBezug = { ablauf: 'ab-x', art: 'power-hour', bezug: { art: 'kontakt', id: 'c-zoran1' } };
+      const r = await lauf({ text: 'Gutes Gespräch mit Nordlicht, sie wollen im März starten und brauchen bis Freitag Unterlagen.', mail: false }, 'anna', 'business');
+      expect(text(r)).toMatch(/Rückfrage nötig: Im Diktat steht „Nordlicht Technik GmbH“ \[f-nordlicht\]/);
+      expect(aufrufe).toHaveLength(0);
+      // Nennt das Diktat die Firma des angenommenen Kontakts (nur Anzeigename „Probe Werke“), bleibt die Annahme.
+      const ok = await lauf({ text: 'Gutes Gespräch bei Probe Werke, sie wollen im März starten und brauchen bis Freitag Unterlagen.', mail: false }, 'anna', 'business');
+      expect(text(ok)).not.toMatch(/Im Diktat steht/);
+    } finally { await db.saveJson('crm', vorher); }
+  });
   it('ohne Bezug → Rückfrage; unbekanntes Protokoll → nicht gefunden; zwei Quellen → Eingabe', async () => {
     expect(text(await lauf({ text: TRANSKRIPT }, 'anna', 'business'))).toMatch(/Rückfrage nötig: Zu welchem Kontakt bzw\. Deal/);
     expect(klasse(await lauf({ meeting: 'mt-gibt-es-nicht' }, 'anna', 'business'))).toBe('nicht_gefunden');

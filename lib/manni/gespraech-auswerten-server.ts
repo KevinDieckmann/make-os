@@ -331,6 +331,17 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
     : null;
   const b = bezugAufloesen(s, input, termin, ablaufSchritt);
   if (!b.ok) return b.r;
+  // 24.12.: Der Bezug ist nur ANGENOMMEN (letzter Termin bzw. laufender Ablauf), das eigene Diktat nennt aber eine andere Firma der Kartei →
+  // nicht still bei der falschen Firma einsortieren. Der Name aus dem Diktat wird nie zum Bezug, er löst nur die Rückfrage aus.
+  if (terminAnnahme && q.art === 'text') {
+    const bezugFirmen = [b.kontakt?.firmaId, b.deal?.firmaId].filter((x): x is string => typeof x === 'string' && !!x);
+    const bezugNamen = [b.kontakt?.firma, b.deal?.firma].filter((x): x is string => typeof x === 'string' && !!x);
+    const andere = (await import('./gespraech-auswerten')).andereFirmaImDiktat(text, s.crm.firmen.map(f => ({ id: f.id, name: f.name })), bezugFirmen, bezugNamen);
+    if (andere.length) {
+      const genannt = andere.map(f => `„${f.name}“ [${f.id}]`).join(' bzw. ');
+      return fehlschlag('eingabe', `Rückfrage nötig: Im Diktat steht ${genannt}, angenommen wäre aber: ${terminAnnahme}${b.kontakt ? ` — ${anzeigename(b.kontakt)}` : ''}. Ruf gespraech_auswerten erneut mit kontakt bzw. deal zu der genannten Firma auf (bei mehreren Personen erst crm_suche). Nichts ausgewertet.`);
+    }
+  }
   if (terminAnnahme) b.annahmen.unshift(terminAnnahme);
   const datum = typeof input.datum === 'string' && TAG.test(input.datum) && input.datum <= s.heute ? input.datum : q.datum;
 
