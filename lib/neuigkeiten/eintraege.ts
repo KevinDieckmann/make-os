@@ -63,6 +63,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Per Zuruf als Karte: Plan anlegen, Stufe abhaken, Check-in eintragen, Programm anpassen, Behandlungstermin eintragen. Geschrieben wird erst nach eurem Ja. Manni stellt keine Diagnose und gibt keinen Behandlungsrat.', bereich: 'privat', weg: '/os/manni' },
       ] },
       { art: 'besser', punkte: [
+        { text: 'Manni findet Firmen und Kontakte genauer: „die Beispiel GmbH“ trifft nicht mehr eine Firma, die nur ähnlich heißt, und „der Kontakt von der Messe“ oder „ein neuer Lead aus dem Netzwerk“ findet die Person über ihre Herkunft — Platzhalter nur, wenn niemand passt.', bereich: 'business', weg: '/os/manni' },
         { text: 'Am Handy steht das Gespräch mit Manni im Mittelpunkt: Eingabe und Mikrofon unten fest, Ergebnisse kommen als Blatt von unten.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Heute, Pipeline, Produkte & Mandate und Marketing zeigen das Wichtigste zuerst, der Rest ist eingeklappt. Rot steht nur noch bei echter Dringlichkeit.', bereich: 'business', weg: '/os' },
         { text: 'Jede Freigabe-Karte zeigt wörtlich, was beim „Ja“ passiert. Hat sich vorher etwas geändert, wird nichts geschrieben und Manni sagt Bescheid.', bereich: 'alle', weg: '/os/manni' },
