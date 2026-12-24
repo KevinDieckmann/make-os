@@ -14,18 +14,25 @@
 //   ziele         Erholungs-Ziele je Woche/Monat (Einheiten und/oder Minuten, optional an EIN Programm gebunden)
 //   fokus         ein eigener Satz „Worauf es bei meiner Erholung gerade ankommt“
 //   einstellungen Pausen-Erinnerung im Arbeitstag, Vorschlag aus den Körperwerten an/aus
+//   plaene        (24.12., optional) Gesundheitspläne der Person: Reha, Wiedereinstieg oder ein Gesundheitsziel — Stufen (Meilensteine) mit
+//                 Datum und Kriterium in IHREN Worten, Check-ins im festen Abstand (eingetragen: Befinden/Belastbarkeit 1–5, kurze Notiz).
+//                 Manni strukturiert nur, was die Person bzw. ihre Therapie/Ärztin vorgibt — keine Diagnose, kein Behandlungsrat
+//                 (`PLAN_HINWEIS`). Fehlt das Feld, rechnet alles bit-gleich wie vorher (additiv, Live-Daten-Regel).
 //
 // Rein (Server UND Browser): Form, Säuberung beim Lesen (nie kürzen), Grenzen, Änderungs-Schritte. Über einer Grenze wird abgelehnt
 // (413), nie gekürzt; ein ungültiger Schritt lässt den ganzen Stapel liegen (400). Die Rechnungen (heute fällig, Woche, Streak,
 // Vorschlag, Zusammenhang) stehen in ./erholung-lage.ts.
 
 import { neueKennung } from '@/lib/kennung';
+import { tagVon } from '@/lib/zeit';
 
 /** Bestandsname — IMMER mit Suffix (auch das Erstkonto), damit nie ein Bestand ohne Person entsteht. */
 export const erholungName = (person: string): string => `erholung--${person.replace(/[^a-z0-9-]/g, '')}`;
 
 /** Hinweis an jeder Karte, die etwas vorschlägt. */
 export const ERHOLUNG_HINWEIS = 'Vorschlag aus deinen eigenen Werten und Einträgen — keine ärztliche oder therapeutische Beratung.';
+/** Hinweis an jedem Gesundheitsplan (Reha, Wiedereinstieg, Ziel) — Manni strukturiert, die Behandlung bestimmt die Person mit ihrer Therapie. */
+export const PLAN_HINWEIS = 'Mit Ärztin/Arzt bzw. Therapie abstimmen — der Plan hält fest und erinnert, er ersetzt keine Behandlung.';
 
 // ── Vorlagen-Bibliothek: NEUTRALE Erholungsarten (keine Diagnosen, keine Körperstelle einer Person) ──────────────────────────────
 
@@ -141,6 +148,55 @@ export interface ErholungEinstellungen {
   /** Vorschlag aus den Körperwerten zeigen (Vorgabe an). */
   vorschlag?: boolean;
 }
+// ── Gesundheitspläne (24.12.): Reha · Wiedereinstieg · Gesundheitsziel — Stufen mit Datum, Check-ins im Abstand ─────────────────
+
+export type PlanArt = 'reha' | 'wiedereinstieg' | 'ziel';
+export const PLAN_ARTEN: readonly PlanArt[] = ['reha', 'wiedereinstieg', 'ziel'];
+export const PLAN_ART_NAME: Record<PlanArt, string> = { reha: 'Reha', wiedereinstieg: 'Wiedereinstieg', ziel: 'Gesundheitsziel' };
+export type PlanStatus = 'aktiv' | 'pausiert' | 'abgeschlossen';
+export const PLAN_STATUS: readonly PlanStatus[] = ['aktiv', 'pausiert', 'abgeschlossen'];
+export interface PlanStufe {
+  id: string;
+  /** Name der Stufe in den Worten der Person (z. B. „Phase 1“). */
+  name: string;
+  /** Zieldatum der Stufe (optional). */
+  bis?: string;
+  /** Woran die Person merkt, dass die Stufe geschafft ist (eigener Satz bzw. Vorgabe der Therapie). */
+  kriterium?: string;
+  /** Erholungs-Programm, das in dieser Stufe läuft (Kennung, optional). */
+  programmId?: string;
+  /** Tag, an dem die Stufe erledigt wurde. */
+  erledigtAm?: string;
+}
+export interface PlanCheckin {
+  id: string;
+  /** Tag des Check-ins. */
+  tag: string;
+  /** Befinden 1 (schlecht) … 5 (sehr gut) — optional. */
+  befinden?: number;
+  /** Belastbarkeit 1 … 5 — optional. */
+  belastbar?: number;
+  notiz?: string;
+  am: string;
+}
+export interface GesundheitsPlan {
+  id: string;
+  titel: string;
+  art: PlanArt;
+  /** Start des Plans (Tag). */
+  start: string;
+  /** Wofür (eigener Satz). */
+  ziel?: string;
+  stufen: PlanStufe[];
+  checkins: PlanCheckin[];
+  /** Check-in alle n Tage (3–60) — ohne Angabe keine geplanten Check-ins. */
+  checkinAlleTage?: number;
+  /** Die Person hat den Plan mit Ärztin/Arzt bzw. Therapie abgestimmt (eigene Angabe, nur ein Haken). */
+  abgestimmt?: boolean;
+  status: PlanStatus;
+  angelegt: string;
+}
+
 export interface ErholungStand {
   v: 1;
   programme: ErholungProgramm[];
@@ -149,6 +205,8 @@ export interface ErholungStand {
   ziele: ErholungZiel[];
   fokus: string;
   einstellungen: ErholungEinstellungen;
+  /** Gesundheitspläne (24.12., optional — fehlt, solange keiner angelegt ist). */
+  plaene?: GesundheitsPlan[];
   /** Zeitpunkt der letzten Änderung (setzt der Server). */
   geaendert?: string;
 }
@@ -156,6 +214,7 @@ export interface ErholungStand {
 export const ERHOLUNG_GRENZEN = {
   ops: 50, programme: 40, uebungen: 40, einheiten: 5000, behandlungen: 40, termine: 200, unterlagen: 20, ziele: 20,
   name: 120, ziel: 300, notiz: 1000, fokus: 300, stufe: 60, art: 80,
+  plaene: 20, planStufen: 20, checkins: 400, kriterium: 300,
 } as const;
 
 export class ErholungFehler extends Error { constructor(readonly status: 400 | 404 | 413, msg: string) { super(msg); } }
@@ -223,6 +282,28 @@ function zielLesen(v: unknown): ErholungZiel | null {
   if (!einheiten && !minuten) return null;
   return ohneUndef({ id: o.id.slice(0, 90), titel, zeitraum: (o.zeitraum === 'monat' ? 'monat' : 'woche') as ZielZeitraum, einheiten, minuten, programmId: typeof o.programmId === 'string' ? o.programmId.slice(0, 90) : undefined });
 }
+function planStufeLesen(v: unknown): PlanStufe | null {
+  const o = obj(v); if (!o || typeof o.id !== 'string') return null;
+  const name = str(o.name, ERHOLUNG_GRENZEN.name); if (!name) return null;
+  return ohneUndef({ id: o.id.slice(0, 90), name, bis: istTag(o.bis) ? o.bis : undefined, kriterium: str(o.kriterium, ERHOLUNG_GRENZEN.kriterium), programmId: typeof o.programmId === 'string' ? o.programmId.slice(0, 90) : undefined, erledigtAm: istTag(o.erledigtAm) ? o.erledigtAm : undefined });
+}
+function planCheckinLesen(v: unknown): PlanCheckin | null {
+  const o = obj(v); if (!o || typeof o.id !== 'string' || !istTag(o.tag)) return null;
+  return ohneUndef({ id: o.id.slice(0, 90), tag: o.tag, befinden: zahl(o.befinden, 1, 5), belastbar: zahl(o.belastbar, 1, 5), notiz: str(o.notiz, ERHOLUNG_GRENZEN.notiz), am: typeof o.am === 'string' ? o.am.slice(0, 40) : '' });
+}
+function planLesen(v: unknown): GesundheitsPlan | null {
+  const o = obj(v); if (!o || typeof o.id !== 'string' || !istTag(o.start)) return null;
+  const titel = str(o.titel, ERHOLUNG_GRENZEN.name); if (!titel) return null;
+  return ohneUndef({
+    id: o.id.slice(0, 90), titel, art: (PLAN_ARTEN as readonly unknown[]).includes(o.art) ? o.art as PlanArt : 'ziel', start: o.start,
+    ziel: str(o.ziel, ERHOLUNG_GRENZEN.ziel),
+    stufen: Array.isArray(o.stufen) ? o.stufen.map(planStufeLesen).filter((x): x is PlanStufe => !!x) : [],
+    checkins: Array.isArray(o.checkins) ? o.checkins.map(planCheckinLesen).filter((x): x is PlanCheckin => !!x).sort((a, b) => a.tag.localeCompare(b.tag)) : [],
+    checkinAlleTage: zahl(o.checkinAlleTage, 3, 60), abgestimmt: o.abgestimmt === true ? true : undefined,
+    status: (PLAN_STATUS as readonly unknown[]).includes(o.status) ? o.status as PlanStatus : 'aktiv',
+    angelegt: typeof o.angelegt === 'string' ? o.angelegt.slice(0, 40) : '',
+  });
+}
 function pausenLesen(v: unknown): PausenEinstellung | undefined {
   const o = obj(v); if (!o) return undefined;
   const von = typeof o.von === 'string' && UHR.test(o.von) ? o.von : '09:00', bis = typeof o.bis === 'string' && UHR.test(o.bis) ? o.bis : '17:00';
@@ -241,13 +322,14 @@ export function erholungSaeubern(roh: unknown): ErholungStand | null {
     ziele: Array.isArray(o.ziele) ? o.ziele.map(zielLesen).filter((x): x is ErholungZiel => !!x) : [],
     fokus: typeof o.fokus === 'string' ? o.fokus.slice(0, ERHOLUNG_GRENZEN.fokus) : '',
     einstellungen: ohneUndef({ pausen: pausenLesen(e.pausen), vorschlag: typeof e.vorschlag === 'boolean' ? e.vorschlag : undefined }),
+    plaene: Array.isArray(o.plaene) ? o.plaene.map(planLesen).filter((x): x is GesundheitsPlan => !!x) : undefined,
     geaendert: typeof o.geaendert === 'string' ? o.geaendert.slice(0, 40) : undefined,
   });
 }
 
 /** Hat die Person überhaupt etwas eingetragen? (Leerzustand der Oberfläche, Demo.) */
 export const erholungHatInhalt = (s: ErholungStand | null | undefined): boolean =>
-  !!s && (s.programme.length > 0 || s.einheiten.length > 0 || s.behandlungen.length > 0 || s.ziele.length > 0 || !!s.fokus.trim());
+  !!s && (s.programme.length > 0 || s.einheiten.length > 0 || s.behandlungen.length > 0 || s.ziele.length > 0 || !!s.fokus.trim() || (s.plaene?.length ?? 0) > 0);
 
 /**
  * Was eine ANDERE Person sieht, mit der die Gesundheit geteilt ist (lesen, nie schreiben): alles außer den Verweisen auf die eigenen
@@ -302,8 +384,8 @@ function tagePruefen(v: unknown): number[] {
   return Array.from(new Set(v as number[])).sort();
 }
 
-type Liste = 'programme' | 'behandlungen' | 'ziele' | 'einheiten';
-const LISTEN: readonly Liste[] = ['programme', 'behandlungen', 'ziele', 'einheiten'];
+type Liste = 'programme' | 'behandlungen' | 'ziele' | 'einheiten' | 'plaene';
+const LISTEN: readonly Liste[] = ['programme', 'behandlungen', 'ziele', 'einheiten', 'plaene'];
 const finde = <T extends { id: string }>(l: T[], id: unknown, was: string): T => {
   const x = typeof id === 'string' ? l.find(e => e.id === id) : undefined;
   if (!x) throw new ErholungFehler(404, `${was} nicht gefunden — vielleicht schon entfernt. Neu laden.`);
@@ -322,6 +404,11 @@ const finde = <T extends { id: string }>(l: T[], id: unknown, was: string): T =>
  *   weg             { liste, id }
  *   fokus           { text }
  *   einstellungen   { pausen?, vorschlag? }
+ *   plan            { plan: {titel, art?, start?, ziel?, stufen?: [{name, bis?, kriterium?, programmId?}], checkinAlleTage?, abgestimmt?, status?}, id? }
+ *                   anlegen bzw. ändern (id; `stufen` nur beim Anlegen — danach je Stufe über `plan-stufe`)
+ *   plan-stufe      { id, stufe: {name?, bis?, kriterium?, programmId?, erledigt?}, stufeKennung? }  Stufe anlegen/ändern/abhaken
+ *   plan-stufe-weg  { id, stufeKennung }
+ *   plan-checkin    { id, checkin: {tag, befinden?, belastbar?, notiz?} }  Check-in eintragen (je Plan und Tag einmal — der neue ersetzt)
  */
 export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt: string, neueId: (praefix: string) => string = neueKennung): ErholungStand {
   if (!Array.isArray(ops) || !ops.length) throw new ErholungFehler(400, 'Keine Änderungen.');
@@ -441,11 +528,14 @@ export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt:
       case 'weg': {
         if (!(LISTEN as readonly unknown[]).includes(o.liste)) throw new ErholungFehler(400, 'Unbekannte Liste.');
         const l = o.liste as Liste;
-        const liste = s[l] as { id: string }[];
+        const liste = (s[l] ?? []) as { id: string }[];
         finde(liste, o.id, 'Eintrag');
         (s as unknown as Record<Liste, { id: string }[]>)[l] = liste.filter(x => x.id !== o.id);
         // Ein entferntes Programm nimmt seine Ziel-Bindung mit (die Ziele zählen danach jede Erholung); erledigte Einheiten bleiben im Protokoll.
         if (l === 'programme') s.ziele = s.ziele.map(z => (z.programmId === o.id ? (({ programmId: _p, ...r }) => { void _p; return r; })(z) : z));
+        // … und die Bindung der Plan-Stufen (die Stufe bleibt).
+        if (l === 'programme' && s.plaene) s.plaene = s.plaene.map(p => ({ ...p, stufen: p.stufen.map(st => (st.programmId === o.id ? (({ programmId: _p, ...r }) => { void _p; return r; })(st) : st)) }));
+        if (l === 'plaene' && s.plaene && !s.plaene.length) delete s.plaene;
         break;
       }
       case 'fokus': {
@@ -466,6 +556,65 @@ export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt:
         }
         break;
       }
+      case 'plan': {
+        const p = obj(o.plan); if (!p) throw new ErholungFehler(400, 'Plan fehlt.');
+        const plaene = s.plaene ?? [];
+        const vorher = o.id !== undefined ? finde(plaene, o.id, 'Plan') : null;
+        if (!vorher && plaene.length >= ERHOLUNG_GRENZEN.plaene) throw new ErholungFehler(413, `Höchstens ${ERHOLUNG_GRENZEN.plaene} Gesundheitspläne — erst einen abgeschlossenen entfernen. Nichts gespeichert.`);
+        if (p.art !== undefined && !(PLAN_ARTEN as readonly unknown[]).includes(p.art)) throw new ErholungFehler(400, 'Art: reha, wiedereinstieg oder ziel.');
+        if (p.status !== undefined && !(PLAN_STATUS as readonly unknown[]).includes(p.status)) throw new ErholungFehler(400, 'Status: aktiv, pausiert oder abgeschlossen.');
+        if (p.abgestimmt !== undefined && typeof p.abgestimmt !== 'boolean') throw new ErholungFehler(400, 'Abgestimmt: ja oder nein.');
+        let stufen = vorher?.stufen ?? [];
+        if (!vorher && p.stufen !== undefined) {
+          if (!Array.isArray(p.stufen)) throw new ErholungFehler(400, 'Stufen: bitte eine Liste.');
+          if (p.stufen.length > ERHOLUNG_GRENZEN.planStufen) throw new ErholungFehler(413, `Höchstens ${ERHOLUNG_GRENZEN.planStufen} Stufen je Plan — nichts gespeichert.`);
+          stufen = p.stufen.map((x, i) => stufeBauen(s, obj(x) ?? (() => { throw new ErholungFehler(400, `Stufe ${i + 1}: ungültig.`); })(), null, neueId));
+        } else if (vorher && p.stufen !== undefined) throw new ErholungFehler(400, 'Stufen eines bestehenden Plans einzeln ändern (plan-stufe).');
+        const neu: GesundheitsPlan = ohneUndef({
+          id: vorher?.id ?? neueId('gp'),
+          titel: 'titel' in p ? text(p.titel, 'Titel des Plans', ERHOLUNG_GRENZEN.name, true)! : vorher?.titel ?? text(undefined, 'Titel des Plans', ERHOLUNG_GRENZEN.name, true)!,
+          art: (p.art as PlanArt | undefined) ?? vorher?.art ?? 'ziel',
+          start: 'start' in p ? tagPruefen(p.start, 'Start') : vorher?.start ?? tagVon(jetzt),
+          ziel: 'ziel' in p ? text(p.ziel, 'Wofür', ERHOLUNG_GRENZEN.ziel) : vorher?.ziel,
+          stufen,
+          checkins: vorher?.checkins ?? [],
+          checkinAlleTage: 'checkinAlleTage' in p ? ganz(p.checkinAlleTage, 'Check-in alle … Tage', 3, 60) : vorher?.checkinAlleTage,
+          abgestimmt: 'abgestimmt' in p ? (p.abgestimmt === true ? true : undefined) : vorher?.abgestimmt,
+          status: (p.status as PlanStatus | undefined) ?? vorher?.status ?? 'aktiv',
+          angelegt: vorher?.angelegt ?? jetzt,
+        });
+        s.plaene = vorher ? plaene.map(x => (x.id === vorher.id ? neu : x)) : [...plaene, neu];
+        break;
+      }
+      case 'plan-stufe': {
+        const plan = finde(s.plaene ?? [], o.id, 'Plan');
+        const st = obj(o.stufe); if (!st) throw new ErholungFehler(400, 'Stufe fehlt.');
+        const vorher = o.stufeKennung !== undefined ? finde(plan.stufen, o.stufeKennung, 'Stufe') : null;
+        if (!vorher && plan.stufen.length >= ERHOLUNG_GRENZEN.planStufen) throw new ErholungFehler(413, `Höchstens ${ERHOLUNG_GRENZEN.planStufen} Stufen je Plan — nichts gespeichert.`);
+        const neu = stufeBauen(s, st, vorher, neueId, jetzt);
+        plan.stufen = vorher ? plan.stufen.map(x => (x.id === vorher.id ? neu : x)) : [...plan.stufen, neu];
+        break;
+      }
+      case 'plan-stufe-weg': {
+        const plan = finde(s.plaene ?? [], o.id, 'Plan');
+        finde(plan.stufen, o.stufeKennung, 'Stufe');
+        plan.stufen = plan.stufen.filter(x => x.id !== o.stufeKennung);
+        break;
+      }
+      case 'plan-checkin': {
+        const plan = finde(s.plaene ?? [], o.id, 'Plan');
+        const c = obj(o.checkin); if (!c) throw new ErholungFehler(400, 'Check-in fehlt.');
+        const tag = tagPruefen(c.tag);
+        const andere = plan.checkins.filter(x => x.tag !== tag);
+        if (andere.length >= ERHOLUNG_GRENZEN.checkins) throw new ErholungFehler(413, `Höchstens ${ERHOLUNG_GRENZEN.checkins} Check-ins je Plan — nichts gespeichert.`);
+        const neu: PlanCheckin = ohneUndef({
+          id: plan.checkins.find(x => x.tag === tag)?.id ?? neueId('gc'), tag,
+          befinden: ganz(c.befinden, 'Befinden', 1, 5), belastbar: ganz(c.belastbar, 'Belastbarkeit', 1, 5),
+          notiz: text(c.notiz, 'Notiz', ERHOLUNG_GRENZEN.notiz), am: jetzt,
+        });
+        plan.checkins = [...andere, neu].sort((a, b) => a.tag.localeCompare(b.tag));
+        break;
+      }
       default:
         throw new ErholungFehler(400, 'Unbekannter Schritt.');
     }
@@ -473,7 +622,22 @@ export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt:
   return s;
 }
 
+/** Eine Plan-Stufe prüfen und bauen (rein). `erledigt: true` stempelt den Tag (`jetzt`), `false` nimmt ihn zurück. */
+function stufeBauen(s: ErholungStand, st: Record<string, unknown>, vorher: PlanStufe | null, neueId: (p: string) => string, jetzt?: string): PlanStufe {
+  if ('bis' in st && st.bis !== null && st.bis !== '' && !istTag(st.bis)) throw new ErholungFehler(400, 'Bis: bitte JJJJ-MM-TT.');
+  if ('erledigt' in st && typeof st.erledigt !== 'boolean') throw new ErholungFehler(400, 'Erledigt: ja oder nein.');
+  const programmId = 'programmId' in st ? (typeof st.programmId === 'string' && st.programmId ? finde(s.programme, st.programmId, 'Programm').id : undefined) : vorher?.programmId;
+  return ohneUndef({
+    id: vorher?.id ?? neueId('gs'),
+    name: 'name' in st ? text(st.name, 'Name der Stufe', ERHOLUNG_GRENZEN.name, true)! : vorher?.name ?? text(undefined, 'Name der Stufe', ERHOLUNG_GRENZEN.name, true)!,
+    bis: 'bis' in st ? (istTag(st.bis) ? st.bis : undefined) : vorher?.bis,
+    kriterium: 'kriterium' in st ? text(st.kriterium, 'Kriterium', ERHOLUNG_GRENZEN.kriterium) : vorher?.kriterium,
+    programmId,
+    erledigtAm: 'erledigt' in st ? (st.erledigt === true ? vorher?.erledigtAm ?? (istTag(st.tag) ? st.tag : jetzt ? tagVon(jetzt) : undefined) : undefined) : vorher?.erledigtAm,
+  });
+}
+
 /** Schreibt der Stapel NUR das Zurücknehmen/Entfernen (verarbeitet nichts Neues)? — dann ohne Einwilligungs-Sperre erlaubt. */
 export function nurEntfernen(ops: unknown): boolean {
-  return Array.isArray(ops) && ops.length > 0 && ops.every(o => { const x = obj(o); return !!x && (x.op === 'weg' || x.op === 'einheit-weg' || x.op === 'behandlung-termin-weg'); });
+  return Array.isArray(ops) && ops.length > 0 && ops.every(o => { const x = obj(o); return !!x && (x.op === 'weg' || x.op === 'einheit-weg' || x.op === 'behandlung-termin-weg' || x.op === 'plan-stufe-weg'); });
 }

@@ -23,6 +23,7 @@ import {
   erholteTage, erholungStreak, erholungVorschlag, erholungZusammenhang, heuteFaellig, tagesErholung, wochenFortschritt, zielFortschritt, behandlungLage, wocheVon,
   type ErholungQuellen, type ErholungVorschlag, type FaelligEintrag, type ProgrammWoche, type TagesErholung, type ZielFortschritt, type BehandlungLage, type Zusammenhang,
 } from './erholung-lage';
+import { planLagen, type PlanLage } from './plan-lage';
 
 const sicher = async <T,>(f: () => Promise<T>, ersatz: T): Promise<T> => { try { return await f(); } catch { return ersatz; } };
 
@@ -156,6 +157,8 @@ export interface ErholungSicht {
   beschwerde: { name: string; tage: { tag: string; wert: number | null }[]; ausloeser: { was: string; mal: number }[]; zusammenhang: Zusammenhang | null } | null;
   /** Kennungen der Erholungs-Routinen (Kategorie „Erholung“), die die Person sieht. */
   routinen: string[];
+  /** Gesundheitspläne mit Lage (24.12., lib/gesundheit/plan-lage.ts) — leer ohne Pläne. */
+  plaene: PlanLage[];
 }
 
 /**
@@ -198,6 +201,7 @@ export async function erholungSicht(person: string, betrachter: string, s: Erhol
     tag: tagesErholung(s, q, heute),
     wocheTage: woche.map(t => tagesErholung(s, q, t)),
     streak: erholungStreak(tage, heute),
+    plaene: planLagen(s.plaene, heute),
     ziele: s.ziele.map(z => zielFortschritt(z, s, q, heute)),
     behandlungen: s.behandlungen.filter(b => b.status !== 'abgeschlossen').map(b => behandlungLage(b, heute)),
     vorschlag: eingabe ? erholungVorschlag(eingabe) : null,

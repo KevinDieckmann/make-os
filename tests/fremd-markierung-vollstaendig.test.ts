@@ -56,6 +56,7 @@ const OHNE_FREMDTEXT: Readonly<Record<string, string>> = {
   gesellschaften_lesen: 'eigenes Register, Bezüge nur als Kennung',
   liquiplan_lage: 'eigene Planposten, Beträge, Daten',
   routinen_lage: 'eigene Routinen des Haushalts',
+  gesundheit_lage: 'eigene Gesundheitsangaben der Person (Art. 9, Einwilligung b)',
   einkauf_lage: 'eigene Liste und Gerichte',
   familie_lage: 'eigene Familien-Einträge; Wochencheck setzt die Quelle dynamisch (FAMILIE_FREMD_QUELLE)',
   extern_oeffnen: 'nur Kennung und Kanal ans Modell',

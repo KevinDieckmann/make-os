@@ -49,6 +49,7 @@ import { VERTRIEB_HILFE_REGISTER } from '@/lib/manni/vertrieb-hilfe-werkzeuge';
 import { VERTRIEB_HEBEL_REGISTER } from '@/lib/manni/vertrieb-hebel-werkzeuge';
 import { SPORT_REGISTER } from './sport-werkzeuge';
 import { PRIVAT_A7_REGISTER } from './privat-werkzeuge';
+import { GESUNDHEIT_REGISTER } from './gesundheit-werkzeuge';
 import { MARKETING_A3_REGISTER } from './marketing-werkzeuge';
 import { KANAELE_REGISTER } from './kanaele-werkzeuge';
 import { EXTERN_REGISTER } from './extern-oeffnen';
@@ -483,6 +484,7 @@ export const REGISTER: Record<string, Eintrag> = {
   ...SPORT_REGISTER,
   // Modus Privat (18.12., A7): lesen und interne Handgriffe, frei (wie journal_eintrag/einkauf_setzen).
   ...PRIVAT_A7_REGISTER,
+  ...GESUNDHEIT_REGISTER,
   // 18.12. (A3): Marketing, Netzwerken, Events — lesen und interne Handgriffe, frei (Versand/Einladung/Post nur über crm_vorschlag).
   ...MARKETING_A3_REGISTER,
   // 19.12. (Runde 2, Paket K): Kanäle — lesen frei; die Nachricht legt nur eine Karte (gesendet wird erst per Klick an der Karte).

@@ -181,6 +181,7 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   setze_vitalwerte: 'trägt die Tagesform ein',
   hake_routine: 'hakt eine Routine ab',
   routinen_lage: 'liest die Routinen von heute',
+  gesundheit_lage: 'liest deine eigene Gesundheit',
   haut_eintrag: 'trägt ins Tagebuch ein',
   journal_eintrag: 'trägt ins Journal ein',
   streak_eintrag: 'trägt den Streak ein',

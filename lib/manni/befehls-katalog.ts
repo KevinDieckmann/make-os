@@ -15,7 +15,9 @@ export type BefehlsGruppe =
   // 23.12. (Planen per Stimme): Planung, Finanzen, Fokus — auch im Modus Privat (`modus: 'beide'` bzw. 'privat').
   | 'planung' | 'finanzen' | 'fokus'
   // 23.12.: Familie & Partnerschaft — nur Modus Privat.
-  | 'familie';
+  | 'familie'
+  // 24.12.: eigene Gesundheit — Wochenbild, Routinen, Reha/Wiedereinstieg mit Stufen und Check-ins — nur Modus Privat.
+  | 'gesundheit';
 
 /** Reihenfolge = Reihenfolge in der Oberfläche und im Export. */
 export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = [
@@ -41,6 +43,8 @@ export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = 
   { id: 'fokus', titel: 'Fokus & Produktivität' },
   // 23.12. (Wochen-Check zu zweit)
   { id: 'familie', titel: 'Familie & Partnerschaft' },
+  // 24.12. (Gesundheit an Manni)
+  { id: 'gesundheit', titel: 'Gesundheit, Routinen & Reha' },
 ];
 
 /** Was ein Befehl bewirkt: nur lesen · eine Karte zum Ja (nichts wirkt ohne Klick) · eine geführte Runde. */
@@ -470,6 +474,23 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['aktion_vorbereiten', 'familie_lage'], wirkung: 'karte', modus: P },
   { id: 'rhythmus-lesen', gruppe: 'familie', satz: 'Wie steht unser Rhythmus?', varianten: ['Was steht für uns als Paar an?'],
     werkzeuge: ['familie_lage'], wirkung: 'lesen', modus: P },
+  // ── Gesundheit, Routinen & Reha (24.12., nur Privat; Art. 9 — nur mit der eigenen Einwilligung „An die KI geben“) ─────────────────────
+  { id: 'gesundheit-woche', gruppe: 'gesundheit', satz: 'Wie geht es mir diese Woche?', varianten: ['Zeig mir meine Gesundheitswoche', 'Wie war meine Woche gesundheitlich?'],
+    werkzeuge: ['gesundheit_lage'], wirkung: 'lesen', modus: P },
+  { id: 'routinen-raster', gruppe: 'gesundheit', satz: 'Zeig meine Routinen', varianten: ['Welche Routinen habe ich diese Woche geschafft?', 'Wie laufen meine Routinen?'],
+    werkzeuge: ['gesundheit_lage', 'routinen_lage'], wirkung: 'lesen', modus: P },
+  { id: 'gesundheitsplan-lesen', gruppe: 'gesundheit', satz: 'Wo stehe ich in meinem Reha-Plan?', varianten: ['Zeig mir meinen Gesundheitsplan', 'Welche Stufe ist beim Wiedereinstieg dran?'],
+    werkzeuge: ['gesundheit_lage'], wirkung: 'lesen', modus: P },
+  { id: 'gesundheitsplan-anlegen', gruppe: 'gesundheit', satz: 'Leg einen Reha-Plan an: drei Stufen, Check-in jede Woche', varianten: ['Plan für den Wiedereinstieg ins Training anlegen', 'Neues Gesundheitsziel mit Meilensteinen'],
+    werkzeuge: ['aktion_vorbereiten', 'gesundheit_lage'], wirkung: 'karte', modus: P },
+  { id: 'gesundheitsplan-checkin', gruppe: 'gesundheit', satz: 'Check-in für meinen Reha-Plan: Befinden 4, Belastbarkeit 3', varianten: ['Trag meinen Check-in ein: mir geht es gut'],
+    werkzeuge: ['aktion_vorbereiten', 'gesundheit_lage'], wirkung: 'karte', modus: P },
+  { id: 'gesundheitsplan-stufe', gruppe: 'gesundheit', satz: 'Stufe 1 im Reha-Plan ist geschafft', varianten: ['Hak die erste Stufe im Gesundheitsplan ab'],
+    werkzeuge: ['aktion_vorbereiten', 'gesundheit_lage'], wirkung: 'karte', modus: P },
+  { id: 'behandlung-termin', gruppe: 'gesundheit', satz: 'Trag meinen nächsten Therapie-Termin am Donnerstag ein', varianten: ['Physio-Termin war heute, bitte abhaken'],
+    werkzeuge: ['aktion_vorbereiten', 'gesundheit_lage'], wirkung: 'karte', modus: P },
+  { id: 'routine-anlegen-privat', gruppe: 'gesundheit', satz: 'Leg mir eine Routine an: jeden Morgen zehn Minuten Übungen', varianten: ['Neue Routine: abends dehnen'],
+    werkzeuge: ['aktion_vorbereiten'], wirkung: 'karte', modus: P },
 ];
 
 /** Die Befehle, die schon gehen (ohne `geplant`) — Oberfläche, Wächter, Export. */

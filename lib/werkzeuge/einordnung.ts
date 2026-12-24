@@ -326,6 +326,7 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // (Einwilligung (a)+(b)); Einkauf/Essensplan ohne Kategorie (wie einkauf_setzen); Familie = schaltbarer KI-Bereich `familie`. Eigene Einträge des
   // Haushalts, kein Text Dritter.
   routinen_lage: z('lesen'),
+  gesundheit_lage: z('lesen'),
   einkauf_lage: z('lesen', { kategorie: null }),
   essen_planen: z('intern', { kategorie: null }),
   training_eintragen: z('intern'),

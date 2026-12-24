@@ -12,6 +12,7 @@
 //     aus dem Bestand, wie ihn ein Klick der Person liest) — was das Modell dort angibt, wird verworfen.
 import type { AktionDef } from './typen';
 import { WEG } from '@/lib/wege';
+import { stufenAusText } from '@/lib/gesundheit/plan-lage';
 
 const t = (v: unknown, n = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
@@ -21,6 +22,18 @@ export const PRIVAT_SYSTEM_FELD = SYSTEM;
 const UHR = /^([01]\d|2[0-3]):[0-5]\d$/;
 const zeilen = (v: unknown) => String(v ?? '').split(/\n|;/).map(z => z.trim()).filter(Boolean);
 const cent = (v: unknown) => Math.round(Number(v) * 100);
+/** Höchstens so viele Stufen je Gesundheitsplan (wie `ERHOLUNG_GRENZEN.planStufen`, Wächter prüft den Gleichlauf). */
+export const PLAN_STUFEN_MAX = 20;
+const PLAN_ART_WORT: Readonly<Record<string, string>> = { reha: 'Reha', wiedereinstieg: 'Wiedereinstieg', ziel: 'Gesundheitsziel' };
+const WT: Readonly<Record<string, number>> = { mo: 1, di: 2, mi: 3, do: 4, fr: 5, sa: 6, so: 7 };
+/** „mo, mi, fr“ → [1, 3, 5]; „flexibel“/leer → []; Unbekanntes → null. */
+export function wochentageAus(v: unknown): number[] | null {
+  const roh = String(v ?? '').trim().toLowerCase();
+  if (!roh || /^(flexibel|keine|frei)$/.test(roh)) return [];
+  const teile = roh.split(/[\s,;/+]+|und/).map(x => x.trim().slice(0, 2)).filter(Boolean);
+  if (teile.some(x => !(x in WT))) return null;
+  return Array.from(new Set(teile.map(x => WT[x]))).sort();
+}
 
 /** Erholungs-Arten — dieselben Kennungen wie `ERHOLUNG_ARTEN` in lib/gesundheit/erholung.ts (Wächter prüft den Gleichlauf). */
 export const ERHOLUNG_ARTEN_IDS = ['mobility', 'dehnen', 'kraeftigung', 'atem', 'waerme', 'kaelte', 'massage', 'physio', 'spaziergang', 'mittagsruhe', 'bildschirmpause', 'eigene'] as const;
@@ -35,6 +48,9 @@ export const MENSCH_NOTIZ_MAX = 4000;
  */
 export const PRIVAT_GESUNDHEIT: ReadonlySet<string> = new Set([
   'erholung_einheit', 'erholung_ziel', 'erholung_fokus', 'erholung_programm', 'koerper_eintrag', 'koerper_leitsatz', 'alltag_einstellen',
+  // 24.12.: Programm anpassen, Behandlungen, Gesundheitspläne (Reha · Wiedereinstieg · Ziel).
+  'erholung_programm_aendern', 'erholung_behandlung', 'erholung_behandlung_termin',
+  'gesundheitsplan_anlegen', 'gesundheitsplan_stufe', 'gesundheitsplan_checkin', 'gesundheitsplan_status',
   // Runde 2 · D (lib/manni/aktionen/dateien.ts): Trainings-Einheit als Block in den eigenen Kalender.
   'sport_block',
 ]);
@@ -114,6 +130,145 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
     pruefen: f => (f.proWoche !== undefined && (!Number.isInteger(f.proWoche) || Number(f.proWoche) < 1 || Number(f.proWoche) > 14) ? 'proWoche: ganze Zahl von 1 bis 14.' : null),
     anfrage: (f, _k, stand) => dokument(stand, [{ op: 'programm', programm: mitWert({ name: f.name, ziel: f.ziel, art: f.art, proWoche: f.proWoche }) }]),
     vorschau: f => `„${t(f.name)}“${f.proWoche ? ` · ${f.proWoche}× je Woche` : ''}`,
+    zeigen: () => WEG.erholung(),
+  },
+  // ── Gesundheit › Erholung: Programm anpassen, Behandlungsserien (24.12.) ─────────────────────────────────────────────────────────
+  {
+    id: 'erholung_programm_aendern', bereich: 'privat', titel: 'Erholungs-Programm anpassen',
+    beschreibung: 'Passt ein EIGENES Erholungs-Programm an: Stufe/Phase (Text der Person, z. B. „Phase 2“), Status (aktiv · pausiert · beendet), wie oft je Woche, feste Wochentage (z. B. „mo, mi, fr“; leer = flexibel). Kennung aus gesundheit_lage bzw. routinen_lage teil „erholung“. Nur was die Person bzw. ihre Therapie vorgibt — kein Rat; mit Ärztin/Arzt bzw. Therapie abstimmen.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      programm: { typ: 'text', max: 90, beschreibung: 'Kennung des Programms' },
+      stufe: { typ: 'text', max: 60, beschreibung: 'Stufe/Phase (optional)' },
+      status: { typ: 'wahl', werte: ['aktiv', 'pausiert', 'beendet'], beschreibung: 'Status (optional)' },
+      proWoche: { typ: 'zahl', beschreibung: 'Wie oft je Woche (1–14, optional)' },
+      tage: { typ: 'text', max: 40, beschreibung: 'Feste Wochentage, z. B. „mo, mi, fr“ (optional; „flexibel“ = keine festen Tage)' },
+    },
+    pflicht: ['programm'],
+    pruefen: f => (f.proWoche !== undefined && (!Number.isInteger(f.proWoche) || Number(f.proWoche) < 1 || Number(f.proWoche) > 14) ? 'proWoche: ganze Zahl von 1 bis 14.'
+      : f.tage !== undefined && wochentageAus(f.tage) === null ? 'tage: Wochentage wie „mo, mi, fr“ oder „flexibel“.'
+      : ['stufe', 'status', 'proWoche', 'tage'].some(k => f[k] !== undefined) ? null : 'Nenne mindestens eine Änderung (Stufe, Status, je Woche, Tage).'),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'programm', id: f.programm, programm: { ...mitWert({ stufe: f.stufe, status: f.status, proWoche: f.proWoche }), ...(f.tage !== undefined ? { tage: wochentageAus(f.tage) ?? [] } : {}) } }]),
+    vorschau: f => [f.stufe && `Stufe „${t(f.stufe, 60)}“`, f.status && t(f.status, 12), f.proWoche && `${f.proWoche}× je Woche`, f.tage !== undefined && ((wochentageAus(f.tage) ?? []).length ? `Tage ${t(f.tage, 40)}` : 'flexibel')].filter(Boolean).join(' · ') || '—',
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'erholung_behandlung', bereich: 'privat', titel: 'Behandlungsserie anlegen',
+    beschreibung: 'Legt eine Behandlungsserie der Person an (Art in ihren Worten, z. B. „Physiotherapie“, optional wie viele Termine die Serie hat). Termine trägt erholung_behandlung_termin ein. Nur Angaben der Person — kein Rat.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      art: { typ: 'text', max: 80, beschreibung: 'Art der Behandlung' },
+      geplant: { typ: 'zahl', beschreibung: 'Wie viele Termine die Serie hat (1–200, optional)' },
+      notiz: { typ: 'text', max: 1000, beschreibung: 'Notiz in Worten der Person (optional)' },
+    },
+    pflicht: ['art'],
+    pruefen: f => (f.geplant !== undefined && (!Number.isInteger(f.geplant) || Number(f.geplant) < 1 || Number(f.geplant) > 200) ? 'geplant: ganze Zahl von 1 bis 200.' : null),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'behandlung', behandlung: mitWert({ art: f.art, geplant: f.geplant, notiz: f.notiz }) }]),
+    vorschau: f => `„${t(f.art)}“${f.geplant ? ` · ${f.geplant} Termine` : ''}`,
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'erholung_behandlung_termin', bereich: 'privat', titel: 'Behandlungstermin eintragen',
+    beschreibung: 'Trägt einen Termin in eine EIGENE Behandlungsserie ein (Tag, optional Uhrzeit) oder hakt ihn als wahrgenommen ab (erledigt: true). Kennung der Serie aus gesundheit_lage. Kein Kalender-Eintrag — den legt die Person selbst an.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      behandlung: { typ: 'text', max: 90, beschreibung: 'Kennung der Behandlungsserie' },
+      tag: { typ: 'datum', beschreibung: 'Tag JJJJ-MM-TT' },
+      uhr: { typ: 'text', max: 5, beschreibung: 'Uhrzeit HH:MM (optional)' },
+      erledigt: { typ: 'bool', beschreibung: 'true = schon wahrgenommen' },
+      termin: { typ: 'text', max: 90, beschreibung: SYSTEM },
+    },
+    pflicht: ['behandlung', 'tag'],
+    pruefen: f => (f.uhr !== undefined && !UHR.test(String(f.uhr)) ? 'uhr: HH:MM.' : null),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'behandlung-termin', id: f.behandlung, ...(f.termin ? { terminKennung: f.termin } : {}), termin: { tag: f.tag, ...mitWert({ uhr: f.uhr }), ...(typeof f.erledigt === 'boolean' ? { erledigt: f.erledigt } : {}) } }]),
+    vorschau: f => `${f.tag}${f.uhr ? ` ${f.uhr}` : ''}${f.erledigt === true ? ' · wahrgenommen' : ''}${f.termin ? ' · Termin geändert' : ''}`,
+    zeigen: () => WEG.erholung(),
+  },
+  // ── Gesundheit › Gesundheitspläne: Reha · Wiedereinstieg · Gesundheitsziel mit Stufen und Check-ins (24.12.) ─────────────────────
+  {
+    id: 'gesundheitsplan_anlegen', bereich: 'privat', titel: 'Gesundheitsplan anlegen',
+    beschreibung: 'Legt einen EIGENEN Gesundheitsplan an: Art reha · wiedereinstieg · ziel, Titel, Start, wofür, Stufen als Meilensteine (je Zeile „Name | JJJJ-MM-TT | Kriterium“, Datum und Kriterium optional) und Check-ins alle n Tage. Übernimm Stufen und Fristen NUR so, wie die Person sie nennt (bzw. ihre Therapie/Ärztin sie vorgibt) — erfinde keine Behandlung, keine Dosis, keine Belastung. Sag dazu kurz: mit Ärztin/Arzt bzw. Therapie abstimmen.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      titel: { typ: 'text', max: 120, beschreibung: 'Titel des Plans' },
+      art: { typ: 'wahl', werte: ['reha', 'wiedereinstieg', 'ziel'], beschreibung: 'reha · wiedereinstieg (zurück ins Training/in den Alltag) · ziel (Gesundheitsziel mit Meilensteinen)' },
+      start: { typ: 'datum', beschreibung: 'Start JJJJ-MM-TT (heute, wenn die Person nichts sagt)' },
+      ziel: { typ: 'text', max: 300, beschreibung: 'Wofür, in Worten der Person (optional)' },
+      stufen: { typ: 'text', max: 4000, beschreibung: 'Stufen, je Zeile „Name | JJJJ-MM-TT | Kriterium“ (optional)' },
+      checkinAlleTage: { typ: 'zahl', beschreibung: 'Check-in alle n Tage (3–60, optional)' },
+      abgestimmt: { typ: 'bool', beschreibung: 'true = die Person sagt, der Plan ist mit Ärztin/Arzt bzw. Therapie abgestimmt' },
+    },
+    pflicht: ['titel', 'art', 'start'],
+    pruefen: f => {
+      const st = stufenAusText(String(f.stufen ?? ''));
+      if (st.length > PLAN_STUFEN_MAX) return `Höchstens ${PLAN_STUFEN_MAX} Stufen je Plan.`;
+      if (st.some(x => x.name.length > 120 || (x.kriterium?.length ?? 0) > 300)) return 'Stufe: Name höchstens 120, Kriterium höchstens 300 Zeichen.';
+      return f.checkinAlleTage !== undefined && (!Number.isInteger(f.checkinAlleTage) || Number(f.checkinAlleTage) < 3 || Number(f.checkinAlleTage) > 60) ? 'checkinAlleTage: ganze Zahl von 3 bis 60.' : null;
+    },
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'plan', plan: { ...mitWert({ titel: f.titel, art: f.art, start: f.start, ziel: f.ziel, checkinAlleTage: f.checkinAlleTage }), ...(f.abgestimmt === true ? { abgestimmt: true } : {}), stufen: stufenAusText(String(f.stufen ?? '')) } }]),
+    vorschau: f => { const n = stufenAusText(String(f.stufen ?? '')).length; return `„${t(f.titel)}“ · ${PLAN_ART_WORT[String(f.art)] ?? 'Plan'} ab ${f.start}${n ? ` · ${n} Stufen` : ''}${f.checkinAlleTage ? ` · Check-in alle ${f.checkinAlleTage} Tage` : ''} · ${f.abgestimmt === true ? 'abgestimmt' : 'mit Ärztin/Arzt bzw. Therapie abstimmen'}`; },
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'gesundheitsplan_stufe', bereich: 'privat', titel: 'Stufe im Gesundheitsplan',
+    beschreibung: 'Ändert eine Stufe eines EIGENEN Gesundheitsplans (abhaken mit erledigt: true, zurücknehmen mit false, Datum verschieben, Kriterium) oder legt eine neue Stufe an (ohne stufe-Kennung, mit name). Kennungen aus gesundheit_lage teil „plaene“. Eine Stufe weiter heißt nicht mehr Belastung — sag: mit Ärztin/Arzt bzw. Therapie abstimmen.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      plan: { typ: 'text', max: 90, beschreibung: 'Kennung des Plans' },
+      stufe: { typ: 'text', max: 90, beschreibung: 'Kennung der Stufe (leer = neue Stufe)' },
+      name: { typ: 'text', max: 120, beschreibung: 'Name (Pflicht bei neuer Stufe)' },
+      bis: { typ: 'datum', beschreibung: 'Zieldatum JJJJ-MM-TT (optional)' },
+      kriterium: { typ: 'text', max: 300, beschreibung: 'Woran die Stufe geschafft ist (optional)' },
+      erledigt: { typ: 'bool', beschreibung: 'true = geschafft, false = wieder offen' },
+      heute: { typ: 'datum', beschreibung: SYSTEM },
+    },
+    pflicht: ['plan'],
+    pruefen: f => (f.stufe === undefined && !f.name ? 'Neue Stufe braucht einen name — oder nenne die Kennung der Stufe.'
+      : ['name', 'bis', 'kriterium', 'erledigt'].some(k => f[k] !== undefined) ? null : 'Nenne mindestens eine Änderung (erledigt, bis, Kriterium, Name).'),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'plan-stufe', id: f.plan, ...(f.stufe ? { stufeKennung: f.stufe } : {}), stufe: { ...mitWert({ name: f.name, bis: f.bis, kriterium: f.kriterium }), ...(typeof f.erledigt === 'boolean' ? { erledigt: f.erledigt, ...(f.heute ? { tag: f.heute } : {}) } : {}) } }]),
+    vorschau: f => [f.stufe ? 'Stufe' : `neue Stufe „${t(f.name)}“`, f.stufe && f.name && `heißt „${t(f.name)}“`, f.erledigt === true && 'geschafft', f.erledigt === false && 'wieder offen', f.bis && `bis ${f.bis}`, f.kriterium && `Kriterium „${t(f.kriterium, 80)}“`].filter(Boolean).join(' · '),
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'gesundheitsplan_checkin', bereich: 'privat', titel: 'Check-in eintragen',
+    beschreibung: 'Trägt einen Check-in in einen EIGENEN Gesundheitsplan ein: Tag, Befinden 1–5, Belastbarkeit 1–5, kurze Notiz in den Worten der Person (je Tag einer — ein zweiter am selben Tag ersetzt ihn). Nur, was die Person selbst sagt; nichts deuten.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      plan: { typ: 'text', max: 90, beschreibung: 'Kennung des Plans' },
+      tag: { typ: 'datum', beschreibung: 'Tag JJJJ-MM-TT (heute, wenn die Person nichts sagt)' },
+      befinden: { typ: 'zahl', beschreibung: 'Befinden 1 (schlecht) bis 5 (sehr gut), optional' },
+      belastbar: { typ: 'zahl', beschreibung: 'Belastbarkeit 1 bis 5, optional' },
+      notiz: { typ: 'text', max: 1000, beschreibung: 'Kurze Notiz (optional)' },
+    },
+    pflicht: ['plan', 'tag'],
+    pruefen: f => (['befinden', 'belastbar'].some(k => f[k] !== undefined && (!Number.isInteger(f[k]) || Number(f[k]) < 1 || Number(f[k]) > 5)) ? 'befinden/belastbar: ganze Zahl von 1 bis 5.'
+      : f.befinden === undefined && f.belastbar === undefined && !f.notiz ? 'Ein Check-in braucht Befinden, Belastbarkeit oder eine Notiz — frag kurz nach.' : null),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'plan-checkin', id: f.plan, checkin: mitWert({ tag: f.tag, befinden: f.befinden, belastbar: f.belastbar, notiz: f.notiz }) }]),
+    vorschau: f => `${f.tag}${f.befinden ? ` · Befinden ${f.befinden}/5` : ''}${f.belastbar ? ` · belastbar ${f.belastbar}/5` : ''}${f.notiz ? ' · mit Notiz' : ''}`,
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'gesundheitsplan_status', bereich: 'privat', titel: 'Gesundheitsplan pausieren oder abschließen',
+    beschreibung: 'Setzt den Status eines EIGENEN Gesundheitsplans (aktiv · pausiert · abgeschlossen), den Check-in-Abstand oder den Haken „mit Ärztin/Arzt bzw. Therapie abgestimmt“. Kennung aus gesundheit_lage teil „plaene“.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      plan: { typ: 'text', max: 90, beschreibung: 'Kennung des Plans' },
+      status: { typ: 'wahl', werte: ['aktiv', 'pausiert', 'abgeschlossen'], beschreibung: 'Status (optional)' },
+      checkinAlleTage: { typ: 'zahl', beschreibung: 'Check-in alle n Tage (3–60, optional)' },
+      abgestimmt: { typ: 'bool', beschreibung: 'abgestimmt ja/nein (optional)' },
+    },
+    pflicht: ['plan'],
+    pruefen: f => (f.checkinAlleTage !== undefined && (!Number.isInteger(f.checkinAlleTage) || Number(f.checkinAlleTage) < 3 || Number(f.checkinAlleTage) > 60) ? 'checkinAlleTage: ganze Zahl von 3 bis 60.'
+      : ['status', 'checkinAlleTage', 'abgestimmt'].some(k => f[k] !== undefined) ? null : 'Nenne den Status, den Abstand oder „abgestimmt“.'),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'plan', id: f.plan, plan: { ...mitWert({ status: f.status, checkinAlleTage: f.checkinAlleTage }), ...(typeof f.abgestimmt === 'boolean' ? { abgestimmt: f.abgestimmt } : {}) } }]),
+    vorschau: f => [f.status && t(f.status, 14), f.checkinAlleTage && `Check-in alle ${f.checkinAlleTage} Tage`, f.abgestimmt === true && 'abgestimmt', f.abgestimmt === false && 'noch nicht abgestimmt'].filter(Boolean).join(' · ') || '—',
     zeigen: () => WEG.erholung(),
   },
   // ── Gesundheit › Körper-Profil (PATCH /api/gesundheit/koerper) ────────────────────────────────────────────────────────────────

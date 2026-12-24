@@ -33,6 +33,8 @@ const FREI = [
     'lieferung_lage', 'prozess_ansehen',
     // 18.12. A7 „Privat komplett“: lesen bzw. interne Handgriffe im Modus Privat (über die offiziellen Routen).
     'routinen_lage', 'einkauf_lage', 'essen_planen', 'training_eintragen', 'familie_lage', 'familie_eintrag',
+    // 24.12.: eigene Gesundheit lesen (nur Modus Privat, Einwilligung (b)).
+    'gesundheit_lage',
     // 18.12. A6: Unternehmen und Freigaben lesen.
     'unternehmen_lage', 'freigaben_lage',
     // 19.12. Abdeckung P5: Akte einer Gesellschaft lesen (Kennungen, gekapselt).
@@ -142,6 +144,9 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       // 19.12. (Abdeckung P6 Privat, lib/manni/aktionen/privat.ts): Erholung, Körper-Profil, Alltag, Rezept/Einkauf, eigene Routine, Familie, Menschen,
       // Zielkarten, Familienrunde, Haushalt (Budget, Sparziele, Fixkosten = Planwerte der eigenen Buchführung) — alles intern, NUR im Modus Privat.
       'erholung_einheit:intern', 'erholung_ziel:intern', 'erholung_fokus:intern', 'erholung_programm:intern', 'koerper_eintrag:intern', 'koerper_leitsatz:intern',
+      // 24.12. (Gesundheit an Manni): Programm anpassen, Behandlungen, Gesundheitspläne — alle intern, Art. 9, nur die Person selbst per Sitzung.
+      'erholung_programm_aendern:intern', 'erholung_behandlung:intern', 'erholung_behandlung_termin:intern',
+      'gesundheitsplan_anlegen:intern', 'gesundheitsplan_stufe:intern', 'gesundheitsplan_checkin:intern', 'gesundheitsplan_status:intern',
       'alltag_einstellen:intern', 'rezept_anlegen:intern', 'einkauf_abhaken:intern', 'routine_privat_anlegen:intern', 'familie_date:intern', 'familie_date_status:intern',
       'familie_wertschaetzung:intern', 'familie_thema:intern', 'familie_wunsch:intern', 'familie_wochencheck_eintragen:intern', 'familie_monatscheck_eintragen:intern', 'mensch_anlegen:intern', 'mensch_notiz:intern', 'zielkarte_anlegen:intern',
       'zielkarte_fortschritt:intern', 'familienrunde_festhalten:intern', 'haushalt_budget:intern', 'sparziel_anlegen:intern', 'sparziel_einzahlen:intern', 'fixkosten_markieren:intern',

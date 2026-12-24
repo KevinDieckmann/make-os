@@ -23,7 +23,7 @@ export const WOCHENCHECK_OHNE_EINWILLIGUNG = 'Nicht vorbereitet: Gesundheit und 
 export const PRIVAT_KEIN_ZUGANG = 'Nicht vorbereitet: Dieses Konto hat keinen Privat-Bereich.';
 
 /** Felder, die NUR der Server setzt — aus der Eingabe des Modells werden sie immer entfernt. */
-const SYSTEM_FELDER = ['postenText', 'owner', 'planer', 'an', 'notizGanz', 'heute', 'katId', 'katTyp', 'katSortierung', 'zeilenStand', 'zielId', 'zielStand'] as const;
+const SYSTEM_FELDER = ['postenText', 'owner', 'planer', 'an', 'notizGanz', 'heute', 'katId', 'katTyp', 'katSortierung', 'zeilenStand', 'zielId', 'zielStand', 'termin'] as const;
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
@@ -42,6 +42,15 @@ const nichtLesbar = (r: { status: number; json: Record<string, unknown> }): Priv
   nein(klasseAusStatus(r.status), `Nicht vorbereitet: ${String(r.json.fehler ?? r.json.error ?? `nicht lesbar (${r.status})`).slice(0, 300)}`);
 const liste = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
 const gleich = (a: unknown, b: unknown) => String(a ?? '').trim().toLocaleLowerCase('de') === String(b ?? '').trim().toLocaleLowerCase('de');
+
+/** Aktionen auf einen bestehenden Eintrag der eigenen Erholung: Liste im Bestand, Feld mit der Kennung, Wort für den Satz. */
+const BEZUG_ERHOLUNG: Readonly<Record<string, readonly [string, string, string]>> = {
+  erholung_programm_aendern: ['programme', 'programm', 'Dieses Programm'],
+  erholung_behandlung_termin: ['behandlungen', 'behandlung', 'Diese Behandlungsserie'],
+  gesundheitsplan_stufe: ['plaene', 'plan', 'Diesen Gesundheitsplan'],
+  gesundheitsplan_checkin: ['plaene', 'plan', 'Diesen Gesundheitsplan'],
+  gesundheitsplan_status: ['plaene', 'plan', 'Diesen Gesundheitsplan'],
+};
 
 export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<string, unknown>>, person: string): Promise<PrivatAufloesung> {
   const f: Record<string, unknown> = { ...ein };
@@ -74,6 +83,24 @@ export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<strin
       if (r.status >= 400) return nichtLesbar(r);
       const programme = liste((r.json.erholung as { programme?: unknown } | null)?.programme);
       if (!programme.some(p => p.id === f.programm)) return nein('nicht_gefunden', 'Nicht vorbereitet: Dieses Programm gibt es nicht — sieh mit routinen_lage (teil „erholung“) nach der Kennung.');
+    }
+    // 24.12.: Programm anpassen, Behandlungstermin, Gesundheitspläne — der Eintrag muss im EIGENEN Bestand stehen (Kennung aus gesundheit_lage).
+    if (BEZUG_ERHOLUNG[def.id]) {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const e = (r.json.erholung ?? {}) as Record<string, unknown>;
+      const [liste_, feld, wort] = BEZUG_ERHOLUNG[def.id];
+      const eintrag = liste(e[liste_]).find(x => x.id === f[feld]);
+      if (!eintrag) return nein('nicht_gefunden', `Nicht vorbereitet: ${wort} gibt es nicht (mehr) — sieh mit gesundheit_lage nach der Kennung.`);
+      if (def.id === 'gesundheitsplan_stufe') {
+        if (f.stufe !== undefined && !liste(eintrag.stufen).some(x => x.id === f.stufe)) return nein('nicht_gefunden', 'Nicht vorbereitet: Diese Stufe gibt es in dem Plan nicht — sieh mit gesundheit_lage (teil „plaene“) nach der Kennung.');
+        f.heute = localDay();
+      }
+      if (def.id === 'erholung_behandlung_termin') {
+        // Ein Termin am selben Tag wird geändert (z. B. abgehakt), sonst kommt ein neuer dazu.
+        const termin = liste(eintrag.termine).find(x => x.tag === f.tag);
+        if (termin) f.termin = String(termin.id);
+      }
     }
     return { ok: true, felder: f };
   }
