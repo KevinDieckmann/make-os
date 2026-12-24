@@ -169,6 +169,15 @@ export async function zusatzSaen({ muss, lade, versuch }) {
     await schreib('organe', { funktion: 'geschaeftsfuehrung', wer: { art: 'person', id: L }, seit: '2023-01-10' });
   });
 
+  // Weitere Gesellschaft (g-…) samt Aufgabe in ihrem Bereich (24.12.: Aufgaben je Firma liest die Register-Bereiche).
+  await versuch('Zusatz: weitere Gesellschaft mit Aufgabe', async () => {
+    const g = (await muss('POST', '/api/gesellschaften', L, { felder: { name: merke(L, 'PROBE Gesellschaft Nord'), rechtsform: 'GmbH' } })).gesellschaft;
+    if (!g?.id) throw new Error('keine Kennung der neuen Gesellschaft');
+    await muss('PATCH', '/api/state/tasks', L, { ops: [
+      { op: 'upsert', task: { id: 't-probe-firma-g', title: merke(L, 'PROBE Aufgabe der Gesellschaft Nord'), projectId: 'sonstige-' + g.id, spaceId: g.id, status: 'todo', priority: 'medium', assignee: L, tags: [], subTasks: [], dependencies: [], sortOrder: 0, description: '' } },
+    ] });
+  });
+
   // Inbox: Demo-Postfach der alten Version, Abgleich, Zustand (später, erledigt, zuordnen).
   await versuch('Zusatz: Inbox (Demo-Postfach, Zustand)', async () => {
     await muss('POST', '/api/inbox/postfaecher', L, { aktion: 'hinzufuegen', anbieter: 'demo', adresse: 'kevin.post@example.invalid', passwort: 'demo-postfach-passwort', bereich: 'ug', anzeigename: 'Probe-Postfach' });
