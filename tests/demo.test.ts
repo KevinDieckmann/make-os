@@ -168,7 +168,8 @@ describe('Saat', () => {
     // Drei Mandate: Nordwerk, Lumen und (17.10. abends) der Kunde des Beispiel-Falls in Ausführung (lib/demo/fulfillment-ablauf.ts) —
     // dazu (30.10.) das Mandat, das die Mandat-Automatik aus dem angenommenen Angebot angelegt hat (lib/demo/saat-kreislauf.ts),
     // und (31.10.) das Mandat aus dem zweiten angenommenen Angebot (Lumen, ohne Rechnung — „Rückgängig“ vorführbar).
-    expect(crm?.mandate).toHaveLength(5);
+    // 24.12. abends (Prüfgespräche, lib/demo/saat-pruefung.ts): dazu ein zweites Mandat der Beispiel GmbH — bewusst OHNE Liquiplan-Posten.
+    expect(crm?.mandate).toHaveLength(6);
     expect(crm?.leistungen.every(l => l.status === 'aktiv')).toBe(true);
     // Produkte als Karten (19.10., P4): über den Produkt-Import — vier bestehende ergänzt, vier neu, jede Preis-Form; der zweite Lauf ist „gleich“.
     const { DEMO_PRODUKT_KARTEN } = await import('@/lib/demo/saat');
@@ -212,7 +213,8 @@ describe('Saat', () => {
     expect(mandatPosten.filter(p => p.rhythmus !== 'monatlich').every(p => p.rhythmus === 'einmalig' && p.id.includes('~'))).toBe(true);
     expect(lp!.posten.some(p => p.betrag < 0)).toBe(true);
     const crm = await db.loadJson<{ mandate: { planpostenId?: string }[] }>('crm');
-    expect(crm!.mandate.every(m => !!m.planpostenId)).toBe(true);
+    const { PRUEFUNG_MANDAT_OHNE_LIQUI } = await import('@/lib/demo/saat-pruefung');
+    expect(crm!.mandate.filter(m => (m as { id?: string }).id !== PRUEFUNG_MANDAT_OHNE_LIQUI).every(m => !!m.planpostenId)).toBe(true);
     const fin = await db.loadJson<{ zielUmsatz: number; zielGewinn: number; jahr: number }>('finance');
     expect(fin).toMatchObject({ jahr: Number(heute.slice(0, 4)) });
     expect(fin!.zielUmsatz).toBeGreaterThan(0);

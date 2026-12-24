@@ -43,7 +43,8 @@ describe('Demo-Dossier', () => {
     expect(d.f2).toBeTruthy();
     expect(d.diagnose?.quickWins).toHaveLength(3);
     expect(d.leseteil).toBeUndefined();
-    const karten = (await fulfillmentLesen('personen')).karten;
+    // 24.12. abends: die Prüfgespräche (lib/demo/saat-pruefung.ts) legen eine zweite, ungeprüfte Karte am Hafen-Mandat an — hier zählt die des Dossiers.
+    const karten = (await fulfillmentLesen('personen')).karten.filter(k => k.mandatId === 'm-demo-nordwerk');
     expect(karten).toHaveLength(1);
     expect(karten[0].art14.faelligAm).toBeTruthy();
     expect(modell.aufrufe).toBe(0);

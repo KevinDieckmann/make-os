@@ -1111,7 +1111,7 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
   // 14h) Ausgangslage der Manni-Prüfgespräche (24.12.): Holding-Rechnung an die Hafenkontor Beispiel GmbH, Messe-Kontakt, neuer Netzwerk-Lead, ein heute
   //      fälliges Follow-up (lib/demo/saat-pruefung.ts) — additiv, nach dem Kreislauf, damit dessen Zählungen unverändert bleiben.
   const { pruefungSaeen } = await import('./saat-pruefung');
-  for (const s of await pruefungSaeen({ lena: LENA, heute, domain: DEMO_DOMAIN, rufe, kontaktId })) schritt(s.name, s.anzahl);
+  for (const s of await pruefungSaeen({ lena: LENA, heute, domain: DEMO_DOMAIN, rufe, kontaktId, vaultDir: o.vaultDir ?? null })) schritt(s.name, s.anzahl);
 
   // 15) Wissen: Notizen im Vault der Demo (nur, wenn er im Datenordner liegt — Riegel in lib/demo/schutz.ts).
   let notizen = 0;
