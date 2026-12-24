@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, WERKZEUG_STIL } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, LEUCHT } from '../ui';
 import { AMPEL_FARBE, scoreFarbe } from './teile';
 import type { BusinessIndex, KennzahlStand } from '@/lib/business/index';
@@ -51,7 +51,7 @@ export function IndexStreifen({ ids, titel = 'Business-Score', i = 0, saeule }: 
           return (
             <Link key={x.id} href={WEG.score('business', { k: x.id })} className="fassbar" title={k ? `${k.label}: ${k.quelle}` : undefined}
               style={{ display: 'grid', gap: 3, padding: '9px 11px', borderRadius: 12, textDecoration: 'none', minWidth: 0,
-                background: k?.gemessen ? `color-mix(in srgb, ${f} 7%, ${C.flaecheHoch})` : 'rgba(255,255,255,.025)', border: `1px solid ${k?.gemessen ? `${f}33` : 'rgba(255,255,255,.06)'}` }}>
+                background: k?.gemessen ? (WERKZEUG_STIL ? 'rgba(255,255,255,.035)' : `color-mix(in srgb, ${f} 7%, ${C.flaecheHoch})`) : 'rgba(255,255,255,.025)', border: `1px solid ${k?.gemessen ? (WERKZEUG_STIL ? 'rgba(255,255,255,.08)' : `${f}33`) : 'rgba(255,255,255,.07)'}` }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, fontWeight: 600, color: C.inkDim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {/* Eigene Spanne für die Ellipse (16.10., Abnahme 2 · C2): Text direkt im Flex-Kasten wurde ohne „…“ abgeschnitten („Kundenkonzentra“). */}
                 <span aria-hidden style={{ width: 7, height: 7, borderRadius: '50%', background: f, flex: '0 0 auto' }} /><span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k ? k.label : '…'}</span>

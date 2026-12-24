@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, WERKZEUG_STIL } from '@/lib/make-one/design';
 import { Balken, ErklaerKnopf, ErklaerPanel, Knopf, feld, auswahl, useErklaerung, LEUCHT } from '../ui';
 import { kennzahlAbschnitte } from '@/lib/erklaerungen/kennzahlen';
 import { Fenster } from '../Fenster';
@@ -63,7 +63,7 @@ export function KennzahlKachel({ k, onOeffnen }: { k: KennzahlStand; onOeffnen: 
   const e = useErklaerung();
   return (
     <div style={{ display: 'grid', gap: 8, alignContent: 'start', minWidth: 0, padding: '12px 14px', borderRadius: 14, position: 'relative', ...(e.offen ? { gridColumn: '1 / -1' } : null),
-      background: k.gemessen ? `color-mix(in srgb, ${f} 7%, ${C.flaecheHoch})` : 'rgba(255,255,255,.025)', border: `1px solid ${k.gemessen ? `${f}33` : 'rgba(255,255,255,.07)'}`, color: C.ink }}>
+      background: k.gemessen ? (WERKZEUG_STIL ? 'rgba(255,255,255,.035)' : `color-mix(in srgb, ${f} 7%, ${C.flaecheHoch})`) : 'rgba(255,255,255,.025)', border: `1px solid ${k.gemessen ? (WERKZEUG_STIL ? 'rgba(255,255,255,.08)' : `${f}33`) : 'rgba(255,255,255,.07)'}`, color: C.ink }}>
       <span style={{ position: 'absolute', top: 0, right: 0 }}><ErklaerKnopf offen={e.offen} onClick={e.umschalten} id={e.id} name={k.label} /></span>
       <button type="button" onClick={onOeffnen} className="fassbar" title="Formel, Schwellen, alle Punkte und Verlauf"
         style={{ display: 'grid', gap: 6, alignContent: 'start', textAlign: 'left', minWidth: 0, padding: '0 34px 0 0', background: 'none', border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.text, color: C.ink }}>

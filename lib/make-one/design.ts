@@ -269,8 +269,9 @@ export const FOKUS_LICHT = ZUHAUSE ? '#C4704F' : SATZ ? SATZ.fokusLicht : '#5AD7
 export const FOKUS_STIL = {
   karte: (f: string = FOKUS_LICHT) => ({
     background: `linear-gradient(165deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.018) 52%, ${f}0B 100%), ${ZUHAUSE ? ZUHAUSE_FLAECHE.fokusGrund : SATZ ? SATZ.flaeche.fokusGrund : 'linear-gradient(165deg, #1A2125 0%, #11161A 100%)'}`,
-    border: `1px solid ${f}38`,
-    boxShadow: `inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -28px ${f}, 0 12px 32px rgba(0,0,0,.35)`,
+    // Werkzeug-Stil (Graphit, 25.12.): kein farbiger Schein unter der Karte — der Lichtfaden an der Kante bleibt das Zeichen (Flow).
+    border: `1px solid ${f}${!ZUHAUSE && SATZ?.werkzeug ? '24' : '38'}`,
+    boxShadow: !ZUHAUSE && SATZ?.werkzeug ? 'inset 0 1px 0 rgba(255,255,255,.07), 0 12px 32px rgba(0,0,0,.35)' : `inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -28px ${f}, 0 12px 32px rgba(0,0,0,.35)`,
   }),
   /** Die laufende Kante: Grundlinie (sehr leise) und das wandernde Licht. */
   kanteGrund: (f: string = FOKUS_LICHT) => `linear-gradient(90deg, transparent, ${f}2E 18%, ${f}2E 82%, transparent)`,
