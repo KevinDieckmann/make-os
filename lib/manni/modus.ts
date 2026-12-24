@@ -70,7 +70,7 @@ export interface ModusInhalt {
 
 /** Bereiche der Werkzeug-Wahl, die in beiden Modi gelten (Inhalte filtert die Sicht des Werkzeugs). */
 // A5b (18.12.): `heute` (Top 3, Briefing) gibt es in beiden Modi — die Werkzeuge lesen nur den Bereich der Sicht.
-const WERKZEUG_BEIDE = ['kalender', 'aufgaben', 'planung', 'wissen', 'inbox', 'agenten', 'vorgaenge', 'bauplan', 'ablauf', 'heute', 'lernen', 'aufgaben-extras', 'brain-aendern', 'tagesbilanz', 'buchungslink'] as const; // 'lernen' 19.12. spät: Lernsatz als Karte
+const WERKZEUG_BEIDE = ['kalender', 'aufgaben', 'planung', 'wissen', 'inbox', 'agenten', 'vorgaenge', 'bauplan', 'ablauf', 'heute', 'lernen', 'aufgaben-extras', 'brain-aendern', 'tagesbilanz', 'buchungslink', 'projekt-pflege', 'brain-vorschlaege', 'inbox-vorschlaege'] as const; // 'lernen' 19.12. spät: Lernsatz als Karte
 
 export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
   business: {
@@ -78,7 +78,7 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
     // 19.12. (offene Fäden): dazu Antwort ohne Reaktion, Zusage offen, Termin ohne Nachbereitung, Deal still, wartende Freigaben.
     runde: ['aufgabe', 'deal', 'followup', 'frist', 'antwort', 'versprechen', 'nachbereitung', 'deal_still', 'freigabe'],
     ticker: true, auftraege: true, festeLaeufe: true, regeln: true, cockpit: true,
-    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild', 'vertrieb', 'vertrieb-steuern', 'marketing', 'event', 'crm-pflege', 'liquiplan', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting',
+    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'firmen-aufgaben', 'lagebild', 'vertrieb', 'vertrieb-steuern', 'marketing', 'event', 'crm-pflege', 'liquiplan', 'finanzen', 'fulfillment', 'prozesse', 'business', 'produkte', 'meeting',
       // 19.12.: neue Mail an einen Kontakt als Karte (lib/manni/mail-neu.ts) — nur Business.
       'mail-neu', 'buchungslink-mail',
       // 19.12.: Kampagne aus Gesprächen (lib/manni/kampagne-aus-gespraechen-server.ts) — nur Business.

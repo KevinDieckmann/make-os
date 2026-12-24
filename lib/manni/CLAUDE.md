@@ -1025,3 +1025,13 @@ Wirkung & Jahr (24.12.): Bilder `wirkung` (Rang 17) und `jahr` (Rang 18) über `
 - **Bewusst nicht gebaut:** `kampagne_ergebnis` (gibt es als `crm_vorschlag` Art `kampagnen_ergebnis`), `buchungslink_senden` (= `buchungslinks_lesen` + `mail_neu_vorbereiten`),
   `buchungsseite_speichern` (die Route baut die GANZE Seite neu — eine Karte müsste die ganze Seite tragen), `visitenkarte_aendern` (kein Lese-Werkzeug für eigene Karten).
   Offen: Punkt ENTFERNEN, Aktivität beim Nachfassen (eigener Schritt `crm_vorschlag aktivitaet`), Mandate von Privat-Einheiten schließt `mandat_liquiplan` nicht selbst aus.
+
+## Ausbau 24.12. · Aufgaben je Firma (Wächter `tests/manni-ausbau-auf.test.ts`)
+- **Spaces der Sicht NUR über `spacesDerSicht`** (lib/manni/projekt-werkzeuge.ts = `spacesFuer` + Bereich + Register-Sicht `einheitenSichtFuer(person).register`, fail-closed):
+  `projekt_struktur` (auch g-… ohne Aufgaben, mit Namen), Rückfrage von `projekt_anlegen`, `create_task` (`space_id`/`liste` → `aufgabeOrtAufloesen`, Sicht des Gesprächs
+  gewinnt), `aufgaben_lage` (Space je Zeile, Filter `gesellschaft` über `spaceFinden`), `firmen_aufgaben_lage` (über `firmenLage`, Bild `firmen`, Rang 19).
+  Ohne Register-Sicht entfernt `ohneFremdeRegisterSpaces` auch Projekte/Listen/Aufgaben in `g-…` — neue Aufgaben-Leser an Manni nehmen es mit.
+- **Karten:** `projekt_aendern` (PATCH /api/state/tasks `struktur` mit Stand), `datei_bearbeiten` (Name/Notiz, PATCH /api/aufgaben/dateien), `datei_entfernen`
+  (Klasse `loeschen` = nur Klick; Belege nie), `brain_vorschlag_entscheiden` (POST /api/brain/inbox), `brain_regel_vorbereiten` (nur anlegen/ändern, nie Konstitution, Privat
+  nur im Modus Privat, Status Entwurf). `inbox_aktion` „automatisch“ = immer Karte (`risikoFuer`); „holen“ frei (legt nur Karten).
+- **Lesen frei:** `brain_vorschlaege` (Business nur `gemeinsam`, Privat nur `privat-<person>`, Titel gekapselt — Fremd-Quelle `notizen`).

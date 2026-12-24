@@ -12,16 +12,19 @@
 //   · 23.12. (Planen per Stimme): `liquiditaet` (Wochenstände, Rot nur unter null), `last` (Wochen belastbar gegen Bedarf, Rot nur „zu viel“),
 //     `plan` (drei Ampeln Zeit · Geld · To-dos mit je einem Wert aus `PLAN_GRUND`), `weg` (Ziel → Meilensteine als Punkte, nur Kennungen,
 //     Lage aus `LAGE_WORT` und Zahl offener Aufgaben — keine Titel; die zeigt die Bühne).
+//   · 24.12. (Aufgaben je Firma): `firmen` — je Space (fest · Register-Gesellschaft `g-…` · Mandant `m-…`) nur Kennung und Zahlen (offen, überfällig,
+//     7 Tage, kritisch, ohne Zuständige); Namen der festen Spaces aus `FESTE_SPACES`, sonst nur die Art („Gesellschaft“, „Kunde“). Rot nur bei Überfälligem.
 // Neue Art = Typ + Bauer + Prüfung in `antwortBildAus` + Weg in `bildZiel` + Satz in `bildSatz` + Zeichner + Test.
 
 import { WEG } from '@/lib/wege';
+import { FESTE_SPACES, istSpaceId } from '@/lib/aufgaben/struktur';
 import { lebenBildAus, lebenBildZiel, lebenBildTitel, lebenBildSatz, type LebenradBild } from './antwort-bild-leben';
 import { GESUNDHEIT_BILD_ARTEN, gesundheitBildAus, gesundheitBildZiel, gesundheitBildTitel, gesundheitBildSatz, type GesundheitBild, type GesundheitBildArt } from './antwort-bild-gesundheit';
 
-export const BILD_ARTEN = ['trichter', 'ampel', 'ziel', 'zeitstrahl', 'vergleich', 'liquiditaet', 'last', 'plan', 'weg'] as const;
+export const BILD_ARTEN = ['trichter', 'ampel', 'ziel', 'zeitstrahl', 'vergleich', 'liquiditaet', 'last', 'plan', 'weg', 'firmen'] as const;
 export type BildArt = (typeof BILD_ARTEN)[number];
 
-export const BILD_GRENZEN = { stufen: 8, punkte: 5, tage: 14, betrag: 1e10, anzahl: 1_000_000, wochen: 12, meilensteine: 8, stunden: 10_000 } as const;
+export const BILD_GRENZEN = { stufen: 8, punkte: 5, tage: 14, betrag: 1e10, anzahl: 1_000_000, wochen: 12, meilensteine: 8, stunden: 10_000, firmen: 8 } as const;
 
 /** Überschrift je Art — fest im Code. */
 export const BILD_TITEL: Readonly<Record<BildArt, string>> = {
@@ -34,6 +37,7 @@ export const BILD_TITEL: Readonly<Record<BildArt, string>> = {
   last: 'Last je Woche',
   plan: 'Passt der Plan?',
   weg: 'Weg zum Ziel',
+  firmen: 'Aufgaben je Firma',
 };
 
 /** Stufen der Kapazität (lib/kapazitaet/modell.ts `stufeVon`) — Wörter fest. */
@@ -104,7 +108,9 @@ export interface LastBild { art: 'last'; wochen: { woche: string; belastbar: num
 export interface PlanBild { art: 'plan'; teile: { teil: PlanTeil; ampel: Ampel; grund: string; wert: number | null }[] }
 /** Ziel → Meilensteine (Kennungen, Lage, offene Aufgaben, Fälligkeit). */
 export interface WegBild { art: 'weg'; ziel: string; punkte: { id: string; lage: string; offen: number; faellig?: string }[]; weitere: number }
-export type AntwortBild = TrichterBild | AmpelBild | ZielBild | ZeitstrahlBild | VergleichBild | LiquiditaetBild | LastBild | PlanBild | WegBild | GesundheitBild | LebenradBild;
+/** 24.12.: Aufgaben je Firma — je Space nur Kennung und Zahlen (kein Name, kein Titel). */
+export interface FirmenBild { art: 'firmen'; zeilen: { space: string; offen: number; ueberfaellig: number; bald: number; kritisch: number; ohneZustaendig: number }[]; weitere: number }
+export type AntwortBild = FirmenBild | TrichterBild | AmpelBild | ZielBild | ZeitstrahlBild | VergleichBild | LiquiditaetBild | LastBild | PlanBild | WegBild | GesundheitBild | LebenradBild;
 
 // ── Prüfbausteine ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -232,13 +238,27 @@ export function antwortBildAus(x: unknown): AntwortBild | null {
       }
       return { art: 'weg', ziel: x.ziel, punkte, weitere };
     }
+    case 'firmen': {
+      if (!Array.isArray(x.zeilen) || !x.zeilen.length || x.zeilen.length > BILD_GRENZEN.firmen) return null;
+      const weitere = zahl(x.weitere ?? 0);
+      if (weitere === null) return null;
+      const zeilen: FirmenBild['zeilen'] = [];
+      for (const z of x.zeilen) {
+        if (!istObj(z) || typeof z.space !== 'string' || !istSpaceId(z.space) || zeilen.some(y => y.space === z.space)) return null;
+        const w = ['offen', 'ueberfaellig', 'bald', 'kritisch', 'ohneZustaendig'].map(k => zahl(z[k] ?? 0, 100_000));
+        if (w.some(v => v === null)) return null;
+        const [offen, ueberfaellig, bald, kritisch, ohneZustaendig] = w as number[];
+        zeilen.push({ space: z.space, offen, ueberfaellig, bald, kritisch, ohneZustaendig });
+      }
+      return { art: 'firmen', zeilen, weitere };
+    }
   }
   return null;
 }
 
 /** Rangfolge, wenn mehrere Werkzeuge in einem Zug Bilder liefern (23.12., Bewertung: die Wahl hing an der Reihenfolge, in der parallele Werkzeuge
  *  fertig wurden). Das Gesamtbild schlägt die Einzelteile: Plan vor Weg vor Ziel … Gleiche Art → das zuletzt gelieferte (die jüngste Frage zählt). */
-export const BILD_RANG: Record<AntwortBild['art'], number> = { plan: 9, weg: 8, ziel: 7, ampel: 6, trichter: 5, liquiditaet: 4, last: 3, vergleich: 2, zeitstrahl: 1, 'gesundheit-woche': 12, gesundheitsplan: 11, raster: 10, tagesform: 14, koerper: 13, lebensrad: 15, 'reha-woche': 16, wirkung: 17, jahr: 18 };
+export const BILD_RANG: Record<AntwortBild['art'], number> = { firmen: 19, plan: 9, weg: 8, ziel: 7, ampel: 6, trichter: 5, liquiditaet: 4, last: 3, vergleich: 2, zeitstrahl: 1, 'gesundheit-woche': 12, gesundheitsplan: 11, raster: 10, tagesform: 14, koerper: 13, lebensrad: 15, 'reha-woche': 16, wirkung: 17, jahr: 18 };
 
 /** Höchstens EIN Bild je Antwort: das gültige mit dem höchsten Rang (`BILD_RANG`), bei gleichem Rang das zuletzt gelieferte — fest, nie Zufall. */
 export function bildDerAntwort(kandidaten: readonly unknown[]): AntwortBild | null {
@@ -370,6 +390,7 @@ export function bildZiel(b: AntwortBild, punktId?: string): { href: string; tite
     case 'last': return { href: WEG.kapazitaet(), titel: 'Kapazität' };
     case 'plan': return { href: WEG.woche(), titel: 'Woche planen' };
     case 'weg': return punktId && b.punkte.some(p => p.id === punktId) ? { href: WEG.meilenstein(punktId), titel: 'Meilenstein' } : { href: WEG.ziel(b.ziel), titel: 'Ziel' };
+    case 'firmen': return punktId && b.zeilen.some(z => z.space === punktId) ? { href: WEG.aufgaben({ s: punktId }), titel: 'Space' } : { href: WEG.aufgaben({ space: 'business' }), titel: 'Aufgaben' };
   }
 }
 
@@ -423,6 +444,10 @@ export function bildSatz(b: AntwortBild): string {
       const n = (l: string) => b.punkte.filter(p => p.lage === l).length;
       const offen = b.punkte.reduce((a, p) => a + p.offen, 0);
       return `${b.punkte.length} Meilensteine auf dem Weg zum Ziel: ${n('erledigt')} erledigt, ${n('frei')} frei, ${n('wartet')} warten, ${n('ueberfaellig')} überfällig; zusammen ${offen} offene Aufgaben${b.weitere ? `; ${b.weitere} weitere Meilensteine` : ''}. Jeder Punkt ist ein Meilenstein, die Zahl darunter seine offenen Aufgaben.`;
+    }
+    case 'firmen': {
+      const sum = (k: 'offen' | 'ueberfaellig' | 'bald' | 'kritisch') => b.zeilen.reduce((a, z) => a + z[k], 0);
+      return `${b.zeilen.length} Spaces: zusammen ${sum('offen')} offen, ${sum('ueberfaellig')} überfällig, ${sum('bald')} in den nächsten 7 Tagen fällig, ${sum('kritisch')} kritisch${b.weitere ? `; ${b.weitere} weitere Spaces` : ''}. Je länger der Balken, desto mehr ist offen; rot ist der überfällige Teil.`;
     }
   }
 }
@@ -550,5 +575,31 @@ export function wegPunkte(b: WegBild): { id: string; x: number; lage: string; wo
     id: p.id, x: n <= 1 ? 0.5 : i / (n - 1), lage: p.lage, wort: LAGE_WORT[p.lage],
     ton: p.lage === 'ueberfaellig' ? 'kritisch' : p.lage === 'wartet' ? 'achtung' : p.lage === 'erledigt' ? 'gut' : 'neutral',
     offen: p.lage === 'erledigt' ? 'fertig' : `${p.offen} offen`, datum: p.faellig ? tagKurz(p.faellig) : null,
+  }));
+}
+
+// ── Aufgaben je Firma (24.12.) ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Bauer: je Space nur Kennung + Zahlen; Spaces ohne Offenes fallen weg, Überfälliges zuerst, dann am meisten offen. Höchstens `BILD_GRENZEN.firmen`. */
+export function firmenBild(zeilen: readonly { space: string; offen: number; ueberfaellig: number; bald: number; kritisch: number; ohneZustaendig: number }[]): FirmenBild | null {
+  const mit = zeilen.filter(z => z.offen > 0).sort((a, c) => c.ueberfaellig - a.ueberfaellig || c.offen - a.offen || a.space.localeCompare(c.space));
+  if (!mit.length) return null;
+  const z = mit.slice(0, BILD_GRENZEN.firmen).map(x => ({ space: x.space, offen: x.offen, ueberfaellig: x.ueberfaellig, bald: x.bald, kritisch: x.kritisch, ohneZustaendig: x.ohneZustaendig }));
+  return antwortBildAus({ art: 'firmen', zeilen: z, weitere: mit.length - z.length }) as FirmenBild | null;
+}
+
+/** Name eines Space für die Zeichnung: feste Spaces mit ihrem Namen, Register-Gesellschaften und Mandanten nur mit ihrer Art (kein Name im Bild). */
+export function firmenSpaceWort(space: string): string {
+  const f = FESTE_SPACES.find(x => x.id === space);
+  return f ? f.label : space.startsWith('g-') ? 'Gesellschaft' : space.startsWith('m-') ? 'Kunde' : 'Space';
+}
+
+/** Zeichen-Werte: Anteil offen am größten Space, Anteil überfällig daran, fertige Wörter. */
+export function firmenZeilen(b: FirmenBild): { space: string; wort: string; anteil: number; anteilRot: number; text: string; ton: 'kritisch' | 'achtung' | 'neutral' }[] {
+  const max = Math.max(0, ...b.zeilen.map(z => z.offen));
+  return b.zeilen.map(z => ({
+    space: z.space, wort: firmenSpaceWort(z.space), anteil: Math.max(0.04, anteil(z.offen, max)), anteilRot: z.offen ? z.ueberfaellig / z.offen : 0,
+    text: [`${z.offen} offen`, z.ueberfaellig ? `${z.ueberfaellig} überfällig` : '', z.bald ? `${z.bald} in 7 Tagen` : '', z.kritisch ? `${z.kritisch} kritisch` : ''].filter(Boolean).join(' · '),
+    ton: z.ueberfaellig ? 'kritisch' : z.kritisch || z.bald ? 'achtung' : 'neutral',
   }));
 }

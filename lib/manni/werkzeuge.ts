@@ -34,6 +34,7 @@ import { VERTRIEB_ASSIST_WERKZEUGE } from '@/lib/manni/vertrieb-assist-werkzeuge
 import { KUNDENGEWINNUNG_WERKZEUGE } from '@/lib/manni/kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUGE } from '@/lib/manni/mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUGE } from '@/lib/manni/brain-auftraege';
+import { BRAIN_VORSCHLAG_WERKZEUGE } from '@/lib/manni/brain-vorschlag-werkzeuge';
 import { NOTIZ_AENDERN_WERKZEUGE } from '@/lib/manni/notiz-aendern-werkzeug';
 import { TERMIN_WERKZEUGE } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_WERKZEUGE } from '@/lib/manni/termin-verknuepfen';
@@ -590,7 +591,7 @@ async function meilensteinAus(v: unknown, person?: string): Promise<string | und
   return m?.id;
 }
 
-async function erstelleAufgabe(input: Record<string, unknown>, origin: string, person?: string): Promise<WerkzeugRueckgabe> {
+async function erstelleAufgabe(input: Record<string, unknown>, origin: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   const title = String(input.title ?? '').trim().slice(0, 300);
   if (!title) return fehlschlag('eingabe', 'Fehlgeschlagen: title fehlt.');
   const PRIOS = ['low', 'medium', 'high', 'critical'];
@@ -626,6 +627,25 @@ async function erstelleAufgabe(input: Record<string, unknown>, origin: string, p
     const nein = await bezugPruefen(ex.extras.bezug, { space: input.space === 'privat' ? 'privat' : undefined } as Pick<import('@/types/tasks').Task, 'spaceId' | 'space'>, person ?? undefined);
     if (nein) return fehlschlag('eingabe', `Aufgabe nicht angelegt: ${nein}`);
   }
+  // 24.12. (Aufgaben je Firma): Ort über `space_id` (z. B. die Gesellschaft g-… des Registers) und/oder `liste` — geprüft mit `istSpaceId` UND gegen die Spaces
+  // der Person im Bereich (`aufgabeOrtAufloesen`, nur gelesen); die Route nimmt spaceId/listeId/projectId wie aus der Oberfläche. Ohne beides alles wie bisher.
+  let ort: { spaceId: string; listeId?: string; projectId?: string; name: string } | null = null;
+  if ((typeof input.space_id === 'string' && input.space_id.trim()) || (typeof input.liste === 'string' && input.liste.trim())) {
+    if (!person) return fehlschlag('rechte', 'Aufgabe nicht angelegt: ohne Person kein Space.');
+    if (body.meilensteinId || (typeof input.unter === 'string' && input.unter.trim())) return fehlschlag('eingabe', 'Aufgabe nicht angelegt: space_id/liste nicht zusammen mit meilenstein oder unter — der Ort kommt dann von dort.');
+    const { bereichVonSpace, istSpaceId } = await import('@/lib/aufgaben/struktur');
+    const sid = typeof input.space_id === 'string' ? input.space_id.trim() : '';
+    const bereich = sid && istSpaceId(sid) ? bereichVonSpace(sid) : input.space === 'privat' ? 'privat' : 'business';
+    if (input.space && (input.space === 'privat' || input.space === 'business') && input.space !== bereich) return fehlschlag('rechte', 'Aufgabe nicht angelegt: dieser Space liegt nicht in diesem Bereich.');
+    // Die Sicht des Gesprächs gewinnt: ein Space des anderen Bereichs wird nie angenommen (Business nie Privat und umgekehrt).
+    const sicht = kontext?.sicht === 'privat' || kontext?.sicht === 'business' ? kontext.sicht : null;
+    if (sicht && sicht !== bereich) return fehlschlag('rechte', 'Aufgabe nicht angelegt: dieser Space liegt nicht im Bereich des Gesprächs.');
+    const { aufgabeOrtAufloesen } = await import('@/lib/manni/projekt-werkzeuge');
+    const o = await aufgabeOrtAufloesen(person, bereich, input.space_id, input.liste);
+    if (!o.ok) return fehlschlag(o.klasse, `Aufgabe nicht angelegt: ${o.fehler}`);
+    ort = o.ort;
+    if (ort) { body.space = bereich; body.einheit = undefined; }
+  }
   let parentId: string | undefined;
   if (typeof input.unter === 'string' && input.unter.trim()) {
     const e = elternAusText((await ladeAufgabenSicht(person ?? null)).tasks, input.unter.slice(0, 300));
@@ -636,7 +656,7 @@ async function erstelleAufgabe(input: Record<string, unknown>, origin: string, p
     const r = await fetch(`${origin}/api/tasks/create`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-make-key': process.env.MAKE_OS_KEY ?? '', ...(person ? { 'x-make-person': person } : {}) },
-      body: JSON.stringify({ ...body, ...(parentId ? { parentId } : {}), ...(ex.extras.bezug ? { bezug: ex.extras.bezug } : {}) }),
+      body: JSON.stringify({ ...body, ...(parentId ? { parentId } : {}), ...(ex.extras.bezug ? { bezug: ex.extras.bezug } : {}), ...(ort ? { spaceId: ort.spaceId, ...(ort.listeId ? { listeId: ort.listeId, projectId: ort.projectId } : {}) } : {}) }),
       signal: AbortSignal.timeout(30_000),
     });
     const d = await r.json();
@@ -656,7 +676,7 @@ async function erstelleAufgabe(input: Record<string, unknown>, origin: string, p
       extra = e.ok ? ' Wiederholung bzw. „wartet auf“ gesetzt.' : ` Angelegt, aber Wiederholung/„wartet auf“ nicht gesetzt: ${e.fehler.slice(0, 160)}`;
     }
     // Rundgang 09.10. („Agenten live“): deutsch angeführt, Priorität und Datum in Worten — der Satz steht als Ergebnis unter Freigaben.
-    return `Angelegt: „${title}“${parentId ? ' als Unteraufgabe' : ''}${body.priority !== 'medium' ? ` (${PRIO_NAME[String(body.priority)] ?? body.priority})` : ''}${body.dueDate ? `, fällig ${tagDe(body.dueDate)}` : ''}${body.einheit ? ` · ${body.einheit}` : ''}${body.meilensteinId ? ' · am Meilenstein' : ''}${ex.extras.bezug ? ' · mit Bezug zur Markttraktion' : ''}. Steht im Board.${extra}`;
+    return `Angelegt: „${title}“${parentId ? ' als Unteraufgabe' : ''}${body.priority !== 'medium' ? ` (${PRIO_NAME[String(body.priority)] ?? body.priority})` : ''}${body.dueDate ? `, fällig ${tagDe(body.dueDate)}` : ''}${body.einheit ? ` · ${body.einheit}` : ''}${body.meilensteinId ? ' · am Meilenstein' : ''}${ex.extras.bezug ? ' · mit Bezug zur Markttraktion' : ''}${ort ? ` · in ${ort.name}` : ''}. Steht im Board.${extra}`;
   } catch (err) {
     return fehlschlag('intern', `Aufgabe nicht angelegt: ${err instanceof Error ? err.message.slice(0, 140) : 'Fehler'}`);
   }
@@ -1268,6 +1288,7 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   ...MEHRKANAL_WERKZEUGE,
   // 19.12. spät: Auftrag für Claude und Lernsatz ins Brain (lib/manni/brain-auftraege.ts) — Karte; geschrieben erst auf das Ja, prüfen die Person selbst.
   ...BRAIN_AUFTRAG_WERKZEUGE,
+  ...BRAIN_VORSCHLAG_WERKZEUGE, // 24.12.: Brain-Vorschläge lesen/entscheiden, Brain-Regel anlegen/ändern (Karte)
   ...NOTIZ_AENDERN_WERKZEUGE, // 23.12.: Brain-Notiz ändern/verknüpfen — nur als Karte (lib/manni/notiz-aendern-werkzeug.ts)
   // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF als Karte, eigene Postfächer lesen — beide prüfen Person und Haushalt selbst.
   beleg_mail_vorbereiten: { gruppe: MAIL_NEU_WERKZEUGE.beleg_mail_vorbereiten.gruppe, lauf: nurImHaushalt(MAIL_NEU_WERKZEUGE.beleg_mail_vorbereiten.lauf) },

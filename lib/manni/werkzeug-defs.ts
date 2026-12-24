@@ -29,6 +29,7 @@ import { VERTRIEB_ASSIST_WERKZEUG_DEFS } from './vertrieb-assist-werkzeuge';
 import { KUNDENGEWINNUNG_DEFS } from './kundengewinnung-werkzeuge';
 import { MEHRKANAL_WERKZEUG_DEFS } from './mehrkanal-server';
 import { BRAIN_AUFTRAG_WERKZEUG_DEFS } from './brain-auftraege';
+import { BRAIN_VORSCHLAG_WERKZEUG_DEFS } from './brain-vorschlag-werkzeuge';
 import { NOTIZ_AENDERN_WERKZEUG_DEFS } from './notiz-aendern-werkzeug';
 import { TERMIN_WERKZEUG_DEFS } from './termin-werkzeug';
 import { EXTRAS_SCHEMA } from './aufgaben-extras';
@@ -106,6 +107,9 @@ function eigeneDefs(o: DefOptionen): WerkzeugDef[] {
         faellig: { type: 'string', description: 'Fällig am, YYYY-MM-DD (optional)' },
         space: { type: 'string', enum: ['privat', 'business'], description: 'Privat oder Business — Standard: der aktive Space' },
         einheit: { type: 'string', maxLength: 40, description: `Zu welcher Einheit die Aufgabe gehört — im Business eine der eigenen Gesellschaften (${BUSINESS_EINHEITEN_NAMEN.map(x => `„${x}“`).join(', ')}), auch eine eigene Einheit des Haushalts (z. B. „Kunden“). ${PRIVAT_EINHEITEN_NAMEN.length ? `${PRIVAT_EINHEITEN_NAMEN.map(x => `„${x}“`).join(', ')} gehört zu PRIVAT: dann space „privat“ und einheit „${PRIVAT_EINHEITEN_NAMEN[0]}“.` : ''} Nur setzen, wenn es aus dem Gespräch klar ist; sonst bei Privat weglassen.` },
+        // 24.12. (Aufgaben je Firma): Ort im Space einer Gesellschaft bzw. in einer Liste — Kennungen aus projekt_struktur.
+        space_id: { type: 'string', maxLength: 70, description: 'Optional: Space-Kennung aus projekt_struktur (z. B. g-… einer Gesellschaft des Registers oder m-… eines Kunden) — die Aufgabe landet dort statt am Standard-Ort. Nicht zusammen mit unter/meilenstein.' },
+        liste: { type: 'string', maxLength: 120, description: 'Optional: Liste (Kennung oder Titel aus projekt_struktur) — die Aufgabe landet in dieser Liste ihres Projekts; mit space_id nur dort gesucht.' },
         // 22.12. (Abdeckung): Wiederholung, „wartet auf“, Bezug zur Markttraktion (lib/manni/aufgaben-extras.ts).
         wiederholung: { type: 'object', description: EXTRAS_SCHEMA.wiederholung.description },
         wartet_auf: EXTRAS_SCHEMA.wartet_auf,
@@ -620,6 +624,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(FOLLOWUP_REGEL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: Follow-up-Regel (Karte, Lage, Abbrechen)
     ...(MEHRKANAL_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe (Karte)
     ...(NOTIZ_AENDERN_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 23.12.: Brain-Notiz ändern/verknüpfen (Karte)
+    ...(BRAIN_VORSCHLAG_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 24.12.: Brain-Vorschläge, Brain-Regeln
     ...(BRAIN_AUFTRAG_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. spät: Auftrag für Claude, Lernsatz (Karte)
     ...(TERMIN_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(TERMIN_VERKNUEPFEN_DEFS as unknown as WerkzeugDef[]), // Gegenprüfung 18.12. (Punkt 4)

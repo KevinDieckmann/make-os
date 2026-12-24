@@ -9,9 +9,9 @@ import type { CSSProperties } from 'react';
 import { BEDEUTUNG_FARBE, FARBE, ECKE, AKZENT_MODUS, toenung } from '@/lib/make-one/design';
 import {
   bildSatz, bildTitel, bildZiel, trichterZeilen, ampelZeilen, zielTeile, zeitstrahlSaeulen, vergleichTeile,
-  liquiditaetTeile, lastSaeulen, planZeilen, wegPunkte, euroMitVorzeichen,
+  liquiditaetTeile, lastSaeulen, planZeilen, wegPunkte, euroMitVorzeichen, firmenZeilen,
   type AntwortBild, type AmpelBild, type TrichterBild, type ZielBild, type ZeitstrahlBild, type VergleichBild, type Ton,
-  type LiquiditaetBild, type LastBild, type PlanBild, type WegBild,
+  type LiquiditaetBild, type LastBild, type PlanBild, type WegBild, type FirmenBild,
 } from '@/lib/manni/antwort-bild';
 import { GesundheitBildInhalt } from './AntwortBildGesundheit';
 import { LebenBildInhalt } from './AntwortBildLeben';
@@ -196,6 +196,29 @@ function Weg({ b, oeffnen }: { b: WegBild; oeffnen: (href: string) => void }) {
   );
 }
 
+/** 24.12.: Aufgaben je Firma — je Space ein Balken (offen), der überfällige Teil rot; Klick öffnet den Space. */
+function Firmen({ b, oeffnen }: { b: FirmenBild; oeffnen: (href: string) => void }) {
+  return (
+    <div style={{ display: 'grid', gap: 4 }}>
+      {firmenZeilen(b).map(z => (
+        <button key={z.space} type="button" onClick={() => oeffnen(bildZiel(b, z.space).href)} aria-label={`Space öffnen: ${z.wort}, ${z.text}`}
+          style={{ display: 'grid', gridTemplateColumns: 'minmax(84px, 120px) 1fr', alignItems: 'center', gap: 8, minHeight: 44, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
+          <span style={{ fontSize: 13, color: FARBE.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{z.wort}</span>
+          <span style={{ display: 'grid', gap: 3 }}>
+            <span style={spur}>
+              <span style={{ position: 'absolute', inset: 0, width: pct(z.anteil), borderRadius: 5, background: toenung(AKZENT_MODUS, 60) }}>
+                {z.anteilRot > 0 && <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pct(z.anteilRot), borderRadius: 5, background: TON4.kritisch }} />}
+              </span>
+            </span>
+            <span style={{ ...zahlStil, fontSize: 13, color: z.ton === 'neutral' ? FARBE.inkDim : TON4[z.ton] }}>{z.text}</span>
+          </span>
+        </button>
+      ))}
+      {b.weitere > 0 && <span style={{ fontSize: 13, color: FARBE.inkLeise }}>und {b.weitere} weitere</span>}
+    </div>
+  );
+}
+
 /** Die Karte: Überschrift + Öffnen, das Bild, „Was sehe ich?“. Ein Bild = eine Karte. */
 export function AntwortBildKarte({ bild, oeffnen }: { bild: AntwortBild; oeffnen: (href: string) => void }) {
   const ziel = bildZiel(bild);
@@ -217,6 +240,7 @@ export function AntwortBildKarte({ bild, oeffnen }: { bild: AntwortBild; oeffnen
       {bild.art === 'last' && <Last b={bild} />}
       {bild.art === 'plan' && <Plan b={bild} />}
       {bild.art === 'weg' && <Weg b={bild} oeffnen={oeffnen} />}
+      {bild.art === 'firmen' && <Firmen b={bild} oeffnen={oeffnen} />}
       {bild.art === 'lebensrad' && <LebenBildInhalt b={bild} />}
       {(bild.art === 'gesundheitsplan' || bild.art === 'raster' || bild.art === 'gesundheit-woche' || bild.art === 'koerper' || bild.art === 'tagesform' || bild.art === 'reha-woche' || bild.art === 'wirkung' || bild.art === 'jahr') && <GesundheitBildInhalt b={bild} />}
       <figcaption style={{ marginTop: 8, fontSize: 13, lineHeight: 1.45, color: FARBE.inkLeise }}><b style={{ color: FARBE.inkDim, fontWeight: 600 }}>Was sehe ich?</b> {satz}</figcaption>

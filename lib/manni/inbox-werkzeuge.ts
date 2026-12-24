@@ -13,7 +13,7 @@
 import type { Risiko, Vorschau } from '@/lib/manni/register';
 import type { WerkzeugKontext } from '@/lib/manni/werkzeuge';
 import type { WerkzeugRueckgabe } from '@/lib/werkzeuge/vertrag';
-import { erfolg, fehlschlag } from '@/lib/werkzeuge/vertrag';
+import { erfolg, fehlschlag, klasseAusStatus } from '@/lib/werkzeuge/vertrag';
 import { hmacHex, shaHex } from '@/lib/datenschutz/pepper';
 import { localDay, tagVon } from '@/lib/zeit';
 import { fremd } from '@/lib/anthropic';
@@ -41,6 +41,13 @@ export type InboxManniAktion = typeof INBOX_AKTIONEN[number];
 export const INBOX_KARTEN_AKTIONEN = ['zuordnen', 'loesen', 'uebergeben', 'ablegen'] as const;
 export type InboxKartenAktion = typeof INBOX_KARTEN_AKTIONEN[number];
 export const istInboxKartenAktion = (v: unknown): v is InboxKartenAktion => (INBOX_KARTEN_AKTIONEN as readonly unknown[]).includes(v);
+/**
+ * 24.12. (Ausbau „auf“): Aufgaben-Vorschläge aus der EIGENEN Inbox — „holen“ (POST /api/inbox/vorschlaege `holen`: das Regelwerk prüft jetzt, Treffer liegen
+ * als Karten im eigenen Stapel; frei, weil es nur Karten legt) und „automatisch“ (Schalter „automatisch vorschlagen“, Feld `automatisch_an`) — der Schalter
+ * ist eine Einstellung der Person und geht IMMER als Karte (`risikoFuer`). Ohne Gespräch.
+ */
+export const INBOX_VORSCHLAG_AKTIONEN = ['holen', 'automatisch'] as const;
+const istInboxVorschlagAktion = (v: unknown): v is typeof INBOX_VORSCHLAG_AKTIONEN[number] => (INBOX_VORSCHLAG_AKTIONEN as readonly unknown[]).includes(v);
 const KONTAKT = /^c-[a-z0-9-]{4,60}$/;
 const PERSON = /^[a-z0-9-]{1,40}$/;
 
@@ -209,7 +216,8 @@ async function inboxAktionLauf(input: Record<string, unknown>, _o: string, perso
   if (!sicht) return fehlschlag('sperre', KEINE_SICHT);
   const aktion = input.aktion as InboxManniAktion;
   if (istInboxKartenAktion(input.aktion)) return inboxKarteLauf(input.aktion, input, person, sicht, kontext);
-  if (!(INBOX_AKTIONEN as readonly string[]).includes(aktion)) return fehlschlag('eingabe', `aktion ist eins von: ${[...INBOX_AKTIONEN, ...INBOX_KARTEN_AKTIONEN].join(' · ')}.`);
+  if (istInboxVorschlagAktion(input.aktion)) return inboxVorschlagLauf(input.aktion, input, person);
+  if (!(INBOX_AKTIONEN as readonly string[]).includes(aktion)) return fehlschlag('eingabe', `aktion ist eins von: ${[...INBOX_AKTIONEN, ...INBOX_KARTEN_AKTIONEN, ...INBOX_VORSCHLAG_AKTIONEN].join(' · ')}.`);
   const { personImHaushaltDesInhabers } = await import('@/lib/zugang/haushalt-inhaber');
   if (!(await personImHaushaltDesInhabers(person))) return fehlschlag('rechte', 'Nicht ausgeführt: Die Inbox gehört zum Haushalt des Inhabers — für dieses Konto nicht verfügbar.');
   const w = await gespraechWaehlen(person, sicht, input);
@@ -218,6 +226,19 @@ async function inboxAktionLauf(input: Record<string, unknown>, _o: string, perso
   const r = await inboxHandgriff(person, w.g, aktion, { bis: typeof input.bis === 'string' ? input.bis : undefined, faellig: typeof input.faellig === 'string' ? input.faellig : undefined });
   if (!r.ok) return fehlschlag(r.status === 400 || r.status === 413 ? 'eingabe' : r.status === 403 ? 'rechte' : r.status === 404 ? 'nicht_gefunden' : r.status === 409 ? 'konflikt' : 'voruebergehend', `Nicht ausgeführt (${handle}): ${r.fehler}`);
   return erfolg(`Gespräch ${handle}: ${r.text}${r.aufgabe ? ` Aufgabe ${r.aufgabe}.` : ''}`, { gespraech: handle, ...(r.aufgabe ? { aufgabe: r.aufgabe } : {}) });
+}
+
+/** 24.12.: Vorschläge holen bzw. den Schalter „automatisch vorschlagen“ setzen — über POST /api/inbox/vorschlaege wie der Knopf (nur die eigene Person). */
+async function inboxVorschlagLauf(aktion: typeof INBOX_VORSCHLAG_AKTIONEN[number], input: Record<string, unknown>, person: string): Promise<WerkzeugRueckgabe> {
+  if (aktion === 'automatisch' && typeof input.automatisch_an !== 'boolean') return fehlschlag('eingabe', 'Nicht ausgeführt: automatisch_an fehlt (true = an, false = aus).');
+  const mod = await import('@/app/api/inbox/vorschlaege/route') as unknown as Record<string, RouteHandler>;
+  const { BAU_KOPF, bauKennung } = await import('@/lib/bau/kennung');
+  const bau = bauKennung();
+  const body = aktion === 'holen' ? { aktion } : { aktion, an: input.automatisch_an };
+  const res = await mod.POST(new Request('http://intern/api/inbox/vorschlaege', { method: 'POST', headers: { 'content-type': 'application/json', 'x-make-user': person, ...(bau ? { [BAU_KOPF]: bau } : {}) }, body: JSON.stringify(body) }));
+  const j = await res.json().catch(() => ({})) as Record<string, unknown>;
+  if (res.status >= 400 || j.ok === false) return fehlschlag(klasseAusStatus(res.status >= 400 ? res.status : 400), `Nicht ausgeführt: ${String(j.fehler ?? `abgelehnt (${res.status})`).slice(0, 200)}`);
+  return erfolg(String(j.text ?? 'Erledigt.').slice(0, 300), aktion === 'holen' ? { geprueft: Number(j.geprueft) || 0, gelegt: Number(j.gelegt) || 0 } : { automatisch: input.automatisch_an === true });
 }
 
 // ── zuordnen · loesen · uebergeben · ablegen (19.12.) — laufen erst nach dem Ja an der Karte ────────────────────────────────────────────
@@ -525,7 +546,7 @@ export const INBOX_WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
 };
 
 const kurz = (v: unknown, n: number) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const AKTION_TITEL: Readonly<Record<string, string>> = { erledigt: 'Mail erledigen (archivieren)', gelesen: 'Als gelesen markieren', ungelesen: 'Als ungelesen markieren', spaeter: 'Wiedervorlage setzen', zurueck: 'Zurück in die Inbox', aufgabe: 'Aufgabe aus Gespräch', zuordnen: 'Gespräch der Kartei zuordnen', loesen: 'Zuordnung zur Kartei lösen', uebergeben: 'Gespräch übergeben', ablegen: 'Mail im Projekt ablegen' };
+const AKTION_TITEL: Readonly<Record<string, string>> = { holen: 'Aufgaben-Vorschläge aus der Inbox holen', automatisch: 'Automatisch vorschlagen umschalten', erledigt: 'Mail erledigen (archivieren)', gelesen: 'Als gelesen markieren', ungelesen: 'Als ungelesen markieren', spaeter: 'Wiedervorlage setzen', zurueck: 'Zurück in die Inbox', aufgabe: 'Aufgabe aus Gespräch', zuordnen: 'Gespräch der Kartei zuordnen', loesen: 'Zuordnung zur Kartei lösen', uebergeben: 'Gespräch übergeben', ablegen: 'Mail im Projekt ablegen' };
 export const INBOX_REGISTER: Record<string, { gruppe: string; risiko: Risiko; risikoFuer?: (i: Record<string, unknown>, person?: string) => Risiko; vorschau: (i: Record<string, unknown>, person?: string) => Promise<Vorschau> }> = {
   [INBOX_LAGE]: { gruppe: 'inbox', risiko: 'frei', vorschau: async i => ({ titel: 'Inbox ansehen', nachher: i.fach ? `Fach ${kurz(i.fach, 20)}` : 'Arbeitsliste' }) },
   // 22.12. (A1): nur lesen, gekapselt — frei.
@@ -533,7 +554,8 @@ export const INBOX_REGISTER: Record<string, { gruppe: string; risiko: Risiko; ri
   [MAIL_FADEN]: { gruppe: 'inbox', risiko: 'frei', vorschau: async i => ({ titel: 'Mail-Faden lesen', nachher: i.gespraech ? `Gespräch ${kurz(i.gespraech, 24)}` : 'Gespräch' }) },
   // Frei: ein Handgriff in den EIGENEN Postfächern (wie der Knopf). Nach fremdem Text im Gespräch legt die Hülle ihn als Karte ab.
   // 19.12. (P4): zuordnen · loesen · uebergeben · ablegen wirken über das eigene Postfach hinaus → immer Karte (`risikoFuer` verschärft nur).
-  [INBOX_AKTION]: { gruppe: 'inbox', risiko: 'frei', risikoFuer: i => (istInboxKartenAktion(i.aktion) ? 'freigabe' : 'frei'), vorschau: async i => (istInboxKartenAktion(i.aktion) ? { titel: AKTION_TITEL[String(i.aktion)], nachher: inboxKartenSatz(i) } : { titel: AKTION_TITEL[String(i.aktion)] ?? 'Inbox-Handgriff', nachher: [i.gespraech ? `Gespräch ${kurz(i.gespraech, 24)}` : i.suche ? `„${kurz(i.suche, 40)}“` : '', i.bis ? `bis ${kurz(i.bis, 10)}` : '', i.faellig ? `fällig ${kurz(i.faellig, 10)}` : ''].filter(Boolean).join(' · ') }) },
+  // 24.12.: „automatisch“ (Schalter der Person) immer Karte; „holen“ legt nur Karten → frei.
+  [INBOX_AKTION]: { gruppe: 'inbox', risiko: 'frei', risikoFuer: i => (istInboxKartenAktion(i.aktion) || i.aktion === 'automatisch' ? 'freigabe' : 'frei'), vorschau: async i => (istInboxKartenAktion(i.aktion) ? { titel: AKTION_TITEL[String(i.aktion)], nachher: inboxKartenSatz(i) } : { titel: AKTION_TITEL[String(i.aktion)] ?? 'Inbox-Handgriff', nachher: [i.gespraech ? `Gespräch ${kurz(i.gespraech, 24)}` : i.suche ? `„${kurz(i.suche, 40)}“` : '', i.bis ? `bis ${kurz(i.bis, 10)}` : '', i.faellig ? `fällig ${kurz(i.faellig, 10)}` : ''].filter(Boolean).join(' · ') }) },
 };
 
 export const INBOX_WERKZEUG_DEFS = [
@@ -552,11 +574,12 @@ export const INBOX_WERKZEUG_DEFS = [
   },
   {
     name: INBOX_AKTION,
-    description: 'Ein Handgriff an EINEM Gespräch der Inbox der Person, wie ihr Knopf in der Inbox: „erledigt“ (im Postfach archivieren — kommt eine Antwort, ist es wieder da), „gelesen“, „ungelesen“, „spaeter“ (Wiedervorlage, bis = Tag ab morgen), „zurueck“ (wieder in die Inbox), „aufgabe“ (daraus eine Aufgabe machen, optional faellig; Titel = Betreff, Link zurück ins Gespräch). Als Karte zum Ja: „zuordnen“ (das Gespräch einer Person der Kartei zuordnen — kontakt = c-…, nur Business; „loesen“ nimmt es zurück), „uebergeben“ (Kopie an eine Person des Haushalts: an = Speichername, optional notiz) und „ablegen“ (die jüngste Nachricht als Textdatei in ein Projekt: projekt, optional aufgabe — oder mit anhang = Nummer aus mail_faden_lesen einen Anhang ins Projekt bzw., nur Business, mit ablage kontakt · firma · deal in die Ablage am Kontakt/an der Firma/am Deal DIESES Gesprächs). Das Gespräch über gespraech (Kennung ig-… aus inbox_lage) oder suche (ein Wort, das die Person nennt — passen mehrere, frag nach). Nur Gespräche des aktuellen Bereichs. Antworten schreibst du NICHT hiermit, sondern mit mail_antwort_vorbereiten (nur Karte). Löschen gibt es nicht. Sag nur, was die Antwort meldet.',
+    description: 'Ein Handgriff an EINEM Gespräch der Inbox der Person, wie ihr Knopf in der Inbox: „erledigt“ (im Postfach archivieren — kommt eine Antwort, ist es wieder da), „gelesen“, „ungelesen“, „spaeter“ (Wiedervorlage, bis = Tag ab morgen), „zurueck“ (wieder in die Inbox), „aufgabe“ (daraus eine Aufgabe machen, optional faellig; Titel = Betreff, Link zurück ins Gespräch). Als Karte zum Ja: „zuordnen“ (das Gespräch einer Person der Kartei zuordnen — kontakt = c-…, nur Business; „loesen“ nimmt es zurück), „uebergeben“ (Kopie an eine Person des Haushalts: an = Speichername, optional notiz) und „ablegen“ (die jüngste Nachricht als Textdatei in ein Projekt: projekt, optional aufgabe — oder mit anhang = Nummer aus mail_faden_lesen einen Anhang ins Projekt bzw., nur Business, mit ablage kontakt · firma · deal in die Ablage am Kontakt/an der Firma/am Deal DIESES Gesprächs). Das Gespräch über gespraech (Kennung ig-… aus inbox_lage) oder suche (ein Wort, das die Person nennt — passen mehrere, frag nach). Nur Gespräche des aktuellen Bereichs. Antworten schreibst du NICHT hiermit, sondern mit mail_antwort_vorbereiten (nur Karte). Löschen gibt es nicht. Außerdem ohne Gespräch: „holen“ (die eigene Inbox jetzt auf Aufgaben prüfen — Treffer liegen danach als Karten in den Freigaben) und „automatisch“ mit automatisch_an (Schalter „automatisch vorschlagen“, immer Karte). Sag nur, was die Antwort meldet.',
     input_schema: {
       type: 'object',
       properties: {
-        aktion: { type: 'string', enum: [...INBOX_AKTIONEN, ...INBOX_KARTEN_AKTIONEN], description: 'Was mit dem Gespräch geschieht' },
+        aktion: { type: 'string', enum: [...INBOX_AKTIONEN, ...INBOX_KARTEN_AKTIONEN, ...INBOX_VORSCHLAG_AKTIONEN], description: 'Was mit dem Gespräch geschieht — „holen“/„automatisch“ betreffen die Aufgaben-Vorschläge der ganzen eigenen Inbox (ohne Gespräch)' },
+        automatisch_an: { type: 'boolean', description: 'Nur automatisch: true = Vorschläge kommen von selbst (alle 15 Minuten), false = nur noch auf Zuruf (immer Karte)' },
         gespraech: { type: 'string', pattern: '^ig-[0-9a-f]{16}$', description: 'Kennung des Gesprächs (ig-…) aus inbox_lage' },
         suche: { type: 'string', maxLength: INBOX_GRENZEN.suche, description: 'Statt der Kennung: Name, Adresse oder Betreff in den Worten der Person' },
         bis: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Nur spaeter: Tag der Wiedervorlage (ab morgen)' },
