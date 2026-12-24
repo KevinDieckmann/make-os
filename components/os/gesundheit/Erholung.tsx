@@ -13,17 +13,18 @@ import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Leaf } from 'lucide-react';
-import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
+import { FARBE as C, TYP, SCHRIFT, BEDEUTUNG_FARBE } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, Chip, Fortschritt, Leer, Leerzustand, Hinweis, Schalter, Zeile, Feldzeile, feld, auswahl, LEUCHT, useRueckfrage } from '../ui';
 import { Flaeche, Kachel } from '../flaeche/Flaeche';
 import { localDay } from '@/lib/zeit';
 import { WEG } from '@/lib/wege';
 import { erholungStarten } from '@/lib/zeitmessung/fokus-laufend';
 import {
-  ERHOLUNG_VORLAGEN, ERHOLUNG_HINWEIS, PROGRAMM_STATUS, PROGRAMM_STATUS_NAME, BEHANDLUNG_STATUS, BEHANDLUNG_STATUS_NAME, erholungArtName, erholungHatInhalt,
-  type ErholungProgramm, type ErholungArt, type Behandlung, type ProgrammStatus, type BehandlungStatus, type ErholungZiel,
+  ERHOLUNG_VORLAGEN, ERHOLUNG_HINWEIS, PLAN_ARTEN, PLAN_ART_NAME, PLAN_HINWEIS, PROGRAMM_STATUS, PROGRAMM_STATUS_NAME, BEHANDLUNG_STATUS, BEHANDLUNG_STATUS_NAME, erholungArtName, erholungHatInhalt,
+  type ErholungProgramm, type ErholungArt, type Behandlung, type ProgrammStatus, type BehandlungStatus, type ErholungZiel, type PlanArt,
 } from '@/lib/gesundheit/erholung';
 import { einheitName, naechstePause, programmMinuten, VORSCHLAG_TITEL } from '@/lib/gesundheit/erholung-lage';
+import { planSatz, stufenAusText, type PlanLage } from '@/lib/gesundheit/plan-lage';
 import type { ErholungSicht } from '@/lib/gesundheit/erholung-server';
 import { useErholung, ERHOLUNG_FARBE, type ErholungAntwort, type Op } from './erholung-daten';
 import { assistentName } from '@/lib/make-one/assistent';
@@ -367,6 +368,80 @@ function ZieleKarte({ d, aendern }: { d: ErholungAntwort; aendern: (ops: Op[]) =
   );
 }
 
+// ── Gesundheitspläne (24.12.): Reha · Wiedereinstieg · Gesundheitsziel — Stufen, Check-ins; auch über Manni als Karte ───────────────────
+const STUFE_TON: Record<PlanLage['stufen'][number]['lage'], string> = { erledigt: BEDEUTUNG_FARBE.gut, aktuell: ERHOLUNG_FARBE, offen: C.inkLeise, ueberfaellig: BEDEUTUNG_FARBE.kritisch };
+const STUFE_WORT: Record<PlanLage['stufen'][number]['lage'], string> = { erledigt: 'geschafft', aktuell: 'dran', offen: 'kommt', ueberfaellig: 'überfällig' };
+
+function PlanEintrag({ l, eigene, aendern, heute }: { l: PlanLage; eigene: boolean; aendern: (ops: Op[]) => Promise<boolean>; heute: string }) {
+  const [befinden, setBefinden] = useState<number | ''>('');
+  const [belastbar, setBelastbar] = useState<number | ''>('');
+  return (
+    <div style={{ display: 'grid', gap: 6, padding: '10px 0', borderBottom: `1px solid ${C.linie}` }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: TYP.bedien }}>
+        <span style={{ color: C.ink, fontWeight: 600 }}>{l.titel}</span>
+        <Chip farbe={ERHOLUNG_FARBE}>{PLAN_ART_NAME[l.art]}</Chip>
+        {l.status !== 'aktiv' && <Chip farbe={C.inkLeise}>{l.status}</Chip>}
+        {l.abgestimmt && <Chip farbe={BEDEUTUNG_FARBE.gut}>abgestimmt</Chip>}
+      </div>
+      <Fortschritt anteil={l.anteil} farbe={ERHOLUNG_FARBE} />
+      <Klein>{planSatz(l)}</Klein>
+      <div style={{ display: 'grid', gap: 2 }}>
+        {l.stufen.map((st, i) => (
+          <div key={st.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: TYP.bedien }}>
+            <span aria-hidden style={{ width: 10, height: 10, borderRadius: 5, flex: '0 0 auto', background: st.lage === 'erledigt' ? STUFE_TON[st.lage] : 'transparent', border: `2px solid ${STUFE_TON[st.lage]}` }} />
+            <span style={{ color: C.ink, flex: 1, minWidth: 0 }}>{i + 1}. {st.name}{st.kriterium && <span style={{ color: C.inkLeise }}> · {st.kriterium}</span>}</span>
+            <span style={{ color: STUFE_TON[st.lage], whiteSpace: 'nowrap' }}>{STUFE_WORT[st.lage]}{st.bis ? ` · ${st.bis.slice(8, 10)}.${st.bis.slice(5, 7)}.` : ''}</span>
+            {eigene && (
+              <Knopf leise ariaLabel={st.lage === 'erledigt' ? `${st.name} wieder öffnen` : `${st.name} abhaken`}
+                onClick={async () => { await aendern([{ op: 'plan-stufe', id: l.id, stufeKennung: st.id, stufe: { erledigt: st.lage !== 'erledigt', tag: heute } }]); }}>
+                {st.lage === 'erledigt' ? 'Öffnen' : 'Geschafft'}
+              </Knopf>
+            )}
+          </div>
+        ))}
+      </div>
+      {eigene && l.status === 'aktiv' && (
+        <form onSubmit={async ev => { ev.preventDefault(); if (!befinden && !belastbar) return; if (await aendern([{ op: 'plan-checkin', id: l.id, checkin: { tag: heute, ...(befinden ? { befinden } : {}), ...(belastbar ? { belastbar } : {}) } }])) { setBefinden(''); setBelastbar(''); } }}>
+          <Reihe>
+            <Klein>Check-in heute</Klein>
+            <Zahlfeld wert={befinden} setzen={setBefinden} label="Befinden 1–5" min={1} max={5} />
+            <Zahlfeld wert={belastbar} setzen={setBelastbar} label="Belastbarkeit 1–5" min={1} max={5} />
+            <Knopf typ="submit" farbe={ERHOLUNG_FARBE}>Eintragen</Knopf>
+          </Reihe>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function PlaeneKarte({ d, aendern, heute }: { d: ErholungAntwort; aendern: (ops: Op[]) => Promise<boolean>; heute: string }) {
+  const [titel, setTitel] = useState('');
+  const [art, setArt] = useState<PlanArt>('reha');
+  const [stufen, setStufen] = useState('');
+  const [abstand, setAbstand] = useState<number | ''>(7);
+  const eigene = d.eigene;
+  const plaene = d.sicht.plaene ?? [];
+  return (
+    <Karte i={5}>
+      <Ueberschrift farbe={ERHOLUNG_FARBE}>Gesundheitspläne</Ueberschrift>
+      <Klein>{PLAN_HINWEIS}</Klein>
+      {plaene.length === 0 && <Leer>{eigene ? `Reha, Wiedereinstieg oder ein Gesundheitsziel mit Stufen und Check-ins — so, wie du es mit deiner Therapie festgelegt hast. Auch per Sprache: „${assistentName()}, leg einen Reha-Plan an“.` : 'Keine Gesundheitspläne.'}</Leer>}
+      {plaene.map(l => <PlanEintrag key={l.id} l={l} eigene={eigene} aendern={aendern} heute={heute} />)}
+      {eigene && (
+        <form onSubmit={async ev => { ev.preventDefault(); if (!titel.trim()) return; if (await aendern([{ op: 'plan', plan: { titel, art, start: heute, stufen: stufenAusText(stufen), ...(abstand ? { checkinAlleTage: abstand } : {}) } }])) { setTitel(''); setStufen(''); } }} style={{ display: 'grid', gap: 6, marginTop: 10 }}>
+          <input value={titel} onChange={e => setTitel(e.target.value)} placeholder="Titel, z. B. Zurück in Bewegung" aria-label="Titel des Plans" style={feld} />
+          <textarea value={stufen} onChange={e => setStufen(e.target.value)} rows={3} placeholder={'Je Zeile eine Stufe: Name | JJJJ-MM-TT | woran du es merkst'} aria-label="Stufen" style={{ ...feld, fontFamily: SCHRIFT.text }} />
+          <Reihe>
+            <select value={art} onChange={e => setArt(e.target.value as PlanArt)} aria-label="Art des Plans" style={auswahl}>{PLAN_ARTEN.map(a => <option key={a} value={a}>{PLAN_ART_NAME[a]}</option>)}</select>
+            <Zahlfeld wert={abstand} setzen={setAbstand} label="Check-in alle … Tage" min={3} max={60} />
+            <Knopf typ="submit" farbe={ERHOLUNG_FARBE}>+ Plan</Knopf>
+          </Reihe>
+        </form>
+      )}
+    </Karte>
+  );
+}
+
 function FokusKarte({ d, aendern }: { d: ErholungAntwort; aendern: (ops: Op[]) => Promise<boolean> }) {
   const [text, setText] = useState(d.erholung.fokus);
   useEffect(() => { setText(d.erholung.fokus); }, [d.erholung.fokus]);
@@ -473,6 +548,7 @@ export function ErholungReiter({ fuer, eigene }: { fuer?: string; eigene: boolea
         {d.eigene && <Kachel id="vorlagen" titel="Vorlagen" breite={3}><VorlagenKarte aendern={aendern} /></Kachel>}
         <Kachel id="behandlungen" titel="Behandlungen & Termine" breite={3}><BehandlungenKarte d={d} aendern={aendern} heute={heute} /></Kachel>
         <Kachel id="ziele" titel="Erholungs-Ziele" breite={3}><ZieleKarte d={d} aendern={aendern} /></Kachel>
+        <Kachel id="plaene" titel="Gesundheitspläne" breite={3}><PlaeneKarte d={d} aendern={aendern} heute={heute} /></Kachel>
         <Kachel id="fokus" titel="Fokus der Erholung" breite={3}><FokusKarte d={d} aendern={aendern} /></Kachel>
         {d.sicht.beschwerde && <Kachel id="beschwerde" titel="Beschwerden-Verlauf" breite={3}><BeschwerdeKarte b={d.sicht.beschwerde} /></Kachel>}
         {d.eigene && <Kachel id="einstellungen" titel="Einstellungen" breite={3}><EinstellungenKarte d={d} aendern={aendern} /></Kachel>}

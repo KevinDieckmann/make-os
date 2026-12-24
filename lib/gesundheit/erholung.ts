@@ -341,6 +341,8 @@ export function erholungFuerBetrachter(s: ErholungStand): ErholungStand {
     ...s,
     behandlungen: s.behandlungen.map(b => ({ ...b, unterlagen: [], termine: b.termine.map(t => { const { terminId: _t, ...rest } = t; void _t; return rest; }) })),
     einstellungen: s.einstellungen.vorschlag === undefined ? {} : { vorschlag: s.einstellungen.vorschlag },
+    // 24.12.: Gesundheitspläne in der geteilten Ansicht ohne die Notizen der Check-ins (Befinden/Belastbarkeit bleiben als Zahl).
+    ...(s.plaene ? { plaene: s.plaene.map(p => ({ ...p, checkins: p.checkins.map(c => { const { notiz: _n, ...rest } = c; void _n; return rest; }) })) } : {}),
   };
 }
 

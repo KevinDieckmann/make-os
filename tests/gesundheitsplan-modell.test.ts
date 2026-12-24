@@ -3,7 +3,7 @@
 // die Lage (aktuelle Stufe, überfällig, nächster Check-in) und die Hilfen der Karten. Alle Beispiele neutral erfunden.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { erholungAnwenden, erholungSaeubern, leereErholung, ErholungFehler, ERHOLUNG_GRENZEN, PLAN_HINWEIS, nurEntfernen } from '@/lib/gesundheit/erholung';
+import { erholungAnwenden, erholungSaeubern, leereErholung, ErholungFehler, ERHOLUNG_GRENZEN, PLAN_HINWEIS, nurEntfernen, erholungFuerBetrachter } from '@/lib/gesundheit/erholung';
 import { planLage, planLagen, naechsterCheckin, stufenAusText, planSatz } from '@/lib/gesundheit/plan-lage';
 import { PLAN_STUFEN_MAX, wochentageAus } from '@/lib/manni/aktionen/privat';
 
@@ -49,6 +49,14 @@ describe('Gesundheitsplan — Modell', () => {
     expect(s.plaene![0].checkins).toHaveLength(1);
     expect(s.plaene![0].checkins[0]).toMatchObject({ befinden: 4, belastbar: 3 });
     expect(() => erholungAnwenden(s, [{ op: 'plan-checkin', id: pid, checkin: { tag: '2026-12-09', befinden: 6 } }], JETZT, id)).toThrow(ErholungFehler);
+  });
+  it('geteilte Ansicht (andere Person mit Einwilligung c): Plan ohne Notizen der Check-ins', () => {
+    let s = mitPlan();
+    s = erholungAnwenden(s, [{ op: 'plan-checkin', id: s.plaene![0].id, checkin: { tag: '2026-12-08', befinden: 3, notiz: 'MARKE-NOTIZ' } }], JETZT, id);
+    const fremd = erholungFuerBetrachter(s);
+    expect(JSON.stringify(fremd)).not.toContain('MARKE-NOTIZ');
+    expect(fremd.plaene![0].checkins[0].befinden).toBe(3);
+    expect(JSON.stringify(s)).toContain('MARKE-NOTIZ');
   });
   it('Grenzen: zu viele Stufen → 413, nichts gekürzt; Stufen eines bestehenden Plans nur einzeln', () => {
     const viele = Array.from({ length: ERHOLUNG_GRENZEN.planStufen + 1 }, (_, i) => ({ name: `S${i}` }));
