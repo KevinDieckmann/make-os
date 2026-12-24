@@ -796,3 +796,18 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   Thema der Frage nur im Business und nur ohne persönliche Daten); nach dem Ja Block in `10. Lage/Manni_Lernen.md` mit Titel „Lernsatz · <Bereich>“. `lernsaetze(bereich)`
   (lib/manni/vault.ts) liest die jüngsten `LERNEN.anzahl` (15) / `LERNEN.zeichen` NUR des Bereichs, gekapselt als `<daten>`, und steht im FLÜCHTIGEN Teil vor `auftraegeStand`.
   Geschrieben NUR über `haengeAnListe` (nur die zwei Namen in `MANNI_LISTEN`, Sicht des Vault, nie überschreiben).
+
+## Ausbau 24.12. · Kalender & Planung (Wächter `tests/manni-ausbau-kal.test.ts`)
+- **`termin_vorbereiten` anlegen** nimmt Art (`termin · fokus · abwesend · arbeitsort · block` + `blockArt`), `arbeitsort`, `ganztags` (+ `bis_date`, ≤ 60 Tage), `sichtbarkeit`,
+  `beschaeftigt`, `farbe`, `wiederholung` und `erinnerungenMin` — geprüft rein in `lib/manni/termin-anzeige.ts` (`terminZusatzPruefen`, dieselben Werte wie `anlegenPruefen` der Route,
+  nie still klemmen) und beim Ja erneut. Gäste nur bei Art `termin`. Zweig **`aendern`**: Ort, Notiz, Sichtbarkeit, Farbe (`keine` = Kalenderfarbe), frei/belegt eines EIGENEN
+  Einzeltermins per PATCH mit Stand. Die Karte im Stapel zeigt die Zusätze als Zeilen (`TerminStapelDetail` in StapelView, `terminZusatzZeilen`).
+- **Bereich nie still Privat:** `bereichVonKalender` (termin-anzeige.ts) = `spaceVonKalender` ohne dessen Rückfall „sonst Privat“ → `unklar`. `termine_lesen` zeigt Art + Bereich;
+  unklar heißt in Privat „Bereich unklar“, in Business „Belegt“ (`alsBelegt`). Die Regel `spaceVonKalender` selbst ist unverändert.
+- **Lesen:** `kalender_zuordnung_lage` (Name bewusst ohne „einstellung“ — Verbotsliste in tests/manni-rechte.test.ts; nur eigene/gemeinsame Kalender + Bereich, fremde gezählt, in einer
+  Sicht nur deren Kalender + unklare) und `wochenvorschlag_lage` (Blöcke mit `block=…`, Fremd-Quelle `aufgaben`). Beide wie ein Klick der Person (`x-make-user`, kein Dienstschlüssel).
+- **Aktionen** (lib/manni/aktionen/planung.ts, alle `intern`, `freigabe: 'sitzung'` außer dem Ritual): `kalender_zuordnen` (PUT `{ teil: { space } }`, Fingerabdruck des Knotens `space` →
+  409 bei Änderung, Karte zeigt vorher), `woche_planen` (POST `planen`, Bereich aus dem Modus) · `woche_uebernehmen` (Stand `vorschlag.stand`, `bloecke` nur Kennungen),
+  `labels_setzen` (EINE ganze Liste, Fingerabdruck + vorher/nachher an der Karte), `ritual_gehalten` (Bereich `privat`; Kennung/Titel setzt `privatAufloesen` aus `/api/familie`, nur
+  sichtbare, nicht archivierte, eindeutig). Neu dafür: `standDokument.fingerabdruck` / `.vorher` (typen.ts, aktion-werkzeug.ts) für Routen ohne eigenen Stand.
+- **Meilenstein-Notiz** = `meilenstein_austausch` (keine zweite Aktion); in der Werkzeug-Wahl steht es im Bereich Planung jetzt vorn.

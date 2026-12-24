@@ -24,6 +24,8 @@ const FREI = [
     'buchhaltung_lage', 'liquiplan_lage',
     // 18.12.: Mail-Antwort als Entwurf und Termine — lesen bzw. legen NUR eine Karte (die Karte selbst trägt aussen/loeschen: nur per Klick).
     'mail_antwort_vorbereiten', 'termine_lesen', 'termin_vorbereiten',
+    // 24.12. (Ausbau Kalender & Planung): Kalender-Zuordnung und Wochenvorschlag lesen.
+    'kalender_zuordnung_lage', 'wochenvorschlag_lage',
     'fruehere_gespraeche', 'regel_anlegen',
     // 18.12. Vision Control F1: geführte Abläufe — lesen bzw. interne Handgriffe; Werbesperre und alles nach fremdem Text nur als Karte.
     'ablauf_starten', 'ablauf_weiter', 'ablauf_lage',
@@ -131,6 +133,8 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       // Fokus-Soll, Zeit umbuchen/zuordnen — alles intern, in Business UND Privat (der Bereich kommt nur aus dem Modus).
       'ziel_aendern:intern', 'ziel_abschliessen:intern', 'ziel_archivieren:intern', 'routine_anlegen:intern', 'routine_aendern:intern',
       'kapazitaet_grundwert:intern', 'kapazitaet_ausnahme:intern', 'fokus_soll:intern', 'zeit_umbuchen:intern', 'zeit_zuordnen:intern',
+      // 24.12. (Ausbau Kalender & Planung): Kalender zuordnen, Woche planen/eintragen, Bezeichnungen — intern mit `freigabe: 'sitzung'`; Ritual nur Privat.
+      'kalender_zuordnen:intern', 'woche_planen:intern', 'woche_uebernehmen:intern', 'labels_setzen:intern', 'ritual_gehalten:intern',
       // 19.12. (Funktions-Check): Beschluss-Entwurf ins Beschluss-Buch — intern, nie gefasst, die Nummer vergibt der Server.
       'beschluss_entwurf:intern',
       // 19.12. (Abdeckung Runde 2 · D, lib/manni/aktionen/dateien.ts): Planungs-Reste (Nordstern, Einheit, Routinen-Einstellung) und — nur im Modus
