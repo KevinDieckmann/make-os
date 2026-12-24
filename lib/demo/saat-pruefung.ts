@@ -213,7 +213,7 @@ export async function pruefungSaeen(k: PruefungKontext): Promise<SaatSchritt[]> 
 
   // 12) Meilenstein „Kundenstart“ (Business, am Hafen-Mandat).
   await k.rufe(R.meilensteine(), 'PATCH', '/api/state/meilensteine', L, { ops: [{ op: 'upsert', eintrag: {
-    id: PRUEFUNG_MEILENSTEIN, titel: 'Kundenstart Hafenkontor', zielId: 'z-demo-umsatz', faellig: tagPlus(k.heute, 21), aufwand: 12, personen: [`konto-${L}`], fortschritt: 0,
+    id: PRUEFUNG_MEILENSTEIN, titel: 'Kundenstart Hafenkontor', zielId: 'z-demo-team', faellig: tagPlus(k.heute, 21), aufwand: 12, personen: [`konto-${L}`], fortschritt: 0,
     messlatte: 'Kick-off gehalten, Unterlagen vollständig', mandatId: ABLAUF_DEMO_MANDAT, space: 'business', erledigt: false, rang: 30,
   } }] });
   schritte.push({ name: 'Prüfgespräche: Meilenstein Kundenstart', anzahl: 1 });
