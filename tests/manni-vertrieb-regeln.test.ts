@@ -31,6 +31,10 @@ describe('Systemauftrag Vertrieb', () => {
     expect(s).toMatch(/Übergeben ohne Empfänger/);
     expect(s).toMatch(/Nur bei mehreren wählbaren Personen kurz fragen/);
   });
+  it('Laufender Ablauf: fehlendes Pflichtfeld wird mit Vorlage gesetzt und als Annahme genannt (24.12.)', () => {
+    expect(s).toMatch(/Verlangt der Schritt ein Pflichtfeld, das nicht genannt wurde/);
+    expect(s).toMatch(/Nachfassen in drei Werktagen/);
+  });
   it('Karten nicht einzeln aufzählen, auch außerhalb von Vision Control (24.12.)', () => {
     expect(s).toMatch(/die Karten nicht einzeln aufzählen \(der Stapel zeigt sie\)/);
   });
