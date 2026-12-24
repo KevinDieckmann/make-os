@@ -427,7 +427,14 @@ const BEZUG_WERKZEUG: Readonly<Record<string, string>> = {
  * Nennt die Frage einen bestimmten Gegenstand des Vertriebs, rückt sein Lese-Werkzeug nach vorn (wie beim Bezug) — so ist „Wie stehen
  * die Angebote?“ nie ohne `angebote_lage`, auch wenn die Plätze knapp sind (13.12., Paket A1).
  */
+/** 24.12. (Prüfgespräch „Chance anlegen“): Person über den letzten Termin beschrieben („der Kontakt aus dem letzten Erstgespräch“). */
+export const LETZTER_TERMIN_FRAGE = /(letzte[nmrs]?|aus dem)\s+(termin|erstgespr(ä|ae)ch|call|meeting)/i;
+const CHANCE_ANLEGEN_FRAGE = /(chance|deal|opportunity)\s.{0,40}?(an(legen)?\b|anleg|eintrag|aufnehm)|(leg|trag)\w*\s.{0,60}?(chance|deal)/i;
 export const VERTRIEB_VORNE: readonly { muster: RegExp; werkzeug: string }[] = [
+  // 24.12.: Kontakt über den letzten Termin → termine_lesen vorn (Bezug am Termin); Chance anlegen genannt → chance_anlegen vorn
+  // (bei drei Bereichen fiel es sonst über die Grenze).
+  { muster: LETZTER_TERMIN_FRAGE, werkzeug: 'termine_lesen' },
+  { muster: CHANCE_ANLEGEN_FRAGE, werkzeug: 'chance_anlegen' },
   // 22.12.: Deals in Gefahr, Prognose, Automatik — genannt rücken sie nach vorn (die Liste des Vertriebs ist voll).
   { muster: GEFAHR_FRAGE, werkzeug: 'deals_in_gefahr' },
   { muster: PROGNOSE_FRAGE, werkzeug: 'prognose' },
