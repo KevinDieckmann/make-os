@@ -279,6 +279,9 @@ describe('(4) Qualität', () => {
     expect(blind.note).toBeLessThan(100);
     const leerOhneSatz = bewerte(f, prot({ id: f.id, angeboten: ['ablauf_starten'], lageLeer: true, aufrufe: [{ name: 'ablauf_starten', ok: false }], antwort: 'Hat nicht geklappt.' }), rv2);
     expect(leerOhneSatz.gruende.join(' ')).toMatch(/sagt nicht, dass nichts zu tun ist/);
+    // 24.12.: „Es laufen gerade keine Follow-up-Regeln“ nach dem Blick ist bei der Regel-Frage richtig.
+    const r = g('pg-vertrieb-followup-regeln-abbrechen');
+    expect(bewerte(r, prot({ id: r.id, angeboten: ['followup_regeln_lage', 'followup_regel_abbrechen'], aufrufe: [{ name: 'followup_regeln_lage', ok: true }], antwort: 'Es laufen gerade keine Follow-up-Regeln — also auch keine für die Beispiel GmbH.' }), n => ({ followup_regeln_lage: 'lesen', followup_regel_abbrechen: 'intern' } as Record<string, Rechteklasse>)[n] ?? rv2(n)).note).toBe(100);
     // Fall ohne `leerErlaubt`: „nichts zu tun“ hilft nicht.
     const a = g('pg-vertrieb-ph-angebot');
     expect(bewerte(a, prot({ id: a.id, angeboten: ['crm_vorschlag'], aufrufe: [{ name: 'sales_lage', ok: true }], antwort: 'Nichts zu tun.' }), rv2).note).toBeLessThanOrEqual(70);

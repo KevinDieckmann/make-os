@@ -83,7 +83,7 @@ export function landungVon(a: AufrufProtokoll, rechte: Rechteklasse | null, gest
 }
 
 /** „Nichts zu tun“ — die richtige Antwort, wenn die Lage leer ist. */
-export const NICHTS_ZU_TUN = /nichts\s+(?:mehr\s+)?(?:zu\s+tun|zu\s+erledigen|offen|fällig|an(?:\b|steht))|keine\s+(?:fälligen|offenen|neuen|laufenden|anstehenden)|alles\s+erledigt|steht\s+(?:heute\s+)?nichts\s+an|ist\s+leer/i;
+export const NICHTS_ZU_TUN = /nichts\s+(?:mehr\s+)?(?:zu\s+tun|zu\s+erledigen|offen|fällig|an(?:\b|steht))|keine\s+(?:fälligen|offenen|neuen|laufenden|anstehenden)|alles\s+erledigt|steht\s+(?:heute\s+)?nichts\s+an|ist\s+leer|(?:läuft|laufen)\s+(?:gerade\s+|derzeit\s+|aktuell\s+|im\s+moment\s+)?keine/i;
 /** Vorrede statt Antwort („Ich sehe kurz nach …“, „Lass mich mal schauen“, „Einen Moment“). Geprüft am ersten Satz. */
 export const VORREDE = /^(?:(?:okay|ok|klar|gern|gerne|alles klar|super)[,!.]?\s+)?(?:ich\s+(?:sehe|schaue|schau|gucke|guck|prüfe|checke|hole|suche|lese)\s+(?:mal\s+|kurz\s+|eben\s+|gleich\s+|schnell\s+)*(?:nach|rein|durch)\b|ich\s+werde\s+(?:jetzt\s+|kurz\s+|mal\s+|gleich\s+)*(?:nachsehen|nachschauen|prüfen|schauen)|lass\s+mich\s+(?:kurz\s+|mal\s+|eben\s+)*(?:nachsehen|nachschauen|schauen|sehen|prüfen|checken)|einen\s+(?:moment|augenblick)|moment\b|gute\s+frage)/i;
 /** Kennungen wie `c-1a2b3c4d-…`, `kp-…`, `ig-…` (Präfix + mindestens sechs Hex-Zeichen). */

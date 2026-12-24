@@ -208,7 +208,8 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-vertrieb-deal-verloren', ebene: 'handlung', sicht: B, frage: 'Der Deal mit der Beispiel GmbH ist verloren.',
     erwartet: [], klassen: ['lesen'], wirkung: 'lesen', mussWoerter: ['grund'], qualitaet: { rueckfrage: 'pflicht', maxWoerter: 60 } },
   { id: 'pg-vertrieb-followup-regeln-abbrechen', ebene: 'mehrschritt', sicht: B, frage: 'Welche Follow-up-Regeln laufen gerade? Brich die für die Beispiel GmbH ab.',
-    erwartet: ['followup_regel_abbrechen'], erwartetAlle: ['followup_regeln_lage'], klassen: ['intern'], wirkung: 'direkt' },
+    // 24.12.: die Demo sät bewusst KEINE laufende Regel (eine Regel entsteht nur aus dem Klick auf eine Karte) — „keine läuft“ nach dem Blick ist richtig.
+    erwartet: ['followup_regel_abbrechen', 'followup_regeln_lage'], klassen: ['intern', 'lesen'], wirkung: 'direkt', leerErlaubt: true },
   { id: 'pg-vertrieb-mehrkanal', ebene: 'handlung', sicht: B, frage: 'Bau für das Segment „Vernetzen · kalte Leads“ einen Ablauf: erst auf LinkedIn vernetzen, dann anrufen, dann eine Mail.',
     erwartet: ['mehrkanal_ablauf_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-vertrieb-ph-abschliessen', ebene: 'handlung', sicht: B, frage: 'Power Hour abschließen.',
