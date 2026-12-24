@@ -238,7 +238,7 @@ export function antwortBildAus(x: unknown): AntwortBild | null {
 
 /** Rangfolge, wenn mehrere Werkzeuge in einem Zug Bilder liefern (23.12., Bewertung: die Wahl hing an der Reihenfolge, in der parallele Werkzeuge
  *  fertig wurden). Das Gesamtbild schlägt die Einzelteile: Plan vor Weg vor Ziel … Gleiche Art → das zuletzt gelieferte (die jüngste Frage zählt). */
-export const BILD_RANG: Record<AntwortBild['art'], number> = { plan: 9, weg: 8, ziel: 7, ampel: 6, trichter: 5, liquiditaet: 4, last: 3, vergleich: 2, zeitstrahl: 1, 'gesundheit-woche': 12, gesundheitsplan: 11, raster: 10, tagesform: 14, koerper: 13, lebensrad: 15 };
+export const BILD_RANG: Record<AntwortBild['art'], number> = { plan: 9, weg: 8, ziel: 7, ampel: 6, trichter: 5, liquiditaet: 4, last: 3, vergleich: 2, zeitstrahl: 1, 'gesundheit-woche': 12, gesundheitsplan: 11, raster: 10, tagesform: 14, koerper: 13, lebensrad: 15, 'reha-woche': 16, wirkung: 17, jahr: 18 };
 
 /** Höchstens EIN Bild je Antwort: das gültige mit dem höchsten Rang (`BILD_RANG`), bei gleichem Rang das zuletzt gelieferte — fest, nie Zufall. */
 export function bildDerAntwort(kandidaten: readonly unknown[]): AntwortBild | null {
@@ -360,7 +360,7 @@ export function wertText(groesse: string, n: number): string {
 export function bildZiel(b: AntwortBild, punktId?: string): { href: string; titel: string } {
   switch (b.art) {
     case 'lebensrad': return lebenBildZiel(b);
-    case 'gesundheitsplan': case 'raster': case 'gesundheit-woche': case 'koerper': case 'tagesform': return gesundheitBildZiel(b);
+    case 'gesundheitsplan': case 'raster': case 'gesundheit-woche': case 'koerper': case 'tagesform': case 'reha-woche': case 'wirkung': case 'jahr': return gesundheitBildZiel(b);
     case 'trichter': return { href: WEG.deals(), titel: 'Pipeline' };
     case 'ampel': return punktId && b.punkte.some(p => p.id === punktId) ? { href: WEG.deal(punktId), titel: 'Deal' } : { href: WEG.deals(), titel: 'Deals' };
     case 'ziel': return { href: WEG.deals(), titel: 'Pipeline' };
@@ -376,7 +376,7 @@ export function bildZiel(b: AntwortBild, punktId?: string): { href: string; tite
 /** Überschrift mit Zeitraum, wo es einen gibt. */
 export function bildTitel(b: AntwortBild): string {
   if (b.art === 'lebensrad') return lebenBildTitel(b);
-  if (b.art === 'gesundheitsplan' || b.art === 'raster' || b.art === 'gesundheit-woche' || b.art === 'koerper' || b.art === 'tagesform') return gesundheitBildTitel(b);
+  if (b.art === 'gesundheitsplan' || b.art === 'raster' || b.art === 'gesundheit-woche' || b.art === 'koerper' || b.art === 'tagesform' || b.art === 'reha-woche' || b.art === 'wirkung' || b.art === 'jahr') return gesundheitBildTitel(b);
   if (b.art === 'ziel') return `${BILD_TITEL.ziel} · ${zeitraumText(b.zeitraum)}`;
   if (b.art === 'zeitstrahl') return `${BILD_TITEL.zeitstrahl} · ${b.tage.length} Tage ab ${tagKurz(b.von)}`;
   if (b.art === 'vergleich') return GROESSE[b.groesse].wort;
@@ -389,7 +389,7 @@ export function bildTitel(b: AntwortBild): string {
 export function bildSatz(b: AntwortBild): string {
   switch (b.art) {
     case 'lebensrad': return lebenBildSatz(b);
-    case 'gesundheitsplan': case 'raster': case 'gesundheit-woche': case 'koerper': case 'tagesform': return gesundheitBildSatz(b);
+    case 'gesundheitsplan': case 'raster': case 'gesundheit-woche': case 'koerper': case 'tagesform': case 'reha-woche': case 'wirkung': case 'jahr': return gesundheitBildSatz(b);
     case 'trichter': {
       const n = b.stufen.reduce((a, s) => a + s.anzahl, 0);
       return `${n} offene Deals über ${b.stufen.filter(s => s.anzahl).length} Stufen, zusammen ${euroKurz(b.offen)}, gewichtet ${euroKurz(b.gewichtet)}. Je breiter der Balken, desto mehr Wert liegt in der Stufe.`;

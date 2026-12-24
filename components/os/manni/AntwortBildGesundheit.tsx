@@ -4,12 +4,12 @@
 // Zeichnet nur: Positionen, Anteile, Wörter und Töne liefert lib/manni/antwort-bild-gesundheit.ts (rein, getestet). Nur Modus Privat (das Bild kommt
 // ausschließlich von `gesundheit_lage`). Ruhig: Akzent des Modus, Rot NUR für Überfälliges; jede Zahl mit ihrem Wort; Ziele ≥ 44 px; „i“ mit Erklärung.
 
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { BEDEUTUNG_FARBE, FARBE, AKZENT_MODUS, toenung } from '@/lib/make-one/design';
-import { Erklaert } from '../ui';
+import { Erklaert, Segmente } from '../ui';
 import {
-  planStufenPunkte, planFortschritt, rasterZellen, wocheTeile, koerperLinien, tagesformTeile,
-  type GesundheitBild, type GesundheitsplanBild, type RasterBild, type GesundheitWocheBild, type KoerperBild, type TagesformBild, type GTon,
+  planStufenPunkte, planFortschritt, rasterZellen, wocheTeile, koerperLinien, tagesformTeile, rehaTeile, wirkungTeile, jahrTeile,
+  type GesundheitBild, type GesundheitsplanBild, type RasterBild, type GesundheitWocheBild, type KoerperBild, type TagesformBild, type RehaWocheBild, type WirkungBild, type JahrBild, type GTon,
 } from '@/lib/manni/antwort-bild-gesundheit';
 
 const TON: Record<GTon, string> = { gut: BEDEUTUNG_FARBE.gut, achtung: BEDEUTUNG_FARBE.achtung, kritisch: BEDEUTUNG_FARBE.kritisch, neutral: FARBE.inkDim };
@@ -162,12 +162,136 @@ function Tagesform({ b }: { b: TagesformBild }) {
   );
 }
 
+/** Reha-Woche (24.12.): Säulen je Tag (Übungen gegen Soll), kleine Check-in-Leiste (Befinden/Belastbarkeit 1–5), Zeilen mit Wort und Zahl. */
+function Reha({ b }: { b: RehaWocheBild }) {
+  const r = rehaTeile(b);
+  if (r.leer) return <p style={{ margin: 0, fontSize: 13, color: FARBE.inkDim }}>{r.satz}</p>;
+  const stufe = (n: number | null, farbe: string, wort: string) => (
+    <span title={n === null ? `${wort}: —` : `${wort}: ${n} von 5`} aria-hidden style={{ position: 'relative', width: 6, height: 30, borderRadius: 3, background: toenung(FARBE.ink, 8) }}>
+      {n !== null && <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: pct(n / 5), borderRadius: 3, background: toenung(farbe, 75) }} />}
+    </span>
+  );
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+        {r.tage.map(d => (
+          <div key={d.tag} aria-label={`${d.wt}: ${d.text}`} style={{ display: 'grid', gap: 4, opacity: d.zukunft ? 0.45 : 1, fontSize: 12, color: FARBE.inkLeise }}>
+            <span style={{ textAlign: 'center', color: d.heute ? AKZENT_MODUS : FARBE.inkLeise, fontWeight: d.heute ? 600 : 400 }}>{d.wt}</span>
+            <span aria-hidden style={{ position: 'relative', height: 32, borderRadius: 4, background: toenung(FARBE.ink, 6), overflow: 'hidden' }}>
+              {d.anteil !== null && <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: pct(d.anteil), background: d.ton === 'neutral' ? toenung(AKZENT_MODUS, 55) : toenung(TON[d.ton], 70) }} />}
+            </span>
+            <span style={{ ...zahl, textAlign: 'center' }}>{d.text.replace(' von ', '/').replace(' erledigt', '').replace('nichts geplant', '—')}</span>
+          </div>
+        ))}
+      </div>
+      {r.checkins.length > 0 && (
+        <div style={{ display: 'grid', gap: 4 }}>
+          <span style={{ fontSize: 12, color: FARBE.inkLeise }}>Check-ins zuletzt</span>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+            {r.checkins.map(c => (
+              <div key={c.tag} aria-label={`${c.tag}: Befinden ${c.befinden ?? '—'}, belastbar ${c.belastbar ?? '—'}`} style={{ display: 'grid', gap: 3, justifyItems: 'center', fontSize: 11, color: FARBE.inkLeise }}>
+                <span style={{ display: 'flex', gap: 3 }}>{stufe(c.befinden, AKZENT_MODUS, 'Befinden')}{stufe(c.belastbar, BEDEUTUNG_FARBE.gut, 'belastbar')}</span>
+                <span style={zahl}>{Number(c.tag.slice(8, 10))}.{Number(c.tag.slice(5, 7))}.</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 12, fontSize: 12, color: FARBE.inkLeise }}>
+            <span><span aria-hidden style={{ color: AKZENT_MODUS }}>▮</span> Befinden</span>
+            <span><span aria-hidden style={{ color: BEDEUTUNG_FARBE.gut }}>▮</span> belastbar</span>
+          </div>
+        </div>
+      )}
+      <div style={{ display: 'grid', gap: 4 }}>
+        {r.zeilen.map(z => (
+          <div key={z.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}>
+            <span style={{ color: FARBE.ink }}>{z.wort}</span>
+            <span style={{ ...zahl, whiteSpace: 'normal', textAlign: 'right', color: z.ton === 'neutral' ? FARBE.inkDim : TON[z.ton] }}>{z.text}</span>
+          </div>
+        ))}
+      </div>
+      <span style={{ fontSize: 12, color: FARBE.inkLeise }}>Nur deine eigenen Angaben — keine medizinische Bewertung; mit Ärztin/Arzt bzw. Therapie abstimmen.</span>
+    </div>
+  );
+}
+
+/** Wirkungs-Liste (24.12.): je Verhalten zwei Balken — Recovery am Morgen danach an Tagen mit (voll) und ohne (hell) —, Unterschied und festes Wort.
+ *  Nie Rot; der Satz „Zusammenhang, keine Ursache …“ steht immer darunter. */
+function Wirkung({ b }: { b: WirkungBild }) {
+  const w = wirkungTeile(b);
+  // Leer: der Satz (mit „Zusammenhang, keine Ursache …“) steht in „Was sehe ich?“ der Karte — hier nichts doppelt.
+  if (w.leer) return null;
+  const balken = (anteil: number, farbe: string) => (
+    <span aria-hidden style={{ position: 'relative', display: 'block', height: 6, borderRadius: 3, background: toenung(FARBE.ink, 7), overflow: 'hidden' }}>
+      <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pct(anteil), borderRadius: 3, background: farbe }} />
+    </span>
+  );
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      {w.zeilen.map(z => (
+        <div key={z.schluessel} aria-label={`${z.wort}: ${z.textJa}, ${z.textNein} — ${z.klasseWort} (${z.diffText})`} style={{ display: 'grid', gap: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}>
+            <span style={{ color: FARBE.ink }}>{z.wort}</span>
+            <span style={{ ...zahl, color: z.ton === 'neutral' ? FARBE.inkDim : TON[z.ton] }}>{z.klasseWort} · {z.diffText}</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: '3px 10px', fontSize: 12, color: FARBE.inkLeise }}>
+            {balken(z.anteilJa, toenung(AKZENT_MODUS, 80))}<span style={zahl}>mit: {z.textJa}</span>
+            {balken(z.anteilNein, toenung(FARBE.ink, 30))}<span style={zahl}>ohne: {z.textNein}</span>
+          </div>
+        </div>
+      ))}
+      {b.weitere > 0 && <span style={{ fontSize: 13, color: FARBE.inkLeise }}>und {b.weitere} weitere</span>}
+      <span style={{ fontSize: 12, color: FARBE.inkLeise }}>{w.hinweis}</span>
+    </div>
+  );
+}
+
+/** Jahres-Raster (24.12.): 52 Spalten × 7 Felder wie ein Beitrags-Kalender. Umschalten Einheiten · Recovery nur in der Anzeige (nichts gespeichert).
+ *  Pausen sind ruhig grau — nie Rot, keine Serie. */
+function Jahr({ b }: { b: JahrBild }) {
+  const [sicht, setSicht] = useState<'einheiten' | 'recovery'>('einheiten');
+  const j = jahrTeile(b, sicht);
+  const STUFE_ALPHA = [0, 30, 50, 72, 95];
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <Segmente<'einheiten' | 'recovery'> liste={[{ id: 'einheiten', label: 'Übungen & Training' }, { id: 'recovery', label: 'Recovery' }]} aktiv={sicht} onWahl={setSicht} farbe={AKZENT_MODUS} />
+      <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${j.wochen.length}, 10px)`, gap: 2, minWidth: j.wochen.length * 12 }}>
+          {j.wochen.map((w, i) => (
+            <span key={`m-${i}`} aria-hidden style={{ fontSize: 11, color: FARBE.inkLeise, whiteSpace: 'nowrap', overflow: 'visible', height: 14 }}>{j.monate.find(m => m.spalte === i)?.wort ?? ''}</span>
+          ))}
+          {j.wochen.map((w, i) => (
+            <div key={`w-${i}`} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 10px)', gap: 2 }}>
+              {w.zellen.map(z => (
+                <span key={z.tag} title={z.text} aria-label={z.text} style={{
+                  width: 10, height: 10, borderRadius: 2, opacity: z.zukunft ? 0.25 : 1,
+                  background: z.stufe ? toenung(AKZENT_MODUS, STUFE_ALPHA[z.stufe]) : toenung(FARBE.ink, 7),
+                  outline: z.heute ? `1px solid ${toenung(AKZENT_MODUS, 90)}` : undefined,
+                }} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: FARBE.inkLeise }}>
+        <span>{sicht === 'einheiten' ? 'Pause' : 'kein Wert'}</span>
+        {STUFE_ALPHA.map((a, i) => <span key={i} aria-hidden style={{ width: 10, height: 10, borderRadius: 2, background: i ? toenung(AKZENT_MODUS, a) : toenung(FARBE.ink, 7) }} />)}
+        <span>{sicht === 'einheiten' ? 'mehr Einheiten' : 'höhere Recovery'}</span>
+      </div>
+      {/* Der Satz zu „Übungen & Training“ steht in „Was sehe ich?“ der Karte; für die zweite Sicht hier. */}
+      {sicht === 'recovery' && <span style={{ fontSize: 13, color: FARBE.inkDim }}>{j.satz}</span>}
+    </div>
+  );
+}
+
 const ERKLAERUNG = {
   gesundheitsplan: { erklaerung: 'manni.bildplan' },
   raster: { erklaerung: 'manni.bildroutinen' },
   'gesundheit-woche': { erklaerung: 'manni.bildwoche' },
   koerper: { erklaerung: 'manni.bildkoerper' },
   tagesform: { erklaerung: 'manni.bildtagesform' },
+  'reha-woche': { erklaerung: 'manni.bildreha' },
+  wirkung: { erklaerung: 'manni.bildwirkung' },
+  jahr: { erklaerung: 'manni.bildjahr' },
 } as const satisfies Record<GesundheitBild['art'], { erklaerung: string }>;
 
 /** Das Gesundheitsbild in der Antwort-Karte (components/os/manni/AntwortBild.tsx) — mit „i“ zur Erklärung. */
@@ -179,6 +303,9 @@ export function GesundheitBildInhalt({ b }: { b: GesundheitBild }) {
       {b.art === 'gesundheit-woche' && <Woche b={b} />}
       {b.art === 'koerper' && <Koerper b={b} />}
       {b.art === 'tagesform' && <Tagesform b={b} />}
+      {b.art === 'reha-woche' && <Reha b={b} />}
+      {b.art === 'wirkung' && <Wirkung b={b} />}
+      {b.art === 'jahr' && <Jahr b={b} />}
       <Erklaert erklaerung={ERKLAERUNG[b.art].erklaerung} name="dieses Bild"><span style={{ fontSize: 12, color: FARBE.inkLeise }}>Wie lese ich das?</span></Erklaert>
     </div>
   );

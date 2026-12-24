@@ -13,6 +13,8 @@
 import type { AktionDef } from './typen';
 import { WEG } from '@/lib/wege';
 import { stufenAusText } from '@/lib/gesundheit/plan-lage';
+import { REHA_ERINNERUNG_ARTEN, SCHUB_SEITEN, type RehaErinnerungArt } from '@/lib/gesundheit/erholung';
+import { REHA_ERINNERUNG_WORT, REZEPT_AUFGABE_TITEL } from '@/lib/gesundheit/reha';
 
 const t = (v: unknown, n = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
@@ -20,6 +22,22 @@ const SYSTEM = 'Setzt das System — nicht angeben';
 /** Marke eines Felds, das NUR der Server setzt (lib/manni/privat-aufloesen.ts entfernt genau diese aus der Eingabe des Modells). */
 export const PRIVAT_SYSTEM_FELD = SYSTEM;
 const UHR = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** 24.12.: Schmerz 0–10 und Schwierigkeit 1–5 je Übungseinheit — nur genannte ganze Zahlen (dieselben Grenzen wie der Schritt `einheit`). */
+const ganzIn = (v: unknown, min: number, max: number) => v === undefined || (Number.isInteger(v) && Number(v) >= min && Number(v) <= max);
+const einheitWertePruefen = (f: Readonly<Record<string, unknown>>): string | null =>
+  !ganzIn(f.schmerz, 0, 10) ? 'schmerz: ganze Zahl von 0 bis 10 — nur, wenn die Person eine Zahl nennt.'
+  : !ganzIn(f.schwierigkeit, 1, 5) ? 'schwierigkeit: ganze Zahl von 1 bis 5 — nur, wenn die Person eine Zahl nennt.' : null;
+const EINHEIT_WERTE_FELDER = {
+  schmerz: { typ: 'zahl', beschreibung: 'Schmerz während der Einheit 0–10 — NUR, wenn die Person eine Zahl nennt (optional)' },
+  schwierigkeit: { typ: 'zahl', beschreibung: 'Wie schwer es fiel, 1 (leicht) bis 5 (sehr schwer) — nur genannte Zahl (optional)' },
+  umfang: { typ: 'text', max: 120, beschreibung: 'Sätze/Wiederholungen in ihren Worten, z. B. „3 × 12“ (optional)' },
+} as const;
+const einheitWerteVorschau = (f: Readonly<Record<string, unknown>>) =>
+  `${f.schmerz !== undefined ? ` · Schmerz ${f.schmerz}/10` : ''}${f.schwierigkeit !== undefined ? ` · Schwierigkeit ${f.schwierigkeit}/5` : ''}${f.umfang ? ` · ${t(f.umfang, 40)}` : ''}`;
+const SEITE_WORT: Readonly<Record<string, string>> = { links: 'links', rechts: 'rechts', beidseits: 'beidseits' };
+/** Reha-Tagebuch (24.12.): Programm-Kennungen aus einer Komma-Liste — ohne Doppel, nur gültige Kennungen (die Prüfung im Bestand macht privat-aufloesen). */
+export const REHA_TAGEBUCH_PROGRAMME_MAX = 12;
+export const programmeAus = (v: unknown): string[] => Array.from(new Set(String(v ?? '').split(/[\s,;]+/).map(x => x.trim()).filter(x => /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,89}$/.test(x))));
 const zeilen = (v: unknown) => String(v ?? '').split(/\n|;/).map(z => z.trim()).filter(Boolean);
 const cent = (v: unknown) => Math.round(Number(v) * 100);
 /** Höchstens so viele Stufen je Gesundheitsplan (wie `ERHOLUNG_GRENZEN.planStufen`, Wächter prüft den Gleichlauf). */
@@ -51,6 +69,10 @@ export const PRIVAT_GESUNDHEIT: ReadonlySet<string> = new Set([
   // 24.12.: Programm anpassen, Behandlungen, Gesundheitspläne (Reha · Wiedereinstieg · Ziel).
   'erholung_programm_aendern', 'erholung_behandlung', 'erholung_behandlung_termin',
   'gesundheitsplan_anlegen', 'gesundheitsplan_stufe', 'gesundheitsplan_checkin', 'gesundheitsplan_status',
+  // 24.12. (Reha mit Manni betreuen): Erinnerungen, Tagebuch per Sprache, Aufgabe „neues Rezept/Verordnung“ (aus dem Rezept-Rest der eigenen Lage).
+  'reha_erinnerung', 'reha_tagebuch', 'reha_rezept_aufgabe',
+  // 24.12. (Schmerz & Schübe): Schub-Protokoll (anlegen, ändern, beenden).
+  'reha_schub',
   // Runde 2 · D (lib/manni/aktionen/dateien.ts): Trainings-Einheit als Block in den eigenen Kalender.
   'sport_block',
 ]);
@@ -71,7 +93,7 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
   // ── Gesundheit › Erholung (PATCH /api/gesundheit/erholung, Stand des ganzen Bestands) ───────────────────────────────────────────
   {
     id: 'erholung_einheit', bereich: 'privat', titel: 'Erholung eintragen',
-    beschreibung: 'Trägt EINE erledigte Erholungs-Einheit der Person ein (Gesundheit › Erholung): Tag, Minuten, Art — optional zu einem ihrer Programme (Kennung aus routinen_lage teil „erholung“; je Programm und Tag zählt eine). Nur eigene Angaben der Person, kein Rat.',
+    beschreibung: 'Trägt EINE erledigte Erholungs-Einheit der Person ein (Gesundheit › Erholung): Tag, Minuten, Art — optional zu einem ihrer Programme (Kennung aus routinen_lage teil „erholung“; je Programm und Tag zählt eine — ist sie schon eingetragen, ergänzen Schmerz/Schwierigkeit/Umfang sie), optional Schmerz 0–10, Schwierigkeit 1–5, Umfang. Nur eigene Angaben der Person, kein Rat, keine Bewertung der Zahlen.',
     route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
     standDokument: { pfad: 'stand' },
     felder: {
@@ -80,11 +102,12 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
       art: { typ: 'wahl', werte: ERHOLUNG_ARTEN_IDS, beschreibung: 'Art der Erholung (optional; mit Programm dessen Art)' },
       programm: { typ: 'text', max: 90, beschreibung: 'Kennung des Programms (optional)' },
       notiz: { typ: 'text', max: 1000, beschreibung: 'Kurze Notiz in Worten der Person (optional)' },
+      ...EINHEIT_WERTE_FELDER,
     },
     pflicht: ['tag'],
-    pruefen: f => (f.minuten !== undefined && (!Number.isInteger(f.minuten) || Number(f.minuten) < 1 || Number(f.minuten) > 600) ? 'minuten: ganze Zahl von 1 bis 600.' : null),
-    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'einheit', einheit: mitWert({ tag: f.tag, programmId: f.programm, art: f.art, minuten: f.minuten, notiz: f.notiz }) }]),
-    vorschau: f => `${f.tag}${f.minuten ? ` · ${f.minuten} Min.` : ''}${f.art ? ` · ${t(f.art, 20)}` : ''}${f.programm ? ' · zum Programm' : ''}`,
+    pruefen: f => (f.minuten !== undefined && (!Number.isInteger(f.minuten) || Number(f.minuten) < 1 || Number(f.minuten) > 600) ? 'minuten: ganze Zahl von 1 bis 600.' : einheitWertePruefen(f)),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'einheit', einheit: mitWert({ tag: f.tag, programmId: f.programm, art: f.art, minuten: f.minuten, notiz: f.notiz, schmerz: f.schmerz, schwierigkeit: f.schwierigkeit, umfang: f.umfang }) }]),
+    vorschau: f => `${f.tag}${f.minuten ? ` · ${f.minuten} Min.` : ''}${f.art ? ` · ${t(f.art, 20)}` : ''}${f.programm ? ' · zum Programm' : ''}${einheitWerteVorschau(f)}`,
     zeigen: () => WEG.erholung(),
   },
   {
@@ -270,6 +293,114 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
     anfrage: (f, _k, stand) => dokument(stand, [{ op: 'plan', id: f.plan, plan: { ...mitWert({ status: f.status, checkinAlleTage: f.checkinAlleTage }), ...(typeof f.abgestimmt === 'boolean' ? { abgestimmt: f.abgestimmt } : {}) } }]),
     vorschau: f => [f.status && t(f.status, 14), f.checkinAlleTage && `Check-in alle ${f.checkinAlleTage} Tage`, f.abgestimmt === true && 'abgestimmt', f.abgestimmt === false && 'noch nicht abgestimmt'].filter(Boolean).join(' · ') || '—',
     zeigen: () => WEG.erholung(),
+  },
+  // ── Reha mit Manni betreuen (24.12.): Erinnerungen · Tagebuch per Sprache · Rezept/Verordnung als private Aufgabe ────────────────
+  {
+    id: 'reha_erinnerung', bereich: 'privat', titel: 'Reha-Erinnerung einstellen',
+    beschreibung: 'Stellt EINE Reha-Erinnerung der Person ein, ändert sie oder schaltet sie aus (an: false): art uebungen (fällige Übungen, um HH:MM, optional nur an Wochentagen wie „mo, mi, fr“), checkin (am Tag eines fälligen Check-ins um HH:MM), termin (am Vortag eines Behandlungstermins um HH:MM). Gemeldet wird nur in die eigene Glocke mit festem Text ohne Werte — kein Push, kein Telegram.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      art: { typ: 'wahl', werte: REHA_ERINNERUNG_ARTEN, beschreibung: 'uebungen · checkin · termin' },
+      an: { typ: 'bool', beschreibung: 'true = an, false = aus' },
+      um: { typ: 'text', max: 5, beschreibung: 'Uhrzeit HH:MM (Pflicht beim ersten Einschalten)' },
+      tage: { typ: 'text', max: 60, beschreibung: 'Nur bei uebungen: Wochentage wie „mo, mi, fr“ oder „täglich“ (optional)' },
+    },
+    pflicht: ['art', 'an'],
+    pruefen: f => (f.um !== undefined && !UHR.test(String(f.um)) ? 'um: HH:MM.'
+      : f.tage !== undefined && f.art !== 'uebungen' ? 'Wochentage gibt es nur bei der Erinnerung an die Übungen.'
+      : f.tage !== undefined && !/^t(ä|ae)glich$/i.test(String(f.tage).trim()) && wochentageAus(f.tage) === null ? 'tage: Wochentage wie „mo, mi, fr“ oder „täglich“.' : null),
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'einstellungen', einstellungen: { erinnerungen: { [String(f.art)]: {
+      an: f.an === true, ...mitWert({ um: f.um }),
+      ...(f.tage !== undefined ? { tage: /^t(ä|ae)glich$/i.test(String(f.tage).trim()) ? [] : wochentageAus(f.tage) ?? [] } : {}),
+    } } } }]),
+    vorschau: f => `${REHA_ERINNERUNG_WORT[f.art as RehaErinnerungArt] ?? 'Erinnerung'} · ${f.an === true ? 'an' : 'aus'}${f.um ? ` · ${f.um}` : ''}${f.tage !== undefined ? ` · ${t(f.tage, 40)}` : ''} · nur Glocke, ohne Werte`,
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'reha_tagebuch', bereich: 'privat', titel: 'Reha-Tagebuch eintragen',
+    beschreibung: 'Trägt aus EINEM gesprochenen Satz der Person in einem Schritt ein: einen Check-in in ihren Gesundheitsplan (Befinden 1–5, Belastbarkeit 1–5, kurze Notiz in ihren Worten) UND die heute erledigten Übungen (Programm-Kennungen aus gesundheit_lage, mit Komma getrennt) — bei GENAU einem Programm optional mit Schmerz 0–10, Schwierigkeit 1–5 und Umfang dieser Einheit. Was die Person nicht klar sagt, bleibt leer — nie raten, nie eine Zahl aus einem Gefühl ableiten. Beides oder nichts.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      tag: { typ: 'datum', beschreibung: 'Tag JJJJ-MM-TT (heute, wenn die Person nichts sagt)' },
+      plan: { typ: 'text', max: 90, beschreibung: 'Kennung des Gesundheitsplans (nur mit Check-in-Angaben)' },
+      befinden: { typ: 'zahl', beschreibung: 'Befinden 1 (schlecht) bis 5 (sehr gut) — nur, wenn die Person eine Zahl nennt' },
+      belastbar: { typ: 'zahl', beschreibung: 'Belastbarkeit 1 bis 5 — nur, wenn die Person eine Zahl nennt' },
+      notiz: { typ: 'text', max: 1000, beschreibung: 'Kurze Notiz in den Worten der Person (optional)' },
+      programme: { typ: 'text', max: 600, beschreibung: 'Kennungen der erledigten Programme, mit Komma getrennt (optional)' },
+      ...EINHEIT_WERTE_FELDER,
+    },
+    pflicht: ['tag'],
+    pruefen: f => {
+      if (['befinden', 'belastbar'].some(k => f[k] !== undefined && (!Number.isInteger(f[k]) || Number(f[k]) < 1 || Number(f[k]) > 5))) return 'befinden/belastbar: ganze Zahl von 1 bis 5.';
+      const werte = einheitWertePruefen(f); if (werte) return werte;
+      // Schmerz/Schwierigkeit/Umfang gehören zu EINER Einheit — bei mehreren Programmen nicht raten, welche gemeint ist.
+      if ((f.schmerz !== undefined || f.schwierigkeit !== undefined || f.umfang) && programmeAus(f.programme).length !== 1) return 'Schmerz, Schwierigkeit und Umfang gelten für EINE Übungseinheit — nenne genau ein Programm (bei mehreren einzeln mit erholung_einheit).';
+      const checkin = f.befinden !== undefined || f.belastbar !== undefined || !!f.notiz;
+      const roh = String(f.programme ?? '').split(/[\s,;]+/).filter(Boolean);
+      if (roh.some(x => !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,89}$/.test(x))) return 'programme: nur Kennungen aus gesundheit_lage, mit Komma getrennt.';
+      const programme = programmeAus(f.programme);
+      if (programme.length > REHA_TAGEBUCH_PROGRAMME_MAX) return `Höchstens ${REHA_TAGEBUCH_PROGRAMME_MAX} Programme je Eintrag.`;
+      if (checkin && !f.plan) return 'Für den Check-in fehlt die Kennung des Gesundheitsplans — sieh mit gesundheit_lage teil „reha“ nach.';
+      if (!checkin && !programme.length) return 'Das Tagebuch braucht einen Check-in (Befinden, Belastbarkeit, Notiz) oder erledigte Übungen — frag kurz nach.';
+      return null;
+    },
+    anfrage: (f, _k, stand) => {
+      const checkin = f.befinden !== undefined || f.belastbar !== undefined || !!f.notiz;
+      return dokument(stand, [
+        ...(checkin && f.plan ? [{ op: 'plan-checkin', id: f.plan, checkin: mitWert({ tag: f.tag, befinden: f.befinden, belastbar: f.belastbar, notiz: f.notiz }) }] : []),
+        ...programmeAus(f.programme).map(programmId => ({ op: 'einheit', einheit: { tag: f.tag, programmId, ...mitWert({ schmerz: f.schmerz, schwierigkeit: f.schwierigkeit, umfang: f.umfang }) } })),
+      ]);
+    },
+    vorschau: f => {
+      const n = programmeAus(f.programme).length;
+      return [String(f.tag), f.befinden !== undefined && `Befinden ${f.befinden}/5`, f.belastbar !== undefined && `belastbar ${f.belastbar}/5`, f.notiz && 'mit Notiz', n && `${n} ${n === 1 ? 'Übung' : 'Übungen'} erledigt`,
+        f.schmerz !== undefined && `Schmerz ${f.schmerz}/10`, f.schwierigkeit !== undefined && `Schwierigkeit ${f.schwierigkeit}/5`, f.umfang && t(f.umfang, 40)].filter(Boolean).join(' · ');
+    },
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'reha_schub', bereich: 'privat', titel: 'Schub eintragen',
+    beschreibung: 'Trägt EINEN Schub ins eigene Protokoll ein oder ändert ihn: neu mit beginn (Tag), bereich (in den Worten der Person, kurz), optional seite (links · rechts · beidseits), staerke 0–10 (nur genannte Zahl), ausloeser und notiz in ihren Worten; einen bestehenden ändern bzw. beenden mit schub = Kennung aus gesundheit_lage teil „reha“ und z. B. ende (Tag). Nur Eingetragenes — keine Ursache, keine Bewertung, kein Rat.',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      schub: { typ: 'text', max: 90, beschreibung: 'Kennung eines bestehenden Schubs (nur zum Ändern/Beenden)' },
+      beginn: { typ: 'datum', beschreibung: 'Beginn JJJJ-MM-TT (bei neu: heute, wenn die Person nichts sagt)' },
+      ende: { typ: 'datum', beschreibung: 'Ende JJJJ-MM-TT (optional; „vorbei“/„abgeklungen“ = heute)' },
+      bereich: { typ: 'text', max: 80, beschreibung: 'Wo — in den Worten der Person, kurz (Pflicht bei neu)' },
+      seite: { typ: 'wahl', werte: SCHUB_SEITEN, beschreibung: 'Seite (optional)' },
+      staerke: { typ: 'zahl', beschreibung: 'Stärke 0–10 — nur, wenn die Person eine Zahl nennt (Pflicht bei neu)' },
+      ausloeser: { typ: 'text', max: 300, beschreibung: 'Vermuteter Auslöser in den Worten der Person (optional, nie ergänzen)' },
+      notiz: { typ: 'text', max: 1000, beschreibung: 'Kurze Notiz in ihren Worten (optional)' },
+    },
+    pflicht: [],
+    pruefen: f => {
+      if (!ganzIn(f.staerke, 0, 10)) return 'staerke: ganze Zahl von 0 bis 10 — nur, wenn die Person eine Zahl nennt.';
+      if (f.beginn && f.ende && String(f.ende) < String(f.beginn)) return 'ende liegt vor beginn.';
+      if (f.schub === undefined) {
+        const fehlt = ['beginn', 'bereich', 'staerke'].filter(k => f[k] === undefined);
+        return fehlt.length ? `Für einen neuen Schub fehlt: ${fehlt.join(', ')} — frag kurz nach (Stärke nur als genannte Zahl).` : null;
+      }
+      return ['beginn', 'ende', 'bereich', 'seite', 'staerke', 'ausloeser', 'notiz'].some(k => f[k] !== undefined) ? null : 'Nenne, was sich am Schub ändert (z. B. ende).';
+    },
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'schub', ...(f.schub ? { id: f.schub } : {}), schub: mitWert({ beginn: f.beginn, ende: f.ende, bereich: f.bereich, seite: f.seite, staerke: f.staerke, ausloeser: f.ausloeser, notiz: f.notiz }) }]),
+    vorschau: f => [f.schub ? 'Schub ändern' : 'Neuer Schub', f.beginn && `ab ${f.beginn}`, f.ende && `bis ${f.ende}`, f.bereich && `${t(f.bereich, 40)}${f.seite ? ` (${SEITE_WORT[String(f.seite)] ?? ''})` : ''}`,
+      f.staerke !== undefined && `Stärke ${f.staerke}/10`, f.ausloeser && 'mit Auslöser', f.notiz && 'mit Notiz'].filter(Boolean).join(' · '),
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'reha_rezept_aufgabe', bereich: 'privat', titel: 'Aufgabe: neues Rezept/Verordnung',
+    beschreibung: `Legt eine PRIVATE Aufgabe „${REZEPT_AUFGABE_TITEL}“ an (Space Privat, „nur ich“, optional mit Fälligkeit) — wenn eine eigene Behandlungsserie fast aufgebraucht ist (gesundheit_lage teil „reha“ nennt den Rezept-Rest). Titel fest, ohne Behandlungsart und ohne Werte.`,
+    route: '/api/tasks/create', methode: 'POST', wirkung: 'intern', liestAus: 'gesundheit_lage',
+    felder: {
+      faellig: { typ: 'datum', beschreibung: 'Fällig am JJJJ-MM-TT (optional)' },
+    },
+    pflicht: [],
+    anfrage: f => ({ title: REZEPT_AUFGABE_TITEL, description: 'Vorschlag von Manni.', space: 'privat', sichtbarkeit: 'nur-ich', ...mitWert({ dueDate: f.faellig }) }),
+    vorschau: f => `„${REZEPT_AUFGABE_TITEL}“ · Privat · nur ich${f.faellig ? ` · fällig ${f.faellig}` : ''}`,
+    zeigen: () => WEG.aufgaben({ s: 'privat' }),
   },
   // ── Gesundheit › Körper-Profil (PATCH /api/gesundheit/koerper) ────────────────────────────────────────────────────────────────
   {

@@ -54,6 +54,7 @@ import { SPORT_WERKZEUGE } from './sport-werkzeuge';
 import { PRIVAT_A7_WERKZEUGE } from './privat-werkzeuge';
 import { GESUNDHEIT_WERKZEUGE } from './gesundheit-werkzeuge';
 import { LEBEN_WERKZEUGE } from './leben-server';
+import { PRIVAT_VAULT_WERKZEUGE } from './privat-vault-werkzeuge';
 import { MARKETING_A3_WERKZEUGE } from './marketing-werkzeuge';
 import { KANAELE_WERKZEUGE } from './kanaele-werkzeuge';
 import { EXTERN_WERKZEUGE } from './extern-oeffnen';
@@ -1294,6 +1295,7 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   // 24.12.: eigene Gesundheit lesen (Woche, Pläne, Routinen-Raster, Behandlungen) — nur Modus Privat, Einwilligung (b).
   ...GESUNDHEIT_WERKZEUGE,
   ...LEBEN_WERKZEUGE,
+  ...PRIVAT_VAULT_WERKZEUGE,
   // 18.12. (A3, lib/manni/marketing-werkzeuge.ts): Netzwerk/Events/Redaktion lesen (nur Kennungen), Event-Notiz, Kampagne zuordnen, Netzwerk-Erinnerung — prüfen Haushalt und Sicht selbst.
   ...MARKETING_A3_WERKZEUGE,
   // 19.12. (Runde 2, Paket K, lib/manni/kanaele-werkzeuge.ts): Kennungen für Website/Social/Brevo/WhatsApp lesen; Mail aus Brevo-Vorlage bzw. WhatsApp an

@@ -218,7 +218,7 @@ export function AntwortBildKarte({ bild, oeffnen }: { bild: AntwortBild; oeffnen
       {bild.art === 'plan' && <Plan b={bild} />}
       {bild.art === 'weg' && <Weg b={bild} oeffnen={oeffnen} />}
       {bild.art === 'lebensrad' && <LebenBildInhalt b={bild} />}
-      {(bild.art === 'gesundheitsplan' || bild.art === 'raster' || bild.art === 'gesundheit-woche' || bild.art === 'koerper' || bild.art === 'tagesform') && <GesundheitBildInhalt b={bild} />}
+      {(bild.art === 'gesundheitsplan' || bild.art === 'raster' || bild.art === 'gesundheit-woche' || bild.art === 'koerper' || bild.art === 'tagesform' || bild.art === 'reha-woche' || bild.art === 'wirkung' || bild.art === 'jahr') && <GesundheitBildInhalt b={bild} />}
       <figcaption style={{ marginTop: 8, fontSize: 13, lineHeight: 1.45, color: FARBE.inkLeise }}><b style={{ color: FARBE.inkDim, fontWeight: 600 }}>Was sehe ich?</b> {satz}</figcaption>
     </figure>
   );

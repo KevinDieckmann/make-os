@@ -207,7 +207,11 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       // 24.12.: eigene Gesundheit (gesundheit_lage) — Wochenbild, Pläne mit Stufen und Check-ins, Behandlungen.
       'wie geht.s mir', 'wie geht es mir', 'gesundheitsplan', 'wiedereinstieg', 'check-?in', 'behandlung', 'therapie', 'physio', 'zur(ü|ue)ck ins training', 'meine woche',
       // 24.12.: Körperwerte & Tagesform aus WHOOP (gesundheit_lage teil „koerper“/„heute“).
-      'whoop', `fit${E}`, 'fitness', 'k(ö|oe)rperwerte', `strain${E}`, 'trainiert', 'schlafschuld', 'schlafbedarf', 'ausgeschlafen'),
+      'whoop', `fit${E}`, 'fitness', 'k(ö|oe)rperwerte', `strain${E}`, 'trainiert', 'schlafschuld', 'schlafbedarf', 'ausgeschlafen',
+      // 24.12. (Reha betreuen): Erinnerungen, Tagebuch per Sprache, Verordnung/Rezept-Rest, Gesprächszettel.
+      'erinner', 'tagebuch', 'verordnung', '(ü|ue)bungen gemacht', 'befinden', 'belastbar', 'termin(e)? (bei|beim) (arzt|ärztin|physio|therapie)', 'gespr(ä|ae)chszettel', 'zusammenh(a|ä)ng', 'hing .{0,30}zusammen', 'was tut .{0,20}gut', 'tut mir gut', 'mein jahr', 'zeig .{0,20}jahr', 'jahres(ü|ue)bersicht', 'wie regelm(ä|ae)(ß|ss)ig', 'heatmap', 'arzttermin', 'arztgespr(ä|ae)ch', 'auf dem rezept', 'rezept-?rest', 'noch .{0,20}termine? .{0,20}rezept',
+      // 24.12. (Schmerz & Schübe): Schmerz je Einheit 0–10, Schwierigkeit, Schub-Protokoll.
+      'schmerz', 'tut weh', 'weh getan', '\\d{1,2} von 10', 'schwierigkeit', 'schwer gefallen', 'abgeklungen'),
     // 18.12. (A7): routinen_lage (was heute offen ist) vor hake_routine, training_eintragen (Einheit von Hand) nach dem Trainingsplan.
     werkzeuge: ['gesundheit_lage', 'gesundheits_index', 'routinen_lage', 'hake_routine', 'trainingsplan_lesen', 'training_eintragen', 'trainingsplan_vorschlagen', 'setze_vitalwerte', 'journal_eintrag', 'haut_eintrag', 'streak_eintrag', 'plan_block'] },
   { id: 'ernaehrung', muster: W('einkauf', 'eingekauft', 'gekauft', `essen${E}`, 'ernährung', 'rezept', 'kochen', 'auf die liste', 'wir brauchen', 'essensplan', 'gericht', 'mahlzeit', 'abendessen', 'mittagessen', 'frühstück', 'fruehstueck'),
@@ -218,6 +222,9 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       // 23.12.: Wochen-Check, Monats-Check-up und „Unser Rhythmus“ (familie_lage teil wochencheck · rhythmus; eintragen als Karte über aktion_vorbereiten).
       'wochen-?check', 'monats-?check', 'check-?up', 'wie war unsere woche', 'wie geht es uns', 'unser(en)? rhythmus'),
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
+  // 24.12.: eigener Privat-Vault (nur Modus Privat) — private Notizen lesen, anlegen, ergänzen.
+  { id: 'privat-notizen', muster: W('meine notiz', 'private notiz', 'private[nm]? notizen', 'meine[nm]? (privaten )?notizen', 'privat notier', 'notier (mir|das)', 'schreib (mir|das) auf', 'aufschreiben', 'tagebuch', 'journal', 'privat-?vault', 'mein vault', 'in obsidian', 'in meinen notizen', 'gespr(ä|ae)chszettel', 'heute vor einem jahr', 'vor einem jahr', 'vor (drei|3) monaten', 'r(ü|ue)ckschau', 'was war (damals|vor)'),
+    werkzeuge: ['privat_notizen', 'privat_notiz'] },
   { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, `block(e|en|st|t)${E}`, 'reservier', 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer',
       // 19.12. (Paket „Kette“): „Anruf am Dienstag um 14:30“, „Rückruf“, „Telefonat“ — der Termin als Karte (termin_vorbereiten mit kontakt) steht dann mit im Zug.
       'um \\d{1,2}([:.]\\d{2})?', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'telefonat'),

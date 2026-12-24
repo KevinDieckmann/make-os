@@ -49,7 +49,7 @@ export const WEB_AGENTEN = new Set(['research', 'content', 'prospect', 'prospect
  * einen davon benutzt, darf danach kein Web-Agent mehr ohne Freigabe laufen — sonst könnten CRM-Inhalte in einer
  * Suchanfrage bei einem Drittdienst landen (#91).
  */
-export const VERTRAULICHE_QUELLEN = new Set(['postfach', 'kontakte', 'crm', 'bank', 'notizen', 'gedaechtnis', 'projekt-unterlagen', 'aufgaben', 'arbeitsbestaende', 'markttraktion', 'crm-ablage', 'meeting',
+export const VERTRAULICHE_QUELLEN = new Set(['postfach', 'kontakte', 'crm', 'bank', 'notizen', 'privat-notizen', 'gedaechtnis', 'projekt-unterlagen', 'aufgaben', 'arbeitsbestaende', 'markttraktion', 'crm-ablage', 'meeting',
   // 29.09. (#K1/#K4): Termine (Arzt, Reha, Mandanten) sind vertraulich.
   'kalender',
   // 23.12.: Wunsch/Dank der anderen Person aus dem Wochen-Check (familie_lage) — Privates zu zweit, nie an einen Web-Dienst.

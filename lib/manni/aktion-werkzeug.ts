@@ -86,6 +86,8 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   // Einkauf, Familie (Dates, Themen, Wünsche, Wertschätzung, Menschen), Zielkarten, Familienrunde, Haushalt (Budget, Sparziele, Fixkosten).
   // Nur im Modus Privat; ausgeführt nur per Sitzung (keine neue Zeile in lib/manni/innen.ts). Routinen: '/api/state/routinen' steht oben.
   '/api/gesundheit/erholung': () => import('@/app/api/gesundheit/erholung/route'),
+  // 24.12.: Reha — private Aufgabe „neues Rezept/Verordnung“ (Karte reha_rezept_aufgabe, wie ein Klick der Person).
+  '/api/tasks/create': () => import('@/app/api/tasks/create/route'),
   '/api/gesundheit/koerper': () => import('@/app/api/gesundheit/koerper/route'),
   '/api/gesundheit/alltag': () => import('@/app/api/gesundheit/alltag/route'),
   '/api/state/ernaehrung': () => import('@/app/api/state/ernaehrung/route'),
@@ -467,6 +469,8 @@ export const MANNI_STAPEL_ART: StapelArtFreigabe = {
     // 19.12. (lib/manni/mail-neu.ts): die Mahnstufe ist vermerkt — die Mahn-Mail (Empfänger = Kontakt der Rechnung, Text = der Mahntext dieser
     // Stufe) kommt als ZWEITE Karte dazu. Kein neuer Sendeweg: sie geht erst mit eigenem Klick über die Sende-Stelle der Inbox hinaus. Fehlt
     // Kontakt, Adresse oder Postfach, bleibt es beim Mahntext an der Rechnung — der Grund steht im Ergebnis (ohne Namen).
+    // 24.12. (Reha, Block C): nach dem Ja auf den Tagebuch-Eintrag eine Zeile ins eigene Reha-Tagebuch im Privat-Vault (nur Privat-Vault, Einwilligung (a)).
+    if (p.def.id === 'reha_tagebuch') folge = await (await import('@/lib/gesundheit/reha-vault')).rehaTagebuchInVault(person, p.felder);
     if (p.def.id === 'rechnung_mahnen') {
       try {
         const m = await (await import('./mail-neu')).mahnMailVorbereiten(person, String(p.felder.id), { fremd: v.eingabe.fremd === true });

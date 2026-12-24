@@ -78,7 +78,9 @@ describe('Katalog Privat', () => {
     const RUNDE2_D = ['arbeitsrahmen_setzen', 'eigener_meilenstein_aendern', 'eigener_meilenstein_anlegen', 'privat_schwelle', 'ruecklage_setzen', 'sport_block'];
     expect(AKTIONEN.filter(a => a.bereich === 'privat' && !AKTIONEN_PRIVAT.includes(a)).map(a => a.id).sort()).toEqual(RUNDE2_D);
     // `sport_block` (Runde 2 · D) zählt als Gesundheit (Einwilligung „An die KI geben“), schreibt aber über /api/sport/kalender ohne Bestands-Stand.
-    for (const id of [...PRIVAT_GESUNDHEIT].filter(x => x !== 'sport_block')) { expect(AKTION.get(id)?.route, id).toMatch(/^\/api\/gesundheit\//); expect(AKTION.get(id)?.standDokument, id).toEqual({ pfad: 'stand' }); }
+    // `reha_rezept_aufgabe` (24.12., Reha betreuen) zählt als Gesundheit (Einwilligung (b)), legt aber nur eine private Aufgabe „nur ich“ mit festem Titel über /api/tasks/create an.
+    expect(AKTION.get('reha_rezept_aufgabe')).toMatchObject({ route: '/api/tasks/create', methode: 'POST' });
+    for (const id of [...PRIVAT_GESUNDHEIT].filter(x => x !== 'sport_block' && x !== 'reha_rezept_aufgabe')) { expect(AKTION.get(id)?.route, id).toMatch(/^\/api\/gesundheit\//); expect(AKTION.get(id)?.standDokument, id).toEqual({ pfad: 'stand' }); }
     const roh = readFileSync('lib/manni/aktionen/privat.ts', 'utf8') + readFileSync('lib/manni/privat-aufloesen.ts', 'utf8');
     expect(roh).not.toMatch(/kevin|malin|kemaris|make innovation|@makeinnovation|psoria|bandscheibe/i);
   });

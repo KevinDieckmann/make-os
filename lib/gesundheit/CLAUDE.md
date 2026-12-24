@@ -159,3 +159,26 @@ Inhaber: „Routinen etc. müssen sauberst über Manni laufen, auch Meilensteine
   Verbindungen. Neue Seiten: nie THEME, nie
   Rahmen-Kästen, nie Schrift unter 11, nie eine Null. Die alten Ansichten `/os/uebersicht`, `/os/aufgaben/board`, `/os/inbox/voll`,
   `/os/roadmap` und `/os/saeule/*` leiten weiter (next.config.mjs, Aufräumen 08.10.).
+
+## Reha mit Manni betreuen (24.12., Plan `PLAN_2412_REHA_VAULT.md` › Block B/C; Wächter `tests/manni-reha-betreuen.test.ts`, `tests/manni-reha-vault.test.ts`)
+- Alles additiv im Bestand `erholung--<person>`: `einstellungen.erinnerungen` (je Art `uebungen` · `checkin` · `termin` mit `an`/`um`/`tage`) und der Riegel
+  `erinnert` (setzt NUR der Takt, zählt nicht zum Stand, geht nie in die geteilte Ansicht). Regeln rein in `lib/gesundheit/reha.ts` (Anlässe, Rezept-Rest,
+  Reha-Woche, Gesprächszettel, Tagebuchzeile), Takt `lib/gesundheit/reha-server.ts`.
+- **Erinnerungen nur in die Glocke** (`melde()` an die Person selbst, feste Titel ohne Werte) — kein Push, kein Telegram (Push-Regel: Privates nie als Push).
+  Ohne Einwilligung (a) weder Meldung noch Riegel.
+- Karten `reha_erinnerung` · `reha_tagebuch` · `reha_rezept_aufgabe` (alle Einwilligung (b), nur eigene Bestände); `gesundheit_lage` Teile `reha` und
+  `zettel` (Gesprächszettel aus eigenen Einträgen seit dem letzten wahrgenommenen Termin, sonst 28 Tage → Karte `privat_notiz` im Privat-Vault).
+- Nach dem Ja auf `reha_tagebuch` hängt `rehaTagebuchInVault` (lib/gesundheit/reha-vault.ts) EINE Zeile an `Gesundheit/Reha-Tagebuch.md` im eigenen
+  Privat-Vault — nur mit eingerichtetem Vault, Einwilligung (a) und ohne Einwand von `privatLaufSperre`; wirft nie.
+- Kein Rat: Zettel und Woche nennen nur Eingetragenes (`PLAN_HINWEIS`), Fragen für den Termin ergänzt die Person selbst.
+- **Schmerz & Schübe (24.12.; Wächter `tests/manni-reha-schmerz.test.ts`):** additiv im selben Bestand — `ErholungEinheit.schmerz` (0–10) · `schwierigkeit` (1–5) ·
+  `umfang` (eigene Worte, ≤ 120), alle optional; der Schritt `einheit` ergänzt eine schon eingetragene Programm-Einheit des Tages statt sie zu verdoppeln. Liste
+  `schuebe?` (`Schub`: `sb-…`, beginn, ende?, bereich in den Worten der Person, seite? links·rechts·beidseits, staerke 0–10, ausloeser?/notiz? ≤ 300/1000), Schritt
+  `schub` (anlegen/ändern, `ende: null` = wieder offen, Ende vor Beginn → 400), `weg` mit `liste: 'schuebe'`, Grenze 500 (413). **Bereich bewusst Freitext, keine feste
+  Liste von Körperstellen** (Wortliste in `tests/privat-neutral.test.ts`). Geteilte Ansicht ohne Auslöser/Notiz. Rechnungen rein in `reha.ts` (`schmerzZuletzt`,
+  `schuebeAktuell`, `schubZeile`; Zettel-Abschnitt „Schübe im Zeitraum“, Schmerz je Einheit unter „Übungen“) — nur Eingetragenes, nie eine Schwelle, die bewertet.
+  Karten `reha_schub` (neu) und `schmerz`/`schwierigkeit`/`umfang` an `erholung_einheit` · `reha_tagebuch` (dort nur bei GENAU einem Programm).
+
+
+## Wirkung & Jahr (24.12.; Wächter `tests/manni-wirkung.test.ts`)
+Rein `lib/gesundheit/wirkung.ts`, Leser `wirkung-server.ts` (nur vorhandene Leser: `koerperDaten`, Routinen, `erholungLaden`). Teile `wirkung`/`jahr` von `gesundheit_lage`, nur Privat + Einwilligung (b). Wirkung: 90 Tage, Recovery am nächsten Morgen Ja- gegen Nein-Tage, erst ab 5/5, Schwellen ±3/±8 Prozentpunkte (`WIRKUNG_SCHWELLEN`), fester Satz `WIRKUNG_SATZ` („Zusammenhang, keine Ursache“), nie Rot, nie Rat. Jahr: 364 Felder ab Montag, Pausen grau, keine Serie. Schmerz/Schübe sind Skalen — bewusst kein Verhalten.

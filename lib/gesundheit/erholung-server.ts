@@ -27,9 +27,14 @@ import { planLagen, type PlanLage } from './plan-lage';
 
 const sicher = async <T,>(f: () => Promise<T>, ersatz: T): Promise<T> => { try { return await f(); } catch { return ersatz; } };
 
-/** Stand des Bestands (Fingerabdruck); ohne Bestand `leer`. */
+/**
+ * Stand des Bestands (Fingerabdruck); ohne Bestand `leer`. Der Riegel der Reha-Erinnerungen (`erinnert`, 24.12.) zählt nicht mit — ohne ihn ist das
+ * JSON bit-gleich zum Stand vor dem 24.12.
+ */
 export function erholungFingerabdruck(s: ErholungStand | null): string {
-  return s ? createHash('sha256').update(JSON.stringify(s)).digest('hex').slice(0, 20) : 'leer';
+  if (!s) return 'leer';
+  const { erinnert: _r, ...ohneRiegel } = s; void _r;
+  return createHash('sha256').update(JSON.stringify(ohneRiegel)).digest('hex').slice(0, 20);
 }
 
 /** Der Bestand der Person — oder null, wenn sie noch nichts eingetragen hat. Liest nur, schreibt nie. */

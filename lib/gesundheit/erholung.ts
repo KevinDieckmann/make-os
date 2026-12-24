@@ -97,7 +97,32 @@ export interface ErholungEinheit {
   /** Minuten (1–600) — ohne Angabe die Dauer des Programms bzw. der Vorlage. */
   minuten?: number;
   notiz?: string;
+  /** (24.12., optional) Schmerz während der Einheit 0–10 — nur, wenn die Person eine Zahl nennt. Keine Bewertung, keine Schwelle. */
+  schmerz?: number;
+  /** (24.12., optional) Wie schwer fiel die Einheit 1 (leicht) – 5 (sehr schwer) — eigene Angabe. */
+  schwierigkeit?: number;
+  /** (24.12., optional) Umfang in den Worten der Person, z. B. „3 × 12“ (≤ 120 Zeichen). */
+  umfang?: string;
   /** Zeitpunkt des Eintrags (ISO, setzt der Server). */
+  am: string;
+}
+/** (24.12.) Seite eines Schubs — optional, feste Wörter. */
+export type SchubSeite = 'links' | 'rechts' | 'beidseits';
+export const SCHUB_SEITEN: readonly SchubSeite[] = ['links', 'rechts', 'beidseits'];
+/**
+ * (24.12.) Ein Schub im eigenen Protokoll: Beginn, optional Ende, Bereich in den Worten der Person (bewusst KEINE feste Liste von Körperstellen
+ * im Code — Wortliste in tests/privat-neutral.test.ts), optional Seite, Stärke 0–10, Auslöser und Notiz in eigenen Worten. Offen = ohne `ende`.
+ */
+export interface Schub {
+  id: string;
+  beginn: string;
+  ende?: string;
+  bereich: string;
+  seite?: SchubSeite;
+  staerke: number;
+  ausloeser?: string;
+  notiz?: string;
+  /** Zeitpunkt des Eintrags bzw. der letzten Änderung (ISO, setzt der Server). */
   am: string;
 }
 export interface BehandlungTermin {
@@ -143,10 +168,22 @@ export interface PausenEinstellung {
   /** Arbeitstag von/bis HH:MM. */
   von: string; bis: string;
 }
+/**
+ * Reha-Erinnerungen (24.12., optional): `uebungen` (fällige Übungen, an gewählten Wochentagen — leer = jeden Tag), `checkin` (am Tag eines fälligen
+ * Check-ins), `termin` (am Vortag eines Behandlungstermins). Je Art eine Uhrzeit HH:MM. Gemeldet wird nur in die eigene Glocke, mit festem neutralem
+ * Text (lib/gesundheit/reha.ts `REHA_ERINNERUNG_TITEL`) — nie mit Werten, nie als Push (lib/push/regeln.ts kennt keine Gesundheit).
+ */
+export type RehaErinnerungArt = 'uebungen' | 'checkin' | 'termin';
+export const REHA_ERINNERUNG_ARTEN: readonly RehaErinnerungArt[] = ['uebungen', 'checkin', 'termin'];
+export interface RehaErinnerung { an: boolean; um: string; tage?: number[] }
+export type RehaErinnerungen = Partial<Record<RehaErinnerungArt, RehaErinnerung>>;
+
 export interface ErholungEinstellungen {
   pausen?: PausenEinstellung;
   /** Vorschlag aus den Körperwerten zeigen (Vorgabe an). */
   vorschlag?: boolean;
+  /** Reha-Erinnerungen (24.12., optional — fehlt, solange keine eingestellt ist). */
+  erinnerungen?: RehaErinnerungen;
 }
 // ── Gesundheitspläne (24.12.): Reha · Wiedereinstieg · Gesundheitsziel — Stufen mit Datum, Check-ins im Abstand ─────────────────
 
@@ -207,6 +244,13 @@ export interface ErholungStand {
   einstellungen: ErholungEinstellungen;
   /** Gesundheitspläne (24.12., optional — fehlt, solange keiner angelegt ist). */
   plaene?: GesundheitsPlan[];
+  /** Schub-Protokoll (24.12., optional — fehlt, solange keiner eingetragen ist). */
+  schuebe?: Schub[];
+  /**
+   * Riegel der Reha-Erinnerungen (24.12., optional): je Art der Tag, an dem zuletzt erinnert wurde. Setzt NUR der Takt (lib/gesundheit/reha-server.ts);
+   * zählt NICHT zum Stand (`erholungFingerabdruck` lässt ihn weg) — eine Erinnerung macht keine offene Karte und kein zweites Gerät ungültig.
+   */
+  erinnert?: Partial<Record<RehaErinnerungArt, string>>;
   /** Zeitpunkt der letzten Änderung (setzt der Server). */
   geaendert?: string;
 }
@@ -215,6 +259,7 @@ export const ERHOLUNG_GRENZEN = {
   ops: 50, programme: 40, uebungen: 40, einheiten: 5000, behandlungen: 40, termine: 200, unterlagen: 20, ziele: 20,
   name: 120, ziel: 300, notiz: 1000, fokus: 300, stufe: 60, art: 80,
   plaene: 20, planStufen: 20, checkins: 400, kriterium: 300,
+  schuebe: 500, bereich: 80, ausloeser: 300, umfang: 120,
 } as const;
 
 export class ErholungFehler extends Error { constructor(readonly status: 400 | 404 | 413, msg: string) { super(msg); } }
@@ -256,6 +301,18 @@ function einheitLesen(v: unknown): ErholungEinheit | null {
   return ohneUndef({
     id: o.id.slice(0, 90), tag: o.tag, programmId: typeof o.programmId === 'string' ? o.programmId.slice(0, 90) : undefined,
     art: istErholungArt(o.art) ? o.art : 'eigene', minuten: zahl(o.minuten, 1, 600), notiz: str(o.notiz, ERHOLUNG_GRENZEN.notiz),
+    schmerz: zahl(o.schmerz, 0, 10), schwierigkeit: zahl(o.schwierigkeit, 1, 5), umfang: str(o.umfang, ERHOLUNG_GRENZEN.umfang),
+    am: typeof o.am === 'string' ? o.am.slice(0, 40) : '',
+  });
+}
+function schubLesen(v: unknown): Schub | null {
+  const o = obj(v); if (!o || typeof o.id !== 'string' || !istTag(o.beginn)) return null;
+  const bereich = str(o.bereich, ERHOLUNG_GRENZEN.bereich); if (!bereich) return null;
+  const staerke = zahl(o.staerke, 0, 10); if (staerke === undefined) return null;
+  return ohneUndef({
+    id: o.id.slice(0, 90), beginn: o.beginn, ende: istTag(o.ende) ? o.ende : undefined, bereich,
+    seite: (SCHUB_SEITEN as readonly unknown[]).includes(o.seite) ? o.seite as SchubSeite : undefined, staerke,
+    ausloeser: str(o.ausloeser, ERHOLUNG_GRENZEN.ausloeser), notiz: str(o.notiz, ERHOLUNG_GRENZEN.notiz),
     am: typeof o.am === 'string' ? o.am.slice(0, 40) : '',
   });
 }
@@ -304,6 +361,23 @@ function planLesen(v: unknown): GesundheitsPlan | null {
     angelegt: typeof o.angelegt === 'string' ? o.angelegt.slice(0, 40) : '',
   });
 }
+const wochentageLesen = (v: unknown): number[] => (Array.isArray(v) ? Array.from(new Set(v.filter((t): t is number => Number.isInteger(t) && (t as number) >= 1 && (t as number) <= 7))).sort() : []);
+function erinnerungenLesen(v: unknown): RehaErinnerungen | undefined {
+  const o = obj(v); if (!o) return undefined;
+  const aus: RehaErinnerungen = {};
+  for (const art of REHA_ERINNERUNG_ARTEN) {
+    const e = obj(o[art]); if (!e || typeof e.um !== 'string' || !UHR.test(e.um)) continue;
+    const tage = art === 'uebungen' ? wochentageLesen(e.tage) : [];
+    aus[art] = { an: e.an === true, um: e.um, ...(tage.length ? { tage } : {}) };
+  }
+  return Object.keys(aus).length ? aus : undefined;
+}
+function erinnertLesen(v: unknown): Partial<Record<RehaErinnerungArt, string>> | undefined {
+  const o = obj(v); if (!o) return undefined;
+  const aus: Partial<Record<RehaErinnerungArt, string>> = {};
+  for (const art of REHA_ERINNERUNG_ARTEN) if (istTag(o[art])) aus[art] = o[art] as string;
+  return Object.keys(aus).length ? aus : undefined;
+}
 function pausenLesen(v: unknown): PausenEinstellung | undefined {
   const o = obj(v); if (!o) return undefined;
   const von = typeof o.von === 'string' && UHR.test(o.von) ? o.von : '09:00', bis = typeof o.bis === 'string' && UHR.test(o.bis) ? o.bis : '17:00';
@@ -321,15 +395,17 @@ export function erholungSaeubern(roh: unknown): ErholungStand | null {
     behandlungen: Array.isArray(o.behandlungen) ? o.behandlungen.map(behandlungLesen).filter((x): x is Behandlung => !!x) : [],
     ziele: Array.isArray(o.ziele) ? o.ziele.map(zielLesen).filter((x): x is ErholungZiel => !!x) : [],
     fokus: typeof o.fokus === 'string' ? o.fokus.slice(0, ERHOLUNG_GRENZEN.fokus) : '',
-    einstellungen: ohneUndef({ pausen: pausenLesen(e.pausen), vorschlag: typeof e.vorschlag === 'boolean' ? e.vorschlag : undefined }),
+    einstellungen: ohneUndef({ pausen: pausenLesen(e.pausen), vorschlag: typeof e.vorschlag === 'boolean' ? e.vorschlag : undefined, erinnerungen: erinnerungenLesen(e.erinnerungen) }),
     plaene: Array.isArray(o.plaene) ? o.plaene.map(planLesen).filter((x): x is GesundheitsPlan => !!x) : undefined,
+    schuebe: Array.isArray(o.schuebe) ? o.schuebe.map(schubLesen).filter((x): x is Schub => !!x) : undefined,
+    erinnert: erinnertLesen(o.erinnert),
     geaendert: typeof o.geaendert === 'string' ? o.geaendert.slice(0, 40) : undefined,
   });
 }
 
 /** Hat die Person überhaupt etwas eingetragen? (Leerzustand der Oberfläche, Demo.) */
 export const erholungHatInhalt = (s: ErholungStand | null | undefined): boolean =>
-  !!s && (s.programme.length > 0 || s.einheiten.length > 0 || s.behandlungen.length > 0 || s.ziele.length > 0 || !!s.fokus.trim() || (s.plaene?.length ?? 0) > 0);
+  !!s && (s.programme.length > 0 || s.einheiten.length > 0 || s.behandlungen.length > 0 || s.ziele.length > 0 || !!s.fokus.trim() || (s.plaene?.length ?? 0) > 0 || (s.schuebe?.length ?? 0) > 0);
 
 /**
  * Was eine ANDERE Person sieht, mit der die Gesundheit geteilt ist (lesen, nie schreiben): alles außer den Verweisen auf die eigenen
@@ -337,12 +413,16 @@ export const erholungHatInhalt = (s: ErholungStand | null | undefined): boolean 
  * sieht die andere Person ohnehin nur „Belegt“). Die Pausen-Einstellung ist Arbeitsalltag der Person — bleibt bei ihr.
  */
 export function erholungFuerBetrachter(s: ErholungStand): ErholungStand {
+  // 24.12.: Reha-Erinnerungen (Einstellungen) und ihr Riegel bleiben bei der Person selbst.
+  const { erinnert: _r, ...ohneRiegel } = s; void _r;
   return {
-    ...s,
+    ...ohneRiegel,
     behandlungen: s.behandlungen.map(b => ({ ...b, unterlagen: [], termine: b.termine.map(t => { const { terminId: _t, ...rest } = t; void _t; return rest; }) })),
     einstellungen: s.einstellungen.vorschlag === undefined ? {} : { vorschlag: s.einstellungen.vorschlag },
     // 24.12.: Gesundheitspläne in der geteilten Ansicht ohne die Notizen der Check-ins (Befinden/Belastbarkeit bleiben als Zahl).
     ...(s.plaene ? { plaene: s.plaene.map(p => ({ ...p, checkins: p.checkins.map(c => { const { notiz: _n, ...rest } = c; void _n; return rest; }) })) } : {}),
+    // 24.12.: Schübe in der geteilten Ansicht ohne Auslöser und Notiz (eigene Worte) — Tag, Bereich, Seite, Stärke bleiben.
+    ...(s.schuebe ? { schuebe: s.schuebe.map(x => { const { ausloeser: _a, notiz: _n, ...rest } = x; void _a; void _n; return rest; }) } : {}),
   };
 }
 
@@ -386,8 +466,8 @@ function tagePruefen(v: unknown): number[] {
   return Array.from(new Set(v as number[])).sort();
 }
 
-type Liste = 'programme' | 'behandlungen' | 'ziele' | 'einheiten' | 'plaene';
-const LISTEN: readonly Liste[] = ['programme', 'behandlungen', 'ziele', 'einheiten', 'plaene'];
+type Liste = 'programme' | 'behandlungen' | 'ziele' | 'einheiten' | 'plaene' | 'schuebe';
+const LISTEN: readonly Liste[] = ['programme', 'behandlungen', 'ziele', 'einheiten', 'plaene', 'schuebe'];
 const finde = <T extends { id: string }>(l: T[], id: unknown, was: string): T => {
   const x = typeof id === 'string' ? l.find(e => e.id === id) : undefined;
   if (!x) throw new ErholungFehler(404, `${was} nicht gefunden — vielleicht schon entfernt. Neu laden.`);
@@ -401,16 +481,18 @@ const finde = <T extends { id: string }>(l: T[], id: unknown, was: string): T =>
  *   behandlung-termin { id, termin: {tag, uhr?, terminId?, erledigt?}, terminKennung? }  Termin anlegen/ändern
  *   behandlung-termin-weg { id, terminKennung }
  *   ziel            { ziel: {titel, zeitraum, einheiten?, minuten?, programmId?}, id? }
- *   einheit         { einheit: {tag, programmId?, art?, minuten?, notiz?} }   erledigt eintragen (je Programm und Tag einmal)
+ *   einheit         { einheit: {tag, programmId?, art?, minuten?, notiz?, schmerz?, schwierigkeit?, umfang?} }   erledigt eintragen (je Programm und Tag
+ *                   einmal — ist die Einheit des Programms an dem Tag schon da, ergänzen schmerz/schwierigkeit/umfang/notiz sie)
  *   einheit-weg     { id }  bzw. { programmId, tag }  (Abhaken zurücknehmen)
  *   weg             { liste, id }
  *   fokus           { text }
- *   einstellungen   { pausen?, vorschlag? }
+ *   einstellungen   { pausen?, vorschlag?, erinnerungen?: { uebungen?|checkin?|termin?: {an, um?, tage?} | null } }  (null = Erinnerung entfernen)
  *   plan            { plan: {titel, art?, start?, ziel?, stufen?: [{name, bis?, kriterium?, programmId?}], checkinAlleTage?, abgestimmt?, status?}, id? }
  *                   anlegen bzw. ändern (id; `stufen` nur beim Anlegen — danach je Stufe über `plan-stufe`)
  *   plan-stufe      { id, stufe: {name?, bis?, kriterium?, programmId?, erledigt?}, stufeKennung? }  Stufe anlegen/ändern/abhaken
  *   plan-stufe-weg  { id, stufeKennung }
  *   plan-checkin    { id, checkin: {tag, befinden?, belastbar?, notiz?} }  Check-in eintragen (je Plan und Tag einmal — der neue ersetzt)
+ *   schub           { schub: {beginn?, ende?, bereich?, seite?, staerke?, ausloeser?, notiz?}, id? }  anlegen bzw. ändern (id; `ende: null` = wieder offen)
  */
 export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt: string, neueId: (praefix: string) => string = neueKennung): ErholungStand {
   if (!Array.isArray(ops) || !ops.length) throw new ErholungFehler(400, 'Keine Änderungen.');
@@ -511,12 +593,18 @@ export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt:
         const tag = tagPruefen(e.tag);
         const programm = e.programmId !== undefined ? finde(s.programme, e.programmId, 'Programm') : null;
         if (e.art !== undefined && !istErholungArt(e.art)) throw new ErholungFehler(400, 'Unbekannte Erholungsart.');
-        // Ein Programm zählt je Tag einmal (Abhaken ist idempotent) — freie Einheiten dürfen sich wiederholen.
-        if (programm && s.einheiten.some(x => x.programmId === programm.id && x.tag === tag)) break;
+        // 24.12.: Schmerz 0–10, Schwierigkeit 1–5, Umfang in eigenen Worten — alles optional, geprüft (nie still geklemmt).
+        const werte = ohneUndef({
+          schmerz: ganz(e.schmerz, 'Schmerz', 0, 10), schwierigkeit: ganz(e.schwierigkeit, 'Schwierigkeit', 1, 5),
+          umfang: text(e.umfang, 'Umfang', ERHOLUNG_GRENZEN.umfang), notiz: text(e.notiz, 'Notiz', ERHOLUNG_GRENZEN.notiz),
+        });
+        // Ein Programm zählt je Tag einmal (Abhaken ist idempotent) — freie Einheiten dürfen sich wiederholen. Ist sie schon da, ergänzen die Werte sie.
+        const schon = programm ? s.einheiten.find(x => x.programmId === programm.id && x.tag === tag) : undefined;
+        if (schon) { if (Object.keys(werte).length) Object.assign(schon, werte, { am: jetzt }); break; }
         if (s.einheiten.length >= ERHOLUNG_GRENZEN.einheiten) throw new ErholungFehler(413, `Höchstens ${ERHOLUNG_GRENZEN.einheiten} Einheiten im Protokoll — nichts gespeichert.`);
         s.einheiten.push(ohneUndef({
           id: neueId('ee'), tag, programmId: programm?.id, art: (e.art as ErholungArt | undefined) ?? programm?.art ?? 'eigene',
-          minuten: ganz(e.minuten, 'Minuten', 1, 600), notiz: text(e.notiz, 'Notiz', ERHOLUNG_GRENZEN.notiz), am: jetzt,
+          minuten: ganz(e.minuten, 'Minuten', 1, 600), ...werte, am: jetzt,
         }));
         break;
       }
@@ -538,6 +626,7 @@ export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt:
         // … und die Bindung der Plan-Stufen (die Stufe bleibt).
         if (l === 'programme' && s.plaene) s.plaene = s.plaene.map(p => ({ ...p, stufen: p.stufen.map(st => (st.programmId === o.id ? (({ programmId: _p, ...r }) => { void _p; return r; })(st) : st)) }));
         if (l === 'plaene' && s.plaene && !s.plaene.length) delete s.plaene;
+        if (l === 'schuebe' && s.schuebe && !s.schuebe.length) delete s.schuebe;
         break;
       }
       case 'fokus': {
@@ -546,7 +635,8 @@ export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt:
       }
       case 'einstellungen': {
         const e = obj(o.einstellungen); if (!e) throw new ErholungFehler(400, 'Einstellungen fehlen.');
-        for (const k of Object.keys(e)) if (k !== 'pausen' && k !== 'vorschlag') throw new ErholungFehler(400, `Unbekannte Einstellung „${k.slice(0, 40)}“.`);
+        for (const k of Object.keys(e)) if (k !== 'pausen' && k !== 'vorschlag' && k !== 'erinnerungen') throw new ErholungFehler(400, `Unbekannte Einstellung „${k.slice(0, 40)}“.`);
+        if ('erinnerungen' in e) s.einstellungen = erinnerungenAnwenden(s.einstellungen, e.erinnerungen);
         if ('vorschlag' in e) { if (typeof e.vorschlag !== 'boolean') throw new ErholungFehler(400, 'Vorschlag: an oder aus.'); s.einstellungen.vorschlag = e.vorschlag; }
         if ('pausen' in e) {
           const p = obj(e.pausen); if (!p) throw new ErholungFehler(400, 'Pausen: { an, alleMin, von, bis }.');
@@ -617,11 +707,55 @@ export function erholungAnwenden(alt: ErholungStand | null, ops: unknown, jetzt:
         plan.checkins = [...andere, neu].sort((a, b) => a.tag.localeCompare(b.tag));
         break;
       }
+      case 'schub': {
+        const x = obj(o.schub); if (!x) throw new ErholungFehler(400, 'Schub fehlt.');
+        const schuebe = s.schuebe ?? [];
+        const vorher = o.id !== undefined ? finde(schuebe, o.id, 'Schub') : null;
+        if (!vorher && schuebe.length >= ERHOLUNG_GRENZEN.schuebe) throw new ErholungFehler(413, `Höchstens ${ERHOLUNG_GRENZEN.schuebe} Schübe im Protokoll — erst ältere entfernen. Nichts gespeichert.`);
+        if (x.seite !== undefined && x.seite !== null && !(SCHUB_SEITEN as readonly unknown[]).includes(x.seite)) throw new ErholungFehler(400, 'Seite: links, rechts oder beidseits.');
+        const beginn = 'beginn' in x ? tagPruefen(x.beginn, 'Beginn') : vorher?.beginn ?? tagVon(jetzt);
+        const ende = 'ende' in x ? (x.ende === null || x.ende === '' ? undefined : tagPruefen(x.ende, 'Ende')) : vorher?.ende;
+        if (ende && ende < beginn) throw new ErholungFehler(400, 'Ende liegt vor dem Beginn — nichts gespeichert.');
+        const staerke = 'staerke' in x ? ganz(x.staerke, 'Stärke', 0, 10) : vorher?.staerke;
+        if (staerke === undefined) throw new ErholungFehler(400, 'Stärke fehlt (ganze Zahl von 0 bis 10).');
+        const neu: Schub = ohneUndef({
+          id: vorher?.id ?? neueId('sb'), beginn, ende,
+          bereich: 'bereich' in x ? text(x.bereich, 'Bereich', ERHOLUNG_GRENZEN.bereich, true)! : vorher?.bereich ?? text(undefined, 'Bereich', ERHOLUNG_GRENZEN.bereich, true)!,
+          seite: 'seite' in x ? (x.seite === null ? undefined : x.seite as SchubSeite | undefined) : vorher?.seite,
+          staerke,
+          ausloeser: 'ausloeser' in x ? text(x.ausloeser, 'Auslöser', ERHOLUNG_GRENZEN.ausloeser) : vorher?.ausloeser,
+          notiz: 'notiz' in x ? text(x.notiz, 'Notiz', ERHOLUNG_GRENZEN.notiz) : vorher?.notiz,
+          am: jetzt,
+        });
+        s.schuebe = (vorher ? schuebe.map(y => (y.id === vorher.id ? neu : y)) : [...schuebe, neu]).sort((a, b) => a.beginn.localeCompare(b.beginn));
+        break;
+      }
       default:
         throw new ErholungFehler(400, 'Unbekannter Schritt.');
     }
   }
   return s;
+}
+
+/** Reha-Erinnerungen ändern (rein): je Art anlegen/ändern (`{an, um?, tage?}`) oder entfernen (`null`). Ohne Uhrzeit bleibt die bisherige. */
+function erinnerungenAnwenden(e: ErholungEinstellungen, roh: unknown): ErholungEinstellungen {
+  const o = obj(roh); if (!o) throw new ErholungFehler(400, 'Erinnerungen: { uebungen?, checkin?, termin? }.');
+  const neu: RehaErinnerungen = { ...(e.erinnerungen ?? {}) };
+  for (const k of Object.keys(o)) {
+    if (!(REHA_ERINNERUNG_ARTEN as readonly string[]).includes(k)) throw new ErholungFehler(400, `Unbekannte Erinnerung „${k.slice(0, 40)}“ — uebungen, checkin oder termin.`);
+    const art = k as RehaErinnerungArt;
+    if (o[art] === null) { delete neu[art]; continue; }
+    const x = obj(o[art]); if (!x) throw new ErholungFehler(400, 'Erinnerung: { an, um, tage? }.');
+    if (typeof x.an !== 'boolean') throw new ErholungFehler(400, 'Erinnerung: an oder aus.');
+    if (x.um !== undefined && (typeof x.um !== 'string' || !UHR.test(x.um))) throw new ErholungFehler(400, 'Erinnerung: Uhrzeit als HH:MM.');
+    const um = (x.um as string | undefined) ?? neu[art]?.um;
+    if (!um) throw new ErholungFehler(400, 'Erinnerung: Uhrzeit als HH:MM fehlt.');
+    if (x.tage !== undefined && art !== 'uebungen') throw new ErholungFehler(400, 'Wochentage gibt es nur bei der Erinnerung an die Übungen.');
+    const tage = art === 'uebungen' ? ('tage' in x ? tagePruefen(x.tage) : neu[art]?.tage ?? []) : [];
+    neu[art] = { an: x.an, um, ...(tage.length ? { tage } : {}) };
+  }
+  const { erinnerungen: _alt, ...rest } = e; void _alt;
+  return Object.keys(neu).length ? { ...rest, erinnerungen: neu } : rest;
 }
 
 /** Eine Plan-Stufe prüfen und bauen (rein). `erledigt: true` stempelt den Tag (`jetzt`), `false` nimmt ihn zurück. */

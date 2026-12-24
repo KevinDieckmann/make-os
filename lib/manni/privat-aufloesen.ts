@@ -12,7 +12,7 @@
 import type { Fehlerklasse } from '@/lib/werkzeuge/vertrag';
 import { klasseAusStatus } from '@/lib/werkzeuge/vertrag';
 import type { AktionDef } from './aktionen/typen';
-import { MENSCH_NOTIZ_MAX, PRIVAT_GESUNDHEIT, PRIVAT_SYSTEM_FELD, WOCHENCHECK_GESUNDHEIT } from './aktionen/privat';
+import { MENSCH_NOTIZ_MAX, PRIVAT_GESUNDHEIT, PRIVAT_SYSTEM_FELD, WOCHENCHECK_GESUNDHEIT, programmeAus } from './aktionen/privat';
 
 export type PrivatAufloesung =
   | { ok: true; felder: Record<string, unknown> }
@@ -83,6 +83,23 @@ export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<strin
       if (r.status >= 400) return nichtLesbar(r);
       const programme = liste((r.json.erholung as { programme?: unknown } | null)?.programme);
       if (!programme.some(p => p.id === f.programm)) return nein('nicht_gefunden', 'Nicht vorbereitet: Dieses Programm gibt es nicht — sieh mit routinen_lage (teil „erholung“) nach der Kennung.');
+    }
+    // 24.12.: Reha-Tagebuch — Plan (mit Check-in) und JEDES Programm müssen im EIGENEN Bestand stehen; sonst keine Karte (nie halb).
+    if (def.id === 'reha_tagebuch') {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const e = (r.json.erholung ?? {}) as Record<string, unknown>;
+      const ids = new Set(liste(e.programme).map(p => p.id));
+      if (programmeAus(f.programme).some(p => !ids.has(p))) return nein('nicht_gefunden', 'Nicht vorbereitet: Ein genanntes Programm gibt es nicht (mehr) — sieh mit gesundheit_lage teil „reha“ nach den Kennungen.');
+      if (f.plan !== undefined && !liste(e.plaene).some(p => p.id === f.plan)) return nein('nicht_gefunden', 'Nicht vorbereitet: Diesen Gesundheitsplan gibt es nicht (mehr) — sieh mit gesundheit_lage nach der Kennung.');
+    }
+    // 24.12. (Schmerz & Schübe): ändern/beenden nur einen Schub aus dem EIGENEN Protokoll; das Ende nie vor dem Beginn.
+    if (def.id === 'reha_schub' && f.schub !== undefined) {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const x = liste(((r.json.erholung ?? {}) as Record<string, unknown>).schuebe).find(y => y.id === f.schub);
+      if (!x) return nein('nicht_gefunden', 'Nicht vorbereitet: Diesen Schub gibt es nicht (mehr) — sieh mit gesundheit_lage teil „reha“ nach der Kennung.');
+      if (f.ende !== undefined && String(f.ende) < String(f.beginn ?? x.beginn)) return nein('eingabe', 'Nicht vorbereitet: Das Ende läge vor dem Beginn des Schubs.');
     }
     // 24.12.: Programm anpassen, Behandlungstermin, Gesundheitspläne — der Eintrag muss im EIGENEN Bestand stehen (Kennung aus gesundheit_lage).
     if (BEZUG_ERHOLUNG[def.id]) {

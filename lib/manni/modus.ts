@@ -100,7 +100,7 @@ export const MODUS_INHALT: Readonly<Record<MissionModus, ModusInhalt>> = {
     // 19.12.: wartende Freigaben des Privat-Fachs (nur die Zahl offener Karten, gelesen über `vorschlaegeFuer`).
     runde: ['aufgabe', 'routine', 'frist', 'vereinbarung', 'freigabe'],
     ticker: true, auftraege: true, festeLaeufe: false, regeln: false, cockpit: false,
-    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild-privat', 'haushalt', 'gesundheit', 'ernaehrung', 'familie']),
+    werkzeugBereiche: new Set([...WERKZEUG_BEIDE, 'lagebild-privat', 'haushalt', 'gesundheit', 'ernaehrung', 'familie', 'privat-notizen']),
   },
 };
 

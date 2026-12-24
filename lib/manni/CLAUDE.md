@@ -979,3 +979,12 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   („Messe“, „Veranstaltung“). Beschreibt der Satz eine Person nur über eine Art („ein neuer Lead aus dem Netzwerk“), sucht Manni zuerst — Platzhalter nur ohne Treffer.
 - **Vorschau aus sauberem Stand:** solange ein Agent im Worktree arbeitet, baut die Demo aus einem eigenen Worktree am letzten Commit (Skript `bau-sauber.sh` im
   Scratchpad) — offene Arbeit gelangt so nie in den Bau oder die Prüfgespräche.
+
+## Reha & Privat-Vault (24.12.; Bereichsregeln in `lib/gesundheit/CLAUDE.md` › Reha und `lib/brain/CLAUDE.md` › Privat-Vault)
+- Neue Werkzeuge `privat_notizen` (lesen) · `privat_notiz` (Rechteklasse `intern` wie `familie_eintrag`: der Lauf prüft Sicht/Konto selbst und legt NUR eine Karte),
+  beide `bereich: 'privat'`, Bereich `privat-notizen` nur in `MODUS_INHALT.privat`. Neue Karten `reha_erinnerung` · `reha_tagebuch` · `reha_rezept_aufgabe`
+  (Katalog in `tests/manni-rechte.test.ts`), neue Bild-Art `reha-woche` (Rang 16). Folgeschritt nach dem Ja: `reha_tagebuch` → Zeile im Privat-Vault.
+  Seit 24.12. spät auch `reha_schub` (Schub-Protokoll) und Schmerz/Schwierigkeit an `erholung_einheit`/`reha_tagebuch` (Regeln in `lib/gesundheit/CLAUDE.md` › Schmerz & Schübe).
+
+
+Wirkung & Jahr (24.12.): Bilder `wirkung` (Rang 17) und `jahr` (Rang 18) über `gesundheit_lage` Teil `wirkung`/`jahr`; Regeln in `lib/gesundheit/CLAUDE.md`. Rückschau im Privat-Vault: `privat_notizen { rueckschau: true }` (`privatRueckschau`, Fenster ±3 Tage um 1 Jahr / 3 Monate / 1 Monat, Wächter `tests/privat-rueckschau.test.ts`).

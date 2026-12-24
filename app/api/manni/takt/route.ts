@@ -99,6 +99,8 @@ export async function POST(req: Request) {
   // Schlaf-Hilfe (09.10.): Abend-Erinnerung zur Schlafenszeit je Person mit eingeschalteter Erinnerung und Einwilligung (a) — einmal je Tag
   // (Riegel im eigenen Bestand), Glocke immer, Handy nur auf Wunsch, beides neutral. Ohne KI, nie blockierend (lib/gesundheit/alltag-server.ts).
   if (laufInArt('schlaf')) void import('@/lib/gesundheit/alltag-server').then(m => m.schlafJobsImTakt()).catch(() => {});
+  // 24.12.: Reha-Erinnerungen (Übungen · Check-in · Termin morgen) — nur Glocke an die Person selbst, Riegel je Art und Tag.
+  if (laufInArt('schlaf')) void import('@/lib/gesundheit/reha-server').then(m => m.rehaErinnerungenImTakt()).catch(() => {});
   // Routinen 2 (10.10.): Erinnerungen aufs Handy — nur mit der Einstellung der Person und Einwilligung (a), neutral, einmal je Routine und Uhrzeit
   // (Riegel im eigenen Bestand). Die Glocke leitet ohne Takt ab. Ohne KI, nie blockierend (lib/planung/routinen-takt.ts).
   void import('@/lib/planung/routinen-takt').then(m => m.routinenErinnerungenImTakt()).catch(() => {});

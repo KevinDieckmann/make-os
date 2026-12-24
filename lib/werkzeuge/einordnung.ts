@@ -329,6 +329,10 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   gesundheit_lage: z('lesen'),
   // 24.12.: Lebens-Überblick Privat — nur Zahlen, Tage, feste Wörter, Kennungen.
   leben_lage: z('lesen', { kategorie: 'aufgaben' }),
+  // 24.12.: Privat-Vault (eigener Ordner + Gemeinsam, nur Modus Privat; lib/brain/privat-vault*.ts).
+  privat_notizen: z('lesen', { fremd: 'privat-notizen', gekapselt: true, kategorie: 'brain', bereich: 'privat' }),
+  // intern wie familie_eintrag: der Lauf prüft Sicht und Konto selbst und legt nur eine Karte (geschrieben wird erst nach dem Ja).
+  privat_notiz: z('intern', { kategorie: 'brain', bereich: 'privat' }),
   einkauf_lage: z('lesen', { kategorie: null }),
   essen_planen: z('intern', { kategorie: null }),
   training_eintragen: z('intern'),

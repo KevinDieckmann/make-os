@@ -10,6 +10,8 @@
 //                     die 30 Tage davor, Schlafschuld, Trainings der letzten 14 Tage, Stand der Verbindung (nie Adresse/Kennung) + Bild mit Verlaufslinien
 //         heute       Tagesform: Recovery heute, Schlaf letzte Nacht gegen Bedarf, Strain gestern → ruhig · normal · kräftig gegen die EIGENE Grundlinie,
 //                     als Vorschlag für die Planung (Karte über plan_block) — keine medizinische Bewertung + Bild (drei Balken mit Grundlinie)
+//         reha        Reha-Woche (24.12.): Übungen je Tag gegen Soll, Check-ins, Stufe, nächster Termin, Rezept-Rest (≤ 2 offen → Karte
+//                     reha_rezept_aufgabe), Erinnerungen an/aus, Kennungen für reha_tagebuch / erholung_behandlung_termin / freie_zeit + Bild
 //   Nur der Spiegel bzw. die Bestände — keine Live-Anfrage an WHOOP aus dem Werkzeug. Ampel nur gegen die eigene Grundlinie, nie gegen Normwerte.
 // Liest nur; Schreiben geht über die Karten (lib/manni/aktionen/privat.ts: gesundheitsplan_*, erholung_*). Kein Rat: die Antwort beschreibt die eigenen
 // Angaben, Behandlungsfragen gehören zu Ärztin/Arzt bzw. Therapie (`PLAN_HINWEIS`).
@@ -21,7 +23,7 @@ import { andererModusSatz } from './modus';
 
 type Lauf = (input: Record<string, unknown>, origin: string, person?: string, kontext?: WerkzeugKontext) => Promise<WerkzeugRueckgabe>;
 
-export const GESUNDHEIT_TEILE = ['woche', 'plaene', 'routinen', 'behandlungen', 'koerper', 'heute'] as const;
+export const GESUNDHEIT_TEILE = ['woche', 'plaene', 'routinen', 'behandlungen', 'koerper', 'heute', 'reha', 'zettel', 'wirkung', 'jahr'] as const;
 export type GesundheitTeil = (typeof GESUNDHEIT_TEILE)[number];
 
 const KEINE_PERSON = 'Nicht ausgeführt: Dieses Werkzeug braucht eine angemeldete Person (kein Systemlauf).';
@@ -136,6 +138,61 @@ async function behandlungenTeil(person: string, heute: string): Promise<Werkzeug
   ].join('\n'));
 }
 
+// ── Reha-Woche (24.12.) ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+async function rehaTeil(person: string, heute: string): Promise<WerkzeugRueckgabe> {
+  const [{ erholungLaden }, { rehaWoche, REZEPT_REST_AB, REZEPT_AUFGABE_TITEL, REHA_ERINNERUNG_WORT, schmerzZuletzt, schuebeAktuell, schubZeile, SCHUB_KUERZLICH_TAGE }, { PLAN_HINWEIS, REHA_ERINNERUNG_ARTEN }, { rehaWocheBild }] = await Promise.all([
+    import('@/lib/gesundheit/erholung-server'), import('@/lib/gesundheit/reha'), import('@/lib/gesundheit/erholung'), import('./antwort-bild-gesundheit'),
+  ]);
+  const { erholung } = await erholungLaden(person);
+  if (!erholung) return erfolg(`Reha: noch nichts angelegt. Wege als Karte: erholung_programm (Übungen), gesundheitsplan_anlegen (Art reha, Stufen so, wie die Therapie sie vorgibt), erholung_behandlung (Serie mit Anzahl). ${PLAN_HINWEIS}`);
+  const w = rehaWoche(erholung, heute);
+  const bild = rehaWocheBild(w);
+  const programme = erholung.programme.filter(p => p.status === 'aktiv');
+  const plan = w.plan ? (erholung.plaene ?? []).find(p => p.id === w.plan!.id) : undefined;
+  const behandlungen = erholung.behandlungen.filter(b => b.status === 'laeuft');
+  const er = erholung.einstellungen.erinnerungen ?? {};
+  const knapp = w.rezept.filter(r => r.knapp);
+  // 24.12. (Schmerz & Schübe): nur eingetragene Zahlen und Tage — keine Bewertung, kein Trend-Urteil, keine Schwelle.
+  const schmerz = programme.map(p => ({ p, l: schmerzZuletzt(erholung, p.id) })).filter(x => x.l.length);
+  const sb = schuebeAktuell(erholung, heute);
+  return erfolg([
+    `Reha-Woche der Person (eigene Angaben, Mo–So ab ${w.von}). ${PLAN_HINWEIS} ${RAT}`,
+    `- Übungen: ${w.woche.ist}${w.woche.soll ? ` von ${w.woche.soll}` : ''} diese Woche · je Tag ${w.tage.map(t => `${wt(t.tag)} ${t.ist}${t.soll ? `/${t.soll}` : ''}`).join(', ')}`,
+    programme.length ? `- Aktive Programme (Kennung für reha_tagebuch „programme“ bzw. erholung_einheit): ${programme.map(p => `${p.name} (${p.id})`).join('; ')}` : '- Keine aktiven Programme.',
+    w.plan && plan ? `- Plan „${plan.titel}“ (${plan.id}): Stufe ${w.plan.stufe ?? '–'} von ${w.plan.stufen}${w.plan.naechsterCheckin ? ` · nächster Check-in ${w.plan.naechsterCheckin}${w.plan.checkinUeberfaellig ? ' (überfällig)' : ''}` : ''}${w.plan.checkins.length ? ` · Check-ins zuletzt: ${w.plan.checkins.map(c => `${c.tag}${c.befinden ? ` Befinden ${c.befinden}/5` : ''}${c.belastbar ? ` belastbar ${c.belastbar}/5` : ''}`).join('; ')}` : ''}` : '- Kein aktiver Gesundheitsplan (für Check-ins im Tagebuch nötig).',
+    behandlungen.length ? `- Behandlungsserien (Kennung = „behandlung“ für erholung_behandlung_termin): ${behandlungen.map(b => `${b.art} (${b.id})`).join('; ')}` : '- Keine laufende Behandlungsserie.',
+    `- Nächster Termin: ${w.naechsterTermin ? `${w.naechsterTermin.tag}${w.naechsterTermin.uhr ? ` ${w.naechsterTermin.uhr}` : ''} (Serie ${w.naechsterTermin.behandlung})` : 'keiner eingetragen'}${w.termineOffenVorbei ? ` · ${w.termineOffenVorbei} vergangene Termine ohne Haken (abhaken mit erholung_behandlung_termin, erledigt: true)` : ''}`,
+    w.rezept.length ? `- Rezept-Rest: ${w.rezept.map(r => `Serie ${r.id}: ${r.offen} von ${r.geplant} offen`).join('; ')}` : '- Rezept-Rest: keine laufende Serie mit geplanter Anzahl.',
+    schmerz.length ? `- Schmerz je Einheit (eigene Angaben 0–10, älteste zuerst): ${schmerz.map(({ p, l }) => `${p.name} (${p.id}): ${l.map(x => `${x.tag} ${x.schmerz}${x.schwierigkeit !== undefined ? ` (Schwierigkeit ${x.schwierigkeit}/5)` : ''}`).join(', ')}`).join('; ')}` : '- Schmerz je Einheit: nichts eingetragen.',
+    sb.offen.length ? `- Offene Schübe (Kennung für reha_schub „schub“): ${sb.offen.map(x => `${schubZeile(x, { mitWorten: false })} (${x.id})`).join('; ')}` : '- Offene Schübe: keine eingetragen.',
+    sb.kuerzlich.length ? `- In den letzten ${SCHUB_KUERZLICH_TAGE} Tagen beendet: ${sb.kuerzlich.map(x => `${schubZeile(x, { mitWorten: false })} (${x.id})`).join('; ')}` : '',
+    knapp.length ? `- Hinweis: ${knapp.length === 1 ? 'eine Serie hat' : `${knapp.length} Serien haben`} höchstens ${REZEPT_REST_AB} offene Termine — biete die Karte reha_rezept_aufgabe an („${REZEPT_AUFGABE_TITEL}“, privat, nur ich). Keine Bewertung, ob weitere Termine nötig sind — das entscheidet die Ärztin/der Arzt.` : '',
+    `- Erinnerungen: ${REHA_ERINNERUNG_ARTEN.map(a => `${REHA_ERINNERUNG_WORT[a]} ${er[a]?.an ? `an ${er[a]!.um}${er[a]!.tage?.length ? ` (Tage ${er[a]!.tage!.join(',')})` : ''}` : 'aus'}`).join(' · ')} — ändern als Karte reha_erinnerung (nur Glocke, ohne Werte).`,
+    'Termin in freie Zeit legen: erst freie_zeit (Tag/Dauer), dann erholung_behandlung_termin mit behandlung = Kennung der Serie, tag und uhr aus dem freien Fenster. Den Kalender-Eintrag legt die Person selbst an (oder plan_block als Karte).',
+    'Tagebuch per Sprache: EINE Karte reha_tagebuch mit tag, plan (Kennung oben), befinden/belastbar nur als genannte Zahl 1–5, notiz in ihren Worten und programme (Kennungen oben) — bei genau einem Programm auch schmerz 0–10, schwierigkeit 1–5, umfang; Unklares leer lassen, nie raten.',
+    'Schub per Sprache: EINE Karte reha_schub (neu: beginn, bereich in ihren Worten, staerke nur als genannte Zahl 0–10, optional seite, ausloeser, notiz; beenden: schub = Kennung oben + ende). Schmerz/Schub nur wiederholen, nie deuten, nie raten, ob etwas zu viel war — das klärt die Person mit Ärztin/Arzt bzw. Therapie.',
+    'Gesprächszettel vor einem Arzt- oder Therapietermin: gesundheit_lage teil „zettel“ — legt eine Karte für eine private Notiz im Privat-Vault bereit.',
+    'Die Ansicht heißt „erholung“.',
+  ].filter(Boolean).join('\n'), bild ? { bild } : undefined);
+}
+
+/** 24.12. (Block C): Gesprächszettel aus den EIGENEN Einträgen seit dem letzten wahrgenommenen Termin → Karte „private Notiz anlegen“ im Privat-Vault
+ *  (Ordner Gesundheit, nur die Person). Geschrieben wird erst nach dem Ja; ohne eingerichteten Privat-Vault kommt der Zettel als Text zurück. */
+async function zettelTeil(i: Record<string, unknown>, person: string, heute: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
+  const [{ erholungLaden }, { gespraechszettel, zettelPfad }, { privatNotizLauf }] = await Promise.all([
+    import('@/lib/gesundheit/erholung-server'), import('@/lib/gesundheit/reha'), import('./privat-vault-werkzeuge'),
+  ]);
+  const { erholung } = await erholungLaden(person);
+  if (!erholung) return erfolg('Gesprächszettel: noch keine eigenen Einträge (Übungen, Check-ins, Termine) — nichts zusammenzufassen.');
+  const seit = typeof i.seit === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.seit) && i.seit <= heute ? i.seit : undefined;
+  const z = gespraechszettel(erholung, heute, { seit });
+  const r = await privatNotizLauf({ art: 'anlegen', pfad: zettelPfad(heute), text: z.text, grund: 'Gesprächszettel vor dem Termin' }, '', person, kontext);
+  const kopf = `Gesprächszettel ${z.seit} bis ${z.bis}: ${z.checkins} Check-ins, ${z.einheiten} Übungseinheiten, ${z.schuebe} Schübe. Nur eigene Einträge, keine Bewertung — sag das so und biete an, Fragen für den Termin zu ergänzen.`;
+  if (typeof r !== 'string' && r.art === 'braucht_freigabe') return { ...r, meldung: `${kopf}\n${r.meldung}` };
+  return erfolg(`${kopf}\nDie Notiz konnte nicht vorbereitet werden (${typeof r === 'string' ? r : r.meldung}) — hier der Zettel als Text:\n${z.text}`);
+}
+
 // ── Körper & Tagesform (WHOOP-Spiegel bzw. eigene Vitalwerte) ─────────────────────────────────────────────────────────────────────
 
 export const KOERPER_OHNE_WERTE = 'Noch keine Körperwerte in den letzten 60 Tagen. Wege: WHOOP verbinden unter Einstellungen › Verbindungen (/os/verbindungen) — danach gleicht MAKE OS von selbst ab — oder den Morgen-Check unter Gesundheit eintragen (/os/gesundheit). Sag das ruhig, ohne Druck.';
@@ -230,6 +287,52 @@ async function heuteTeil(person: string, heute: string): Promise<WerkzeugRueckga
   ].join('\n'), bild ? { bild } : undefined);
 }
 
+// ── Wirkungs-Liste & Jahres-Raster (24.12.; Rechnung rein in lib/gesundheit/wirkung.ts, Leser lib/gesundheit/wirkung-server.ts) ─────────────
+
+/** „Was hing mit meiner Erholung zusammen?“ — eigene Ja/Nein-Verhalten gegen die Recovery am Morgen danach. Nur beschreiben, nie raten. */
+async function wirkungTeil(person: string, heute: string): Promise<WerkzeugRueckgabe> {
+  const [{ wirkungListe, wirkungZeileSatz, WIRKUNG, WIRKUNG_SATZ, WIRKUNG_SCHWELLEN }, { verhaltenLesen, recoveryJeTag }, { wirkungBild, wirkungRoutinenNummern }] = await Promise.all([
+    import('@/lib/gesundheit/wirkung'), import('@/lib/gesundheit/wirkung-server'), import('./antwort-bild-gesundheit'),
+  ]);
+  const d = await koerperDaten(person, heute);
+  const recovery = recoveryJeTag(d.tage);
+  const l = wirkungListe(heute, recovery, await verhaltenLesen(person, heute, d));
+  const bild = wirkungBild(l);
+  const nr = wirkungRoutinenNummern(l);
+  const regel = `Regel: je Verhalten Recovery am Morgen danach an Ja- gegen Nein-Tage der letzten ${WIRKUNG.tage} Tage, gezeigt erst ab ${WIRKUNG.mindestJa} Ja- und ${WIRKUNG.mindestNein} Nein-Tagen; ab ${WIRKUNG_SCHWELLEN.deutlich} Punkten „deutlich“, ab ${WIRKUNG_SCHWELLEN.spuerbar} Punkten „höher/niedriger“, sonst „kaum Unterschied“.`;
+  const kopf = `Was hing mit der Erholung zusammen (eigene Einträge ${l.von} bis ${l.bis}, ${l.tageMitRecovery} Tage mit Recovery am Folgetag; Quelle Recovery: ${d.quelle === 'whoop' ? 'WHOOP-Spiegel' : 'eigene Vitalwerte'}). ${RAT} Beschreibe nur, was die Zahlen zeigen — KEIN Rat, keine Empfehlung („solltest“, „lieber“, „mehr davon“ sind tabu), keine Ursache. Sag den festen Satz wörtlich: „${WIRKUNG_SATZ}“`;
+  if (!l.zeilen.length) return erfolg([kopf, regel, `Noch kein Verhalten mit genug Tagen${l.zuWenig ? ` (${l.zuWenig} Verhalten mit zu wenigen Tagen)` : ''}${l.tageMitRecovery ? '' : ' — es gibt noch keine Recovery-Werte (WHOOP verbinden oder Morgen-Check eintragen)'}. Sag das ruhig, ohne Druck.`].join('\n'), bild ? { bild } : undefined);
+  return erfolg([
+    kopf, regel,
+    ...l.zeilen.map(z => `- ${wirkungZeileSatz(z)}${z.art === 'routine' ? ` (im Bild „Routine ${nr.get(z.schluessel)}“)` : ''}`),
+    l.weitere ? `- und ${l.weitere} weitere` : '',
+    l.zuWenig ? `- ${l.zuWenig} Verhalten mit noch zu wenigen Tagen (nur gezählt).` : '',
+    'Die Ansicht heißt „gesundheit“ (Gesundheit).',
+  ].filter(Boolean).join('\n'), bild ? { bild } : undefined);
+}
+
+/** Jahres-Raster: eigene Übungs-/Trainingseinheiten je Tag über 52 Wochen (+ Recovery als zweite Sicht). Pausen sind normal — keine Serie. */
+async function jahrTeil(person: string, heute: string): Promise<WerkzeugRueckgabe> {
+  const [{ jahrDaten, tagPlus, JAHR }, { einheitenJeTag, recoveryJeTag }, { jahrBild }] = await Promise.all([
+    import('@/lib/gesundheit/wirkung'), import('@/lib/gesundheit/wirkung-server'), import('./antwort-bild-gesundheit'),
+  ]);
+  const d = await koerperDaten(person, heute);
+  const j = jahrDaten(heute, await einheitenJeTag(person, heute, d), recoveryJeTag(d.tage));
+  const bild = jahrBild(j);
+  const bisher = j.einheiten.filter(v => v !== null).length;
+  const tage = j.einheiten.filter(v => !!v).length, summe = j.einheiten.reduce<number>((a, v) => a + (v ?? 0), 0);
+  const rec = j.recovery.filter((v): v is number => v !== null);
+  const monate = new Map<string, number>();
+  for (let i = 0; i < JAHR.zellen; i++) { const v = j.einheiten[i]; if (v) { const m = tagPlus(j.von, i).slice(0, 7); monate.set(m, (monate.get(m) ?? 0) + v); } }
+  return erfolg([
+    `Jahres-Raster der Person (eigene Einträge ab ${j.von}, 52 Wochen): Übungs-, Reha- und Trainingseinheiten je Tag, zweite Sicht Recovery. ${RAT} Beschreibe ruhig, ohne Druck: Pausen sind normal, keine Serie, kein „du hast nachgelassen“, keine Empfehlung.`,
+    `- Tage mit mindestens einer Einheit: ${tage} von ${bisher} · zusammen ${summe} Einheiten`,
+    monate.size ? `- Einheiten je Monat: ${[...monate].map(([m, n]) => `${m} ${n}`).join(' · ')}` : '',
+    rec.length ? `- Recovery an ${rec.length} Tagen erfasst, Schnitt ${Math.round(rec.reduce((a, x) => a + x, 0) / rec.length)} %` : '- Recovery: keine Werte im Jahr',
+    'Die Ansicht heißt „erholung“ (Gesundheit › Erholung).',
+  ].filter(Boolean).join('\n'), bild ? { bild } : undefined);
+}
+
 async function gesundheitLage(i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
   // 24.12. (Sicherheitsprüfung): streng „nur Privat“ wie die Karten (aktion-werkzeug) — ein Gespräch ohne festen Bereich bekommt keine Gesundheitswerte.
@@ -244,6 +347,10 @@ async function gesundheitLage(i: Record<string, unknown>, _o: string, person?: s
   if (teil === 'behandlungen') return behandlungenTeil(person, heute);
   if (teil === 'koerper') return koerperTeil(person, heute);
   if (teil === 'heute') return heuteTeil(person, heute);
+  if (teil === 'reha') return rehaTeil(person, heute);
+  if (teil === 'zettel') return zettelTeil(i, person, heute, kontext);
+  if (teil === 'wirkung') return wirkungTeil(person, heute);
+  if (teil === 'jahr') return jahrTeil(person, heute);
   return wocheTeil(person, heute);
 }
 
@@ -260,7 +367,7 @@ export const GESUNDHEIT_REGISTER: Record<string, { gruppe: string; risiko: Risik
 export const GESUNDHEIT_WERKZEUG_DEFS = [
   {
     name: 'gesundheit_lage',
-    description: 'Liest die EIGENE Gesundheit der Person (nur Modus Privat, nur mit ihrer Einwilligung) und zeigt ein Bild: teil „woche“ (Vorgabe) = „Wie geht es mir diese Woche?“ mit Schlaf, Recovery, Strain, Routinen und Erholung je Tag · „plaene“ = Gesundheitspläne (Reha, Wiedereinstieg, Gesundheitsziel) mit Stufen, Kennungen, nächstem Check-in · „routinen“ = Routinen der Woche als Raster mit Serie · „behandlungen“ = Behandlungsserien mit Terminen · „koerper“ = Körperwerte der letzten 30 Tage (WHOOP bzw. Morgen-Check): Recovery, HRV, Ruhepuls, Schlaf, Strain je mit Schnitt, letztem Wert und Trend, Schlafschuld, Trainings der letzten 14 Tage, Stand der WHOOP-Verbindung („Zeig mir meine WHOOP-Werte“, „Wie war mein Schlaf?“, „HRV-Trend“, „Wie viel hab ich trainiert?“) · „heute“ = Tagesform heute (Recovery, Schlaf gegen Bedarf, Strain gestern → ruhig · normal · kräftig gegen den eigenen Schnitt; „Wie fit bin ich heute?“, „Wie ist meine Recovery?“). Vergleiche nur mit dem eigenen Schnitt, nie mit Normwerten. Nutze es vor jeder Karte zu Plänen/Behandlungen (Kennungen). Keine Diagnose, kein Behandlungsrat — bei Behandlung: mit Ärztin/Arzt bzw. Therapie abstimmen.',
-    input_schema: { type: 'object', properties: { teil: { type: 'string', enum: [...GESUNDHEIT_TEILE], description: 'Vorgabe woche' } }, required: [], additionalProperties: false },
+    description: 'Liest die EIGENE Gesundheit der Person (nur Modus Privat, nur mit ihrer Einwilligung) und zeigt ein Bild: teil „woche“ (Vorgabe) = „Wie geht es mir diese Woche?“ mit Schlaf, Recovery, Strain, Routinen und Erholung je Tag · „plaene“ = Gesundheitspläne (Reha, Wiedereinstieg, Gesundheitsziel) mit Stufen, Kennungen, nächstem Check-in · „routinen“ = Routinen der Woche als Raster mit Serie · „behandlungen“ = Behandlungsserien mit Terminen · „koerper“ = Körperwerte der letzten 30 Tage (WHOOP bzw. Morgen-Check): Recovery, HRV, Ruhepuls, Schlaf, Strain je mit Schnitt, letztem Wert und Trend, Schlafschuld, Trainings der letzten 14 Tage, Stand der WHOOP-Verbindung („Zeig mir meine WHOOP-Werte“, „Wie war mein Schlaf?“, „HRV-Trend“, „Wie viel hab ich trainiert?“) · „reha“ = Reha-Woche: Übungen je Tag gegen Soll, Check-ins, Stufe, nächster Termin, Rezept-Rest, Erinnerungen, Schmerz je Einheit, offene und kürzlich beendete Schübe, Kennungen für reha_tagebuch, reha_schub und erholung_behandlung_termin („Wie läuft meine Reha?“, „Schmerz heute 4 von 10“, „Ich hab einen Schub“, „Trag ein: Übungen gemacht, Befinden 4“) · „zettel“ = Gesprächszettel vor einem Arzt-/Therapietermin aus den eigenen Einträgen seit dem letzten Termin, als Karte für den Privat-Vault („Bereite mich auf meinen Physio-Termin vor“) · „wirkung“ = Was hing mit meiner Erholung zusammen: eigene Ja/Nein-Verhalten der letzten 90 Tage (Routinen, Reha-Übungen, Erholungsarten, Training) gegen die Recovery am Morgen danach, ab 5/5 Tagen, nur beschreibend — Zusammenhang, keine Ursache, nie ein Rat („Was tut meiner Recovery gut?“, „Hängt meine Erholung mit den Übungen zusammen?“) · „jahr“ = Jahres-Raster der eigenen Übungs-/Trainingseinheiten je Tag über 52 Wochen, Recovery als zweite Sicht („Zeig mein Jahr“, „Wie regelmäßig war ich dieses Jahr?“) · „heute“ = Tagesform heute (Recovery, Schlaf gegen Bedarf, Strain gestern → ruhig · normal · kräftig gegen den eigenen Schnitt; „Wie fit bin ich heute?“, „Wie ist meine Recovery?“). Vergleiche nur mit dem eigenen Schnitt, nie mit Normwerten. Nutze es vor jeder Karte zu Plänen/Behandlungen (Kennungen). Keine Diagnose, kein Behandlungsrat — bei Behandlung: mit Ärztin/Arzt bzw. Therapie abstimmen.',
+    input_schema: { type: 'object', properties: { teil: { type: 'string', enum: [...GESUNDHEIT_TEILE], description: 'Vorgabe woche' }, seit: { type: 'string', description: 'Nur teil zettel: Beginn JJJJ-MM-TT (Vorgabe: letzter wahrgenommener Termin, sonst 28 Tage)' } }, required: [], additionalProperties: false },
   },
 ];

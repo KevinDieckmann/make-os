@@ -183,6 +183,8 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   routinen_lage: 'liest die Routinen von heute',
   gesundheit_lage: 'liest deine eigene Gesundheit',
   leben_lage: 'liest den Lebens-Überblick',
+  privat_notizen: 'liest deine privaten Notizen',
+  privat_notiz: 'bereitet eine private Notiz vor',
   haut_eintrag: 'trägt ins Tagebuch ein',
   journal_eintrag: 'trägt ins Journal ein',
   streak_eintrag: 'trägt den Streak ein',

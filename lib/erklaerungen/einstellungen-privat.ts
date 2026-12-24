@@ -112,6 +112,25 @@ export const EINSTELLUNGEN_PRIVAT = {
     an: 'Du bekommst zur gewählten Zeit die Erinnerung; die nächste Pause steht in der Zeile.',
     aus: 'Keine Pausen-Erinnerungen.',
   },
+  // 24.12.: Reha-Erinnerungen — nur in die eigene Glocke, fester Text ohne Werte.
+  'gesundheit.erholung.erinnerungUebungen': {
+    was: 'Erinnert dich in der eigenen Glocke an deine Übungen — zur gewählten Uhrzeit, an den gewählten Wochentagen (keiner gewählt = jeden Tag), nur wenn an dem Tag ein Programm dran ist.',
+    beispiel: 'Du stellst 18:00 an Montag, Mittwoch und Freitag ein. Am Mittwoch um 18:00 steht in der Glocke „Zeit für deine Übungen“ — ohne Werte, ohne Namen.',
+    an: 'Die Erinnerung kommt zur Uhrzeit in die Glocke, kein Push, keine Nachricht nach außen.',
+    aus: 'Keine Erinnerung an die Übungen; Uhrzeit und Tage bleiben gespeichert.',
+  },
+  'gesundheit.erholung.erinnerungCheckin': {
+    was: 'Erinnert dich in der eigenen Glocke, wenn in einem deiner Gesundheitspläne ein Check-in fällig ist — zur gewählten Uhrzeit.',
+    beispiel: 'Dein Plan hat alle 7 Tage einen Check-in. Am fälligen Tag um 09:00 steht in der Glocke „Check-in fällig“; du trägst Befinden und Belastbarkeit selbst ein.',
+    an: 'Am Tag eines fälligen Check-ins kommt die Erinnerung zur Uhrzeit in die Glocke.',
+    aus: 'Keine Erinnerung an Check-ins; der Check-in bleibt im Plan sichtbar.',
+  },
+  'gesundheit.erholung.erinnerungTermin': {
+    was: 'Erinnert dich am Vortag eines eingetragenen Behandlungstermins in der eigenen Glocke — zur gewählten Uhrzeit.',
+    beispiel: 'Für Donnerstag steht ein Termin in deiner Serie. Am Mittwoch um 19:00 steht in der Glocke „Morgen Termin“ — ohne Art der Behandlung.',
+    an: 'Am Vortag jedes offenen Termins kommt die Erinnerung zur Uhrzeit in die Glocke.',
+    aus: 'Keine Erinnerung vor Terminen; die Termine bleiben in der Serie sichtbar.',
+  },
   'sport.einstellungen': {
     was: 'Wie dein Cockpit rechnet und was es vorschlägt: welche Karte zuerst steht, wann eine Entlastung vorgeschlagen wird, wie groß eine Deload- oder Taper-Woche ist. Alles Vorschläge — keine Trainings- oder ärztliche Beratung.',
     beispiel: 'Bei Deload 70 % plant MAKE OS in der Entlastungswoche rund 70 % deines üblichen Umfangs. Bei Taper 50 % vor einem Wettkampf nur die Hälfte.',

@@ -13,16 +13,18 @@ import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Leaf } from 'lucide-react';
-import { FARBE as C, TYP, SCHRIFT, BEDEUTUNG_FARBE } from '@/lib/make-one/design';
-import { Karte, Ueberschrift, Knopf, Chip, Fortschritt, Leer, Leerzustand, Hinweis, Schalter, Zeile, Feldzeile, feld, auswahl, LEUCHT, useRueckfrage } from '../ui';
+import { FARBE as C, TYP, SCHRIFT, BEDEUTUNG_FARBE, ECKE } from '@/lib/make-one/design';
+import { Karte, Ueberschrift, Knopf, Chip, Fortschritt, Leer, Leerzustand, Hinweis, Schalter, Zeile, Feldzeile, feld, auswahl, LEUCHT, useRueckfrage, ZeileAktionen } from '../ui';
 import { Flaeche, Kachel } from '../flaeche/Flaeche';
 import { localDay } from '@/lib/zeit';
 import { WEG } from '@/lib/wege';
 import { erholungStarten } from '@/lib/zeitmessung/fokus-laufend';
 import {
   ERHOLUNG_VORLAGEN, ERHOLUNG_HINWEIS, PLAN_ARTEN, PLAN_ART_NAME, PLAN_HINWEIS, PROGRAMM_STATUS, PROGRAMM_STATUS_NAME, BEHANDLUNG_STATUS, BEHANDLUNG_STATUS_NAME, erholungArtName, erholungHatInhalt,
-  type ErholungProgramm, type ErholungArt, type Behandlung, type ProgrammStatus, type BehandlungStatus, type ErholungZiel, type PlanArt,
+  SCHUB_SEITEN, type ErholungProgramm, type ErholungArt, type Behandlung, type ProgrammStatus, type BehandlungStatus, type ErholungZiel, type PlanArt,
+  type RehaErinnerung, type RehaErinnerungArt, type Schub, type SchubSeite,
 } from '@/lib/gesundheit/erholung';
+import { REHA_ERINNERUNG_WORT, SCHUB_SEITE_WORT } from '@/lib/gesundheit/reha';
 import { einheitName, naechstePause, programmMinuten, VORSCHLAG_TITEL } from '@/lib/gesundheit/erholung-lage';
 import { planSatz, stufenAusText, type PlanLage } from '@/lib/gesundheit/plan-lage';
 import type { ErholungSicht } from '@/lib/gesundheit/erholung-server';
@@ -48,6 +50,31 @@ function Zahlfeld({ wert, setzen, label, min = 1, max = 600 }: { wert: number | 
     onChange={e => setzen(e.target.value === '' ? '' : Math.max(min, Math.min(max, Math.round(Number(e.target.value)) || min)))} style={{ ...feld, width: 96 }} />;
 }
 
+// ── Schmerz, Schwierigkeit, Umfang je Einheit (24.12., alles optional — nur eigene Angaben, keine Bewertung) ──────────────────────
+
+interface WerteEntwurf { schmerz: number | ''; schwierigkeit: number | ''; umfang: string }
+const WERTE_LEER: WerteEntwurf = { schmerz: '', schwierigkeit: '', umfang: '' };
+const werteAusEntwurf = (w: WerteEntwurf) => ({
+  ...(w.schmerz !== '' ? { schmerz: w.schmerz } : {}), ...(w.schwierigkeit !== '' ? { schwierigkeit: w.schwierigkeit } : {}), ...(w.umfang.trim() ? { umfang: w.umfang.trim() } : {}),
+});
+/** Werte einer Einheit als kurze Worte — für Protokoll und Liste. */
+const werteText = (e: { schmerz?: number; schwierigkeit?: number; umfang?: string }) =>
+  [e.schmerz !== undefined ? `Schmerz ${e.schmerz}/10` : '', e.schwierigkeit !== undefined ? `Schwierigkeit ${e.schwierigkeit}/5` : '', e.umfang ?? ''].filter(Boolean).join(' · ');
+
+function WerteFelder({ werte, setzen, children }: { werte: WerteEntwurf; setzen: (w: WerteEntwurf) => void; children?: ReactNode }) {
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <Reihe>
+        <Zahlfeld wert={werte.schmerz} setzen={n => setzen({ ...werte, schmerz: n })} label="Schmerz 0–10" min={0} max={10} />
+        <Zahlfeld wert={werte.schwierigkeit} setzen={n => setzen({ ...werte, schwierigkeit: n })} label="Schwierigkeit 1–5" min={1} max={5} />
+        <input value={werte.umfang} onChange={e => setzen({ ...werte, umfang: e.target.value })} maxLength={120} placeholder="Umfang, z. B. 3 × 12" aria-label="Umfang in eigenen Worten" style={{ ...feld, flex: '1 1 160px', width: 'auto' }} />
+        {children}
+      </Reihe>
+      <Klein>Alles freiwillig und nur deine eigenen Angaben. „Eintragen“ legt eine freie Einheit an; „Zum Programm speichern“ ergänzt die Einheit eines heute fälligen Programms (und hakt es ab).</Klein>
+    </div>
+  );
+}
+
 // ── Heute: Vorschlag, fällig, eintragen ─────────────────────────────────────────────────────────────────────────────────────
 
 function VorschlagTeil({ v }: { v: ErholungSicht['vorschlag'] }) {
@@ -68,6 +95,9 @@ function HeuteKarte({ d, aendern, heute }: { d: ErholungAntwort; aendern: (ops: 
   const [art, setArt] = useState<ErholungArt>('spaziergang');
   const [minuten, setMinuten] = useState<number | ''>('');
   const [meldung, setMeldung] = useState<string | null>(null);
+  const [details, setDetails] = useState(false);
+  const [werte, setWerte] = useState<WerteEntwurf>(WERTE_LEER);
+  const [werteProgramm, setWerteProgramm] = useState('');
   const t = sicht.tag;
   const teile = [
     t.einheiten ? `${t.einheiten} Einheit${t.einheiten === 1 ? '' : 'en'}` : '', t.minuten ? `${t.minuten} min` : '',
@@ -93,8 +123,25 @@ function HeuteKarte({ d, aendern, heute }: { d: ErholungAntwort; aendern: (ops: 
               <option value="eigene">Eigene</option>
             </select>
             <Zahlfeld wert={minuten} setzen={setMinuten} label="Minuten" />
-            <Knopf farbe={ERHOLUNG_FARBE} onClick={async () => { if (await aendern([{ op: 'einheit', einheit: { tag: heute, art, ...(minuten ? { minuten } : {}) } }])) setMinuten(''); }}>Eintragen</Knopf>
+            <Knopf farbe={ERHOLUNG_FARBE} onClick={async () => { if (await aendern([{ op: 'einheit', einheit: { tag: heute, art, ...(minuten ? { minuten } : {}), ...werteAusEntwurf(werte) } }])) { setMinuten(''); setWerte(WERTE_LEER); } }}>Eintragen</Knopf>
+            {!details && <Knopf leise onClick={() => setDetails(true)}>+ Schmerz, Schwierigkeit, Umfang</Knopf>}
           </Reihe>
+          {details && (
+            <WerteFelder werte={werte} setzen={setWerte}>
+              {sicht.faellig.length > 0 && (
+                <Knopf leise onClick={async () => {
+                  const w = werteAusEntwurf(werte); if (!Object.keys(w).length) return;
+                  const ziel = sicht.faellig.find(f => f.programm.id === werteProgramm) ?? sicht.faellig[0];
+                  if (await aendern([{ op: 'einheit', einheit: { tag: heute, programmId: ziel.programm.id, ...w } }])) setWerte(WERTE_LEER);
+                }}>Zum Programm speichern</Knopf>
+              )}
+              {sicht.faellig.length > 1 && (
+                <select value={werteProgramm} onChange={e => setWerteProgramm(e.target.value)} aria-label="Programm für die Werte" style={auswahl}>
+                  {sicht.faellig.map(f => <option key={f.programm.id} value={f.programm.id}>{f.programm.name}</option>)}
+                </select>
+              )}
+            </WerteFelder>
+          )}
           <Reihe>
             <Knopf leise onClick={() => { const r = erholungStarten(erholungArtName(art)); setMeldung(r.art === 'gestartet' ? 'Läuft — der Zähler steht oben im Kopf; beim Beenden zählt die Zeit als Erholung.' : `Es läuft schon „${r.label}“ — erst im Kopf beenden.`); }}>▶ Zeit messen</Knopf>
             <Knopf leise href={WEG.woche()}>Im Kalender planen ›</Knopf>
@@ -510,14 +557,121 @@ function EinstellungenKarte({ d, aendern }: { d: ErholungAntwort; aendern: (ops:
   );
 }
 
+// ── Reha-Erinnerungen (24.12.): je Art an/aus + Uhrzeit, bei den Übungen Wochentage — nur in die eigene Glocke ──────────────────────
+
+const ERINNERUNG_VORGABE_UHR = '18:00';
+
+function ErinnerungZeile({ art, e, aendern, schalter }: { art: RehaErinnerungArt; e?: RehaErinnerung; aendern: (ops: Op[]) => Promise<boolean>; schalter: (an: boolean, umschalten: (an: boolean) => void) => ReactNode }) {
+  const [um, setUm] = useState(e?.um ?? ERINNERUNG_VORGABE_UHR);
+  const [tage, setTage] = useState<number[]>(e?.tage ?? []);
+  useEffect(() => { setUm(e?.um ?? ERINNERUNG_VORGABE_UHR); setTage(e?.tage ?? []); }, [e?.um, e?.tage]);
+  const an = e?.an === true;
+  const mitTagen = art === 'uebungen';
+  const umschalten = (x: boolean) => { void aendern([{ op: 'einstellungen', einstellungen: { erinnerungen: { [art]: { an: x, um, ...(mitTagen ? { tage } : {}) } } } }]); };
+  const unter = an ? [`um ${e!.um}`, mitTagen ? ((e!.tage ?? []).length ? (e!.tage ?? []).map(t => WD[t - 1]).join(' ') : 'jeden Tag') : ''].filter(Boolean).join(' · ') : 'aus';
+  return (
+    <div>
+      <Zeile titel={REHA_ERINNERUNG_WORT[art]} unter={unter} rechts={schalter(an, umschalten)} />
+      {an && (
+        <form onSubmit={async ev => { ev.preventDefault(); await aendern([{ op: 'einstellungen', einstellungen: { erinnerungen: { [art]: { an: true, um, ...(mitTagen ? { tage } : {}) } } } }]); }} style={{ display: 'grid', gap: 6, margin: '4px 0 10px' }}>
+          <Reihe>
+            <input type="time" value={um} onChange={x => setUm(x.target.value)} aria-label={`Uhrzeit ${REHA_ERINNERUNG_WORT[art]}`} required style={{ ...feld, width: 120, colorScheme: 'dark' }} />
+            <Knopf typ="submit" leise>Speichern</Knopf>
+          </Reihe>
+          {mitTagen && (
+            <Reihe>{WD.map((w, i) => { const x = tage.includes(i + 1); return <button key={w} type="button" className="fassbar" aria-pressed={x} onClick={() => setTage(x ? tage.filter(t => t !== i + 1) : [...tage, i + 1].sort())} style={{ minWidth: 44, minHeight: 44, borderRadius: ECKE.knopf, border: 'none', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, background: x ? `${ERHOLUNG_FARBE}26` : hauch(.05), color: x ? ERHOLUNG_FARBE : C.inkDim }}>{w}</button>; })}</Reihe>
+          )}
+        </form>
+      )}
+    </div>
+  );
+}
+
+function ErinnerungenKarte({ d, aendern }: { d: ErholungAntwort; aendern: (ops: Op[]) => Promise<boolean> }) {
+  const e = d.erholung.einstellungen.erinnerungen ?? {};
+  return (
+    <Karte i={8}>
+      <Ueberschrift farbe={ERHOLUNG_FARBE}>Reha-Erinnerungen</Ueberschrift>
+      <Klein>Nur in deine eigene Glocke, mit festem Text ohne Werte — kein Push, keine Nachricht nach außen. Nur mit deiner Einwilligung zur Verarbeitung von Gesundheitsdaten.</Klein>
+      <div style={{ marginTop: 6 }}>
+        <ErinnerungZeile art="uebungen" e={e.uebungen} aendern={aendern} schalter={(an, um) => <Schalter erklaerung="gesundheit.erholung.erinnerungUebungen" an={an} farbe={ERHOLUNG_FARBE} ariaLabel="Erinnerung an die Übungen" onChange={um} />} />
+        <ErinnerungZeile art="checkin" e={e.checkin} aendern={aendern} schalter={(an, um) => <Schalter erklaerung="gesundheit.erholung.erinnerungCheckin" an={an} farbe={ERHOLUNG_FARBE} ariaLabel="Erinnerung an den Check-in" onChange={um} />} />
+        <ErinnerungZeile art="termin" e={e.termin} aendern={aendern} schalter={(an, um) => <Schalter erklaerung="gesundheit.erholung.erinnerungTermin" an={an} farbe={ERHOLUNG_FARBE} ariaLabel="Erinnerung am Vortag eines Termins" onChange={um} />} />
+      </div>
+    </Karte>
+  );
+}
+
+// ── Schübe (24.12.): Beginn, Bereich in eigenen Worten, Seite, Stärke, Ende — offene zuerst; nur Eingetragenes, keine Bewertung ─────────
+
+interface SchubEntwurf { beginn: string; ende: string; bereich: string; seite: SchubSeite | ''; staerke: number | '' }
+const schubEntwurf = (heute: string, x?: Schub): SchubEntwurf => ({ beginn: x?.beginn ?? heute, ende: x?.ende ?? '', bereich: x?.bereich ?? '', seite: x?.seite ?? '', staerke: x?.staerke ?? '' });
+
+function SchubFormular({ start, heute, speichern, abbrechen }: { start?: Schub; heute: string; speichern: (schub: Record<string, unknown>) => Promise<boolean>; abbrechen?: () => void }) {
+  const [e, setE] = useState<SchubEntwurf>(() => schubEntwurf(heute, start));
+  const [fehlt, setFehlt] = useState<string | null>(null);
+  const set = <K extends keyof SchubEntwurf>(k: K, v: SchubEntwurf[K]) => setE(x => ({ ...x, [k]: v }));
+  return (
+    <form onSubmit={async ev => {
+      ev.preventDefault();
+      if (!e.bereich.trim() || e.staerke === '') { setFehlt('Bereich und Stärke (0–10) eintragen.'); return; }
+      if (e.ende && e.ende < e.beginn) { setFehlt('Das Ende liegt vor dem Beginn.'); return; }
+      setFehlt(null);
+      const ok = await speichern({ beginn: e.beginn, bereich: e.bereich.trim(), staerke: e.staerke, seite: e.seite || null, ...(start ? { ende: e.ende || null } : e.ende ? { ende: e.ende } : {}) });
+      if (ok) { if (abbrechen) abbrechen(); else setE(schubEntwurf(heute)); }
+    }} style={{ display: 'grid', gap: 6, padding: '8px 0' }}>
+      <input value={e.bereich} onChange={x => set('bereich', x.target.value)} maxLength={80} placeholder="Bereich in deinen Worten" aria-label="Bereich" style={feld} />
+      <Reihe>
+        <Feldzeile label="Beginn"><input type="date" value={e.beginn} onChange={x => set('beginn', x.target.value)} required style={{ ...feld, width: 160, colorScheme: 'dark' }} /></Feldzeile>
+        <Feldzeile label="Ende (optional)"><input type="date" value={e.ende} min={e.beginn} onChange={x => set('ende', x.target.value)} style={{ ...feld, width: 160, colorScheme: 'dark' }} /></Feldzeile>
+        <Feldzeile label="Seite"><select value={e.seite} onChange={x => set('seite', x.target.value as SchubSeite | '')} style={auswahl}><option value="">—</option>{SCHUB_SEITEN.map(sd => <option key={sd} value={sd}>{SCHUB_SEITE_WORT[sd]}</option>)}</select></Feldzeile>
+        <Feldzeile label="Stärke 0–10"><Zahlfeld wert={e.staerke} setzen={n => set('staerke', n)} label="Stärke" min={0} max={10} /></Feldzeile>
+      </Reihe>
+      {fehlt && <Klein>{fehlt}</Klein>}
+      <Reihe><Knopf typ="submit" farbe={ERHOLUNG_FARBE}>{start ? 'Speichern' : '+ Schub'}</Knopf>{abbrechen && <Knopf leise onClick={abbrechen}>Abbrechen</Knopf>}</Reihe>
+    </form>
+  );
+}
+
+function SchuebeKarte({ d, aendern, heute }: { d: ErholungAntwort; aendern: (ops: Op[]) => Promise<boolean>; heute: string }) {
+  const [offen, setOffen] = useState<string | null>(null);
+  const eigene = d.eigene;
+  const reihe = useMemo(() => [...(d.erholung.schuebe ?? [])].sort((a, b) => Number(!!a.ende) - Number(!!b.ende) || b.beginn.localeCompare(a.beginn)), [d.erholung.schuebe]);
+  const offene = reihe.filter(x => !x.ende).length;
+  return (
+    <Karte i={9}>
+      <Ueberschrift farbe={ERHOLUNG_FARBE} rechts={reihe.length ? `${offene} offen · ${reihe.length} insgesamt` : undefined}>Schübe</Ueberschrift>
+      {reihe.length === 0 && <Leer>{eigene ? 'Noch kein Schub eingetragen. Beginn, Bereich in deinen Worten und Stärke reichen — das Ende trägst du nach.' : 'Keine Schübe.'}</Leer>}
+      {reihe.map(x => (
+        offen === x.id ? <SchubFormular key={x.id} start={x} heute={heute} speichern={schub => aendern([{ op: 'schub', id: x.id, schub }])} abbrechen={() => setOffen(null)} /> : (
+          <ZeileAktionen key={x.id} titel={x.bereich} darf={eigene} onLoeschen={() => aendern([{ op: 'weg', liste: 'schuebe', id: x.id }])}
+            mehr={[
+              { id: 'bearbeiten', label: 'Bearbeiten …', tun: () => setOffen(x.id) },
+              x.ende ? { id: 'oeffnen', label: 'Wieder offen', tun: () => aendern([{ op: 'schub', id: x.id, schub: { ende: null } }]) }
+                : { id: 'ende', label: 'Ende heute', tun: () => aendern([{ op: 'schub', id: x.id, schub: { ende: heute < x.beginn ? x.beginn : heute } }]) },
+            ]}>
+            <Zeile titel={<span style={{ color: x.ende ? C.inkDim : C.ink }}>{x.bereich}{x.seite ? <span style={{ color: C.inkLeise }}> · {SCHUB_SEITE_WORT[x.seite]}</span> : null}</span>}
+              unter={[x.ende ? `${tagKurz(x.beginn)} bis ${tagKurz(x.ende)}` : `seit ${tagKurz(x.beginn)}`, x.ausloeser ? `Auslöser: ${x.ausloeser}` : '', x.notiz ?? ''].filter(Boolean).join(' · ')}
+              rechts={<span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                {!x.ende && <Chip farbe={C.inkDim}>offen</Chip>}
+                <span style={{ fontSize: TYP.bedien, color: C.inkDim, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>Stärke {x.staerke}/10</span>
+              </span>} />
+          </ZeileAktionen>
+        )
+      ))}
+      {eigene && offen === null && <SchubFormular heute={heute} speichern={schub => aendern([{ op: 'schub', schub }])} />}
+    </Karte>
+  );
+}
+
 function ProtokollKarte({ d, aendern }: { d: ErholungAntwort; aendern: (ops: Op[]) => Promise<boolean> }) {
   const letzte = useMemo(() => [...d.erholung.einheiten].sort((a, b) => b.tag.localeCompare(a.tag) || b.am.localeCompare(a.am)).slice(0, 12), [d.erholung.einheiten]);
   return (
-    <Karte i={9}>
+    <Karte i={10}>
       <Ueberschrift farbe={ERHOLUNG_FARBE} rechts={d.erholung.einheiten.length ? `${d.erholung.einheiten.length} insgesamt` : undefined}>Zuletzt</Ueberschrift>
       {letzte.length === 0 && <Leer>Noch keine Einheit eingetragen.</Leer>}
       {letzte.map(e => (
-        <Zeile key={e.id} titel={einheitName(e, d.erholung.programme)} unter={[tagKurz(e.tag), e.minuten ? `${e.minuten} min` : '', e.notiz ?? ''].filter(Boolean).join(' · ')}
+        <Zeile key={e.id} titel={einheitName(e, d.erholung.programme)} unter={[tagKurz(e.tag), e.minuten ? `${e.minuten} min` : '', werteText(e), e.notiz ?? ''].filter(Boolean).join(' · ')}
           rechts={d.eigene ? <Knopf leise ariaLabel="Einheit entfernen" onClick={() => aendern([{ op: 'einheit-weg', id: e.id }])}>×</Knopf> : undefined} />
       ))}
     </Karte>
@@ -552,6 +706,8 @@ export function ErholungReiter({ fuer, eigene }: { fuer?: string; eigene: boolea
         <Kachel id="fokus" titel="Fokus der Erholung" breite={3}><FokusKarte d={d} aendern={aendern} /></Kachel>
         {d.sicht.beschwerde && <Kachel id="beschwerde" titel="Beschwerden-Verlauf" breite={3}><BeschwerdeKarte b={d.sicht.beschwerde} /></Kachel>}
         {d.eigene && <Kachel id="einstellungen" titel="Einstellungen" breite={3}><EinstellungenKarte d={d} aendern={aendern} /></Kachel>}
+        {d.eigene && <Kachel id="erinnerungen" titel="Reha-Erinnerungen" breite={3}><ErinnerungenKarte d={d} aendern={aendern} /></Kachel>}
+        {(d.eigene || (d.erholung.schuebe ?? []).length > 0) && <Kachel id="schuebe" titel="Schübe" breite={3}><SchuebeKarte d={d} aendern={aendern} heute={heute} /></Kachel>}
         <Kachel id="protokoll" titel="Zuletzt" breite={3}><ProtokollKarte d={d} aendern={aendern} /></Kachel>
       </Flaeche>
     </>

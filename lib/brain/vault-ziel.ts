@@ -39,3 +39,34 @@ export function appLink(pfad: string): string {
   const basis = (process.env.MAKE_OS_ADRESSE ?? '').trim().replace(/\/+$/, '');
   return basis ? `${basis}${pfad}` : pfad;
 }
+
+// ─── Der PRIVAT-Vault (24.12., PLAN_2412_REHA_VAULT.md › Block A) ───────────────────────────────────────────────────────────────
+// Inhaber 24.12.: „In Obsidian einen eigenen privaten Bereich, der niemals mit Business kollidieren darf.“ Eigener Ordner aus
+// `MAKE_VAULT_PRIVAT_DIR` (je Person `<speicher>/` + `Gemeinsam/`, Regeln rein in lib/brain/privat-vault.ts). Gleiche Mac-Sperre wie
+// `vaultZiel`. Er darf NIE derselbe Ordner wie der Business-Vault (`MAKE_VAULT_DIR`) oder die Doku-Wurzel sein, nie darin liegen und sie
+// nie enthalten — sonst läse der Business-Index private Notizen mit (oder umgekehrt). Ohne Variable: kein Privat-Vault.
+
+const ausHeimPfad = (roh: string) => roh.replace(/^~(?=$|\/)/, homedir());
+const ueberlappt = (a: string, b: string) => unter(a, b) || unter(b, a);
+
+/** Der Privat-Vault — oder der Grund, warum es keinen gibt. `eingerichtet: false` = Variable fehlt (ruhig „nicht eingerichtet“). */
+export function privatVaultZiel(): VaultZiel & { eingerichtet: boolean } {
+  const roh = process.env.MAKE_VAULT_PRIVAT_DIR?.trim();
+  if (!roh) return { ok: false, eingerichtet: false, grund: 'Der private Bereich im Brain ist nicht eingerichtet (MAKE_VAULT_PRIVAT_DIR).' };
+  const pfad = echt(ausHeimPfad(roh));
+  if (roh.includes('Mobile Documents') || macOrte().some(o => unter(pfad, echt(o)) || unter(pfad, o))) {
+    return { ok: false, eingerichtet: true, grund: `Privat-Vault ${pfad} liegt auf dem Mac (Schreibtisch/iCloud/Vaults/Dokumente) — dort schreibt die App nie.` };
+  }
+  const andere: string[] = [];
+  const business = process.env.MAKE_VAULT_DIR?.trim();
+  if (business) andere.push(business);
+  const doku = process.env.MAKE_OS_DOKU_WURZEL?.trim();
+  if (doku && doku !== 'aus') andere.push(doku);
+  for (const a of andere) {
+    const ap = ausHeimPfad(a);
+    if (ueberlappt(pfad, echt(ap)) || ueberlappt(pfad, path.resolve(ap))) {
+      return { ok: false, eingerichtet: true, grund: 'Privat-Vault und Business-Vault überschneiden sich (gleicher Ordner oder einer im anderen) — abgelehnt, sie müssen getrennt liegen.' };
+    }
+  }
+  return { ok: true, eingerichtet: true, pfad };
+}

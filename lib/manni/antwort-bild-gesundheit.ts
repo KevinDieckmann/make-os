@@ -5,16 +5,23 @@
 //   gesundheit-woche  Wie geht es mir diese Woche: je Tag Schlaf (h), Recovery (%), Strain, Routinen erledigt/fällig, Erholung (Min.)
 //   koerper           Körperwerte der letzten 30 Tage (WHOOP-Spiegel bzw. eigene Vitalwerte): je Größe Verlaufslinie + eigene Grundlinie (24.12.)
 //   tagesform         Tagesform heute: Recovery, Schlaf gegen Bedarf, Strain gestern — je gegen die eigene Grundlinie, Stufe ruhig · normal · kräftig
+//   reha-woche        Reha-Woche (24.12.): Übungen je Tag gegen das Soll, Check-ins (Befinden/Belastbarkeit), Stufe n von m, nächster Termin, Rezept-Rest,
+//                     Erinnerungen an/aus — Rot nur für Überfälliges (Check-in vorbei, Termin vorbei ohne Haken)
+//   wirkung           „Was hing mit meiner Erholung zusammen?“ (24.12.): je eigenes Ja/Nein-Verhalten Recovery am Morgen danach an Ja- gegen Nein-Tage,
+//                     ab 5/5 Tagen, feste Schwellen (lib/gesundheit/wirkung.ts) — Zusammenhang, keine Ursache; nie Rot, nie ein Rat
+//   jahr              Jahres-Raster (24.12.): 364 Felder (52 Wochen), Einheiten je Tag bzw. Recovery — Pausen ruhig grau, nie Rot, keine Serie
 // Regeln wie lib/manni/antwort-bild.ts: Prüfstelle `gesundheitBildAus` (unbekannte Felder fallen weg), Texte nur aus festen Listen, KEINE Titel, Namen
 // oder Notizen — Stufen heißen im Bild „Stufe 1 …“, Routinen „Routine 1 …“; die Namen stehen nur in der Antwort an die Person selbst. Ohne Werte: Leerbild
 // mit dem Weg zum Eintragen. Rot nur für Überfälliges (Stufe vorbei, Check-in vorbei). Nie in Telegram (die Route gibt Bilder dort nicht weiter).
 
+import { WIRKUNG, WIRKUNG_KLASSEN, WIRKUNG_KLASSE_WORT, WIRKUNG_SATZ, VERHALTEN_ARTEN, JAHR, jahrStufe, tagPlus as wTagPlus, type WirkungKlasse, type VerhaltenArt, type WirkungListe, type JahrDaten } from '@/lib/gesundheit/wirkung';
+import { ERHOLUNG_ARTEN, erholungArtName, type ErholungArt } from '@/lib/gesundheit/erholung';
 import { KOERPER, KOERPER_GROESSEN, KOERPER_GROESSE, TAGESFORM_STUFEN, TAGESFORM_WORT, LAGE_WORT, tagPlus as kTagPlus, wertMitEinheit, type KoerperGroesse, type Lage, type Trend, type TagesformStufe, type GroesseLage, type Tagesform } from './koerper-lage';
 
-export const GESUNDHEIT_BILD_ARTEN = ['gesundheitsplan', 'raster', 'gesundheit-woche', 'koerper', 'tagesform'] as const;
+export const GESUNDHEIT_BILD_ARTEN = ['gesundheitsplan', 'raster', 'gesundheit-woche', 'koerper', 'tagesform', 'reha-woche', 'wirkung', 'jahr'] as const;
 export type GesundheitBildArt = (typeof GESUNDHEIT_BILD_ARTEN)[number];
 
-export const GESUNDHEIT_BILD_GRENZEN = { stufen: 12, routinen: 8, tage: 7, streak: 3650, minuten: 1440, schlaf: 24 } as const;
+export const GESUNDHEIT_BILD_GRENZEN = { stufen: 12, routinen: 8, tage: 7, streak: 3650, minuten: 1440, schlaf: 24, rezept: 4 } as const;
 
 export const GESUNDHEIT_BILD_TITEL: Readonly<Record<GesundheitBildArt, string>> = {
   gesundheitsplan: 'Gesundheitsplan',
@@ -22,6 +29,9 @@ export const GESUNDHEIT_BILD_TITEL: Readonly<Record<GesundheitBildArt, string>> 
   'gesundheit-woche': 'Wie geht es mir diese Woche?',
   koerper: 'Körperwerte · 30 Tage',
   tagesform: 'Tagesform heute',
+  'reha-woche': 'Reha-Woche',
+  wirkung: 'Was hing mit meiner Erholung zusammen?',
+  jahr: 'Übungen & Training · 52 Wochen',
 };
 
 export const PLAN_ART_BILD: Readonly<Record<string, string>> = { reha: 'Reha', wiedereinstieg: 'Wiedereinstieg', ziel: 'Gesundheitsziel' };
@@ -68,7 +78,26 @@ export interface TagesformBild {
   schlaf?: number; bedarf?: number; schlafMittel?: number;
   strain?: number; strainMittel?: number;
 }
-export type GesundheitBild = GesundheitsplanBild | RasterBild | GesundheitWocheBild | KoerperBild | TagesformBild;
+/** Reha-Woche (24.12.) — nur Zahlen, Tage, Kennungen und Ja/Nein; nie Titel, Behandlungsart oder Notizen. */
+export interface RehaWocheBild {
+  art: 'reha-woche';
+  von: string;
+  heute: string;
+  /** Mo–So: erledigte Übungen gegen Programme mit festem Tag. */
+  tage: { tag: string; ist: number; soll: number }[];
+  woche: { ist: number; soll: number };
+  plan?: { id: string; stufe: number | null; stufen: number; checkins: { tag: string; befinden?: number; belastbar?: number }[]; checkin?: string; checkinUeberfaellig: boolean };
+  termin?: { tag: string; uhr?: string };
+  termineVorbei: number;
+  rezept: { id: string; offen: number; geplant: number }[];
+  erinnerungen: { uebungen: boolean; checkin: boolean; termin: boolean };
+}
+/** Wirkungs-Liste (24.12.) — nur Zahlen, feste Wörter; Routinen heißen „Routine 1 …“ in der Reihenfolge der Antwort, nie mit Namen. */
+export interface WirkungBildZeile { art: VerhaltenArt; nr: number; erholung?: ErholungArt; ja: number; nein: number; mittelJa: number; mittelNein: number; klasse: WirkungKlasse }
+export interface WirkungBild { art: 'wirkung'; von: string; bis: string; tage: number; zeilen: WirkungBildZeile[]; zuWenig: number; weitere: number }
+/** Jahres-Raster (24.12.) — 364 Felder ab einem Montag; `null` = nach heute bzw. kein Wert. */
+export interface JahrBild { art: 'jahr'; von: string; heute: string; einheiten: (number | null)[]; recovery: (number | null)[] }
+export type GesundheitBild = GesundheitsplanBild | RasterBild | GesundheitWocheBild | KoerperBild | TagesformBild | RehaWocheBild | WirkungBild | JahrBild;
 
 const TAG = /^\d{4}-\d{2}-\d{2}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.:~-]{0,89}$/;
@@ -162,6 +191,76 @@ export function gesundheitBildAus(x: unknown): GesundheitBild | null {
       if (teile.some(t => t === null)) return null;
       return Object.assign({ art: 'tagesform', tag: x.tag, stufe }, ...teile) as TagesformBild;
     }
+    case 'reha-woche': {
+      if (typeof x.von !== 'string' || !TAG.test(x.von) || typeof x.heute !== 'string' || !TAG.test(x.heute) || !Array.isArray(x.tage) || x.tage.length !== 7) return null;
+      if (!istObj(x.woche) || !istObj(x.erinnerungen) || !Array.isArray(x.rezept) || x.rezept.length > GESUNDHEIT_BILD_GRENZEN.rezept) return null;
+      const tage: RehaWocheBild['tage'] = [];
+      for (const t of x.tage) {
+        if (!istObj(t) || typeof t.tag !== 'string' || !TAG.test(t.tag)) return null;
+        const ist = ganz(t.ist, 100), soll = ganz(t.soll, 100);
+        if (ist === null || soll === null) return null;
+        tage.push({ tag: t.tag, ist, soll });
+      }
+      const wIst = ganz(x.woche.ist, 700), wSoll = ganz(x.woche.soll, 700), vorbei = ganz(x.termineVorbei ?? 0, 1000);
+      if (wIst === null || wSoll === null || vorbei === null) return null;
+      let plan: RehaWocheBild['plan'];
+      if (x.plan !== undefined) {
+        const p = x.plan;
+        if (!istObj(p) || typeof p.id !== 'string' || !ID.test(p.id) || !Array.isArray(p.checkins) || p.checkins.length > 5) return null;
+        const stufen = ganz(p.stufen, GESUNDHEIT_BILD_GRENZEN.stufen * 2), stufe = p.stufe === null || p.stufe === undefined ? null : ganz(p.stufe, GESUNDHEIT_BILD_GRENZEN.stufen * 2);
+        if (stufen === null || (p.stufe !== null && p.stufe !== undefined && stufe === null)) return null;
+        if (p.checkin !== undefined && (typeof p.checkin !== 'string' || !TAG.test(p.checkin))) return null;
+        const checkins: NonNullable<RehaWocheBild['plan']>['checkins'] = [];
+        for (const c of p.checkins) {
+          if (!istObj(c) || typeof c.tag !== 'string' || !TAG.test(c.tag)) return null;
+          const bef = c.befinden === undefined ? undefined : ganz(c.befinden, 5), bel = c.belastbar === undefined ? undefined : ganz(c.belastbar, 5);
+          if (bef === null || bel === null || bef === 0 || bel === 0) return null;
+          checkins.push({ tag: c.tag, ...(bef !== undefined ? { befinden: bef } : {}), ...(bel !== undefined ? { belastbar: bel } : {}) });
+        }
+        plan = { id: p.id, stufe, stufen, checkins, ...(typeof p.checkin === 'string' ? { checkin: p.checkin } : {}), checkinUeberfaellig: p.checkinUeberfaellig === true && typeof p.checkin === 'string' };
+      }
+      let termin: RehaWocheBild['termin'];
+      if (x.termin !== undefined) {
+        if (!istObj(x.termin) || typeof x.termin.tag !== 'string' || !TAG.test(x.termin.tag)) return null;
+        if (x.termin.uhr !== undefined && (typeof x.termin.uhr !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(x.termin.uhr))) return null;
+        termin = { tag: x.termin.tag, ...(typeof x.termin.uhr === 'string' ? { uhr: x.termin.uhr } : {}) };
+      }
+      const rezept: RehaWocheBild['rezept'] = [];
+      for (const r of x.rezept) {
+        if (!istObj(r) || typeof r.id !== 'string' || !ID.test(r.id)) return null;
+        const offen = ganz(r.offen, 1000), geplant = ganz(r.geplant, 1000);
+        if (offen === null || geplant === null) return null;
+        rezept.push({ id: r.id, offen, geplant });
+      }
+      const e = x.erinnerungen;
+      return {
+        art: 'reha-woche', von: x.von, heute: x.heute, tage, woche: { ist: wIst, soll: wSoll }, ...(plan ? { plan } : {}), ...(termin ? { termin } : {}),
+        termineVorbei: vorbei, rezept, erinnerungen: { uebungen: e.uebungen === true, checkin: e.checkin === true, termin: e.termin === true },
+      };
+    }
+    case 'wirkung': {
+      if (typeof x.von !== 'string' || !TAG.test(x.von) || typeof x.bis !== 'string' || !TAG.test(x.bis) || x.von > x.bis || !Array.isArray(x.zeilen) || x.zeilen.length > WIRKUNG.zeilenMax) return null;
+      const tage = ganz(x.tage, 400), zuWenig = ganz(x.zuWenig ?? 0, 1000), weitere = ganz(x.weitere ?? 0, 1000);
+      if (tage === null || zuWenig === null || weitere === null) return null;
+      const zeilen: WirkungBildZeile[] = [];
+      for (const z of x.zeilen) {
+        if (!istObj(z) || !VERHALTEN_ARTEN.includes(z.art as VerhaltenArt) || !WIRKUNG_KLASSEN.includes(z.klasse as WirkungKlasse)) return null;
+        const nr = ganz(z.nr ?? 0, 100), ja = ganz(z.ja, 400), nein = ganz(z.nein, 400), mJ = dezimal(z.mittelJa, 100), mN = dezimal(z.mittelNein, 100);
+        if (nr === null || ja === null || nein === null || mJ === null || mN === null || ja < WIRKUNG.mindestJa || nein < WIRKUNG.mindestNein) return null;
+        if (z.art === 'routine' && nr < 1) return null;
+        if (z.art === 'erholung' && !ERHOLUNG_ARTEN.includes(z.erholung as ErholungArt)) return null;
+        zeilen.push({ art: z.art as VerhaltenArt, nr: z.art === 'routine' ? nr : 0, ...(z.art === 'erholung' ? { erholung: z.erholung as ErholungArt } : {}), ja, nein, mittelJa: mJ, mittelNein: mN, klasse: z.klasse as WirkungKlasse });
+      }
+      return { art: 'wirkung', von: x.von, bis: x.bis, tage, zeilen, zuWenig, weitere };
+    }
+    case 'jahr': {
+      if (typeof x.von !== 'string' || !TAG.test(x.von) || typeof x.heute !== 'string' || !TAG.test(x.heute) || new Date(`${x.von}T12:00:00Z`).getUTCDay() !== 1) return null;
+      if (!Array.isArray(x.einheiten) || x.einheiten.length !== JAHR.zellen || !Array.isArray(x.recovery) || x.recovery.length !== JAHR.zellen) return null;
+      const einheiten: (number | null)[] = [], recovery: (number | null)[] = [];
+      for (const v of x.einheiten) { if (v === null) { einheiten.push(null); continue; } const n = ganz(v, JAHR.einheitenMax); if (n === null) return null; einheiten.push(n); }
+      for (const v of x.recovery) { if (v === null) { recovery.push(null); continue; } const n = ganz(v, 100); if (n === null) return null; recovery.push(n); }
+      return { art: 'jahr', von: x.von, heute: x.heute, einheiten, recovery };
+    }
   }
   return null;
 }
@@ -198,6 +297,36 @@ export function tagesformBild(f: Tagesform): TagesformBild | null {
   }) as TagesformBild | null;
 }
 
+/** Reha-Woche aus der reinen Lage (lib/gesundheit/reha.ts `rehaWoche`) — nur Zahlen, Tage, Kennungen. */
+export function rehaWocheBild(w: import('@/lib/gesundheit/reha').RehaWoche): RehaWocheBild | null {
+  return gesundheitBildAus({
+    art: 'reha-woche', von: w.von, heute: w.heute, tage: w.tage, woche: w.woche,
+    ...(w.plan ? { plan: { id: w.plan.id, stufe: w.plan.stufe, stufen: w.plan.stufen, checkins: w.plan.checkins.slice(-5), ...(w.plan.naechsterCheckin ? { checkin: w.plan.naechsterCheckin } : {}), checkinUeberfaellig: w.plan.checkinUeberfaellig } } : {}),
+    ...(w.naechsterTermin ? { termin: { tag: w.naechsterTermin.tag, ...(w.naechsterTermin.uhr ? { uhr: w.naechsterTermin.uhr } : {}) } } : {}),
+    termineVorbei: w.termineOffenVorbei, rezept: w.rezept.slice(0, GESUNDHEIT_BILD_GRENZEN.rezept).map(r => ({ id: r.id, offen: r.offen, geplant: r.geplant })), erinnerungen: w.erinnerungen,
+  }) as RehaWocheBild | null;
+}
+
+/** Nummer je Routine in der Reihenfolge der Liste (1, 2, …) — dieselbe Nummer nennt die Antwort an die Person („Routine 1 = …“). */
+export function wirkungRoutinenNummern(l: Pick<WirkungListe, 'zeilen'>): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const z of l.zeilen) if (z.art === 'routine' && !m.has(z.schluessel)) m.set(z.schluessel, m.size + 1);
+  return m;
+}
+
+/** Wirkungs-Liste aus der reinen Rechnung (lib/gesundheit/wirkung.ts `wirkungListe`) — ohne Namen und Kennungen. */
+export function wirkungBild(l: WirkungListe): WirkungBild | null {
+  const nr = wirkungRoutinenNummern(l);
+  return gesundheitBildAus({
+    art: 'wirkung', von: l.von, bis: l.bis, tage: l.tageMitRecovery, zuWenig: l.zuWenig, weitere: l.weitere,
+    zeilen: l.zeilen.map(z => ({ art: z.art, nr: z.art === 'routine' ? nr.get(z.schluessel) : 0, ...(z.art === 'erholung' ? { erholung: z.schluessel } : {}), ja: z.ja, nein: z.nein, mittelJa: z.mittelJa, mittelNein: z.mittelNein, klasse: z.klasse })),
+  }) as WirkungBild | null;
+}
+
+export function jahrBild(d: JahrDaten): JahrBild | null {
+  return gesundheitBildAus({ art: 'jahr', von: d.von, heute: d.heute, einheiten: d.einheiten, recovery: d.recovery }) as JahrBild | null;
+}
+
 // ── Wörter, Wege, Zeichen-Werte (rein — die Zeichner setzen sie nur ein) ───────────────────────────────────────────────────────────
 
 const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -214,12 +343,15 @@ export function gesundheitBildZiel(b: GesundheitBild): { href: string; titel: st
     case 'raster': return { href: '/os/planung/routinen', titel: 'Routinen' };
     case 'gesundheit-woche': return { href: '/os/gesundheit?s=erholung', titel: 'Erholung' };
     case 'koerper': case 'tagesform': return { href: '/os/gesundheit', titel: 'Gesundheit' };
+    case 'reha-woche': case 'jahr': return { href: '/os/gesundheit?s=erholung', titel: 'Erholung' };
+    case 'wirkung': return { href: '/os/gesundheit', titel: 'Gesundheit' };
   }
 }
 
 export function gesundheitBildTitel(b: GesundheitBild): string {
   if (b.art === 'gesundheitsplan') return PLAN_ART_BILD[b.planArt];
   if (b.art === 'raster') return `${GESUNDHEIT_BILD_TITEL.raster} · ab ${kurzTag(b.von)}`;
+  if (b.art === 'wirkung') return `${GESUNDHEIT_BILD_TITEL.wirkung} · ${kurzTag(b.von)}–${kurzTag(b.bis)}`;
   if (b.art === 'koerper') return `${GESUNDHEIT_BILD_TITEL.koerper} ab ${kurzTag(b.von)}${b.quelle === 'whoop' ? ' · WHOOP' : ''}`;
   return GESUNDHEIT_BILD_TITEL[b.art];
 }
@@ -253,6 +385,12 @@ export function gesundheitBildSatz(b: GesundheitBild): string {
       const kern = t.teile.filter(x => x.text !== '—').map(x => `${x.wort} ${x.text}`).join(' · ');
       return `${b.stufe ? `Tagesform ${TAGESFORM_WORT[b.stufe]}` : 'Noch keine Einordnung'}${kern ? ` — ${kern}` : ''}. Verglichen nur mit deinen eigenen 30 Tagen; keine medizinische Bewertung.`;
     }
+    case 'reha-woche': {
+      const r = rehaTeile(b);
+      return `${r.satz} Jede Spalte ist ein Tag (erledigte Übungen gegen das Soll); darunter Check-ins, Stufe, Termin und Rezept-Rest. Keine medizinische Bewertung — mit Ärztin/Arzt bzw. Therapie abstimmen.`;
+    }
+    case 'wirkung': return wirkungTeile(b).satz;
+    case 'jahr': return jahrTeile(b, 'einheiten').satz;
   }
 }
 
@@ -353,4 +491,119 @@ export function tagesformTeile(b: TagesformBild): { stufe: string | null; teile:
       { id: 'strain', wort: 'Strain gestern', text: b.strain !== undefined ? `${k(b.strain)}${b.strainMittel !== undefined ? ` (Schnitt ${k(b.strainMittel)})` : ''}` : '—', anteil: b.strain !== undefined ? b.strain / 21 : null, grundlinie: b.strainMittel !== undefined ? b.strainMittel / 21 : null, ton: strainTon },
     ],
   };
+}
+
+export interface RehaZeile { id: 'woche' | 'checkin' | 'stufe' | 'termin' | 'rezept' | 'erinnerung'; wort: string; text: string; ton: GTon }
+/** Reha-Woche für den Zeichner: Spalten (Anteil, Ton), Zeilen (Wort, Text, Ton) — Rot NUR für Überfälliges. */
+export function rehaTeile(b: RehaWocheBild): {
+  leer: boolean;
+  tage: { tag: string; wt: string; heute: boolean; zukunft: boolean; anteil: number | null; text: string; ton: GTon }[];
+  zeilen: RehaZeile[];
+  checkins: { tag: string; befinden: number | null; belastbar: number | null }[];
+  satz: string;
+} {
+  const tage = b.tage.map(t => ({
+    tag: t.tag, wt: wt(t.tag), heute: t.tag === b.heute, zukunft: t.tag > b.heute,
+    anteil: t.soll ? Math.min(1, t.ist / t.soll) : t.ist ? 1 : null,
+    text: t.soll ? `${t.ist} von ${t.soll}` : t.ist ? `${t.ist} erledigt` : 'nichts geplant',
+    ton: (t.soll && t.ist >= t.soll ? 'gut' : t.soll && t.tag < b.heute ? 'achtung' : 'neutral') as GTon,
+  }));
+  const er = (['uebungen', 'checkin', 'termin'] as const).filter(k => b.erinnerungen[k]);
+  const ER_WORT = { uebungen: 'Übungen', checkin: 'Check-in', termin: 'Termin' } as const;
+  const knapp = b.rezept.filter(r => r.offen <= 2);
+  const zeilen: RehaZeile[] = [
+    { id: 'woche', wort: 'Übungen diese Woche', text: b.woche.soll ? `${b.woche.ist} von ${b.woche.soll}` : `${b.woche.ist} erledigt`, ton: b.woche.soll && b.woche.ist >= b.woche.soll ? 'gut' : 'neutral' },
+    ...(b.plan ? [
+      { id: 'stufe' as const, wort: 'Stufe', text: b.plan.stufe ? `${b.plan.stufe} von ${b.plan.stufen}` : b.plan.stufen ? 'alle geschafft' : 'keine Stufen', ton: 'neutral' as GTon },
+      { id: 'checkin' as const, wort: 'Nächster Check-in', text: b.plan.checkin ? `${kurzTag(b.plan.checkin)}${b.plan.checkinUeberfaellig ? ' · überfällig' : ''}` : 'kein Abstand eingestellt', ton: (b.plan.checkinUeberfaellig ? 'kritisch' : 'neutral') as GTon },
+    ] : []),
+    { id: 'termin', wort: 'Nächster Termin', text: `${b.termin ? `${kurzTag(b.termin.tag)}${b.termin.uhr ? ` ${b.termin.uhr}` : ''}` : 'keiner eingetragen'}${b.termineVorbei ? ` · ${b.termineVorbei} vorbei ohne Haken` : ''}`, ton: b.termineVorbei ? 'kritisch' : 'neutral' },
+    { id: 'rezept', wort: 'Rezept-Rest', text: b.rezept.length ? b.rezept.map((r, i) => `Serie ${i + 1}: ${r.offen} von ${r.geplant} offen`).join(' · ') : 'keine Serie mit Anzahl', ton: knapp.length ? 'achtung' : 'neutral' },
+    { id: 'erinnerung', wort: 'Erinnerungen', text: er.length ? er.map(k => ER_WORT[k]).join(', ') : 'aus', ton: 'neutral' },
+  ];
+  const checkins = (b.plan?.checkins ?? []).map(c => ({ tag: c.tag, befinden: c.befinden ?? null, belastbar: c.belastbar ?? null }));
+  const leer = !b.woche.soll && !b.woche.ist && !b.plan && !b.termin && !b.rezept.length;
+  const satz = leer
+    ? 'Für die Reha gibt es noch keine Einträge — Programm, Gesundheitsplan oder Behandlungsserie anlegen, dann füllt sich das Bild.'
+    : [zeilen[0], ...zeilen.slice(1).filter(z => z.id !== 'erinnerung')].map(z => `${z.wort} ${z.text}`).join(' · ') + '.';
+  return { leer, tage, zeilen, checkins, satz };
+}
+
+// ── Wirkungs-Liste und Jahres-Raster (24.12.) ─────────────────────────────────────────────────────────────────────────────────────
+
+export const WIRKUNG_ART_WORT: Readonly<Record<Exclude<VerhaltenArt, 'routine' | 'erholung'>, string>> = { reha: 'Reha-Übungen', training: 'Training' };
+export const wirkungZeileWort = (z: Pick<WirkungBildZeile, 'art' | 'nr' | 'erholung'>): string =>
+  z.art === 'routine' ? `Routine ${z.nr}` : z.art === 'erholung' ? erholungArtName(z.erholung) : WIRKUNG_ART_WORT[z.art];
+
+const KLASSE_TON: Readonly<Record<WirkungKlasse, GTon>> = { 'deutlich-hoeher': 'gut', hoeher: 'gut', kaum: 'neutral', niedriger: 'achtung', 'deutlich-niedriger': 'achtung' };
+const komma = (n: number) => String(n).replace('.', ',');
+
+/** Zeilen für den Zeichner: zwei Balken (Ja/Nein, Anteil 0–1), Unterschied, Wort der Klasse, Ton (nie Rot) — und der Satz mit `WIRKUNG_SATZ`. */
+export function wirkungTeile(b: WirkungBild): {
+  leer: boolean;
+  zeilen: { schluessel: string; wort: string; ja: number; nein: number; anteilJa: number; anteilNein: number; textJa: string; textNein: string; diffText: string; klasseWort: string; ton: GTon }[];
+  hinweis: string;
+  satz: string;
+} {
+  const zeilen = b.zeilen.map((z, i) => {
+    const diff = Math.round((z.mittelJa - z.mittelNein) * 10) / 10;
+    return {
+      schluessel: `${z.art}-${z.nr}-${z.erholung ?? ''}-${i}`, wort: wirkungZeileWort(z), ja: z.ja, nein: z.nein,
+      anteilJa: z.mittelJa / 100, anteilNein: z.mittelNein / 100,
+      textJa: `${komma(z.mittelJa)} % an ${z.ja} Ja-Tagen`, textNein: `${komma(z.mittelNein)} % an ${z.nein} Nein-Tagen`,
+      diffText: `${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${komma(Math.abs(diff))} Punkte`, klasseWort: WIRKUNG_KLASSE_WORT[z.klasse], ton: KLASSE_TON[z.klasse],
+    };
+  });
+  const leer = !zeilen.length;
+  const zuWenig = b.zuWenig ? ` ${b.zuWenig === 1 ? 'Ein Verhalten hat' : `${b.zuWenig} Verhalten haben`} noch zu wenige Tage (mindestens ${WIRKUNG.mindestJa} mit und ${WIRKUNG.mindestNein} ohne).` : '';
+  // Der feste Satz steht IMMER einmal: im Bild (`hinweis`), ohne Zeilen im Satz der Karte.
+  const hinweis = `Verglichen wird die Recovery am Morgen danach — an Tagen mit gegen Tage ohne. ${WIRKUNG_SATZ}`;
+  const satz = leer
+    ? `Noch nicht genug eigene Tage für einen Vergleich: je Verhalten braucht es mindestens ${WIRKUNG.mindestJa} Tage mit und ${WIRKUNG.mindestNein} ohne, jeweils mit Recovery am Folgetag.${zuWenig} ${WIRKUNG_SATZ}`
+    : `${zeilen.slice(0, 3).map(z => `${z.wort}: ${z.klasseWort} (${z.diffText})`).join(' · ')}.${b.weitere ? ` Und ${b.weitere} weitere.` : ''}${zuWenig} Jede Zeile vergleicht deine Recovery am Morgen danach — der volle Balken an Tagen mit, der helle an Tagen ohne; ${b.tage} Tage mit Recovery in den letzten ${WIRKUNG.tage} Tagen.`;
+  return { leer, zeilen, hinweis, satz };
+}
+
+const MONAT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+
+/** Jahres-Raster für den Zeichner: 52 Spalten × 7 Felder, Stufe 0–4 (0 = ruhig grau), Ton nie Rot/Gelb; Monats-Beschriftung je erster Spalte des Monats. */
+export interface JahrZelle { tag: string; stufe: 0 | 1 | 2 | 3 | 4; zukunft: boolean; heute: boolean; ton: GTon; text: string }
+export function jahrTeile(b: JahrBild, sicht: 'einheiten' | 'recovery'): {
+  wochen: { zellen: JahrZelle[] }[];
+  monate: { spalte: number; wort: string }[];
+  leer: boolean;
+  satz: string;
+} {
+  const werte = sicht === 'einheiten' ? b.einheiten : b.recovery;
+  const wochen: { zellen: JahrZelle[] }[] = [];
+  const monate: { spalte: number; wort: string }[] = [];
+  let letzterMonat = -1;
+  for (let w = 0; w < JAHR.wochen; w++) {
+    const zellen: JahrZelle[] = [];
+    for (let t = 0; t < 7; t++) {
+      const i = w * 7 + t, tag = wTagPlus(b.von, i), v = werte[i] ?? null, zukunft = tag > b.heute;
+      const stufe = zukunft ? 0 : jahrStufe(sicht, v);
+      const text = zukunft ? `${kurzTag(tag)} kommt noch` : sicht === 'einheiten' ? `${kurzTag(tag)}: ${v ? `${v} ${v === 1 ? 'Einheit' : 'Einheiten'}` : 'Pause'}` : `${kurzTag(tag)}: ${v === null ? 'kein Wert' : `Recovery ${v} %`}`;
+      zellen.push({ tag, stufe, zukunft, heute: tag === b.heute, ton: stufe ? 'gut' : 'neutral', text });
+    }
+    const m = Number(zellen[0].tag.slice(5, 7)) - 1;
+    if (m !== letzterMonat) { monate.push({ spalte: w, wort: MONAT[m] }); letzterMonat = m; }
+    wochen.push({ zellen });
+  }
+  const bisher = b.einheiten.filter(v => v !== null).length;
+  let satz: string, leer: boolean;
+  if (sicht === 'einheiten') {
+    const tage = b.einheiten.filter(v => !!v).length, summe = b.einheiten.reduce<number>((a, v) => a + (v ?? 0), 0);
+    leer = !summe;
+    satz = leer
+      ? 'Im letzten Jahr ist noch keine Übung und kein Training eingetragen — sobald du welche einträgst (oder WHOOP Trainings meldet), füllt sich das Raster.'
+      : `An ${tage} von ${bisher} Tagen mindestens eine Einheit, zusammen ${summe}. Jedes Feld ist ein Tag, jede Spalte eine Woche (Mo oben); kräftiger heißt mehr Einheiten, graue Felder sind Pausen — keine Bewertung.`;
+  } else {
+    const r = b.recovery.filter((v): v is number => v !== null);
+    leer = !r.length;
+    satz = leer
+      ? 'Für das letzte Jahr gibt es noch keine Recovery-Werte — mit WHOOP oder dem Morgen-Check füllt sich das Raster.'
+      : `Recovery an ${r.length} Tagen erfasst, im Schnitt ${Math.round(r.reduce((a, x) => a + x, 0) / r.length)} %. Jedes Feld ist ein Tag; kräftiger heißt höhere Recovery, graue Felder haben keinen Wert — verglichen wird nur mit dir selbst.`;
+  }
+  return { wochen, monate, leer, satz };
 }

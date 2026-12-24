@@ -303,6 +303,11 @@ export interface KontoExport {
    * Einwilligungen; die Dateien nur als Liste mit Download-Weg (lib/medien/export.ts). Fehlt, wenn es keine gibt.
    */
   medien?: import('@/lib/medien/export').MedienKontoExport;
+  /**
+   * Privat-Vault (24.12.): die EIGENEN Notizen der Person aus `<MAKE_VAULT_PRIVAT_DIR>/<speicher>/` (lib/brain/privat-vault-server.ts) — „Gemeinsam/“ gehört
+   * dem Haushalt und steht nicht darin. Fehlt ohne Privat-Vault bzw. ohne Notizen.
+   */
+  privatVault?: import('@/lib/brain/privat-vault-server').PrivatVaultExport;
 }
 
 /** Bestände, die der Export in EIGENER Form liefert (ohne Schlüssel je Medium, Objekt-Namen, Salze) — nie roh in `bestaende`. */
@@ -480,7 +485,15 @@ export async function kontoExport(speicher: string, jetzt = new Date()): Promise
     const l = liste(d, 'eintraege').filter(e => eintragDerPerson(e, speicher)).map(e => { const { h: _h, ...r } = e as Obj; return r; });
     if (l.length) protokolle[n] = l;
   }
-  return { erstellt: jetzt.toISOString(), konto: { ...oeffentlich(k), ...(k.haushalt ? { haushalt: k.haushalt } : {}) }, bestaende, eintraege, protokolle, nichtEnthalten, ...(medien ? { medien } : {}) };
+  // Privat-Vault (24.12.): eigene Notizen der Person — „Gemeinsam/“ nicht (gehört dem Haushalt).
+  let privatVault: KontoExport['privatVault'];
+  try { privatVault = (await (await import('@/lib/brain/privat-vault-server')).privatVaultExport(speicher)) ?? undefined; }
+  catch (e) {
+    console.error('[konto-export] Privat-Vault:', e instanceof Error ? e.message : e);
+    nichtEnthalten.push({ bestand: 'privat-vault', grund: 'Die privaten Notizen ließen sich gerade nicht lesen — bitte den Export später erneut holen.' });
+  }
+  if (privatVault) nichtEnthalten.push({ bestand: 'privat-vault (Gemeinsam)', grund: 'Notizen im Ordner „Gemeinsam“ gehören dem ganzen Haushalt und stehen nicht in dieser Datei.' });
+  return { erstellt: jetzt.toISOString(), konto: { ...oeffentlich(k), ...(k.haushalt ? { haushalt: k.haushalt } : {}) }, bestaende, eintraege, protokolle, nichtEnthalten, ...(medien ? { medien } : {}), ...(privatVault ? { privatVault } : {}) };
 }
 
 // ── Löschen (Art. 17) ──────────────────────────────────────────────────────────
@@ -569,6 +582,11 @@ export async function kontoLoeschen(speicher: string, opt: { grabstein?: boolean
     const n = await (await import('@/lib/gesundheit/unterlagen-server')).unterlagenKontoEntfernen(speicher);
     if (n) zaehl(bericht.eintraege, 'gesundheit-unterlagen-dateien', n);
   } catch (e) { console.error('[konto-loeschen] Gesundheits-Unterlagen:', e instanceof Error ? e.message : e); }
+
+  // 2f. Privat-Vault (24.12.): der EIGENE Ordner `<MAKE_VAULT_PRIVAT_DIR>/<speicher>/` weg — „Gemeinsam/“ bleibt. Ein Fehler verhindert das Löschen nie.
+  try {
+    if ((await (await import('@/lib/brain/privat-vault-server')).privatVaultLoeschen(speicher)) === 'entfernt') zaehl(bericht.eintraege, 'privat-vault', 1);
+  } catch (e) { console.error('[konto-loeschen] Privat-Vault:', e instanceof Error ? e.message : e); }
 
   // 3. Das Konto selbst: raus aus den Konten, eigene Einladungen weg, aus „teilt Gesundheit / eigene Ziele mit“ der anderen (08.10.).
   await aendereKonten(s => ({

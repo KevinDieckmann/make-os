@@ -109,3 +109,14 @@ Inhaber 23.12.: „… Manni wirklich darauf zugreifen lassen, er dann auch Sach
   nur Wurzel `make`, nur innerhalb von `vaultZiel()` (realpath), keine Symlinks, kein `..`/absoluter Pfad, nie Fundament/Quellen und nie Anweisungs-Notizen
   (`AENDERN_GESPERRT_NAMEN`), große Notizen nur in Obsidian. Nie löschen, umbenennen, verschieben.
 - Notiz-Suche (`finde`) seit 23.12.: Pfad-Enden nur an einer Ordnergrenze (`…/X.md` — vorher traf „Log.md“ auch „Zoe_Log.md“), Namen in NFC.
+
+## Privat-Vault (24.12., Plan `PLAN_2412_REHA_VAULT.md` › Block A; Wächter `tests/privat-vault.test.ts`)
+- **Eigener Vault-Ordner nur für Privat**, getrennt vom Business-Vault: Ort NUR über `privatVaultZiel()` (`lib/brain/vault-ziel.ts`, Umgebung
+  `MAKE_VAULT_PRIVAT_DIR`) — gleich, verschachtelt oder per Symlink mit dem Business-Vault verbunden → abgelehnt. Darin je Person ein Ordner
+  (`privatOrdnerName`) und „Gemeinsam“; Ordner `Gesundheit` (eigen) zählt als Art.-9-Notiz (lesen an die KI nur mit (b), schreiben nur mit (a)).
+- Regeln rein in `lib/brain/privat-vault.ts` (Pfade, `privatLaufSperre`: Person Pflicht, nie Hintergrund/Agent, nur Sicht Privat, nur volle Mitglieder mit
+  Bereich Privat), Schreibstelle `lib/brain/privat-vault-server.ts` (anlegen nie überschreibend, anhängen nur ans Ende, Export/Löschen fürs Konto in
+  `lib/datenschutz/konto-daten.ts`). Die Server-Funktionen prüfen KEINE Sicht — jeder Aufrufer ruft vorher `privatLaufSperre`.
+- Manni: `privat_notizen` (lesen, gekapselt, Quelle `privat-notizen` vertraulich) und `privat_notiz` (Karte; geschrieben erst nach dem Ja), nur Modus Privat
+  (Bereich `privat-notizen` in `werkzeug-wahl.ts`). Der Business-Vault, die Brain-Suche und der Index lesen den Privat-Vault nie.
+- Server: Ordner + Umgebung (`MAKE_VAULT_PRIVAT_DIR`) und Aufnahme in die Sicherung sind Einmal-Schritte beim Upload (UPDATES.md) — ohne Variable gibt es den Bereich nicht.
