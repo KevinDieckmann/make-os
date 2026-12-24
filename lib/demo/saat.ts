@@ -3,7 +3,8 @@
 // dieselben Routen wie die Oberfläche (Säuberung, Regeln, Kaskade, Meilenstein-Listen, Protokoll), nur in-process aufgerufen
 // mit der Person im Kopf `x-make-user` (wie nach der Middleware). Direkt über die Datenschicht (`aendereKonten`, `saveJson`)
 // geht nur, was keinen Schreibweg im Browser hat: Konten (sonst Einrichtungs-Schlüssel), die Demo-Marke, der Termin-Stand
-// (`calendar-cache`, sonst liefert ihn der Mac) und die drei vergangenen Wochenpläne (Morgenlauf-Schritt mit dem Tag von damals).
+// (`calendar-cache`, sonst liefert ihn der Mac), die drei vergangenen Wochenpläne (Morgenlauf-Schritt mit dem Tag von damals) und der erfundene
+// WHOOP-Spiegel (`whoop-stand--<person>`, entsteht sonst nur über den OAuth-Abgleich).
 //
 // Alles erfunden: Personen `@example.invalid`, Firmen, Beträge, Termine. Familie/Gesundheit nur harmlos und minimal. Kein
 // Name, keine Firma, kein Betrag aus unserem Bestand (Wächter tests/repo-sauber.test.ts, tests/demo.test.ts).
@@ -959,6 +960,13 @@ export async function demoSaen(o: { passwort?: string; zugang?: Record<string, Z
   await rufe(R.gesundheitEinwilligung(), 'POST', '/api/datenschutz/gesundheit', LENA, { zweck: 'verarbeiten', an: true, fassung: GESUNDHEIT_FASSUNG });
   for (let i = 1; i <= 7; i++) {
     await rufe(R.vitals(), 'PUT', '/api/state/vitals', LENA, { date: tagPlus(heute, -i), vitals: { rec: 55 + ((i * 7) % 25), sleep: 7 + (i % 3) * 0.3, hrv: 48 + (i % 4) * 3, rhr: 56 + (i % 3) } });
+  }
+  // 24.12.: erfundener WHOOP-Spiegel über 60 Tage (lib/demo/whoop-beispiel.ts) — Körperwerte und Tagesform bei Manni (`gesundheit_lage`) sind so
+  // vorführbar. Direkt über die Datenschicht, weil der Spiegel im Browser nur über den OAuth-Abgleich mit WHOOP entsteht (keine Verbindung, kein Token).
+  {
+    const [{ beispielWhoopSpiegel }, { standName }] = await Promise.all([import('./whoop-beispiel'), import('@/lib/whoop/konfig')]);
+    await saveJson(standName(LENA), beispielWhoopSpiegel(heute, 60, jetzt.toISOString()));
+    schritt('WHOOP-Spiegel (Beispiel, 60 Tage)', 1);
   }
   await rufe(R.sport(), 'PUT', '/api/sport', LENA, { ops: [{ op: 'einstieg', fertig: true }, { op: 'woche', tage: { mo: { art: 'lauf', dauerMin: 40 }, di: { art: 'frei' }, mi: { art: 'gym', dauerMin: 60 }, do: { art: 'frei' }, fr: { art: 'lauf', dauerMin: 30 }, sa: { art: 'hyrox', dauerMin: 60 }, so: { art: 'ruhe' } } }] });
   // Training & Wettkampf (09.10., Plan-Baukasten): erfundenes Laufziel mit Referenzzeit (Countdown, Prognose, Taper), ein paar Einheiten von Hand —

@@ -8,8 +8,8 @@ import type { CSSProperties } from 'react';
 import { BEDEUTUNG_FARBE, FARBE, AKZENT_MODUS, toenung } from '@/lib/make-one/design';
 import { Erklaert } from '../ui';
 import {
-  planStufenPunkte, planFortschritt, rasterZellen, wocheTeile,
-  type GesundheitBild, type GesundheitsplanBild, type RasterBild, type GesundheitWocheBild, type GTon,
+  planStufenPunkte, planFortschritt, rasterZellen, wocheTeile, koerperLinien, tagesformTeile,
+  type GesundheitBild, type GesundheitsplanBild, type RasterBild, type GesundheitWocheBild, type KoerperBild, type TagesformBild, type GTon,
 } from '@/lib/manni/antwort-bild-gesundheit';
 
 const TON: Record<GTon, string> = { gut: BEDEUTUNG_FARBE.gut, achtung: BEDEUTUNG_FARBE.achtung, kritisch: BEDEUTUNG_FARBE.kritisch, neutral: FARBE.inkDim };
@@ -109,10 +109,64 @@ function Woche({ b }: { b: GesundheitWocheBild }) {
   );
 }
 
+function Koerper({ b }: { b: KoerperBild }) {
+  const linien = koerperLinien(b);
+  if (!linien.length) return <p style={{ margin: 0, fontSize: 13, color: FARBE.inkDim }}>Noch keine Körperwerte in den letzten 30 Tagen — WHOOP verbinden (Einstellungen › Verbindungen) oder den Morgen-Check eintragen.</p>;
+  const W = 300, H = 40;
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      {linien.map(l => (
+        <div key={l.g} style={{ display: 'grid', gridTemplateColumns: 'minmax(96px, 130px) minmax(0, 1fr)', gap: 10, alignItems: 'center' }}>
+          <div style={{ display: 'grid', gap: 1, fontSize: 12, color: FARBE.inkLeise }}>
+            <span style={{ fontSize: 13, color: FARBE.ink }}>{l.wort}</span>
+            <span style={zahl}>{l.text}</span>
+            <span style={{ color: l.ton === 'neutral' ? FARBE.inkLeise : TON[l.ton] }}>{l.lageText}</span>
+          </div>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${l.wort}: ${l.text}, ${l.lageText}`} style={{ width: '100%', height: 44 }}>
+            {l.grundlinie !== null && <line x1={0} x2={W} y1={l.grundlinie * H} y2={l.grundlinie * H} stroke={toenung(FARBE.ink, 30)} strokeDasharray="4 4" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
+            {l.abschnitte.map((a, i) => a.length === 1
+              ? <circle key={i} cx={a[0].x * W} cy={a[0].y * H} r={2} fill={toenung(AKZENT_MODUS, 85)} />
+              : <polyline key={i} points={a.map(p => `${p.x * W},${p.y * H}`).join(' ')} fill="none" stroke={toenung(AKZENT_MODUS, 85)} strokeWidth={1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
+          </svg>
+        </div>
+      ))}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13, color: FARBE.inkDim }}>
+        {b.schuld && <span>Schlafschuld <b style={{ ...zahl, color: FARBE.ink, fontWeight: 600 }}>{String(b.schuld.stunden).replace('.', ',')} h</b> über {b.schuld.naechte} Nächte</span>}
+        <span><b style={{ ...zahl, color: FARBE.ink, fontWeight: 600 }}>{b.trainings.anzahl}</b> Trainings in 14 Tagen · <span style={zahl}>{b.trainings.minuten} Min.</span></span>
+        <span style={{ marginLeft: 'auto', fontSize: 12, color: FARBE.inkLeise }}>– – eigener Schnitt</span>
+      </div>
+    </div>
+  );
+}
+
+function Tagesform({ b }: { b: TagesformBild }) {
+  const t = tagesformTeile(b);
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <div style={{ fontSize: 13, color: FARBE.inkDim }}>Tagesform <b style={{ color: t.stufe ? AKZENT_MODUS : FARBE.inkDim, fontWeight: 600 }}>{t.stufe ?? 'noch nicht einzuordnen'}</b></div>
+      {t.teile.map(x => (
+        <div key={x.id} style={{ display: 'grid', gap: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}>
+            <span style={{ color: FARBE.ink }}>{x.wort}</span>
+            <span style={{ ...zahl, color: x.ton === 'neutral' ? FARBE.inkDim : TON[x.ton] }}>{x.text}</span>
+          </div>
+          <span aria-hidden style={{ position: 'relative', height: 8, borderRadius: 4, background: toenung(FARBE.ink, 8), overflow: 'visible' }}>
+            {x.anteil !== null && <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: pct(x.anteil), borderRadius: 4, background: x.ton === 'neutral' ? toenung(AKZENT_MODUS, 70) : toenung(TON[x.ton], 75) }} />}
+            {x.grundlinie !== null && <span title="eigener Schnitt" style={{ position: 'absolute', left: pct(x.grundlinie), top: -3, bottom: -3, width: 2, marginLeft: -1, background: FARBE.ink, opacity: 0.6 }} />}
+          </span>
+        </div>
+      ))}
+      <span style={{ fontSize: 12, color: FARBE.inkLeise }}>Der Strich ist dein eigener Schnitt der letzten 30 Tage — keine medizinische Bewertung.</span>
+    </div>
+  );
+}
+
 const ERKLAERUNG = {
   gesundheitsplan: { erklaerung: 'manni.bildplan' },
   raster: { erklaerung: 'manni.bildroutinen' },
   'gesundheit-woche': { erklaerung: 'manni.bildwoche' },
+  koerper: { erklaerung: 'manni.bildkoerper' },
+  tagesform: { erklaerung: 'manni.bildtagesform' },
 } as const satisfies Record<GesundheitBild['art'], { erklaerung: string }>;
 
 /** Das Gesundheitsbild in der Antwort-Karte (components/os/manni/AntwortBild.tsx) — mit „i“ zur Erklärung. */
@@ -122,6 +176,8 @@ export function GesundheitBildInhalt({ b }: { b: GesundheitBild }) {
       {b.art === 'gesundheitsplan' && <Stufen b={b} />}
       {b.art === 'raster' && <Raster b={b} />}
       {b.art === 'gesundheit-woche' && <Woche b={b} />}
+      {b.art === 'koerper' && <Koerper b={b} />}
+      {b.art === 'tagesform' && <Tagesform b={b} />}
       <Erklaert erklaerung={ERKLAERUNG[b.art].erklaerung} name="dieses Bild"><span style={{ fontSize: 12, color: FARBE.inkLeise }}>Wie lese ich das?</span></Erklaert>
     </div>
   );

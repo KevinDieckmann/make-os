@@ -489,6 +489,10 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['aktion_vorbereiten', 'gesundheit_lage'], wirkung: 'karte', modus: P },
   { id: 'behandlung-termin', gruppe: 'gesundheit', satz: 'Trag meinen nächsten Therapie-Termin am Donnerstag ein', varianten: ['Physio-Termin war heute, bitte abhaken'],
     werkzeuge: ['aktion_vorbereiten', 'gesundheit_lage'], wirkung: 'karte', modus: P },
+  { id: 'gesundheit-heute', gruppe: 'gesundheit', satz: 'Wie fit bin ich heute?', varianten: ['Wie ist meine Recovery?', 'Wie ist meine Tagesform?'],
+    werkzeuge: ['gesundheit_lage'], wirkung: 'lesen', modus: P },
+  { id: 'gesundheit-koerper', gruppe: 'gesundheit', satz: 'Zeig mir meine WHOOP-Werte', varianten: ['Wie war mein Schlaf?', 'Wie ist mein HRV-Trend?', 'Wie viel hab ich trainiert?'],
+    werkzeuge: ['gesundheit_lage'], wirkung: 'lesen', modus: P },
   { id: 'routine-anlegen-privat', gruppe: 'gesundheit', satz: 'Leg mir eine Routine an: jeden Morgen zehn Minuten Übungen', varianten: ['Neue Routine: abends dehnen'],
     werkzeuge: ['aktion_vorbereiten'], wirkung: 'karte', modus: P },
 ];

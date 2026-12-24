@@ -6,6 +6,11 @@
 //         plaene      Gesundheitspläne (Reha · Wiedereinstieg · Ziel) mit Kennungen, Stufen, nächstem Check-in + Bild der Stufen (des ersten aktiven)
 //         routinen    Routinen der Woche als Raster (erledigt · offen · frei · kommt) mit Serie + Bild
 //         behandlungen  Behandlungsserien mit Kennung, Termine (Tag/Uhr), wahrgenommen — keine Unterlagen, keine Kalender-Verweise
+//         koerper     Körperwerte der letzten 30 Tage aus dem WHOOP-Spiegel (sonst den eigenen Vitalwerten): je Größe Schnitt, letzter Wert, Trend gegen
+//                     die 30 Tage davor, Schlafschuld, Trainings der letzten 14 Tage, Stand der Verbindung (nie Adresse/Kennung) + Bild mit Verlaufslinien
+//         heute       Tagesform: Recovery heute, Schlaf letzte Nacht gegen Bedarf, Strain gestern → ruhig · normal · kräftig gegen die EIGENE Grundlinie,
+//                     als Vorschlag für die Planung (Karte über plan_block) — keine medizinische Bewertung + Bild (drei Balken mit Grundlinie)
+//   Nur der Spiegel bzw. die Bestände — keine Live-Anfrage an WHOOP aus dem Werkzeug. Ampel nur gegen die eigene Grundlinie, nie gegen Normwerte.
 // Liest nur; Schreiben geht über die Karten (lib/manni/aktionen/privat.ts: gesundheitsplan_*, erholung_*). Kein Rat: die Antwort beschreibt die eigenen
 // Angaben, Behandlungsfragen gehören zu Ärztin/Arzt bzw. Therapie (`PLAN_HINWEIS`).
 
@@ -16,7 +21,7 @@ import { andererModusSatz } from './modus';
 
 type Lauf = (input: Record<string, unknown>, origin: string, person?: string, kontext?: WerkzeugKontext) => Promise<WerkzeugRueckgabe>;
 
-export const GESUNDHEIT_TEILE = ['woche', 'plaene', 'routinen', 'behandlungen'] as const;
+export const GESUNDHEIT_TEILE = ['woche', 'plaene', 'routinen', 'behandlungen', 'koerper', 'heute'] as const;
 export type GesundheitTeil = (typeof GESUNDHEIT_TEILE)[number];
 
 const KEINE_PERSON = 'Nicht ausgeführt: Dieses Werkzeug braucht eine angemeldete Person (kein Systemlauf).';
@@ -129,6 +134,100 @@ async function behandlungenTeil(person: string, heute: string): Promise<Werkzeug
   ].join('\n'));
 }
 
+// ── Körper & Tagesform (WHOOP-Spiegel bzw. eigene Vitalwerte) ─────────────────────────────────────────────────────────────────────
+
+export const KOERPER_OHNE_WERTE = 'Noch keine Körperwerte in den letzten 60 Tagen. Wege: WHOOP verbinden unter Einstellungen › Verbindungen (/os/verbindungen) — danach gleicht MAKE OS von selbst ab — oder den Morgen-Check unter Gesundheit eintragen (/os/gesundheit). Sag das ruhig, ohne Druck.';
+
+/** Stand der Verbindung in Worten — nur Zustand und Alter des Abgleichs, NIE Adresse, Konto oder WHOOP-Kennung. */
+async function verbindungSatz(person: string, spiegel: import('@/lib/whoop/abgleich').WhoopStand | null): Promise<{ satz: string; verbunden: boolean }> {
+  const [{ whoopStatus }, { whoopAlter }] = await Promise.all([import('@/lib/whoop/verbindung'), import('@/lib/whoop/abgleich')]);
+  const st = await whoopStatus(person).catch(() => null);
+  if (!st) return { satz: 'WHOOP: Stand der Verbindung gerade nicht lesbar.', verbunden: false };
+  if (st.verbunden) {
+    const a = whoopAlter(spiegel);
+    const alter = a.vorMin === null ? 'noch kein Abgleich' : a.vorMin < 60 ? `letzter Abgleich vor ${a.vorMin} Min.` : a.vorMin < 48 * 60 ? `letzter Abgleich vor ${Math.round(a.vorMin / 60)} Std.` : `letzter Abgleich vor ${Math.round(a.vorMin / 1440)} Tagen`;
+    return { satz: `WHOOP: verbunden · ${alter}${a.veraltet && a.vorMin !== null ? ' (älter als ein Tag)' : ''}${st.scopesFehlen.length ? ' · bitte neu verbinden (es fehlen Freigaben)' : ''}.`, verbunden: true };
+  }
+  if (st.getrennt) return { satz: `WHOOP: getrennt${st.getrennt.seit ? ` seit ${st.getrennt.seit.slice(0, 10)}` : ''} — neu verbinden unter Einstellungen › Verbindungen (/os/verbindungen).`, verbunden: false };
+  const alt = spiegel ? ' Die Werte stammen aus dem letzten gespeicherten Abgleich.' : '';
+  if (!st.konfiguriert) return { satz: `WHOOP: in dieser Instanz nicht eingerichtet${spiegel ? '.' : ' — die Werte kommen aus dem eigenen Morgen-Check.'}${alt}`, verbunden: false };
+  return { satz: `WHOOP: nicht verbunden — verbinden unter Einstellungen › Verbindungen (/os/verbindungen).${alt}`, verbunden: false };
+}
+
+/** Tageswerte und Trainings der Person: WHOOP-Spiegel zuerst, ohne Spiegel die eigenen Vitalwerte; Trainings aus dem Spiegel + eigene (nicht WHOOP) aus Sport. */
+async function koerperDaten(person: string, heute: string) {
+  const [{ loadJson }, { speicherFuer }, { ladeWhoopStand }, { tageswerte, ortsTag }, { KOERPER, tagPlus }] = await Promise.all([
+    import('@/lib/store/local-db'), import('./raum'), import('@/lib/whoop/abgleich'), import('@/lib/whoop/abbilden'), import('./koerper-lage'),
+  ]);
+  type T = import('./koerper-lage').Training;
+  const spiegel = await ladeWhoopStand(person).catch(() => null);
+  const ab = tagPlus(heute, -(KOERPER.tage + KOERPER.vorher - 1));
+  const vonWhoop = spiegel ? tageswerte(spiegel) : {};
+  const hatWhoop = Object.keys(vonWhoop).some(t => t >= ab);
+  const tage = hatWhoop ? vonWhoop : ((await loadJson<Record<string, Record<string, number>>>(speicherFuer('vitals', person))) ?? {});
+  const trainings: T[] = [];
+  if (spiegel) for (const w of Object.values(spiegel.workouts)) {
+    const min = (Date.parse(w.ende) - Date.parse(w.start)) / 60_000;
+    trainings.push({ tag: ortsTag(w.start, w.tz), art: w.sport, minuten: Math.round(min), ...(typeof w.strain === 'number' ? { strain: w.strain } : {}), quelle: 'whoop' });
+  }
+  const sport = await loadJson<{ training?: { datum: string; sport: string; dauerMin: number; strain?: number; quelle?: string }[]; laeufe?: { datum: string; dauerSek: number; distanzKm?: number; quelle?: string }[] }>(speicherFuer('sport', person)).catch(() => null);
+  // Trainings aus WHOOP stehen schon über den Spiegel da; aus Sport nur, was nicht von WHOOP stammt (ohne Spiegel: alles).
+  const eigen = (q?: string) => !spiegel || q !== 'whoop';
+  for (const x of sport?.training ?? []) if (x && typeof x.datum === 'string' && eigen(x.quelle)) trainings.push({ tag: x.datum, art: String(x.sport ?? 'training').slice(0, 60), minuten: Number(x.dauerMin), ...(typeof x.strain === 'number' ? { strain: x.strain } : {}), quelle: x.quelle === 'whoop' ? 'whoop' : 'hand' });
+  for (const x of sport?.laeufe ?? []) if (x && typeof x.datum === 'string' && eigen(x.quelle)) trainings.push({ tag: x.datum, art: 'laufen', minuten: Math.round(Number(x.dauerSek) / 60), quelle: x.quelle === 'whoop' ? 'whoop' : 'hand' });
+  return { spiegel, tage, quelle: hatWhoop ? 'whoop' as const : 'eigene' as const, trainings };
+}
+
+async function koerperTeil(person: string, heute: string): Promise<WerkzeugRueckgabe> {
+  const [{ groessenLage, schlafSchuld, trainingsDerTage, KOERPER_GROESSE, LAGE_WORT, TREND_WORT, wertMitEinheit }, { koerperBild }] = await Promise.all([import('./koerper-lage'), import('./antwort-bild-gesundheit')]);
+  const d = await koerperDaten(person, heute);
+  const v = await verbindungSatz(person, d.spiegel);
+  const lagen = groessenLage(d.tage, heute);
+  const tr = trainingsDerTage(d.trainings, heute);
+  const schuld = schlafSchuld(d.tage, heute);
+  if (!lagen.some(l => l.anzahl > 0) && !tr.anzahl) return erfolg([KOERPER_OHNE_WERTE, v.satz].join('\n'));
+  const bild = koerperBild(heute, d.quelle, lagen, schuld, tr);
+  const zeile = (l: (typeof lagen)[number]) => {
+    const g = KOERPER_GROESSE[l.groesse];
+    if (!l.anzahl) return `- ${g.wort}: keine Werte`;
+    return `- ${g.wort}: ${l.mittel !== null ? `Schnitt ${wertMitEinheit(l.groesse, l.mittel)}` : `erst ${l.anzahl} Werte (kein Schnitt)`}${l.letzter !== null ? ` · zuletzt ${wertMitEinheit(l.groesse, l.letzter)} (${l.letzterTag})` : ''}${l.lage ? ` — ${LAGE_WORT[l.lage]}` : ''}${l.trend ? ` · Schnitt ${TREND_WORT[l.trend]}` : ''} · ${l.anzahl} Tage mit Wert`;
+  };
+  return erfolg([
+    `Körperwerte der Person, letzte 30 Tage (Quelle: ${d.quelle === 'whoop' ? 'WHOOP-Spiegel' : 'eigene Vitalwerte/Morgen-Check'}). ${RAT} Vergleiche NUR mit dem eigenen Schnitt („über/unter deinem Schnitt“), nie mit Normwerten, keine Deutung als Ursache. Antworte in zwei, drei ruhigen Sätzen mit EINEM kleinen nächsten Schritt.`,
+    ...lagen.map(zeile),
+    schuld ? `- Schlaf gegen Bedarf (letzte ${schuld.naechte} Nächte): Schlafschuld ${String(schuld.schuldStunden).replace('.', ',')} h · Schlaf im Schnitt ${String(schuld.schlafMittel).replace('.', ',')} h bei ${String(schuld.bedarfMittel).replace('.', ',')} h Bedarf` : '- Schlaf gegen Bedarf: kein Schlafbedarf erfasst (kommt nur von WHOOP).',
+    `- Trainings der letzten 14 Tage: ${tr.anzahl} · ${tr.minuten} Min.${tr.strainSumme ? ` · Strain zusammen ${String(tr.strainSumme).replace('.', ',')}` : ''}`,
+    ...tr.liste.map(x => `  · ${x.tag} ${wt(x.tag)}: ${x.art} · ${x.minuten} Min.${x.strain !== undefined ? ` · Strain ${String(x.strain).replace('.', ',')}` : ''}${x.quelle === 'hand' ? ' (von Hand)' : ''}`),
+    tr.weitere ? `  · und ${tr.weitere} weitere` : '',
+    v.satz,
+    'Die Ansicht heißt „gesundheit“ (Gesundheit).',
+  ].filter(Boolean).join('\n'), bild ? { bild } : undefined);
+}
+
+async function heuteTeil(person: string, heute: string): Promise<WerkzeugRueckgabe> {
+  const [{ tagesform, TAGESFORM_SATZ, TAGESFORM_WORT, TAGESFORM_HINWEIS }, { tagesformBild }] = await Promise.all([import('./koerper-lage'), import('./antwort-bild-gesundheit')]);
+  const d = await koerperDaten(person, heute);
+  const v = await verbindungSatz(person, d.spiegel);
+  const f = tagesform(d.tage, heute);
+  if (f.recovery === null && f.schlaf === null && f.strainGestern === null) return erfolg([`Tagesform heute: noch keine Werte für heute. ${KOERPER_OHNE_WERTE}`, v.satz].join('\n'));
+  const bild = tagesformBild(f);
+  const k = (n: number) => String(n).replace('.', ',');
+  const karte = f.stufe === 'ruhig'
+    ? 'Manni kann als Karte einen Erholungsblock vorbereiten: freie_zeit lesen, dann plan_block mit art „erholung“ (z. B. 30–60 Min. am Abend) — erst das Ja legt ihn in den Kalender.'
+    : f.stufe === 'kraeftig'
+      ? 'Manni kann als Karte einen Trainings- oder Fokusblock vorbereiten: freie_zeit lesen, dann plan_block (art „block“ für Training, „fokus“ für Arbeit) — erst das Ja legt ihn in den Kalender.'
+      : 'Wenn die Person mag, bereitet Manni einen Block als Karte vor (freie_zeit, dann plan_block) — erst das Ja legt ihn in den Kalender.';
+  return erfolg([
+    `Tagesform heute (${heute}, eigene Werte; Quelle: ${d.quelle === 'whoop' ? 'WHOOP-Spiegel' : 'eigene Vitalwerte'}). ${TAGESFORM_HINWEIS} Formuliere es als Vorschlag für die Planung des Tages, nie als Befund; keine Diagnose, keine Ursache. Zwei, drei ruhige Sätze.`,
+    `- Recovery heute: ${f.recovery !== null ? `${f.recovery} %` : 'kein Wert'}${f.recMittel !== null ? ` (dein Schnitt ${f.recMittel} %)` : ''}`,
+    `- Schlaf letzte Nacht: ${f.schlaf !== null ? `${k(f.schlaf)} h` : 'kein Wert'}${f.bedarf !== null ? ` bei ${k(f.bedarf)} h Bedarf` : f.schlafMittel !== null ? ` (dein Schnitt ${k(f.schlafMittel)} h)` : ''}`,
+    `- Strain gestern: ${f.strainGestern !== null ? k(f.strainGestern) : 'kein Wert'}${f.strainMittel !== null ? ` (dein Schnitt ${k(f.strainMittel)})` : ''}`,
+    f.stufe ? `Einordnung gegen die eigene Grundlinie: ${TAGESFORM_WORT[f.stufe]} — ${TAGESFORM_SATZ[f.stufe]}${f.gruende.length ? ` (${f.gruende.join(', ')})` : ''}` : 'Einordnung: noch zu wenige eigene Werte (mindestens sieben Tage nötig) — nur die Zahlen nennen.',
+    karte,
+    v.satz,
+  ].join('\n'), bild ? { bild } : undefined);
+}
+
 async function gesundheitLage(i: Record<string, unknown>, _o: string, person?: string, kontext?: WerkzeugKontext): Promise<WerkzeugRueckgabe> {
   if (!person) return fehlschlag('rechte', KEINE_PERSON);
   // 24.12. (Sicherheitsprüfung): streng „nur Privat“ wie die Karten (aktion-werkzeug) — ein Gespräch ohne festen Bereich bekommt keine Gesundheitswerte.
@@ -141,6 +240,8 @@ async function gesundheitLage(i: Record<string, unknown>, _o: string, person?: s
   if (teil === 'plaene') return plaeneTeil(person, heute);
   if (teil === 'routinen') return routinenTeil(person, heute);
   if (teil === 'behandlungen') return behandlungenTeil(person, heute);
+  if (teil === 'koerper') return koerperTeil(person, heute);
+  if (teil === 'heute') return heuteTeil(person, heute);
   return wocheTeil(person, heute);
 }
 
@@ -157,7 +258,7 @@ export const GESUNDHEIT_REGISTER: Record<string, { gruppe: string; risiko: Risik
 export const GESUNDHEIT_WERKZEUG_DEFS = [
   {
     name: 'gesundheit_lage',
-    description: 'Liest die EIGENE Gesundheit der Person (nur Modus Privat, nur mit ihrer Einwilligung) und zeigt ein Bild: teil „woche“ (Vorgabe) = „Wie geht es mir diese Woche?“ mit Schlaf, Recovery, Strain, Routinen und Erholung je Tag · „plaene“ = Gesundheitspläne (Reha, Wiedereinstieg, Gesundheitsziel) mit Stufen, Kennungen, nächstem Check-in · „routinen“ = Routinen der Woche als Raster mit Serie · „behandlungen“ = Behandlungsserien mit Terminen. Nutze es vor jeder Karte zu Plänen/Behandlungen (Kennungen). Keine Diagnose, kein Behandlungsrat — bei Behandlung: mit Ärztin/Arzt bzw. Therapie abstimmen.',
+    description: 'Liest die EIGENE Gesundheit der Person (nur Modus Privat, nur mit ihrer Einwilligung) und zeigt ein Bild: teil „woche“ (Vorgabe) = „Wie geht es mir diese Woche?“ mit Schlaf, Recovery, Strain, Routinen und Erholung je Tag · „plaene“ = Gesundheitspläne (Reha, Wiedereinstieg, Gesundheitsziel) mit Stufen, Kennungen, nächstem Check-in · „routinen“ = Routinen der Woche als Raster mit Serie · „behandlungen“ = Behandlungsserien mit Terminen · „koerper“ = Körperwerte der letzten 30 Tage (WHOOP bzw. Morgen-Check): Recovery, HRV, Ruhepuls, Schlaf, Strain je mit Schnitt, letztem Wert und Trend, Schlafschuld, Trainings der letzten 14 Tage, Stand der WHOOP-Verbindung („Zeig mir meine WHOOP-Werte“, „Wie war mein Schlaf?“, „HRV-Trend“, „Wie viel hab ich trainiert?“) · „heute“ = Tagesform heute (Recovery, Schlaf gegen Bedarf, Strain gestern → ruhig · normal · kräftig gegen den eigenen Schnitt; „Wie fit bin ich heute?“, „Wie ist meine Recovery?“). Vergleiche nur mit dem eigenen Schnitt, nie mit Normwerten. Nutze es vor jeder Karte zu Plänen/Behandlungen (Kennungen). Keine Diagnose, kein Behandlungsrat — bei Behandlung: mit Ärztin/Arzt bzw. Therapie abstimmen.',
     input_schema: { type: 'object', properties: { teil: { type: 'string', enum: [...GESUNDHEIT_TEILE], description: 'Vorgabe woche' } }, required: [], additionalProperties: false },
   },
 ];
