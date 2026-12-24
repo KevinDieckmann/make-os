@@ -13,7 +13,7 @@ import { ladeCrm } from '@/lib/crm/speicher';
 import { melde, type MeldungEingabe } from '@/lib/meldungen/melden';
 import { WEG } from '@/lib/wege';
 import type { Task, TasksState, Project, AufgabenListe, AufgabenStatus, AufgabeKommentar, AufgabenGruppe, AufgabenVorlage } from '@/types/tasks';
-import { uebernehmen, alleSpaces, type AufgabenSpace } from './struktur';
+import { uebernehmen, alleSpaces, type AufgabenSpace, type RegisterTeil } from './struktur';
 import { taskSauber, projektSauber, listeSauber, statusSauber, gruppeSauber, vorlageSauber, feldWerteTypisieren, auswahlUmbenennungen, kommentareVereinen, AUFGABEN_GRENZEN, ZuGross } from './saeubern';
 import { alsStand, orgZuordnung, darfSehen, istNurIch, haushaltsPersonen, nurIchBesitzer, firmenAkteAusgeblendetFuer, mitFirmenAkteZugang } from './sicht';
 import { aufgabeInFirmenAkte } from './firmenakte-sicht';
@@ -84,11 +84,42 @@ export { orgZuordnung, ladeAufgaben, ladeAufgabenSicht, ladeAufgabenUngefiltert 
  * die Spaces des Privat-Bereichs (Privat, Privat-Einheiten wie die Selbstständigkeit) gar nicht — die Leiste zeigt sie dann nicht.
  */
 export async function spacesFuer(state: TasksState, person?: string | null): Promise<AufgabenSpace[]> {
-  const alle = alleSpaces(await ladeCrm(), state.tasks);
+  const alle = alleSpaces(await ladeCrm(), state.tasks, await registerFuerSpaces(person));
   const ohnePrivat = person && (await privatAusgeblendetFuer(person)) ? spacesOhnePrivat(alle) : alle;
   // Team-Freigaben (13.11.): ein operatives Konto sieht nur die Spaces seiner freigegebenen Projekte (nie alle Mandanten).
   const f = person ? await freigabeFuer(person) : null;
   return f ? spacesFreigegeben(ohnePrivat, nurFreigegeben(state, person!, f)) : ohnePrivat;
+}
+
+/**
+ * Register-Gesellschaften für die Spaces (24.12., „Aufgaben je Firma“): nur Kennung, Name, Status, Papierkorb — aus dem Register des Haushalts der
+ * Inhaber. Wer das Register nicht sehen darf (Sicht `register: false`, z. B. Konto „nur Business“ ohne Firmen-Akte), bekommt keine Register-Spaces.
+ * Unlesbar → keine (die festen Spaces und Mandanten bleiben). Nur lesend.
+ */
+async function registerFuerSpaces(person?: string | null): Promise<RegisterTeil[]> {
+  try {
+    const [{ einheitenSichtFuer }, { haushaltDesInhabers }, { ladeRegister }] = await Promise.all([
+      import('@/lib/gesellschaften/sicht-server'), import('@/lib/zugang/haushalt-inhaber'), import('@/lib/gesellschaften/server'),
+    ]);
+    if (!(await einheitenSichtFuer(person)).register) return [];
+    const h = await haushaltDesInhabers();
+    if (!h) return [];
+    const d = await ladeRegister(h);
+    return (Array.isArray(d?.gesellschaften) ? d!.gesellschaften : []).map(g => ({ id: String(g.id), ...(g.name ? { name: g.name } : {}), ...(g.firmierung ? { firmierung: g.firmierung } : {}), ...(g.status ? { status: g.status } : {}), ...(g.geloeschtAm ? { geloeschtAm: g.geloeschtAm } : {}) }));
+  } catch {
+    return [];
+  }
+}
+
+/** Bestandsnamen, deren Stand die Spaces mitbestimmt (für den ETag der Aufgaben-Route): das Register des Haushalts. */
+export async function spacesStandNamen(): Promise<string[]> {
+  try {
+    const [{ haushaltDesInhabers }, { registerName }] = await Promise.all([import('@/lib/zugang/haushalt-inhaber'), import('@/lib/gesellschaften/server')]);
+    const h = await haushaltDesInhabers();
+    return h ? [registerName(h)] : [];
+  } catch {
+    return [];
+  }
 }
 
 /** So geht der Bestand an den Browser: jede Zeile mit `stand`. */

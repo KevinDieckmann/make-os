@@ -13,7 +13,7 @@
 //   · Status: vier feste (Offen · In Arbeit · Wartend · Erledigt) + eigene je Space mit Grundstatus (`basis`).
 
 import type { Task, TaskStatus, Project, TasksState, AufgabenListe, AufgabenStatus, AufgabenSpaceId } from '@/types/tasks';
-import { bereichVon, einheitAusGesellschaft, FINANZ_ORTE, istFinanzOrt, istGesellschaft, finanzOrtAus } from '@/lib/einheiten';
+import { bereichVon, einheitAusGesellschaft, FINANZ_ORTE, istFinanzOrt, istGesellschaft, finanzOrtAus, istRegisterKennung } from '@/lib/einheiten';
 import { EINHEIT_FARBE } from './einheit';
 import { ortVon } from '@/lib/make-one/orte';
 import { spaceBereich, SPACE_FARBE, type SpaceId } from '@/lib/make-one/space-regeln';
@@ -26,6 +26,8 @@ import { gruppenAufloesen, type UmbauBerichtEintrag } from './umbau-gruppen';
 // ── Spaces ─────────────────────────────────────────────────────────────────
 
 export type SpaceArt = 'privat' | 'firma' | 'mandant';
+/** Woher ein Firmen-Space kommt (24.12.): fest aus lib/einheiten.ts oder aus dem Gesellschafts-Register (`g-…`). Fehlt = fest bzw. Mandant. */
+export type SpaceQuelle = 'register';
 export interface AufgabenSpace {
   id: AufgabenSpaceId;
   label: string;
@@ -34,6 +36,8 @@ export interface AufgabenSpace {
   art: SpaceArt;
   /** Nur Mandanten: die CRM-Firma dahinter. */
   firmaId?: string;
+  /** Nur Register-Gesellschaften (`g-…`, 24.12.): `register`. */
+  quelle?: SpaceQuelle;
   /** Mandat beendet (oder Firma nicht mehr im CRM) — der Space steht unter „Archiv“, Aufgaben bleiben lesbar. */
   archiv?: boolean;
   farbe: string;
@@ -56,10 +60,12 @@ export const FESTE_SPACES: readonly AufgabenSpace[] = FINANZ_ORTE.map(o => (o.id
 
 const MANDANT_ID = /^m-[a-z0-9][a-z0-9-]{1,63}$/;
 export const istMandantSpace = (id: unknown): id is string => typeof id === 'string' && MANDANT_ID.test(id);
-/** Gültige Space-Kennung (fest oder Mandant). */
+/** Gültige Space-Kennung: fest, Mandant oder (seit 24.12.) eine eigene Gesellschaft aus dem Register (`g-…`). */
 export function istSpaceId(v: unknown): v is AufgabenSpaceId {
-  return istFinanzOrt(v) || istMandantSpace(v);
+  return istFinanzOrt(v) || istMandantSpace(v) || istRegisterKennung(v);
 }
+/** Ein Space einer Register-Gesellschaft (`g-…`)? */
+export const istRegisterSpace = (id: unknown): boolean => istRegisterKennung(id);
 export const mandantSpaceId = (firmaId: string): string => `${MANDANT_PRAEFIX}${firmaId}`;
 export const firmaVonSpace = (id: string | undefined | null): string | undefined => (istMandantSpace(id) ? id.slice(MANDANT_PRAEFIX.length) : undefined);
 /** Bereich eines Space (05.10.: Privat-Einheiten wie die Selbstständigkeit → privat; Business-Firmen und Mandanten → business). */
@@ -118,9 +124,37 @@ export function mandantenSpaces(crm: CrmTeil | null | undefined, genutzt: readon
   return raus;
 }
 
-/** Alle Spaces: fest + Mandanten (aktiv, dann Archiv). */
-export function alleSpaces(crm: CrmTeil | null | undefined, tasks: readonly { spaceId?: string }[] = []): AufgabenSpace[] {
-  return [...FESTE_SPACES, ...mandantenSpaces(crm, tasks.map(t => t.spaceId))];
+/** Der Teil eines Register-Eintrags, den die Aufgaben brauchen (nur Kennung, Name, Status — nie Cap-Table, Verträge, Personen). */
+export interface RegisterTeil { id: string; name?: string; firmierung?: string; status?: string; geloeschtAm?: string }
+/** Farbe der Register-Gesellschaften (ruhig, wie die Business-Firmen — die festen tragen ihre eigene). */
+export const REGISTER_FARBE = '#7FB2E5';
+
+/**
+ * Register-Spaces (24.12., Kevin + Malin: „Aufgabenmanagement pro Firma“): jede weitere eigene Gesellschaft aus dem Register (`g-…`) ist ein
+ * Firmen-Space im Business — die drei festen stehen schon in `FESTE_SPACES`. Ruhend/aufgelöst oder im Papierkorb → „Archiv“ (Aufgaben
+ * bleiben lesbar); ein `g-…`-Space mit Aufgaben, dessen Gesellschaft nicht (mehr) im Register steht, ebenso. Sortiert nach Name. Rein.
+ */
+export function registerSpaces(eintraege: readonly RegisterTeil[] | null | undefined, genutzt: readonly (string | undefined)[] = []): AufgabenSpace[] {
+  const l = (eintraege ?? []).filter(g => istRegisterKennung(g.id));
+  const name = (g: RegisterTeil) => (g.name ?? '').trim() || (g.firmierung ?? '').trim() || 'Gesellschaft ohne Namen';
+  const archiviert = (g: RegisterTeil) => !!g.geloeschtAm || g.status === 'ruhend' || g.status === 'aufgeloest';
+  const bau = (id: string, label: string, archiv: boolean): AufgabenSpace =>
+    ({ id, label, bereich: 'business', art: 'firma', quelle: 'register', farbe: REGISTER_FARBE, ...(archiv ? { archiv: true } : {}) });
+  const nachName = (a: AufgabenSpace, b: AufgabenSpace) => a.label.localeCompare(b.label, 'de') || a.id.localeCompare(b.id);
+  const bekannt = new Set(l.map(g => g.id));
+  const genutztSet = new Set(genutzt.filter((x): x is string => istRegisterKennung(x)));
+  const aktiv = l.filter(g => !archiviert(g)).map(g => bau(g.id, name(g), false)).sort(nachName);
+  const archiv = [
+    ...l.filter(g => archiviert(g) && (!g.geloeschtAm || genutztSet.has(g.id))).map(g => bau(g.id, name(g), true)),
+    ...Array.from(genutztSet).filter(id => !bekannt.has(id)).map(id => bau(id, 'Gesellschaft (nicht mehr im Register)', true)),
+  ].sort(nachName);
+  return [...aktiv, ...archiv];
+}
+
+/** Alle Spaces: fest + (seit 24.12.) Register-Gesellschaften + Mandanten (aktiv, dann Archiv). */
+export function alleSpaces(crm: CrmTeil | null | undefined, tasks: readonly { spaceId?: string }[] = [], register?: readonly RegisterTeil[] | null): AufgabenSpace[] {
+  const genutzt = tasks.map(t => t.spaceId);
+  return [...FESTE_SPACES, ...registerSpaces(register, genutzt), ...mandantenSpaces(crm, genutzt)];
 }
 
 // ── Status ─────────────────────────────────────────────────────────────────
@@ -436,7 +470,13 @@ export function baum(state: TasksState, spaceId: string, zeigen: (t: Task) => bo
 // ── Filter ─────────────────────────────────────────────────────────────────
 
 export type FaelligFilter = 'alle' | 'ueberfaellig' | 'heute' | 'woche' | 'ohne';
-export interface AufgabenFilter { wer: 'meine' | 'beteiligt' | 'alle'; ich?: string | null; status: 'offen' | 'alle' | string; faellig: FaelligFilter }
+export interface AufgabenFilter {
+  wer: 'meine' | 'beteiligt' | 'alle'; ich?: string | null; status: 'offen' | 'alle' | string; faellig: FaelligFilter;
+  /** Zuständig = genau diese Person (24.12., Lage je Firma: Klick auf eine Person). `''` = ohne Zuständige aus dem Haushalt. Fehlt = egal. */
+  person?: string;
+  /** Speichernamen des Haushalts — nur für `person: ''` („ohne Zuständige“). */
+  personen?: readonly string[];
+}
 export const FILTER_STANDARD: AufgabenFilter = { wer: 'alle', status: 'offen', faellig: 'alle' };
 
 const plusTage = (tag: string, n: number) => { const d = new Date(`${tag}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -446,6 +486,10 @@ export function passtFilter(t: Task, f: AufgabenFilter, heute: string): boolean 
   // „Meine“ = verantwortlich (29.09.); „beteiligt“ = unter den Beteiligten. Altbestand „both“ zählt bis zur Übernahme als meine.
   if (f.wer === 'meine' && f.ich && !(t.assignee === f.ich || t.assignee === 'both')) return false;
   if (f.wer === 'beteiligt' && f.ich && !(t.beteiligte ?? []).includes(f.ich)) return false;
+  if (f.person !== undefined) {
+    if (f.person === '') { if (t.assignee && (t.assignee === 'both' || (f.personen ?? []).includes(t.assignee))) return false; }
+    else if (!(t.assignee === f.person || t.assignee === 'both')) return false;
+  }
   if (f.status === 'offen' && istAbgeschlossen(t)) return false;
   if (f.status !== 'offen' && f.status !== 'alle') {
     if (GRUNDSTATUS.some(g => g.id === f.status)) { if (t.statusId || grundVon(t.status).id !== f.status) return false; }
