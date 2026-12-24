@@ -115,7 +115,24 @@ export async function kontoBereicheFiltern<S extends TasksState>(state: S, perso
   // Team-Freigaben (13.11.): ein OPERATIVES Konto sieht nur Projekte, die für es freigegeben sind (./freigabe-sicht.ts) — fail-closed.
   const { freigabeFuer } = await import('@/lib/zugang/freigabe-server');
   const f = person ? await freigabeFuer(person) : null;
-  return f ? nurFreigegeben(akte, person!, f) : akte;
+  const frei = f ? nurFreigegeben(akte, person!, f) : akte;
+  return ohneRegisterSpacesOhneSicht(frei, person);
+}
+
+/**
+ * 24.12.: Aufgaben, Projekte und Listen in Bereichen weiterer Gesellschaften (`g-…`) nur mit Register-Sicht (`einheitenSichtFuer(person).register`) —
+ * serverseitig für jede Ausgabe an eine Person (vorher nur an Manni). Fail-closed: unlesbar = keine Sicht. Systemlauf (`null`) unverändert.
+ */
+async function ohneRegisterSpacesOhneSicht<S extends TasksState>(state: S, person: string | null | undefined): Promise<S> {
+  if (!person) return state;
+  const { istRegisterSpace } = await import('@/lib/aufgaben/struktur');
+  const hat = state.projects.some(p => istRegisterSpace(p.spaceId)) || state.tasks.some(t => istRegisterSpace(t.spaceId));
+  if (!hat) return state;
+  const { einheitenSichtFuer } = await import('@/lib/gesellschaften/sicht-server');
+  if (await einheitenSichtFuer(person).then(e => e.register, () => false)) return state;
+  const projekte = state.projects.filter(p => !istRegisterSpace(p.spaceId));
+  const ids = new Set(projekte.map(p => p.id));
+  return { ...state, projects: projekte, tasks: state.tasks.filter(t => !istRegisterSpace(t.spaceId)), listen: (state.listen ?? []).filter(l => ids.has(l.projektId)) };
 }
 
 /**

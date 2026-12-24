@@ -435,7 +435,7 @@ export const KATALOG_BEREICHE: Readonly<Record<string, { immer?: readonly Aktion
   planung: { immer: ['planung'] }, heute: { ohneLeser: ['planung'] },
   business: { immer: ['unternehmen'] },
   prozesse: { immer: ['prozesse'] }, fulfillment: { ohneLeser: ['prozesse'] },
-  kalender: { immer: ['kalender'] }, aufgaben: { immer: ['aufgaben'] }, inbox: { immer: ['postfach'] }, 'mail-neu': { ohneLeser: ['postfach'] },
+  kalender: { immer: ['kalender'] }, 'kalender-planen': { immer: ['kalender', 'planung'] }, aufgaben: { immer: ['aufgaben'] }, inbox: { immer: ['postfach'] }, 'mail-neu': { ohneLeser: ['postfach'] },
   haushalt: { ohneLeser: ['privat'] }, gesundheit: { ohneLeser: ['privat'] }, ernaehrung: { ohneLeser: ['privat'] }, familie: { ohneLeser: ['privat'] },
 };
 

@@ -110,6 +110,13 @@ describe('Datenweg: Aufgabe über Manni in einer Register-Gesellschaft', () => {
     const andere = text(await lauf('aufgaben_lage', { space: 'business', gesellschaft: 'Musterbau' }, 'anna'));
     expect(andere).not.toContain('Steuerunterlagen');
   });
+  it('Gegenprobe Sicht: die zentrale Aufgaben-Sicht zeigt einem Konto ohne Register-Sicht keine Aufgaben/Projekte in g-… (serverseitig, nicht nur Manni)', async () => {
+    const voll = await ladeAufgabenSicht('anna');
+    expect(voll.tasks.some(t => String(t.spaceId ?? '').startsWith('g-'))).toBe(true);
+    const nb = await ladeAufgabenSicht('nurb');
+    expect(nb.tasks.some(t => String(t.spaceId ?? '').startsWith('g-'))).toBe(false);
+    expect(nb.projects.some(p => String(p.spaceId ?? '').startsWith('g-'))).toBe(false);
+  });
   it('firmen_aufgaben_lage: Zahlen je Gesellschaft, mit Bild „firmen“', async () => {
     const r = await lauf('firmen_aufgaben_lage', {}, 'anna');
     expect(text(r)).toMatch(new RegExp(`space=${G} · Beispielwerk: 1 offen · 1 überfällig`));

@@ -235,7 +235,10 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business — in Privat lehnt die Hülle es ab) direkt nach termine_lesen.
     // 24.12. (Ausbau Kalender & Planung): Kalender-Zuordnung und Wochenvorschlag lesen (Aktionen kalender_zuordnen · woche_planen · woche_uebernehmen).
-    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'termin_brief', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen', 'kalender_zuordnung_lage', 'wochenvorschlag_lage'] },
+    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'termin_brief', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen'] },
+  // 24.12.: Kalender-Zuordnung und Wochenvorschlag als eigener Bereich — im Kalender-Bereich verdrängten sie bei drei Bereichen ein Werkzeug je nach Wortfolge.
+  { id: 'kalender-planen', muster: W('wochen-?vorschlag', 'wochen-?plan', 'woche planen', 'woche (ü|ue)bernehm', 'kalender zuordn', 'zuordnung', 'welche[rns]? kalender', 'ordne .{0,30}kalender', 'kalender .{0,30}zu(ordnen)?\\b'),
+    werkzeuge: ['kalender_zuordnung_lage', 'wochenvorschlag_lage'] },
   { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng', 'archivier', 'papierkorb',
       // 19.12.: getrennte Verbform „Hake die Meditation ab“, „Hak das mal ab“.
       `hak(e|t|en)?\\s.{1,60}?\\sab${E}`),
