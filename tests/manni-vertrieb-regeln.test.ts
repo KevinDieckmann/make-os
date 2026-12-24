@@ -23,6 +23,10 @@ describe('Systemauftrag Vertrieb', () => {
     expect(s).toMatch(/„Bereite … vor“ heißt nie „starte“/);
     expect(s).toMatch(/Der laufende Kontakt einer Runde ist gemeint/);
   });
+  it('Person nur über eine Art beschrieben → erst crm_suche, Platzhalter nur ohne Treffer (24.12., Prüfgespräche)', () => {
+    expect(s).toMatch(/Person nur über eine Art beschrieben/);
+    expect(s).toMatch(/Platzhalter wie \[Vorname\] nur, wenn die Suche niemanden findet/);
+  });
   it('keine Namen, Firmen oder Preise im Regelwerk', () => {
     const regel = s.slice(s.indexOf('function vertriebsRegeln'), s.indexOf('const VORLAGE_WERKZEUGE'));
     expect(regel).not.toMatch(/€|\b\d{3,}\b|GmbH|UG\b/);
