@@ -127,4 +127,4 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   (Muster „Vertriebs-Huddle mit Zahlenrunde“). Manni `fulfillment_lage` mit `mitPersonen` steht im Lese-Protokoll („personenrecherche“, `leseZugriffLauf`).
 - **Mandats-Ziele als Text bleiben erhalten:** `lib/crm/mandat-ziele.ts` ist die EINE Stelle — Texte werden als `{ id: 'z<i>', text }` gelesen (dieselbe Kennung, die der Säuberer immer vergab), Objekte bit-gleich wie bisher;
   der CRM-Säuberer des Standes `a063e73a` hätte Text-Ziele beim ersten Fulfillment-Schreiben am Mandat verworfen. Alle Fulfillment-Leser lesen darüber; Rückweg: der alte Stand liest Objekte.
-- Offen: die Willkommensmail-Vorlage prüft `fuerKundenFrei` nicht (sie wird vor dem Senden gelesen); `components/os/fulfillment/KommtMit.tsx` ist ungenutzt (C0-Platzhalter). Mail-Spiegel-Leser für Modelle schwärzen Kunden-Link-Tokens mit `tokenSchwaerzen` (zoe-sicht, Entwurf).
+- Offen: die Willkommensmail-Vorlage prüft `fuerKundenFrei` nicht (sie wird vor dem Senden gelesen). Mail-Spiegel-Leser für Modelle schwärzen Kunden-Link-Tokens mit `tokenSchwaerzen` (zoe-sicht, Entwurf).

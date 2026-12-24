@@ -1,6 +1,8 @@
 // Wächter Manni-Autonomie (24.12., MANNI_AUTONOMIE_PLAN.md Phase A): „selbst“ nur für interne, umkehrbare Karten der Person selbst.
-import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { darfSelbst, stufenSaeubern, stufeVon, selbstSatz, type KarteFuerAutonomie, type AutonomieEinstellung } from '@/lib/manni/autonomie';
 
 const AN: AutonomieEinstellung = { stufen: { 'business:aufgaben': 'selbst', 'privat:notizen': 'selbst' } };
@@ -51,7 +53,7 @@ describe('Einbau', () => {
   const route = readFileSync('app/api/manni/autonomie/route.ts', 'utf8');
   const reg = readFileSync('lib/crm/speicher-register.ts', 'utf8');
   it('kimmi erledigt über die Autonomie-Stelle, der Satz kommt vom Server', () => {
-    expect(kimmi).toContain('selbstErledigen(person, vorschlagIds, origin)');
+    expect(kimmi).toContain('selbstErledigen(person, vorschlagIds, origin, { fremdGelesen: marken.fremdGelesen })');
     expect(kimmi).toContain('...selbstSaetze');
     expect(selbstSatz(1)).toMatch(/rückgängig/);
   });
@@ -63,8 +65,38 @@ describe('Einbau', () => {
     expect(route).toContain('bauPruefen(req)');
     expect(route).toContain('jsonBegrenzt(');
   });
-  it('Bestände je Person registriert', () => {
-    expect(reg).toContain("'manni-autonomie--*'");
-    expect(reg).toContain("'manni-selbst--*'");
+  it('Bestände je Person UND Bereich registriert — nie ein gemischter', () => {
+    for (const sp of ['privat', 'business']) {
+      expect(reg).toContain(`'manni-autonomie-${sp}--*'`);
+      expect(reg).toContain(`'manni-selbst-${sp}--*'`);
+    }
+    expect(reg).not.toContain("'manni-autonomie--*'");
+    expect(reg).not.toContain("'manni-selbst--*'");
+  });
+});
+
+describe('Speicher: Privat und Business liegen getrennt (Wächter „Sicht X bekommt nichts aus Y“)', () => {
+  const ordner = mkdtempSync(path.join(tmpdir(), 'make-os-autonomie-'));
+  beforeAll(() => { process.env.MAKE_OS_DATEN_DIR = ordner; });
+  afterAll(() => { rmSync(ordner, { recursive: true, force: true }); });
+  it('jede Stufe landet im Bestand ihres Bereichs; Lesen setzt beide zusammen; Stand gilt über beide', async () => {
+    const s = await import('@/lib/manni/autonomie-server');
+    const db = await import('@/lib/store/local-db');
+    const r = await s.autonomieSetzen('p1', { 'business:aufgaben': 'selbst', 'privat:notizen': 'selbst' }, null);
+    expect(r.ok).toBe(true);
+    const b = await db.loadJson<{ stufen: Record<string, string> }>('manni-autonomie-business--p1');
+    const p = await db.loadJson<{ stufen: Record<string, string> }>('manni-autonomie-privat--p1');
+    expect(Object.keys(b?.stufen ?? {})).toEqual(['business:aufgaben']);
+    expect(Object.keys(p?.stufen ?? {})).toEqual(['privat:notizen']);
+    const l = await s.autonomieLesen('p1');
+    expect(l.stufen).toEqual({ 'business:aufgaben': 'selbst', 'privat:notizen': 'selbst' });
+    expect((await s.autonomieSetzen('p1', { 'privat:notizen': 'vorschlag' }, 'veraltet')).ok).toBe(false);
+    expect((await s.autonomieSetzen('p1', { 'privat:notizen': 'vorschlag' }, l.stand)).ok).toBe(true);
+  });
+  it('nach fremd gelesenem Text erledigt Manni nichts selbst — auch nicht in einem Bereich auf „selbst“', async () => {
+    const s = await import('@/lib/manni/autonomie-server');
+    expect(await s.selbstErledigen('p1', ['v-1'], 'http://x', { fremdGelesen: true })).toEqual([]);
+    const route = readFileSync('app/api/kimmi/route.ts', 'utf8');
+    expect(route).toContain('selbstErledigen(person, vorschlagIds, origin, { fremdGelesen: marken.fremdGelesen })');
   });
 });

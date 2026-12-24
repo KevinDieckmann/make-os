@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, WERKZEUG_STIL } from '@/lib/make-one/design';
 import { useRueckfrage } from './ui';
 import { Search, Timer, Square, Tag } from 'lucide-react';
 import { useSpace } from '@/hooks/useSpace';
@@ -79,7 +79,11 @@ function SpaceSchalter({ wahl, setzen }: { wahl: SpaceWahl; setzen: (s: SpaceWah
         return (
           <button key={id} type="button" onClick={() => waehlen(id)} aria-pressed={an} title={an ? `${s.label} ist gewählt` : `Zu ${s.label} wechseln`} className="fassbar"
             style={{ minHeight: 40, minWidth: 44, padding: '0 14px', borderRadius: 999, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700, whiteSpace: 'nowrap',
-              border: `1px solid ${an ? `${s.farbe}66` : 'transparent'}`, background: an ? `${s.farbe}1F` : 'transparent', color: an ? s.farbe : C.inkDim }}>
+              ...(WERKZEUG_STIL
+                // Werkzeug-Stil (Graphit): Segment wie am Mac — aktive Seite hell hinterlegt, die Bereichsfarbe nur als Punkt.
+                ? { border: '1px solid transparent', background: an ? 'rgba(255,255,255,.10)' : 'transparent', color: an ? C.ink : C.inkDim, display: 'inline-flex', alignItems: 'center', gap: 7 }
+                : { border: `1px solid ${an ? `${s.farbe}66` : 'transparent'}`, background: an ? `${s.farbe}1F` : 'transparent', color: an ? s.farbe : C.inkDim }) }}>
+            {WERKZEUG_STIL && an && <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', background: s.farbe }} />}
             {s.label}
           </button>
         );

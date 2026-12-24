@@ -39,7 +39,7 @@ import Link from 'next/link';
 // „Immer Manni“. Ein Seitenwechsel tauscht den Ansprechpartner erst, wenn keine Antwort mehr läuft.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { FARBE as C, SCHRIFT, TYP, FLAECHE_STIL } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, FLAECHE_STIL, WERKZEUG_STIL } from '@/lib/make-one/design';
 import { Rich } from './Rich';
 import { Chip, Erklaert, Knopf, Segmente, Wahl, feld, LEUCHT } from './ui';
 import { KERN_EINHEITEN, type Gesellschaftskennung } from '@/lib/einheiten';
@@ -588,11 +588,20 @@ export function ManniPanel() {
     return (
       // Immer sichtbar (18.10.): Lage und Größe aus der Ablage unten (`.zoe-fab` in app/globals.css) — `<main>` endet über dem Streifen,
       // die Kugel liegt nie auf einem Knopf (vorher wich sie beim Lesen aus).
+      <>
+      {/* Befehlszeile (Graphit, 24.12. Runde 1): der Streifen unten ist kein leerer Rand mehr, sondern die Zeile zu Manni — öffnet dasselbe Fenster wie die Kugel. */}
+      {WERKZEUG_STIL && (
+        <button type="button" onClick={() => setFenster(f => ({ ...f, offen: true }))} className="os-befehl">
+          <ManniSymbol size={18} zustand={kugelZustand} puls={false} />
+          <span>Sag {partnerName}, was zu tun ist …</span>
+        </button>
+      )}
       <button onClick={() => setFenster(f => ({ ...f, offen: true }))} aria-label={`${partnerName} öffnen`} title={partnerName} className="zoe-fab"
         style={{ position: 'fixed', zIndex: 70, borderRadius: '50%', border: 'none', background: FLAECHE, cursor: 'pointer', display: 'grid', placeItems: 'center', boxShadow: `0 8px 30px rgba(0,0,0,.45), 0 0 26px ${KUGEL.smaragd}2E, inset 0 1px 0 ${hauch(.08)}` }}>
         <ManniSymbol size={38} zustand={kugelZustand} puls />
         {(thinking || stimme.hoert || stimme.spricht) && <span style={{ position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: '50%', background: stimme.hoert ? LEUCHT.kritisch : stimme.spricht ? J : LEUCHT.achtung, boxShadow: `0 0 8px ${stimme.hoert ? LEUCHT.kritisch : stimme.spricht ? J : LEUCHT.achtung}33` }} />}
       </button>
+      </>
     );
   }
 

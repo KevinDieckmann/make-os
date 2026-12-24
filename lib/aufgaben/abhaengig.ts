@@ -1,6 +1,6 @@
 // ─── MAKE OS — Aufgaben: Abhängigkeiten „B wartet auf A“ (rein, 28.09. spät) ─
-// Führend ist `Task.abhaengigVon` (Kennungen). Das alte Feld `dependencies` ({ blockedByTaskId, resolvedAt }) lesen
-// noch ältere Ansichten (components/os/Abhaengigkeit.tsx, lib/make-one/abhaengigkeiten.ts) — es wird daraus abgeleitet,
+// Führend ist `Task.abhaengigVon` (Kennungen). Das alte Feld `dependencies` ({ blockedByTaskId, resolvedAt }) bleibt für Altbestand und
+// ältere Geräte — es wird daraus abgeleitet,
 // `resolvedAt` bleibt erhalten. Schreibt jemand nur `dependencies` (alte Ansicht), gewinnt diese Änderung.
 // Kreise („A wartet auf B wartet auf A“) lehnt der Server ab (409, lib/aufgaben/speicher.ts).
 

@@ -1055,12 +1055,22 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto › Meine Daten exportiert den Bestand; Heute › Top 3 zeigt die Festlegung des Tages',
     loeschfrist: 'rollend 45 Tage (ältere Tage fallen beim Schreiben heraus); Konto löschen entfernt den Bestand samt Tageskopien',
   }),
-  mit(H('manni-autonomie--*', 'Autonomie-Stufen je Person (je Bereich Privat/Business: Vorschlag oder selbst) — nur die Person selbst liest und schreibt sie.'), {
+  mit(H('manni-autonomie-privat--*', 'Autonomie-Stufen · Privat je Person (je Bereich: Vorschlag oder selbst) — nur die Person selbst liest und schreibt sie.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Einstellung der Software',
     art15: 'Konto › Meine Daten exportiert den Bestand; Vision Control › Mehr zeigt die Stufen',
     loeschfrist: 'solange das Konto besteht; Konto löschen entfernt den Bestand',
   }),
-  mit(H('manni-selbst--*', 'Was Manni selbst erledigt hat, je Person (Karten-Kennung, Werkzeug, eigener Titel, Tag) — nur die Person selbst liest sie.'), {
+  mit(H('manni-selbst-privat--*', 'Was Manni im Bereich Privat selbst erledigt hat, je Person (Karten-Kennung, Werkzeug, eigener Titel, Tag) — nur die Person selbst liest sie.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — Nachvollziehbarkeit der eigenen Assistenz',
+    art15: 'Konto › Meine Daten exportiert den Bestand; Vision Control › Heute selbst gemacht zeigt ihn',
+    loeschfrist: 'rollend 30 Tage (ältere Einträge fallen beim Schreiben heraus); Konto löschen entfernt den Bestand',
+  }),
+  mit(H('manni-autonomie-business--*', 'Autonomie-Stufen · Business je Person (je Bereich: Vorschlag oder selbst) — nur die Person selbst liest und schreibt sie.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Einstellung der Software',
+    art15: 'Konto › Meine Daten exportiert den Bestand; Vision Control › Mehr zeigt die Stufen',
+    loeschfrist: 'solange das Konto besteht; Konto löschen entfernt den Bestand',
+  }),
+  mit(H('manni-selbst-business--*', 'Was Manni im Bereich Business selbst erledigt hat, je Person (Karten-Kennung, Werkzeug, eigener Titel, Tag) — nur die Person selbst liest sie.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — Nachvollziehbarkeit der eigenen Assistenz',
     art15: 'Konto › Meine Daten exportiert den Bestand; Vision Control › Heute selbst gemacht zeigt ihn',
     loeschfrist: 'rollend 30 Tage (ältere Einträge fallen beim Schreiben heraus); Konto löschen entfernt den Bestand',
@@ -1392,6 +1402,8 @@ const IN_BUSINESS: readonly string[] = [
   'kampagne-funde--*', 'kampagnen-post--*', 'kampagnen-motor-lauf', 'prozesse-motor-lauf', 'lead-mql-stand',
   // Follow-up-Regeln (19.12.): Nachfass-Mails an Kontakte der Markttraktion.
   'followup-regeln--*',
+  // Manni-Autonomie · Business je Person (24.12.; Privat liegt getrennt in JE_PERSON — nie ein Bestand für beide).
+  'manni-autonomie-business--*', 'manni-selbst-business--*',
   // Einwand-Bibliothek (22.12., Kundengewinnung 2.6 · D): nur Kategorien und Zahlen je Monat.
   'einwand-statistik--*',
   // Meeting-Automatik (23.12.): Merker je Protokoll-Kennung, nur Zahlen.
@@ -1452,8 +1464,8 @@ const JE_PERSON: readonly string[] = [
   'arbeitsmodus', 'arbeitsmodus--*', 'arbeitsrahmen--*', 'flaeche', 'flaeche--*', 'onboarding--*', 'ankommen--*', 'fokus-laufend--*',
   // Heute › Top 3 (10.10.): die eigene Festlegung des Tages — nur Aufgaben-Kennungen
   'heute-top3--*',
-  // Manni-Autonomie (24.12.): eigene Stufen und das Protokoll der selbst erledigten Karten
-  'manni-autonomie--*', 'manni-selbst--*',
+  // Manni-Autonomie (24.12.): eigene Stufen und das Protokoll der selbst erledigten Karten · Privat (Business liegt getrennt in IN_BUSINESS)
+  'manni-autonomie-privat--*', 'manni-selbst-privat--*',
   // Planung mit Manni (31.10.): der eigene Wochenvorschlag
   'wochenvorschlag--*',
   // Was ist neu (18.10.): das zuletzt gesehene Update je Person
@@ -1617,7 +1629,7 @@ const INSTANZ_ABWEICHUNG: Readonly<Record<string, InstanzZuordnung>> = {
   'zoe-gedaechtnis--*--neutral': 'gemischt', 'zoe-protokoll--*--unklar': 'gemischt', 'zoe-auftraege--*--unklar': 'gemischt', 'zoe-empfang--*--beide': 'gemischt',
   // je Person, aber Privat und Business in einem Bestand
   'postfaecher--*': 'gemischt', 'postfach-zugang--*': 'gemischt', 'oauth-tokens': 'gemischt', flaeche: 'gemischt', 'flaeche--*': 'gemischt',
-  'heute-top3--*': 'gemischt', 'manni-autonomie--*': 'gemischt', 'manni-selbst--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',
+  'heute-top3--*': 'gemischt', 'wochenvorschlag--*': 'gemischt', 'ki-tiefenbericht--*': 'gemischt',
   // je Person, flüchtig bzw. je Instanz eigen
   arbeitsmodus: 'system', 'arbeitsmodus--*': 'system', 'onboarding--*': 'system', 'ankommen--*': 'system', 'fokus-laufend--*': 'system', 'neuigkeiten--*': 'system', 'push-abos--*': 'system', 'welt-briefing-gesehen--*': 'system',
 };

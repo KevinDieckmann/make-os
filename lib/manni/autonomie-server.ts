@@ -1,8 +1,9 @@
 // Autonomie — Speicher und Ausführung (24.12., MANNI_AUTONOMIE_PLAN.md › Phase A). Regeln rein in ./autonomie.ts.
-// Bestände je Person: `manni-autonomie--<person>` (Stufen) und `manni-selbst--<person>` (was Manni selbst erledigt hat, nur Kennungen + eigener Titel).
+// Bestände je Person UND Bereich (Firma und Privat liegen getrennt, auch in den Daten): `manni-autonomie-<privat|business>--<person>` (Stufen)
+// und `manni-selbst-<privat|business>--<person>` (was Manni selbst erledigt hat, nur Kennungen + eigener Titel).
 // Ausführung genau wie ein Klick im Stapel: beanspruchen → fuehreAus → entscheiden — kein zweiter Schreibweg.
 
-import { loadJson, updateJson } from '@/lib/store/local-db';
+import { loadJson, updateJson, updateJsonAsync } from '@/lib/store/local-db';
 import { localDay } from '@/lib/zeit';
 import { neueKennung } from '@/lib/kennung';
 import { hole, beanspruche, loslassen, entscheide, liesFuer } from '@/lib/manni/stapel';
@@ -11,11 +12,16 @@ import { bereichAus } from '@/lib/manni/bereich';
 import { risikoFuerAufruf } from '@/lib/manni/register';
 import {
   darfSelbst, stufenSaeubern, vertrauenRechnen, SELBST_JE_TAG,
-  type AutonomieEinstellung, type SelbstEintrag, type VertrauenZeile,
+  type AutonomieEinstellung, type AutonomieSpace, type AutonomieStufe, type SelbstEintrag, type VertrauenZeile,
 } from '@/lib/manni/autonomie';
 
-const STUFEN = (person: string) => `manni-autonomie--${person}`;
-const SELBST = (person: string) => `manni-selbst--${person}`;
+const SPACES: readonly AutonomieSpace[] = ['business', 'privat'];
+const STUFEN = (person: string, space: AutonomieSpace) => `manni-autonomie-${space}--${person}`;
+const SELBST = (person: string, space: AutonomieSpace) => `manni-selbst-${space}--${person}`;
+/** Stufen-Schlüssel tragen ihren Bereich vorn (`business:…`) — danach wird getrennt gespeichert. */
+const spaceVonSchluessel = (k: string): AutonomieSpace => (k.startsWith('privat:') ? 'privat' : 'business');
+type Stufen = AutonomieEinstellung['stufen'];
+const nurSpace = (st: Stufen, space: AutonomieSpace): Stufen => Object.fromEntries(Object.entries(st).filter(([k]) => spaceVonSchluessel(k) === space));
 /** So viele Tage bleibt das Protokoll „selbst gemacht“ (danach fallen ältere beim Schreiben heraus). */
 export const SELBST_TAGE_BEHALTEN = 30;
 
@@ -26,8 +32,11 @@ function fingerabdruck(e: AutonomieEinstellung['stufen']): string {
 }
 
 export async function autonomieLesen(person: string): Promise<AutonomieEinstellung & { stand: string }> {
-  const d = await loadJson<AutonomieEinstellung>(STUFEN(person));
-  const stufen = d?.stufen && typeof d.stufen === 'object' ? d.stufen : {};
+  const teile = await Promise.all(SPACES.map(async sp => {
+    const d = await loadJson<AutonomieEinstellung>(STUFEN(person, sp));
+    return nurSpace(d?.stufen && typeof d.stufen === 'object' ? d.stufen : {}, sp);
+  }));
+  const stufen: Stufen = Object.assign({}, ...teile);
   return { stufen, stand: fingerabdruck(stufen) };
 }
 
@@ -35,24 +44,34 @@ export async function autonomieLesen(person: string): Promise<AutonomieEinstellu
 export async function autonomieSetzen(person: string, roh: unknown, stand: string | null): Promise<{ ok: true; stand: string } | { ok: false; status: 400 | 409; fehler: string }> {
   const neu = stufenSaeubern(roh);
   if ('fehler' in neu) return { ok: false, status: 400, fehler: neu.fehler };
+  // Beide Bestände in EINER Sperre (außen Business, innen Privat) — der Stand gilt über beide.
   let konflikt = false;
-  const raus = await updateJson<AutonomieEinstellung>(STUFEN(person), alt => {
-    const bisher = alt?.stufen ?? {};
-    if (stand !== null && stand !== fingerabdruck(bisher)) { konflikt = true; return alt ?? { stufen: {} }; }
-    return { stufen: { ...bisher, ...neu } };
+  let ergebnis: Stufen = {};
+  await updateJsonAsync<AutonomieEinstellung>(STUFEN(person, 'business'), async altB => {
+    const bisherB = nurSpace(altB?.stufen ?? {}, 'business');
+    let raus: AutonomieEinstellung = altB ?? { stufen: {} };
+    await updateJson<AutonomieEinstellung>(STUFEN(person, 'privat'), altP => {
+      const bisherP = nurSpace(altP?.stufen ?? {}, 'privat');
+      if (stand !== null && stand !== fingerabdruck({ ...bisherB, ...bisherP })) { konflikt = true; return altP ?? { stufen: {} }; }
+      const neuP = { ...bisherP, ...nurSpace(neu as Record<string, AutonomieStufe>, 'privat') };
+      raus = { stufen: { ...bisherB, ...nurSpace(neu as Record<string, AutonomieStufe>, 'business') } };
+      ergebnis = { ...raus.stufen, ...neuP };
+      return { stufen: neuP };
+    });
+    return raus;
   });
   if (konflikt) return { ok: false, status: 409, fehler: 'Inzwischen geändert — bitte neu laden.' };
-  return { ok: true, stand: fingerabdruck(raus.stufen) };
+  return { ok: true, stand: fingerabdruck(ergebnis) };
 }
 
 export async function selbstHeute(person: string, tag = localDay()): Promise<SelbstEintrag[]> {
-  const d = await loadJson<SelbstDatei>(SELBST(person));
-  return (d?.eintraege ?? []).filter(e => e.tag === tag);
+  const teile = await Promise.all(SPACES.map(sp => loadJson<SelbstDatei>(SELBST(person, sp))));
+  return teile.flatMap(d => d?.eintraege ?? []).filter(e => e.tag === tag).sort((a, b) => a.zeit.localeCompare(b.zeit));
 }
 
 async function selbstVermerken(person: string, e: SelbstEintrag): Promise<void> {
   const grenze = new Date(Date.now() - SELBST_TAGE_BEHALTEN * 86_400_000).toISOString();
-  await updateJson<SelbstDatei>(SELBST(person), alt => ({
+  await updateJson<SelbstDatei>(SELBST(person, e.space === 'privat' ? 'privat' : 'business'), alt => ({
     eintraege: [...(alt?.eintraege ?? []).filter(x => x.zeit >= grenze), e],
   }));
 }
@@ -61,8 +80,9 @@ async function selbstVermerken(person: string, e: SelbstEintrag): Promise<void> 
  * Nach einem Gesprächszug: Karten dieses Zugs, die die Person für ihren Bereich auf „selbst“ gestellt hat, sofort erledigen.
  * Wirft nie — scheitert etwas, bleibt die Karte einfach im Stapel.
  */
-export async function selbstErledigen(person: string, vorschlagIds: string[], origin: string): Promise<{ id: string; ok: boolean; text: string }[]> {
-  if (!person || vorschlagIds.length === 0) return [];
+export async function selbstErledigen(person: string, vorschlagIds: string[], origin: string, zug: { fremdGelesen: boolean }): Promise<{ id: string; ok: boolean; text: string }[]> {
+  // Hat das Gespräch Text Dritter gelesen (Mail, Web, Notiz, Gedächtnis …), bleibt JEDE Karte eine Karte — fremder Text löst nie selbst etwas aus.
+  if (!person || vorschlagIds.length === 0 || zug.fremdGelesen !== false) return [];
   const ergebnis: { id: string; ok: boolean; text: string }[] = [];
   try {
     const einstellung = await autonomieLesen(person);

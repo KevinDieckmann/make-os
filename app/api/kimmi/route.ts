@@ -804,7 +804,7 @@ export async function POST(req: Request) {
       for (const k of researchKarten) if (!vorschlagIds.includes(k)) vorschlagIds.push(k);
       // Autonomie (24.12., lib/manni/autonomie.ts): Karten aus Bereichen, die die Person auf „selbst“ gestellt hat, erledigt Manni sofort —
       // über denselben Weg wie ein Klick im Stapel. Alles andere bleibt Karte. Der Satz dazu kommt vom Server, nie vom Modell.
-      const selbstErledigt = strom?.signal.aborted ? [] : await (await import('@/lib/manni/autonomie-server')).selbstErledigen(person, vorschlagIds, origin).catch(() => []);
+      const selbstErledigt = strom?.signal.aborted ? [] : await (await import('@/lib/manni/autonomie-server')).selbstErledigen(person, vorschlagIds, origin, { fremdGelesen: marken.fremdGelesen }).catch(() => []);
       const selbstOk = selbstErledigt.filter(e => e.ok);
       for (const e of selbstOk) { const i = vorschlagIds.indexOf(e.id); if (i >= 0) vorschlagIds.splice(i, 1); }
       const selbstSaetze = selbstOk.length ? [(await import('@/lib/manni/autonomie')).selbstSatz(selbstOk.length)] : [];

@@ -214,7 +214,12 @@ export const FLAECHE_STIL = {
     ? { background: ZUHAUSE_FLAECHE.gehoben, boxShadow: ZUHAUSE_FLAECHE.gehobenSchatten }
     : SATZ ? SATZ.flaeche.gehoben
     : { background: 'linear-gradient(165deg, #1A2024 0%, #12171A 100%)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.35)' },
-  getoent: (f: string) => ({
+  getoent: (f: string) => (!ZUHAUSE && SATZ?.werkzeug ? {
+    // Werkzeug-Stil (Graphit, 24.12.): Farbe ist selten — nur ein leiser Hauch oben links und eine feine Kante, kein farbiger Schein.
+    background: `linear-gradient(150deg, ${f}14 0%, rgba(255,255,255,.025) 42%, rgba(255,255,255,.02) 100%)`,
+    border: `1px solid ${f}2E`,
+    boxShadow: 'inset 0 1px 0 rgba(255,255,255,.05)',
+  } : {
     background: `linear-gradient(150deg, ${f}26 0%, ${f}0D 46%, rgba(255,255,255,.02) 100%)`,
     border: `1px solid ${TIEF.rand(f)}`,
     boxShadow: `inset 0 1px 0 rgba(255,255,255,.07), 0 16px 36px -22px ${f}`,

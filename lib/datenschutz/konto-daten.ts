@@ -100,8 +100,9 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
   // Welt-Briefing (18.12., B1): nur der Tag, an dem es zuletzt lief — IMMER mit Suffix (lib/welt-briefing/server.ts `gesehenBestand`).
   { basis: 'welt-briefing-gesehen', nurMitSuffix: true },
   { basis: 'wochenvorschlag', nurMitSuffix: true },
-  // Manni-Autonomie (24.12.): eigene Stufen und Protokoll der selbst erledigten Karten.
-  { basis: 'manni-autonomie', nurMitSuffix: true }, { basis: 'manni-selbst', nurMitSuffix: true },
+  // Manni-Autonomie (24.12.): eigene Stufen und Protokoll der selbst erledigten Karten — Privat und Business getrennt, IMMER mit Suffix.
+  { basis: 'manni-autonomie-privat', nurMitSuffix: true }, { basis: 'manni-autonomie-business', nurMitSuffix: true },
+  { basis: 'manni-selbst-privat', nurMitSuffix: true }, { basis: 'manni-selbst-business', nurMitSuffix: true },
   // Mein Fokus (09.10.): Privat und Business getrennt, IMMER mit Suffix (lib/planung/fokus.ts `fokusBestand`).
   { basis: 'fokus-eigen', nurMitSuffix: true }, { basis: 'fokus-eigen-business', nurMitSuffix: true },
   // Soll-Zeit der Fokus-Steuerung (10.10.): Privat und Business getrennt, IMMER mit Suffix (lib/fokus/steuerung-server.ts).

@@ -153,6 +153,8 @@ export function Leiste() {
     );
   };
   const breite = zu ? 68 : werkzeug?.spalte && spalteBelegt ? SPALTE_BREITE : 232;
+  // Die Befehlszeile im Streifen unten (ManniPanel, `.os-befehl`) beginnt rechts der Leiste — Breite als CSS-Größe am <html>.
+  useEffect(() => { document.documentElement.style.setProperty('--os-leiste', `${breite}px`); }, [breite]);
 
   // Handy unten: fünf Einträge (HANDY_LEISTE). Heute und Inbox folgen der Wahl; „Menü“ leuchtet, wenn das Blatt offen ist oder die
   // Seite ein Punkt der Leiste ist, der unten nicht eigens steht (Aufgaben, Finanzen, Gesundheit …), oder in den Einstellungen.
