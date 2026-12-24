@@ -102,6 +102,8 @@ export interface RehaWoche {
   erinnerungen: Record<RehaErinnerungArt, boolean>;
   /** Wochen in Folge mit erfülltem Wochen-Soll — nur gezählt, nie bewertet. `laufend` = diese Woche ist schon erfüllt. */
   serie: { wochen: number; laufend: boolean };
+  /** Eingetragener Schmerz dieser Woche (Mittel über Einheiten mit Angabe) und offene Schübe — nur Eingetragenes, nie bewertet. */
+  koerper: { schmerzMittel: number | null; schmerzN: number; schubOffen: number; schubSeit: string | null; schubStaerke: number | null };
 }
 
 /** Höchstens so viele Wochen zählt die Serie zurück. */
@@ -156,6 +158,21 @@ export function rehaWoche(s: ErholungStand, heute: string): RehaWoche {
     rezept: rezeptReste(s),
     erinnerungen: { uebungen: er.uebungen?.an === true, checkin: er.checkin?.an === true, termin: er.termin?.an === true },
     serie: rehaSerie(s, heute),
+    koerper: rehaKoerper(s, tage),
+  };
+}
+
+/** Schmerz der Woche (nur Einheiten mit Angabe) und offene Schübe (jüngster zuerst) — eine Zahl, kein Urteil. */
+export function rehaKoerper(s: ErholungStand, tage: string[]): RehaWoche['koerper'] {
+  const set = new Set(tage);
+  const werte = s.einheiten.filter(e => set.has(e.tag) && typeof e.schmerz === 'number').map(e => e.schmerz as number);
+  const offen = [...(s.schuebe ?? [])].filter(x => !x.ende).sort((a, b) => b.beginn.localeCompare(a.beginn));
+  return {
+    schmerzMittel: werte.length ? Math.round((werte.reduce((a, b) => a + b, 0) / werte.length) * 10) / 10 : null,
+    schmerzN: werte.length,
+    schubOffen: offen.length,
+    schubSeit: offen[0]?.beginn ?? null,
+    schubStaerke: offen[0]?.staerke ?? null,
   };
 }
 

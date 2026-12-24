@@ -93,6 +93,9 @@ export interface RehaWocheBild {
   erinnerungen: { uebungen: boolean; checkin: boolean; termin: boolean };
   /** Wochen in Folge geschafft (nur gezählt). */
   serie?: { wochen: number; laufend: boolean };
+  /** Eigene Angaben (24.12.): Schmerz-Mittel der Woche mit Anzahl, offener Schub (Beginn, Stärke) — nur Zahlen. */
+  schmerz?: { mittel: number; n: number };
+  schub?: { offen: number; seit: string; staerke: number };
 }
 /** Wirkungs-Liste (24.12.) — nur Zahlen, feste Wörter; Routinen heißen „Routine 1 …“ in der Reihenfolge der Antwort, nie mit Namen. */
 export interface WirkungBildZeile { art: VerhaltenArt; nr: number; erholung?: ErholungArt; ja: number; nein: number; mittelJa: number; mittelNein: number; klasse: WirkungKlasse }
@@ -242,8 +245,22 @@ export function gesundheitBildAus(x: unknown): GesundheitBild | null {
         if (sw === null) return null;
         serie = { wochen: sw, laufend: x.serie.laufend };
       }
+      let schmerz: { mittel: number; n: number } | undefined;
+      if (x.schmerz !== undefined) {
+        if (!istObj(x.schmerz) || typeof x.schmerz.mittel !== 'number' || !Number.isFinite(x.schmerz.mittel) || x.schmerz.mittel < 0 || x.schmerz.mittel > 10) return null;
+        const n = ganz(x.schmerz.n, 50);
+        if (!n) return null;
+        schmerz = { mittel: Math.round(x.schmerz.mittel * 10) / 10, n };
+      }
+      let schub: { offen: number; seit: string; staerke: number } | undefined;
+      if (x.schub !== undefined) {
+        if (!istObj(x.schub) || typeof x.schub.seit !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x.schub.seit)) return null;
+        const o = ganz(x.schub.offen, 20); const st = ganz(x.schub.staerke, 10);
+        if (!o || st === null) return null;
+        schub = { offen: o, seit: x.schub.seit, staerke: st };
+      }
       return {
-        ...(serie ? { serie } : {}),
+        ...(serie ? { serie } : {}), ...(schmerz ? { schmerz } : {}), ...(schub ? { schub } : {}),
         art: 'reha-woche', von: x.von, heute: x.heute, tage, woche: { ist: wIst, soll: wSoll }, ...(plan ? { plan } : {}), ...(termin ? { termin } : {}),
         termineVorbei: vorbei, rezept, erinnerungen: { uebungen: e.uebungen === true, checkin: e.checkin === true, termin: e.termin === true },
       };
@@ -315,6 +332,8 @@ export function rehaWocheBild(w: import('@/lib/gesundheit/reha').RehaWoche): Reh
     ...(w.naechsterTermin ? { termin: { tag: w.naechsterTermin.tag, ...(w.naechsterTermin.uhr ? { uhr: w.naechsterTermin.uhr } : {}) } } : {}),
     termineVorbei: w.termineOffenVorbei, rezept: w.rezept.slice(0, GESUNDHEIT_BILD_GRENZEN.rezept).map(r => ({ id: r.id, offen: r.offen, geplant: r.geplant })), erinnerungen: w.erinnerungen,
     ...(w.serie ? { serie: w.serie } : {}),
+    ...(w.koerper && w.koerper.schmerzMittel !== null && w.koerper.schmerzN > 0 ? { schmerz: { mittel: w.koerper.schmerzMittel, n: w.koerper.schmerzN } } : {}),
+    ...(w.koerper && w.koerper.schubOffen > 0 && w.koerper.schubSeit && w.koerper.schubStaerke !== null ? { schub: { offen: w.koerper.schubOffen, seit: w.koerper.schubSeit, staerke: w.koerper.schubStaerke } } : {}),
   }) as RehaWocheBild | null;
 }
 
@@ -504,7 +523,7 @@ export function tagesformTeile(b: TagesformBild): { stufe: string | null; teile:
   };
 }
 
-export interface RehaZeile { id: 'serie' | 'woche' | 'checkin' | 'stufe' | 'termin' | 'rezept' | 'erinnerung'; wort: string; text: string; ton: GTon }
+export interface RehaZeile { id: 'serie' | 'schub' | 'schmerz' | 'woche' | 'checkin' | 'stufe' | 'termin' | 'rezept' | 'erinnerung'; wort: string; text: string; ton: GTon }
 /** Reha-Woche für den Zeichner: Spalten (Anteil, Ton), Zeilen (Wort, Text, Ton) — Rot NUR für Überfälliges. */
 export function rehaTeile(b: RehaWocheBild): {
   leer: boolean;
@@ -524,6 +543,8 @@ export function rehaTeile(b: RehaWocheBild): {
   const knapp = b.rezept.filter(r => r.offen <= 2);
   const zeilen: RehaZeile[] = [
     ...(b.serie && b.serie.wochen > 0 ? [{ id: 'serie' as const, wort: 'In Folge geschafft', text: `${b.serie.wochen} ${b.serie.wochen === 1 ? 'Woche' : 'Wochen'}`, ton: 'neutral' as GTon }] : []),
+    ...(b.schub ? [{ id: 'schub' as const, wort: 'Schub offen', text: `seit ${kurzTag(b.schub.seit)} · Stärke ${b.schub.staerke}/10${b.schub.offen > 1 ? ` · ${b.schub.offen} offen` : ''}`, ton: 'neutral' as GTon }] : []),
+    ...(b.schmerz ? [{ id: 'schmerz' as const, wort: 'Schmerz bei Übungen', text: `Mittel ${String(b.schmerz.mittel).replace('.', ',')}/10 aus ${b.schmerz.n} ${b.schmerz.n === 1 ? 'Angabe' : 'Angaben'}`, ton: 'neutral' as GTon }] : []),
     { id: 'woche', wort: 'Übungen diese Woche', text: b.woche.soll ? `${b.woche.ist} von ${b.woche.soll}` : `${b.woche.ist} erledigt`, ton: b.woche.soll && b.woche.ist >= b.woche.soll ? 'gut' : 'neutral' },
     ...(b.plan ? [
       { id: 'stufe' as const, wort: 'Stufe', text: b.plan.stufe ? `${b.plan.stufe} von ${b.plan.stufen}` : b.plan.stufen ? 'alle geschafft' : 'keine Stufen', ton: 'neutral' as GTon },

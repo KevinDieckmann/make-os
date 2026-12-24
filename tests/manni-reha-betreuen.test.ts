@@ -310,3 +310,37 @@ describe('Reha-Woche (gesundheit_lage teil „reha“)', () => {
     expect(roh).not.toMatch(/kevin|malin|psoria|bandscheibe|cannabis|knie|rücken|ruecken|schulter/i);
   });
 });
+
+describe('Reha-Woche: Schmerz und offener Schub (24.12.)', () => {
+  it('zeigt nur Eingetragenes: Mittel der Woche, offener Schub mit Stärke', async () => {
+    const { rehaKoerper } = await import('@/lib/gesundheit/reha');
+    const { rehaTeile, rehaWocheBild } = await import('@/lib/manni/antwort-bild-gesundheit');
+    const s = {
+      einheiten: [
+        { id: 'e1', tag: '2026-12-21', schmerz: 3 }, { id: 'e2', tag: '2026-12-22', schmerz: 4 }, { id: 'e3', tag: '2026-12-23' },
+        { id: 'e4', tag: '2026-12-14', schmerz: 9 },
+      ],
+      schuebe: [{ id: 'sb-1', beginn: '2026-12-20', bereich: 'Rücken', staerke: 6 }, { id: 'sb-0', beginn: '2026-11-01', ende: '2026-11-05', bereich: 'Knie', staerke: 5 }],
+    } as never;
+    const tage = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'];
+    const k = rehaKoerper(s, tage);
+    expect(k).toEqual({ schmerzMittel: 3.5, schmerzN: 2, schubOffen: 1, schubSeit: '2026-12-20', schubStaerke: 6 });
+    const bild = rehaWocheBild({
+      von: tage[0], heute: '2026-12-24', tage: tage.map(tag => ({ tag, ist: 0, soll: 0 })), woche: { ist: 0, soll: 0 }, programme: 0, plan: null,
+      naechsterTermin: null, termineOffenVorbei: 0, rezept: [], erinnerungen: { uebungen: false, checkin: false, termin: false }, serie: { wochen: 0, laufend: false }, koerper: k,
+    });
+    expect(bild?.schmerz).toEqual({ mittel: 3.5, n: 2 });
+    const z = rehaTeile(bild!).zeilen;
+    expect(z.find(x => x.id === 'schub')?.text).toBe('seit 20.12. · Stärke 6/10');
+    expect(z.find(x => x.id === 'schmerz')?.text).toBe('Mittel 3,5/10 aus 2 Angaben');
+    expect(z.every(x => x.ton !== 'kritisch' || x.id !== 'schub')).toBe(true);
+  });
+  it('ohne Angaben keine Zeile, und unsinnige Bild-Werte werden abgelehnt', async () => {
+    const { rehaKoerper } = await import('@/lib/gesundheit/reha');
+    const { gesundheitBildAus } = await import('@/lib/manni/antwort-bild-gesundheit');
+    expect(rehaKoerper({ einheiten: [], schuebe: [] } as never, ['2026-12-21'])).toEqual({ schmerzMittel: null, schmerzN: 0, schubOffen: 0, schubSeit: null, schubStaerke: null });
+    const grund = { art: 'reha-woche', von: '2026-12-21', heute: '2026-12-24', tage: [], woche: { ist: 0, soll: 0 }, termineVorbei: 0, rezept: [], erinnerungen: {} };
+    expect(gesundheitBildAus({ ...grund, schmerz: { mittel: 14, n: 2 } })).toBeNull();
+    expect(gesundheitBildAus({ ...grund, schub: { offen: 1, seit: 'gestern', staerke: 5 } })).toBeNull();
+  });
+});
