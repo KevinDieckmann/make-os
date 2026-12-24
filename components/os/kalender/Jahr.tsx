@@ -89,10 +89,10 @@ export function Jahr({ jahr, heute, daten, quellen, kalenderAn, farbe, onTag }: 
                 return (
                   <button key={tag} type="button" onClick={() => onTag(tag)} title={titel || undefined} aria-label={`${Number(tag.slice(8, 10))}. ${name}${titel ? ` — ${titel}` : ''}`}
                     style={{ position: 'relative', border: 'none', borderRadius: 7, padding: '4px 0 6px', fontSize: 12, cursor: 'pointer', fontFamily: SCHRIFT.text, fontVariantNumeric: 'tabular-nums',
-                      background: h ? LEUCHT.puls : x?.feiertag ? `${FEIERTAG_FARBE}29` : 'transparent', color: h ? '#0b0b0c' : x?.feiertag ? FEIERTAG_FARBE : C.ink, fontWeight: h || x?.feiertag ? 700 : 500 }}>
+                      background: h ? LEUCHT.puls : x?.feiertag ? `${FEIERTAG_FARBE}29` : 'transparent', color: h ? C.grund : x?.feiertag ? FEIERTAG_FARBE : C.ink, fontWeight: h || x?.feiertag ? 700 : 500 }}>
                     {Number(tag.slice(8, 10))}
                     <span aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 1, display: 'flex', justifyContent: 'center', gap: 2 }}>
-                      {!!x?.termine && <span style={{ width: x.termine >= 3 ? 5 : 3.5, height: x.termine >= 3 ? 5 : 3.5, borderRadius: '50%', background: h ? '#0b0b0c' : x.farbe ?? LEUCHT.puls }} />}
+                      {!!x?.termine && <span style={{ width: x.termine >= 3 ? 5 : 3.5, height: x.termine >= 3 ? 5 : 3.5, borderRadius: '50%', background: h ? C.grund : x.farbe ?? LEUCHT.puls }} />}
                       {!!x?.geburtstage.length && <span style={{ width: 3.5, height: 3.5, borderRadius: '50%', background: GEBURTSTAG_FARBE }} />}
                     </span>
                   </button>

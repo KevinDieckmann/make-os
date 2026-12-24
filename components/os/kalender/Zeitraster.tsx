@@ -56,6 +56,8 @@ const useLayoutWirkung = typeof window === 'undefined' ? useEffect : useLayoutEf
 export const PX_MIN = 0.9;
 const RASTER = 15;
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+/** Samstag/Sonntag (Spalte ganz leise abgesetzt, 24.12.). */
+const wochenende = (tag: string) => { const w = new Date(`${tag}T12:00:00Z`).getUTCDay(); return w === 0 || w === 6; };
 const minVon = (wand: string) => Number(wand.slice(11, 13)) * 60 + Number(wand.slice(14, 16));
 const uhr = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const SCHRAFFUR = `repeating-linear-gradient(135deg, ${LEUCHT.kritisch}2e 0 6px, transparent 6px 12px)`;
@@ -101,7 +103,7 @@ interface Aufzug { tag: number; a: number; b: number; y0: number; bewegt: boolea
 /** Kleine Zeile unter dem Datum im Tageskopf (z. B. Stunden im Planen-Modus). */
 export interface TagZusatz { text: string; farbe?: string; titel?: string }
 
-export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgaben, aufgabeDauer = 30, farbe, onOeffnen, onNeu, onVerschieben, onAufgabe, onAufgabeHaken, onAufgabeEinplanen, onArbeitsortNeu, businessFrei, px = PX_MIN, onZoom, aufgabenGanztags = true, hilfe = true, onHilfe, tagZusatz, arbeitsbeginn = null }: {
+export function Zeitraster({ onTag, werZeigen = false, tage, heute, termine, fristen, erinnerungen, aufgaben, aufgabeDauer = 30, farbe, onOeffnen, onNeu, onVerschieben, onAufgabe, onAufgabeHaken, onAufgabeEinplanen, onArbeitsortNeu, businessFrei, px = PX_MIN, onZoom, aufgabenGanztags = true, hilfe = true, onHilfe, tagZusatz, arbeitsbeginn = null }: {
   tage: string[]; heute: string; termine: KTermin[]; fristen: KFrist[]; erinnerungen: KErinnerung[];
   /** Eigene Business-freie Zeiten (Lücke 7) — Wandzeit-Spannen; dezent gezeichnet, nie anklickbar. */
   businessFrei?: readonly { start: string; ende: string }[];
@@ -133,6 +135,10 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
   tagZusatz?: Record<string, TagZusatz>;
   /** Arbeitsbeginn (Minute) — dorthin rollt das Raster, wenn heute nicht sichtbar ist (sonst eine Stunde vor jetzt). */
   arbeitsbeginn?: number | null;
+  /** Klick auf das Datum im Tageskopf (24.12., wie Google): diesen Tag öffnen. Ohne: das Datum ist kein Knopf. */
+  onTag?: (tag: string) => void;
+  /** Wem gehört der Termin? Kürzel der Person am Block (24.12., Sicht „Alle“ zu zweit) — „Gemeinsam“ trägt keins. */
+  werZeigen?: boolean;
 }) {
   const WER_LABEL = useWerLabel(); // Namen der Fächer aus den Konten (14.10.) — nie fest im Code
   const spalten = useRef<HTMLDivElement | null>(null);
@@ -427,10 +433,15 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
               style={{ width: 28, height: 28, borderRadius: '50%', border: `1px solid ${hauch(.1)}`, background: hilfe ? hauch(.08) : 'transparent', color: C.inkLeise, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: SCHRIFT.text, padding: 0 }}>?</button>
           )}
         </div>
-        {tage.map(tag => { const d = new Date(`${tag}T12:00:00`); const h = tag === heute; const z = tagZusatz?.[tag]; return (
+        {tage.map(tag => { const d = new Date(`${tag}T12:00:00`); const h = tag === heute; const z = tagZusatz?.[tag]; const vorbei = tag < heute; const zahl = d.getDate();
+          // Datum (24.12., wie Google): vergangene Tage leiser, ein Klick öffnet den Tag (nur wenn es mehr als einen gibt).
+          const datumStil: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: '50%', marginTop: 1, fontFamily: SCHRIFT.display, fontSize: 18, fontWeight: 700, background: h ? LEUCHT.puls : 'transparent', color: h ? C.grund : vorbei ? C.inkDim : C.ink, border: 'none', padding: 0 };
+          return (
           <div key={tag} style={{ padding: '6px 4px 5px', textAlign: 'center', borderLeft: `1px solid ${hauch(.05)}`, minWidth: 0 }}>
             <div style={{ fontSize: 11, letterSpacing: '.06em', textTransform: 'uppercase', color: h ? LEUCHT.puls : C.inkLeise, fontWeight: 700 }}>{WD[d.getDay()]}</div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: '50%', marginTop: 1, fontFamily: SCHRIFT.display, fontSize: 18, fontWeight: 700, background: h ? LEUCHT.puls : 'transparent', color: h ? '#0b0b0c' : C.ink }}>{d.getDate()}</div>
+            {onTag && tage.length > 1
+              ? <button type="button" className="fassbar ui-kein-ziel" onClick={() => onTag(tag)} aria-label={`${WD[d.getDay()]}, ${zahl}. — Tag öffnen`} title="Tag öffnen" style={{ ...datumStil, cursor: 'pointer' }}>{zahl}</button>
+              : <div style={datumStil}>{zahl}</div>}
             {z && <div title={z.titel} style={{ fontSize: 12, color: z.farbe ?? C.inkLeise, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{z.text}</div>}
           </div>
         ); })}
@@ -478,7 +489,7 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
               return (
                 <div key={t.tag} data-spalte={t.tag} onPointerDown={e => lueckeDruck(e, ti)} onPointerMove={lueckeZug} onPointerUp={lueckeLos} onPointerCancel={lueckeAbbruch}
                   onDragOver={e => aufgabeUeber(e, ti)} onDragLeave={() => setAblage(a => (a?.tag === ti ? null : a))} onDrop={e => aufgabeAb(e, t.tag, true)}
-                  style={{ position: 'relative', borderLeft: `1px solid ${hauch(.05)}`, background: t.abwesendGanz ? SCHRAFFUR : h ? 'rgba(79,195,247,.025)' : undefined, cursor: 'copy', touchAction: aufzug?.aktiv ? 'none' : 'pan-y', userSelect: 'none' }}>
+                  style={{ position: 'relative', borderLeft: `1px solid ${hauch(.05)}`, background: t.abwesendGanz ? SCHRAFFUR : h ? `${LEUCHT.puls}07` : wochenende(t.tag) ? hauch(.012) : undefined, cursor: 'copy', touchAction: aufzug?.aktiv ? 'none' : 'pan-y', userSelect: 'none' }}>
                   {/* Jetzt-Linie (wie Google): Punkt am linken Rand, Linie über den Tag. */}
                   {h && jetztMin != null && <div style={{ position: 'absolute', left: 0, right: 0, top: jetztMin * px, borderTop: `2px solid ${LEUCHT.kritisch}`, zIndex: 4, pointerEvents: 'none' }}><span style={{ position: 'absolute', left: -6, top: -7, width: 12, height: 12, borderRadius: '50%', background: LEUCHT.kritisch }} /></div>}
                   {/* Business-frei (Lücke 7, ruhiger seit 10.10.): leise Schraffur, Klicks gehen durch (die Rückfrage stellt der Anlege-Dialog). */}
@@ -527,7 +538,9 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
                     // Das Schloss steht hinter der Zeit, nicht vor dem Titel (16.10., Abnahme 2 · C1: schmale Blöcke zeigten nur „🔒 …“).
                     const schloss = !ev.bearbeitbar && !ev.maskiert
                       ? <span aria-label={`nur in ${istGoogleTermin(ev) ? 'Google' : 'Apple'} änderbar`} title={`nur in ${istGoogleTermin(ev) ? 'Google' : 'Apple'} änderbar`} style={{ marginLeft: 4, fontSize: 12, opacity: 0.75 }}>🔒</span> : null;
+                    const wer = werZeigen && ev.wer !== 'beide' ? ev.wer : null;
                     const zeichen = (<>
+                      {wer && <span aria-label={WER_LABEL[wer]} title={WER_LABEL[wer]} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 17, height: 17, marginRight: 4, borderRadius: '50%', verticalAlign: '-3px', background: `${WER_FARBE[wer]}38`, color: WER_FARBE[wer], fontSize: 12, fontWeight: 800, lineHeight: 1 }}>{(WER_LABEL[wer] || '?').slice(0, 1).toUpperCase()}</span>}
                       {ev.mitTeilnehmern && !ev.maskiert && <span aria-label="mit Gästen" title={ev.ichOrganisator ? 'Du hast eingeladen' : 'Du bist Gast'} style={{ marginRight: 4 }}>👥</span>}
                       {fokus && <span aria-hidden style={{ marginRight: 4, color: f }}>{laeuftJetzt ? '▶' : '◎'}</span>}
                       {abwesend && <span aria-hidden style={{ marginRight: 4, color: f }}>⊘</span>}
@@ -592,7 +605,7 @@ export function Zeitraster({ tage, heute, termine, fristen, erinnerungen, aufgab
                   )}
                   {/* Geist in der Zielspalte beim Verschieben auf einen anderen Tag */}
                   {zieh && zieh.aktiv && zieh.art === 'move' && zieh.neuTag === ti && zieh.tag !== ti && (
-                    <div style={{ position: 'absolute', top: zieh.neuStart * px, height: (zieh.neuEnde - zieh.neuStart) * px - 2, left: 2, right: 2, borderRadius: 7, border: `2px dashed ${WER_FARBE.kevin}`, background: hauch(.06), pointerEvents: 'none', zIndex: 4, fontSize: 12, color: C.inkDim, padding: '3px 6px' }}>{uhr(zieh.neuStart)}–{uhr(zieh.neuEnde)}</div>
+                    <div style={{ position: 'absolute', top: zieh.neuStart * px, height: (zieh.neuEnde - zieh.neuStart) * px - 2, left: 2, right: 2, borderRadius: 7, border: `2px dashed ${LEUCHT.puls}`, background: hauch(.06), pointerEvents: 'none', zIndex: 4, fontSize: 12, color: C.inkDim, padding: '3px 6px' }}>{uhr(zieh.neuStart)}–{uhr(zieh.neuEnde)}</div>
                   )}
                 </div>
               );

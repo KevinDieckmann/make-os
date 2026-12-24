@@ -77,6 +77,29 @@ export function vonAendern(f: Pick<Formular, 'von' | 'bis'>, von: string, standa
   return { von, bis: plusMin(von, dauer > 0 ? dauer : standardDauer) };
 }
 
+// ── Schnellwahl in der Maske (24.12., „Kalender auf höchstem Niveau“) — rein, getestet in tests/kalender-maske.test.ts ──
+
+/** Dauer-Schnellwahl unter der Uhrzeit (Minuten), wie bei Google/Apple. */
+export const DAUER_SCHNELL: readonly number[] = [15, 30, 45, 60, 90, 120];
+const minuten = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+/** Dauer des Formulars in Minuten (0, wenn das Ende nicht nach dem Anfang liegt). */
+export function dauerMinuten(f: Pick<Formular, 'von' | 'bis'>): number { const d = minuten(f.bis) - minuten(f.von); return d > 0 ? d : 0; }
+/** Neues Ende aus Anfang + Dauer (höchstens 23:59 desselben Tages, `plusMin`). */
+export function mitDauer(f: Pick<Formular, 'von'>, dauer: number): { bis: string } { return { bis: plusMin(f.von, Math.max(5, dauer)) }; }
+/** „15 Min.“ · „1 Std.“ · „1 Std. 30 Min.“ — die Beschriftung der Dauer. */
+export function dauerText(min: number): string {
+  if (min <= 0) return '–';
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? `${h} Std.${m ? ` ${m} Min.` : ''}` : `${m} Min.`;
+}
+/** Tag-Schnellwahl neben dem Datum: Heute · Morgen · nächster Montag (nie ein Tag, der schon gewählt ist, doppelt). */
+export function tagSchnell(heute: string): { id: string; label: string; tag: string }[] {
+  const d = new Date(`${heute}T12:00:00Z`).getUTCDay(); // 0 = So
+  const bisMontag = ((8 - d) % 7) || 7;
+  const liste = [{ id: 'heute', label: 'Heute', tag: heute }, { id: 'morgen', label: 'Morgen', tag: tagPlus(heute, 1) }, { id: 'montag', label: 'Nächster Montag', tag: tagPlus(heute, bisMontag) }];
+  return liste.filter((x, i) => liste.findIndex(y => y.tag === x.tag) === i);
+}
+
 /**
  * Fehlertext nach einem gescheiterten Speichern (Schlussprüfung 29.09.): bei 409, verlorener Verbindung (0) und 5xx
  * der Hinweis, dass der Entwurf gemerkt bleibt — genau einmal (der Text für „Keine Verbindung“ trägt ihn schon).
