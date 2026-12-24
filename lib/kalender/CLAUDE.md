@@ -69,6 +69,12 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
 - `/os/kalender` = `Kalender.tsx` (Tag/4 Tage/Woche/Monat/Jahr/Termine; Modi Planen/Aufgaben seit K5). Daten nur über `useKalender` (`/api/kalender`), Schreiben nur über `/api/kalender/termin` (iCloud) — nie mehr über `/api/apple-calendar/create`.
 - Zeiten sind Berliner Wandzeit `YYYY-MM-DDTHH:mm:ss` (`lib/kalender/zeit.ts wandAus`), Raster 15 Minuten. Überlappung über `lib/kalender/layout.ts spaltenLegen`.
 - Schnelleingabe `lib/kalender/schnell.ts` (rein, getestet) — neue Muster dort ergänzen, nie im Dialog parsen.
+- **Zu zweit nutzbar (24.12.):** Sicht „Alle“ mit zwei Personen → jeder Termin trägt im Raster und im Monat das Kürzel seiner Person (`werZeigen`,
+  Farbe `WER_FARBE`, „Gemeinsam“ ohne Kürzel; maskierte „Belegt“ ebenso — wem die Zeit gehört, sagt der Server ohnehin). Datum im Tageskopf öffnet den Tag
+  (`onTag`), vergangene Tage leiser, Wochenende ganz leise abgesetzt; „heute“ nur über Token (`LEUCHT.puls`, Schrift `C.grund`), nie Farb-Literale oder
+  Personenfarben fest. Maske: Reihenfolge Titel · Art · Zeit · Wiederholung · Für wen/Kalender (mit Chip Privat/Business aus `spaceVonKalender`, Prop
+  `bereichVonKalender`) · Ort · Beschreibung · CRM/Gäste; Schnellwahl Tag (`tagSchnell`) und Dauer (`DAUER_SCHNELL`/`mitDauer`/`dauerText`) NUR aus
+  `lib/kalender/formular.ts`. Wächter `tests/kalender-maske.test.ts`.
 - Serien/Erinnerungen entstehen beim Anlegen (`rruleText`, VALARM); Ändern von Serien bleibt in Apple (`aendereTermin` lehnt ab).
 - **K2 Quellen & Auswertung (29.09., nur lokal):**
   - **Kalender-Kern `lib/zeit/kalender-kern.ts` = EINE Stelle** für Tag (`berlinerTag`, `tagPlus`), Wandzeit, ISO-Kalenderwoche (`kalenderwoche`, `isoWoche` mit Wochenjahr), `montagVon`, `wochentag`, Feiertage NRW (`feiertageIm`, `feiertag`, `feiertagsHinweis` — gerechnet nur in `lib/aufgaben/feiertage.ts`) und Werktag (`istWerktag`, `werktagAbOder`, `werktagePlus`). Die früheren KW-/Montag-Rechnungen (crm/marketing, crm/scoreboard, aufgaben/ansichten, aufgaben/wiederholung, zeitmessung/einheiten, planung/zeitraum, kalender/layout, Kalender.tsx) reichen nur noch weiter; Steuertermine (§ 108 AO) und Angebots-/Power-Hour-Werktage rechnen jetzt mit Feiertagen NRW. Neue Datumsrechnung nur dort.

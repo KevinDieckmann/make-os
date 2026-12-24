@@ -443,7 +443,7 @@ export function Kalender() {
           {['M', 'D', 'M', 'D', 'F', 'S', 'S'].map((w, i) => <span key={i} style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{w}</span>)}
           {miniBlatt.map(tag => { const im = tag.slice(0, 7) === anker.slice(0, 7); const gew = ansicht === 'tag' ? tag === anker : ansicht === 'woche' || ansicht === 'vier' ? tage.includes(tag) : false; return (
             <button key={tag} onClick={() => { setAnker(tag); if (ansicht === 'monat' || ansicht === 'agenda' || ansicht === 'jahr') setAnsicht('tag'); }} aria-label={`${Number(tag.slice(8, 10))}. ${MONATE[Number(tag.slice(5, 7)) - 1]}${tag === heute ? ', heute' : ''}${tageMitTermin.has(tag) ? ', mit Terminen' : ''}`} aria-pressed={gew} style={{ position: 'relative', border: 'none', borderRadius: 10, padding: '4px 0', minHeight: 40, fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text,
-              background: tag === heute ? LEUCHT.puls : gew ? hauch(.08) : 'transparent', color: tag === heute ? '#0b0b0c' : im ? C.ink : C.inkLeise, fontWeight: tag === heute ? 700 : 500 }}>
+              background: tag === heute ? LEUCHT.puls : gew ? hauch(.08) : 'transparent', color: tag === heute ? C.grund : im ? C.ink : C.inkLeise, fontWeight: tag === heute ? 700 : 500 }}>
               {Number(tag.slice(8, 10))}{tageMitTermin.has(tag) && tag !== heute && <span style={{ position: 'absolute', left: '50%', bottom: 1, width: 3, height: 3, borderRadius: '50%', background: LEUCHT.puls, transform: 'translateX(-50%)' }} />}
             </button>
           ); })}
@@ -548,6 +548,9 @@ export function Kalender() {
     businessFrei: rahmen?.fenster, px, onZoom: (f: number) => { kalenderDarstellungAendern({ zoom: zoomMal(darstellung.zoom, f) }); },
     aufgabenGanztags: darstellung.aufgabenOhneZeit, hilfe: darstellung.hilfe, onHilfe: (an: boolean) => { kalenderDarstellungAendern({ hilfe: an }); },
     tagZusatz: planen.tagZusatz, arbeitsbeginn,
+    // 24.12.: Datum im Tageskopf öffnet den Tag; in der Sicht „Alle“ trägt jeder Termin das Kürzel seiner Person (nur, wenn zwei Personen den Kalender teilen).
+    onTag: (tag: string) => { setAnker(tag); setAnsicht('tag'); },
+    werZeigen: sicht === 'alle' && WER_LABEL.belegt.filter(w => w !== 'beide').length > 1,
   };
   const ansichtListe = modus === 'planen' ? ansichten.filter(a => MIT_RASTER.includes(a.id)) : ansichten;
   const sucheAuf = () => { setSucheOffen(true); setTimeout(() => sucheFeld.current?.focus(), 0); };
@@ -610,9 +613,9 @@ export function Kalender() {
         {modus !== 'aufgaben' && ansicht === 'vier' && (
           <VierTage start={anker} anzahl={nTage} termine={rasterTermine} farbe={farbe} onOeffnen={oeffnen} {...rasterGemeinsam} />
         )}
-        {modus !== 'aufgaben' && ansicht === 'monat' && <Monat blatt={blatt} monat={Number(anker.slice(5, 7))} heute={heute} termine={termine.filter(t => t.art !== 'arbeitsort')} fristen={fristen} erinnerungen={erinnerungen} farbe={farbe} onTag={tag => { setAnker(tag); setAnsicht('tag'); }} onOeffnen={oeffnen} aufgaben={monatAufgaben} onAufgabe={ka.oeffnen} onAufgabeHaken={ka.abhaken} onAufgabeEinplanen={ka.einplanen} />}
+        {modus !== 'aufgaben' && ansicht === 'monat' && <Monat blatt={blatt} monat={Number(anker.slice(5, 7))} heute={heute} termine={termine.filter(t => t.art !== 'arbeitsort')} fristen={fristen} erinnerungen={erinnerungen} farbe={farbe} onTag={tag => { setAnker(tag); setAnsicht('tag'); }} onOeffnen={oeffnen} werZeigen={rasterGemeinsam.werZeigen} aufgaben={monatAufgaben} onAufgabe={ka.oeffnen} onAufgabeHaken={ka.abhaken} onAufgabeEinplanen={ka.einplanen} />}
         {modus !== 'aufgaben' && ansicht === 'jahr' && <Jahr jahr={jahr} heute={heute} daten={jahrDaten} quellen={quell.filter(t => !aus.has(t.kalender))} kalenderAn={kalenderAn} farbe={kalenderFarbe} onTag={tag => { setAnker(tag); setAnsicht('tag'); }} />}
-        {modus !== 'aufgaben' && ansicht === 'agenda' && <Karte i={0}><Agenda tage={tage} heute={heute} termine={termine} fristen={fristen} erinnerungen={erinnerungen} farbe={farbe} suche={such} onOeffnen={oeffnen} aufgaben={aufgabenImZeitraum} onAufgabe={ka.oeffnen} onAufgabeHaken={ka.abhaken} /></Karte>}
+        {modus !== 'aufgaben' && ansicht === 'agenda' && <Karte i={0}><Agenda tage={tage} heute={heute} termine={termine} fristen={fristen} erinnerungen={erinnerungen} farbe={farbe} suche={such} onOeffnen={oeffnen} aufgaben={aufgabenImZeitraum} onAufgabe={ka.oeffnen} onAufgabeHaken={ka.abhaken} onNeu={() => setNeu(neuVon('termin'))} /></Karte>}
       </div>
     </div>
   );
@@ -646,7 +649,7 @@ export function Kalender() {
       {planen.unten}
       {rueckgaengig}
       {offen && <TerminFenster key={offen.id} termin={offen} icloud={daten?.icloud ?? false} space={spaceVonKalender(einst, offen.kalender)} kalenderFarbe={kalFarbe(offen.kalender, offen.wer)} onZu={() => setOffen(null)} onGespeichert={() => void laden()} />}
-      {neu && <NeuerTermin vorgabe={neu} heute={heute} standardDauer={standardDauer} fokusDauer={einst?.dauer.fokus ?? 90} kalender={daten?.kalender ?? []} kalenderStandard={einst?.kalender} bereich={bereich === 'business' ? 'business' : 'privat'} onZu={() => setNeu(null)} onAngelegt={x => { if (x.uid) void laden(); }} />}
+      {neu && <NeuerTermin vorgabe={neu} heute={heute} standardDauer={standardDauer} fokusDauer={einst?.dauer.fokus ?? 90} kalender={daten?.kalender ?? []} kalenderStandard={einst?.kalender} bereich={bereich === 'business' ? 'business' : 'privat'} bereichVonKalender={name => spaceVonKalender(einst, name)} onZu={() => setNeu(null)} onAngelegt={x => { if (x.uid) void laden(); }} />}
     </Seite>
   );
 }

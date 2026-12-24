@@ -13,7 +13,7 @@
 import { hauch } from '@/lib/make-one/hauch';
 import { FARBE as C, SCHRIFT } from '@/lib/make-one/design';
 import { LEUCHT } from '../ui';
-import { FRIST_ZEICHEN, type KTermin, type KFrist, type KErinnerung } from './teile';
+import { FRIST_ZEICHEN, WER_FARBE, useWerLabel, type KTermin, type KFrist, type KErinnerung } from './teile';
 import { ART_FARBE } from '@/types/planer';
 import type { KalenderAufgabe } from '@/lib/kalender/aufgaben';
 import { ganztagsLegen, ganztagsSicht } from '@/lib/kalender/layout';
@@ -31,12 +31,15 @@ const ganztagsBis = (t: KTermin): string => { const e = tagPlus(t.ende.slice(0, 
 /** Ein ganztägiger Termin über mehr als einen Tag — er wird zum Balken. */
 export const istMonatsBalken = (t: KTermin): boolean => t.ganztags && ganztagsBis(t) > t.start.slice(0, 10);
 
-export function Monat({ blatt, monat, heute, termine, fristen, erinnerungen, farbe, onTag, onOeffnen, aufgaben = [], onAufgabe, onAufgabeHaken, onAufgabeEinplanen }: {
+export function Monat({ werZeigen = false, blatt, monat, heute, termine, fristen, erinnerungen, farbe, onTag, onOeffnen, aufgaben = [], onAufgabe, onAufgabeHaken, onAufgabeEinplanen }: {
   blatt: string[]; monat: number; heute: string; termine: KTermin[]; fristen: KFrist[]; erinnerungen: KErinnerung[];
   farbe: (t: KTermin) => string; onTag: (tag: string) => void; onOeffnen: (t: KTermin) => void;
   aufgaben?: KalenderAufgabe[]; onAufgabe?: (id: string) => void; onAufgabeHaken?: (id: string) => void;
   onAufgabeEinplanen?: (id: string, tag: string, zeit: string | null) => void;
+  /** Kürzel der Person an jeder Pille (24.12., Sicht „Alle“ zu zweit) — „Gemeinsam“ trägt keins. */
+  werZeigen?: boolean;
 }) {
+  const WER_LABEL = useWerLabel();
   const balkenTermine = termine.filter(istMonatsBalken);
   const nachId = new Map(balkenTermine.map(t => [t.id, t]));
   const wochen = Array.from({ length: Math.ceil(blatt.length / 7) }, (_, w) => blatt.slice(w * 7, w * 7 + 7));
@@ -70,9 +73,9 @@ export function Monat({ blatt, monat, heute, termine, fristen, erinnerungen, far
                     onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onTag(tag); } }}
                     onDragOver={e => { if (onAufgabeEinplanen && ziehtAufgabe(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }}
                     onDrop={e => { const id = aufgabeAusZiehen(e); if (!id || !onAufgabeEinplanen) return; e.preventDefault(); onAufgabeEinplanen(id, tag, aufgaben.find(a => a.id === id)?.zeit ?? null); }}
-                    style={{ gridColumn: i + 1, gridRow: '1 / -1', minWidth: 0, minHeight: 'var(--monat-zeile, 92px)', padding: '4px 5px 4px', borderRight: `1px solid ${hauch(.05)}`, borderBottom: `1px solid ${hauch(.05)}`, background: h ? 'rgba(79,195,247,.04)' : undefined, opacity: imMonat ? 1 : .45, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden' }}>
+                    style={{ gridColumn: i + 1, gridRow: '1 / -1', minWidth: 0, minHeight: 'var(--monat-zeile, 92px)', padding: '4px 5px 4px', borderRight: `1px solid ${hauch(.05)}`, borderBottom: `1px solid ${hauch(.05)}`, background: h ? `${LEUCHT.puls}0a` : undefined, opacity: imMonat ? 1 : .45, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 'calc(var(--monat-kopf, 30px) - 4px)', flex: '0 0 auto' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: '50%', fontSize: 12.5, fontWeight: 700, background: h ? LEUCHT.puls : 'transparent', color: h ? '#0b0b0c' : C.inkDim }}>{Number(tag.slice(8, 10))}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: '50%', fontSize: 12.5, fontWeight: 700, background: h ? LEUCHT.puls : 'transparent', color: h ? C.grund : tag < heute ? C.inkLeise : C.inkDim }}>{Number(tag.slice(8, 10))}</span>
                       {fr.slice(0, 3).map(f => <span key={f.id} title={`${FRIST_ZEICHEN[f.art].label}: ${f.titel}`} style={{ fontSize: 12, color: FRIST_ZEICHEN[f.art].farbe }}>{FRIST_ZEICHEN[f.art].zeichen}</span>)}
                       {er.length > 0 && <span title={`${er.length} Erinnerungen`} style={{ fontSize: 12, color: LEUCHT.schlaf }}>◷{er.length > 1 ? er.length : ''}</span>}
                     </div>
@@ -89,6 +92,7 @@ export function Monat({ blatt, monat, heute, termine, fristen, erinnerungen, far
                             background: t.ganztags ? `${f}${BLOCK_HEX}` : 'transparent', color: C.ink }}>
                           {!t.ganztags && <span style={{ width: 7, height: 7, borderRadius: '50%', background: f, flex: '0 0 auto' }} />}
                           {!t.ganztags && <span style={{ color: C.inkDim, fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>{t.start.slice(11, 16)}</span>}
+                          {werZeigen && t.wer !== 'beide' && <span aria-label={WER_LABEL[t.wer]} title={WER_LABEL[t.wer]} style={{ color: WER_FARBE[t.wer], fontWeight: 800, flex: '0 0 auto' }}>{(WER_LABEL[t.wer] || '?').slice(0, 1).toUpperCase()}</span>}
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.titel}</span>
                         </button>
                       ); })}
