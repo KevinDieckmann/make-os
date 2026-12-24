@@ -965,3 +965,8 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
   gesperrt) vor jeder Wirkung; der Vertriebslauf nur über `businessPersonen()` (nie Team-Konten „operativ“). Neuer Morgenlauf mit Glocke/Karte: genauso.
 - **Fremd-Markierung:** jedes lesende Register-Werkzeug trägt eine Fremd-Quelle oder steht mit Grund in `OHNE_FREMDTEXT` (`tests/fremd-markierung-vollstaendig.test.ts`).
   Ein Alt-Werkzeug darf nur STRENGER werden (`STRENGER_SEIT_V3` in `tests/werkzeug-vertraege.test.ts`), nie lockerer.
+- **Namen auflösen (24.12.):** `eindeutig` (lib/manni/crm-sicht.ts) nimmt bei mehreren Teilwort-Treffern den EINEN, der alle Wörter als ganzes Wort trägt
+  (`ganzeWoerterPassen`; „Beispiel GmbH“ ≠ „Beispielhaus … GmbH“); bleiben mehrere, bleibt die Rückfrage. `crm_suche` findet Kontakte auch über Herkunft und Quelle
+  („Messe“, „Veranstaltung“). Beschreibt der Satz eine Person nur über eine Art („ein neuer Lead aus dem Netzwerk“), sucht Manni zuerst — Platzhalter nur ohne Treffer.
+- **Vorschau aus sauberem Stand:** solange ein Agent im Worktree arbeitet, baut die Demo aus einem eigenen Worktree am letzten Commit (Skript `bau-sauber.sh` im
+  Scratchpad) — offene Arbeit gelangt so nie in den Bau oder die Prüfgespräche.
