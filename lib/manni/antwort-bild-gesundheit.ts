@@ -146,8 +146,8 @@ export function gesundheitBildSatz(b: GesundheitBild): string {
   switch (b.art) {
     case 'gesundheitsplan': {
       const n = (l: string) => b.stufen.filter(s => s.lage === l).length;
-      const ck = b.checkin ? ` Nächster Check-in ${kurzTag(b.checkin)}${b.checkinUeberfaellig ? ' — überfällig' : ''}.` : '';
-      return `${b.stufen.length} Stufen: ${n('erledigt')} geschafft, ${n('aktuell')} dran, ${n('ueberfaellig')} überfällig, ${n('offen')} kommen noch.${ck} ${b.abgestimmt ? 'Mit Ärztin/Arzt bzw. Therapie abgestimmt.' : 'Mit Ärztin/Arzt bzw. Therapie abstimmen.'}`;
+      const ck = b.checkin ? ` Nächster Check-in am ${kurzTag(b.checkin)}${b.checkinUeberfaellig ? ' — überfällig' : ''}` : '';
+      return `${b.stufen.length} ${b.planArt === 'ziel' ? 'Meilensteine' : 'Stufen'}: ${n('erledigt')} geschafft, ${n('aktuell')} dran, ${n('ueberfaellig')} überfällig, ${n('offen')} kommen noch.${ck ? `${ck}${ck.endsWith('.') ? '' : '.'}` : ''} ${b.abgestimmt ? 'Mit Ärztin/Arzt bzw. Therapie abgestimmt.' : 'Mit Ärztin/Arzt bzw. Therapie abstimmen.'}`;
     }
     case 'raster': {
       const erledigt = b.routinen.reduce((a, r) => a + r.tage.filter(t => t === 'erledigt').length, 0);
@@ -157,7 +157,8 @@ export function gesundheitBildSatz(b: GesundheitBild): string {
     case 'gesundheit-woche': {
       const t = wocheTeile(b);
       if (t.leer) return 'Für diese Woche gibt es noch keine Werte — Morgen-Check, Routinen oder Erholung eintragen, dann füllt sich das Bild.';
-      return `${t.schnitt.map(s => `${s.wort} ${s.text}`).join(' · ')}. Jede Spalte ist ein Tag; die Punkte zeigen Schlaf, Recovery und Routinen, der helle Balken die Erholung in Minuten.`;
+      const kern = t.schnitt.map(s => `${s.wort} ${s.text}`).join(' · ');
+      return `${kern}${kern.endsWith('.') ? '' : '.'} Jede Spalte ist ein Tag; die Punkte zeigen Schlaf, Recovery und Routinen, der helle Balken die Erholung in Minuten.`;
     }
   }
 }
@@ -198,7 +199,7 @@ export function wocheTeile(b: GesundheitWocheBild): {
     tag: t.tag, wt: wt(t.tag), heute: t.tag === b.heute, zukunft: t.tag > b.heute,
     schlaf: t.schlaf !== undefined ? Math.min(1, t.schlaf / 10) : null,
     recovery: t.recovery !== undefined ? t.recovery / 100 : null,
-    routinen: t.faellig ? Math.min(1, t.routinen / t.faellig) : null,
+    routinen: t.faellig && t.tag <= b.heute ? Math.min(1, t.routinen / t.faellig) : null,
     erholung: Math.min(1, t.erholung / maxEr),
     text: [t.schlaf !== undefined ? `${String(t.schlaf).replace('.', ',')} h Schlaf` : '', t.recovery !== undefined ? `Recovery ${t.recovery} %` : '', t.faellig ? `${t.routinen}/${t.faellig} Routinen` : '', t.erholung ? `${t.erholung} Min. Erholung` : ''].filter(Boolean).join(', ') || 'keine Werte',
   }));
@@ -206,7 +207,9 @@ export function wocheTeile(b: GesundheitWocheBild): {
   const schlaf = mittel(b.tage.flatMap(t => (t.schlaf !== undefined ? [t.schlaf] : [])));
   const rec = mittel(b.tage.flatMap(t => (t.recovery !== undefined ? [t.recovery] : [])));
   const strain = mittel(b.tage.flatMap(t => (t.strain !== undefined ? [t.strain] : [])));
-  const r = b.tage.reduce((a, t) => a + t.routinen, 0), f = b.tage.reduce((a, t) => a + t.faellig, 0);
+  // Routinen nur bis heute: was noch kommt, zählt nicht als „nicht geschafft“.
+  const bisHeute = b.tage.filter(t => t.tag <= b.heute);
+  const r = bisHeute.reduce((a, t) => a + t.routinen, 0), f = bisHeute.reduce((a, t) => a + t.faellig, 0);
   const er = b.tage.reduce((a, t) => a + t.erholung, 0);
   const schnitt = [
     schlaf !== null ? { wort: 'Schlaf im Schnitt', text: `${(Math.round(schlaf * 10) / 10).toString().replace('.', ',')} h` } : null,

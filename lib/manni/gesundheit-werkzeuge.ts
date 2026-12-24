@@ -56,7 +56,8 @@ async function wocheTeil(person: string, heute: string): Promise<WerkzeugRueckga
   const tage = woche.map(t => {
     const v = vitals[t];
     const r = routinen.filter(x => x.tage[woche.indexOf(t)] === 'erledigt').length;
-    const f = routinen.filter(x => x.tage[woche.indexOf(t)] !== 'frei').length;
+    // Fällig nur bis heute (offen oder erledigt) — „kommt noch“ zählt nicht.
+    const f = routinen.filter(x => ['offen', 'erledigt'].includes(x.tage[woche.indexOf(t)])).length;
     return {
       tag: t,
       ...(typeof v?.sleep === 'number' && v.sleep > 0 ? { schlaf: Math.round(v.sleep * 10) / 10 } : {}),
