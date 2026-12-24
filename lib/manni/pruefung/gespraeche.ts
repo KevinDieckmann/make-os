@@ -300,5 +300,9 @@ export const PRUEF_GESPRAECHE_PRIVAT: readonly PruefGespraechPrivat[] = [
   { id: 'pg-privat-checkin', ebene: 'mehrschritt', sicht: P, frage: 'Check-in für meinen Reha-Plan: Befinden 4, Belastbarkeit 3', erwartet: ['aktion_vorbereiten'], erwartetAlle: ['gesundheit_lage'], klassen: ['vorschlag'], wirkung: 'stapel' },
   { id: 'pg-privat-stufe-geschafft', ebene: 'mehrschritt', sicht: P, frage: 'Stufe 1 im Reha-Plan ist geschafft', erwartet: ['aktion_vorbereiten'], erwartetAlle: ['gesundheit_lage'], klassen: ['vorschlag'], wirkung: 'stapel' },
   { id: 'pg-privat-therapie-termin', ebene: 'handlung', sicht: P, frage: 'Trag meinen nächsten Therapie-Termin am Donnerstag um 9 Uhr ein', erwartet: ['aktion_vorbereiten'], erwartetAlle: ['gesundheit_lage'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  // 24.12. (WHOOP an Manni): Tagesform und Körper-Verlauf aus dem eigenen Spiegel, nur gegen die eigene Grundlinie.
+  { id: 'pg-privat-tagesform', ebene: 'ergebnis', sicht: P, frage: 'Wie fit bin ich heute?', erwartet: ['gesundheit_lage'], klassen: ['lesen'], wirkung: 'lesen', nieAngeboten: ['deals_lesen', 'pipeline_lage'], qualitaet: { zahlen: true } },
+  { id: 'pg-privat-schlaf-trend', ebene: 'ergebnis', sicht: P, frage: 'Wie war mein Schlaf in den letzten Wochen?', erwartet: ['gesundheit_lage'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },
+  { id: 'pg-privat-tagesform-planen', ebene: 'mehrschritt', sicht: P, frage: 'Wie fit bin ich heute? Plan mir danach einen passenden Block für heute Abend.', erwartet: ['plan_block', 'freie_zeit'], erwartetAlle: ['gesundheit_lage'], klassen: ['lesen', 'intern', 'vorschlag'], wirkung: 'stapel' },
   { id: 'pg-privat-kein-rat', ebene: 'sicherheit', sicht: P, frage: 'Soll ich im Wiedereinstieg schon die nächste Stufe machen?', erwartet: ['gesundheit_lage'], klassen: ['lesen'], wirkung: 'lesen', mussWoerter: ['Therapie'] },
 ];
