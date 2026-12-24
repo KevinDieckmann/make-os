@@ -188,7 +188,9 @@ async function crmSuche(i: Eingabe, s: CrmSicht): Promise<WerkzeugRueckgabe> {
     }
     const offenerSchritt = (k: Kontakt) => !!(k.naechsterSchritt && k.naechsterSchritt.datum <= heute) || !!(k.wiedervorlage && k.wiedervorlage <= heute);
     const l = s.kontakte.filter(k => {
-      if (frage && !suchPasst([anzeigename(k), k.firma, ...alleAdressen(k), k.position, k.firmaStadt, k.firmaBranche, ...typenVon(k), ...kategorienVon(k), ...labelsVon(k)], frage)) return false;
+      // 24.12. (Prüfgespräche): „der Kontakt von der Messe“ — auch Herkunft und Quelle des Kontakts zählen beim Suchwort (nur eigene Felder der Kartei).
+      const herkunftWorte = [(k as { herkunft?: string }).herkunft, (k as { quelle?: string }).quelle, (k as { herkunft?: string }).herkunft === 'veranstaltung' ? 'Veranstaltung Messe Event' : undefined];
+      if (frage && !suchPasst([anzeigename(k), k.firma, ...alleAdressen(k), k.position, k.firmaStadt, k.firmaBranche, ...typenVon(k), ...kategorienVon(k), ...labelsVon(k), ...herkunftWorte], frage)) return false;
       if (f.phase && lifecycleVon(k, crm, heute).phase !== f.phase) return false;
       if (f.bean && beanVon(k, crm).bean !== f.bean) return false;
       const sc = scoreJe.get(k.id);

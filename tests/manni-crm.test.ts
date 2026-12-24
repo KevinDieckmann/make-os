@@ -74,7 +74,7 @@ beforeAll(async () => {
     }),
     kontakt('c-bernd-1', 'Bernd', 'Geheimname', { eingeschraenkt: { seit: '2026-09-10', grund: 'Antrag', von: 'kevin' }, firmaId: 'f-beispiel', firma: 'Beispiel GmbH' }),
     kontakt('c-carla-1', 'Carla', 'Sperre', { werbesperre: { seit: '2026-09-01', grund: 'Widerspruch' }, email: 'carla@beispiel.invalid' }),
-    kontakt('c-dora-1', 'Dora', 'Doppel', { privatNotiz: 'KEVIN-NOTIZ', privatNotizVon: 'kevin', email: 'dora@beispiel.invalid' }),
+    kontakt('c-dora-1', 'Dora', 'Doppel', { privatNotiz: 'KEVIN-NOTIZ', privatNotizVon: 'kevin', email: 'dora@beispiel.invalid', herkunft: 'veranstaltung', quelle: 'Fachmesse (Beispiel)' }),
     kontakt('c-dora-2', 'Dora', 'Doppel', { email: 'dora2@beispiel.invalid', stufe: 'neu' }),
   ] });
   speicher = await import('@/lib/crm/speicher');
@@ -152,6 +152,10 @@ describe('Leitplanken beim Lesen', () => {
     expect(await lauf('kontakt_akte', { kontakt: 'c-anna-1' }, 'malin')).toContain('MALIN-GEHEIM');
     expect(await lauf('kontakt_akte', { kontakt: 'c-dora-1' }, 'malin')).not.toContain('KEVIN-NOTIZ');
     expect(await lauf('crm_suche', { frage: 'Dora' }, 'malin')).not.toContain('KEVIN-NOTIZ');
+  });
+  it('24.12.: Suchwort trifft auch Herkunft und Quelle („der Kontakt von der Messe“)', async () => {
+    expect(await lauf('crm_suche', { frage: 'Messe', arten: ['kontakte'] }, 'kevin')).toContain('Dora');
+    expect(await lauf('crm_suche', { frage: 'Veranstaltung', arten: ['kontakte'] }, 'kevin')).toContain('Dora');
   });
   it('IBAN nur maskiert', async () => {
     const f = await lauf('firma_akte', { firma: 'Beispiel' }, 'kevin');
