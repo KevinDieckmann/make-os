@@ -262,7 +262,7 @@ const imHaushalt = (lauf: Lauf): Lauf => async (input, origin, person) => {
  * einen Bereich — der Agenten-Bereich setzt ihn fest auf den Bereich des Heads (lib/agenten/werkzeuge.ts `eingabeImBereich`, Feinschliff 09.10.).
  */
 async function meineAufgaben(i: Record<string, unknown>, _o: string, person?: string): Promise<WerkzeugRueckgabe> {
-  const stand = await ladeAufgabenSicht(person ?? null);
+  const stand = await (await import('@/lib/manni/projekt-werkzeuge')).ohneFremdeRegisterSpaces(await ladeAufgabenSicht(person ?? null), person); // 24.12.: g-… nur mit Register-Sicht
   const bereich = i.space === 'privat' || i.space === 'business' ? i.space : null;
   const { bereichVonSpace } = await import('@/lib/aufgaben/struktur');
   const imBereich = bereich ? { ...stand, tasks: stand.tasks.filter(t => bereichVonSpace(t.spaceId) === bereich) } : stand;
@@ -299,11 +299,24 @@ async function aufgabeAnManni(input: Record<string, unknown>, _o: string, person
 /** Offene Aufgaben der Sicht: überfällig · heute · Woche · später · ohne Datum — nur was die Person sehen darf. */
 async function aufgabenLageLesen(i: Record<string, unknown>, _o: string, person?: string): Promise<WerkzeugRueckgabe> {
   const { aufgabenLage } = await import('@/lib/manni/aufgaben');
-  const stand = await ladeAufgabenSicht(person ?? null);
+  const { ohneFremdeRegisterSpaces } = await import('@/lib/manni/projekt-werkzeuge');
+  const stand = await ohneFremdeRegisterSpaces(await ladeAufgabenSicht(person ?? null), person);
+  const bereich = i.space === 'privat' || i.space === 'business' ? i.space : null;
+  // 24.12. (Aufgaben je Firma): Space/Gesellschaft je Zeile (Namen aus den Spaces der Person) und Filter `gesellschaft` — beides nur in einem Bereich.
+  let spaces: { id: string; label: string }[] | undefined;
+  let nurSpace: string | undefined;
+  if (person && bereich) {
+    const { spacesDerSicht, spaceFinden } = await import('@/lib/manni/projekt-werkzeuge');
+    spaces = await spacesDerSicht(stand, person, bereich);
+    if (typeof i.gesellschaft === 'string' && i.gesellschaft.trim()) {
+      const f = spaceFinden(spaces, i.gesellschaft.slice(0, 120));
+      if ('fehler' in f) return fehlschlag(f.art, f.fehler);
+      nurSpace = f.space.id;
+    }
+  } else if (typeof i.gesellschaft === 'string' && i.gesellschaft.trim()) return fehlschlag('eingabe', 'gesellschaft geht nur zusammen mit dem Bereich (space privat oder business).');
   return aufgabenLage({
-    tasks: stand.tasks, projekte: stand.projects, heute: localDay(), person: person!,
-    bereich: i.space === 'privat' || i.space === 'business' ? i.space : null,
-    nurEigene: i.nur_eigene === true, suche: typeof i.suche === 'string' ? i.suche.slice(0, 120) : undefined,
+    tasks: stand.tasks, projekte: stand.projects, heute: localDay(), person: person!, bereich,
+    nurEigene: i.nur_eigene === true, suche: typeof i.suche === 'string' ? i.suche.slice(0, 120) : undefined, spaces, nurSpace,
   });
 }
 
@@ -314,7 +327,7 @@ async function aufgabenLageLesen(i: Record<string, unknown>, _o: string, person?
 async function aufgabeAendern(i: Record<string, unknown>, _o: string, person?: string): Promise<WerkzeugRueckgabe> {
   const { aufgabeFinden, aenderungRechnen, istEigene, offeneUnteraufgaben } = await import('@/lib/manni/aufgaben');
   const { haushaltsSpeicher } = await import('@/lib/aufgaben/sicht');
-  const stand = await ladeAufgabenSicht(person ?? null);
+  const stand = await (await import('@/lib/manni/projekt-werkzeuge')).ohneFremdeRegisterSpaces(await ladeAufgabenSicht(person ?? null), person); // 24.12.: g-… nur mit Register-Sicht
   // In einer Sicht (Business/Privat) setzt der Server `space` fest (BEREICH_IN_EINGABE) — gefunden wird nur im Bereich der Sicht.
   const bereich = i.space === 'privat' || i.space === 'business' ? i.space : null;
   const { bereichVonSpace } = await import('@/lib/aufgaben/struktur');
@@ -513,6 +526,7 @@ export const AUFGABEN_WERKZEUG_DEFS = [
         space: { type: 'string', enum: ['privat', 'business'], description: 'Nur Aufgaben dieses Bereichs (optional; in einer Sicht setzt der Server ihn)' },
         nur_eigene: { type: 'boolean', description: 'Nur Aufgaben, für die die Person zuständig ist (optional)' },
         suche: { type: 'string', maxLength: 120, description: 'Wort aus Titel, Beschreibung oder Projektname (optional)' },
+        gesellschaft: { type: 'string', maxLength: 120, description: 'Nur Aufgaben dieses Space bzw. dieser Gesellschaft: Kennung (g-…, m-…) oder Name aus projekt_struktur (optional)' },
       },
       required: [],
     },

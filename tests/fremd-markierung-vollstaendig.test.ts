@@ -11,7 +11,8 @@ import { FREMD_WERKZEUGE, SELBST_GEKAPSELT } from '@/lib/manni/fremd';
 const FREMD_TRAEGT: readonly string[] = [
   // Aufgaben, Planung, Kalender (Titel können aus Mails stammen)
   'meine_aufgaben', 'aufgaben_lage', 'projekt_unterlagen', 'datei_lesen', 'suche_arbeit', 'termine_lesen', 'planung_lage', 'plan_pruefen',
-  'heute_lage', 'projekt_struktur',
+  'heute_lage', 'projekt_struktur', 'firmen_aufgaben_lage', // 24.12.: Space-Namen (Kartei/Register) wie projekt_struktur
+  'brain_vorschlaege', // 24.12.: Titel der Brain-Vorschläge (können aus Läufen über fremden Text stammen) — gekapselt
   // Belege/Bank (Empfänger offener Rechnungen) — 24.12. nachgezogen
   'haushalt_stand',
   // Post, Dateien, Gespräche

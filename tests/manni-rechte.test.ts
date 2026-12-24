@@ -47,6 +47,8 @@ const FREI = [
     'kanaele_stand', 'kanal_nachricht_vorbereiten',
     // 18.12. A5b: Heute, Projekt-Struktur, Inbox — lesen (Inbox ohne Text Dritter) bzw. interne Handgriffe der eigenen Arbeit.
     'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion', 'mails_suchen', 'mail_faden_lesen',
+    // 24.12. Ausbau „auf“: Lage je Firma, Brain-Vorschläge — nur lesen.
+    'firmen_aufgaben_lage', 'brain_vorschlaege',
     // 19.12. Vertrieb mit Manni: Einwand einordnen, Termin-Brief per Regel — nur lesen, nur Business.
     'einwand_antwort', 'termin_brief',
     // 19.12.: neue Mail an einen Kontakt — legt NUR eine Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
@@ -99,6 +101,8 @@ const FREIGABE = [
     'meilenstein_austausch', 'datei_importieren', 'datei_ablegen',
     // 22.12. Kundengewinnung 2.6: Firmen-Suche (Einstellungen + Lauf über OpenStreetMap) — immer Karte.
     'funde_suche_vorbereiten',
+    // 24.12. Ausbau „auf“: Projekt/Liste ändern, Datei umbenennen/entfernen (entfernen = loeschen, nur Klick), Brain-Vorschlag entscheiden, Brain-Regel.
+    'projekt_aendern', 'datei_bearbeiten', 'datei_entfernen', 'brain_vorschlag_entscheiden', 'brain_regel_vorbereiten',
 ];
 
 describe('Rechte-Matrix: jede Stufe festgeschrieben', () => {

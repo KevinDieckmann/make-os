@@ -32,6 +32,7 @@ import { VERTRIEB_ASSIST_REGISTER } from '@/lib/manni/vertrieb-assist-werkzeuge'
 import { KUNDENGEWINNUNG_REGISTER } from '@/lib/manni/kundengewinnung-werkzeuge';
 import { MEHRKANAL_REGISTER } from '@/lib/manni/mehrkanal-server';
 import { BRAIN_AUFTRAG_REGISTER } from '@/lib/manni/brain-auftraege';
+import { BRAIN_VORSCHLAG_REGISTER } from '@/lib/manni/brain-vorschlag-werkzeuge';
 import { NOTIZ_AENDERN_REGISTER } from '@/lib/manni/notiz-aendern-werkzeug';
 import { TERMIN_REGISTER } from '@/lib/manni/termin-werkzeug';
 import { TERMIN_VERKNUEPFEN_REGISTER } from '@/lib/manni/termin-verknuepfen';
@@ -468,6 +469,7 @@ export const REGISTER: Record<string, Eintrag> = {
   ...KUNDENGEWINNUNG_REGISTER, // 22.12. (Kundengewinnung 2.6): Funde-Stand, Antworten, Einwände lesen · Firmen-Suche nur als Karte
   ...FOLLOWUP_REGEL_REGISTER, // 19.12.: Follow-up-Regel als Karte, eigene Regeln lesen/abbrechen (lib/manni/followup-regel-werkzeuge.ts)
   ...NOTIZ_AENDERN_REGISTER, // 23.12.: Brain-Notiz ändern/verknüpfen — legen nur die Karte, schreiben erst auf das Ja mit Stand
+  ...BRAIN_VORSCHLAG_REGISTER, // 24.12.: lesen frei, entscheiden/Regel immer Karte
   ...BRAIN_AUFTRAG_REGISTER, // 19.12. spät: Auftrag für Claude, Lernsatz — legen nur die Karte (lib/manni/brain-auftraege.ts)
   ...MEHRKANAL_REGISTER, // 19.12. spät: Mehrkanal-Ablauf je Leadgruppe — legt nur die Karte (lib/manni/mehrkanal-server.ts)
   ...TERMIN_REGISTER,

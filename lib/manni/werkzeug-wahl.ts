@@ -239,6 +239,14 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // A5b (18.12.): Projekt-Struktur lesen, umhängen, Projekt/Listen anlegen.
     // 19.12. (Abdeckung P4): archivieren / Papierkorb als Karte (aufgabe_ablegen) — Wörter archiv, papierkorb, ableg, lösch dazu.
     werkzeuge: ['aufgaben_lage', 'aufgabe_aendern', 'projekt_struktur', 'aufgabe_verschieben', 'was_haengt', 'projekt_anlegen', 'aufgabe_ablegen', 'aufgabe_an_zoe', 'projekt_unterlagen', 'datei_lesen'] },
+  // 24.12. (Aufgaben je Firma): Lage je Gesellschaft/Space (nur Business, MODUS_INHALT) — „wie stehen die Firmen?“, „wer hat was?“.
+  { id: 'firmen-aufgaben', muster: W('wer hat was', 'je (firma|gesellschaft)', 'pro (firma|gesellschaft)', 'in welcher (firma|gesellschaft)',
+      '(aufgaben?|projekte?|to-?dos?).{0,40}(firmen|firma|gesellschaft|holding)', '(firmen|firma|gesellschaft|holding).{0,40}(aufgabe|projekt|to-?do)'),
+    werkzeuge: ['firmen_aufgaben_lage', 'aufgaben_lage', 'projekt_struktur', 'projekt_anlegen', 'create_task'] },
+  // 24.12.: Projekt/Liste pflegen (umbenennen, Ende, Zuständige, Farbe, Reihenfolge) und Projekt-Dateien umbenennen/entfernen — alles Karte.
+  { id: 'projekt-pflege', muster: W('umbenenn', 'benenn', 'umsortier', 'reihenfolge', 'farbe', 'projektende', 'enddatum', 'ende des projekts', 'zuständige', 'zustaendige', 'mitglied',
+      'datei.{0,40}(entfern|weg|umbenenn|beschreib)', '(entfern|lösch|loesch).{0,40}datei', 'liste.{0,40}(ganz )?nach (oben|unten)', 'schieb.{0,60}liste'),
+    werkzeuge: ['projekt_aendern', 'datei_bearbeiten', 'datei_entfernen', 'projekt_struktur', 'projekt_unterlagen'] },
   // A5b (18.12.): „Heute“ — Top 3 und Briefing lesen, Top 3 festlegen.
   { id: 'heute', muster: W('top ?-?3', 'top drei', 'briefing', 'tagesstart', 'tag starten', 'mein(en)? tag', 'heute (an|dran|wichtig)', 'was steht heute', 'prioritäten (für )?heute', 'prioritaeten (fuer )?heute'),
     werkzeuge: ['heute_lage', 'top3_festlegen', 'aufgaben_lage'] },
@@ -352,6 +360,12 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 19.12. (P5): unternehmen_akte — die Kennungen der Einträge einer Gesellschaft, Grundlage für schild_…/register_…/beschluss_… (aktion_vorbereiten).
     werkzeuge: ['unternehmen_lage', 'unternehmen_akte', 'business_index', 'gesellschaften_lesen'] },
   // 19.12. spät: was nur Programmieren löst, als Auftrag für Claude ins Brain (lib/manni/brain-auftraege.ts, Karte) — „kannst du nicht“, „bau ein“, „für Claude“.
+  // 24.12.: Aufgaben-Vorschläge aus der eigenen Inbox holen bzw. „automatisch vorschlagen“ schalten (inbox_aktion holen/automatisch; der Schalter immer Karte).
+  { id: 'inbox-vorschlaege', muster: W('automatisch.{0,30}vorschl', 'vorschl.{0,40}(inbox|posteingang)', '(inbox|posteingang).{0,40}auf aufgaben'),
+    werkzeuge: ['inbox_aktion', 'inbox_lage'] },
+  // 24.12.: Brain-Vorschläge (_inbox) lesen/entscheiden und Brain-Regeln anlegen/ändern — entscheiden und Regeln nur als Karte.
+  { id: 'brain-vorschlaege', muster: W('brain-?vorschl', 'vorschläge (im|aus dem|fürs) brain', 'vorschlaege (im|aus dem|fuers) brain', 'brain-?regel', 'arbeitsregel', 'regel(n)? (im|fürs|fuers) brain'),
+    werkzeuge: ['brain_vorschlaege', 'brain_vorschlag_entscheiden', 'brain_regel_vorbereiten'] },
   { id: 'bauplan', muster: W('bauplan', 'software', 'feature', 'funktion', 'fehler', `bug${E}`, 'kaputt', `idee${E}`, 'verbesser', 'nervt',
       'claude', 'programmier', 'entwickl', 'einbau', 'bau (mir |uns )?(ein|das|so)', 'kannst du (das )?(noch )?nicht', 'geht (das )?(noch )?nicht', 'auftrag für die entwicklung'),
     // 22.12. (A6): „Schreib Claude auf, dass …“ → claude_notiz (Vorschlag in _inbox/, „für Claude“).

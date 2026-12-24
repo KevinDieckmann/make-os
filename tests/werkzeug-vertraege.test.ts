@@ -85,6 +85,8 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'kanaele_stand', 'kanal_nachricht_vorbereiten',
   // 18.12. A5b „Heute, Aufgaben und Projekte, Inbox“ (lib/manni/heute-werkzeuge.ts · projekt-werkzeuge.ts · inbox-werkzeuge.ts).
   'heute_lage', 'top3_festlegen', 'projekt_struktur', 'aufgabe_verschieben', 'projekt_anlegen', 'inbox_lage', 'inbox_aktion',
+  // 24.12. Ausbau „auf“ (Aufgaben je Firma, Projekt/Datei pflegen, Brain-Vorschläge/-Regeln).
+  'firmen_aufgaben_lage', 'projekt_aendern', 'datei_bearbeiten', 'datei_entfernen', 'brain_vorschlaege', 'brain_vorschlag_entscheiden', 'brain_regel_vorbereiten',
   // 22.12. A1 „Mail ganz“ (lib/manni/inbox-werkzeuge.ts): Mails suchen, Faden ganz lesen (beide gekapselt).
   'mails_suchen', 'mail_faden_lesen',
   // 18.12. Gegenprüfung (Punkt 4): Termin mit Kontakt verknüpfen — immer Karte (lib/manni/termin-verknuepfen.ts).

@@ -40,16 +40,24 @@ export interface LageEingabe {
   suche?: string;
   /** höchstens so viele Zeilen je Block (Rest gezählt, nie still weg) */
   max?: number;
+  /** 24.12.: Spaces der Sicht mit Namen — je Zeile steht dann der Space/die Gesellschaft (unbekannte g-… als „Gesellschaft“). */
+  spaces?: readonly { id: string; label: string }[];
+  /** 24.12.: nur Aufgaben dieses Space (z. B. die Gesellschaft g-…). */
+  nurSpace?: string;
 }
 
 /** Die Lage der offenen Aufgaben als Text: überfällig · heute · diese Woche · ohne Datum (wichtigste), je mit Kennung. */
 export function aufgabenLage(e: LageEingabe): string {
   const max = Math.max(1, Math.min(e.max ?? 12, 40));
+  const spaceNamen = new Map((e.spaces ?? []).map(x => [x.id, x.label]));
+  const spaceWort = (id: string) => kurz(spaceNamen.get(id) ?? (id.startsWith('g-') ? 'Gesellschaft' : id.startsWith('m-') ? 'Kunden-Space' : id), 50);
+  const ort = e.nurSpace ? ` in ${spaceWort(e.nurSpace)}` : '';
   const projekt = new Map((e.projekte ?? []).map(p => [p.id, String(p.title ?? p.name ?? '')]));
   const such = (e.suche ?? '').trim().toLowerCase();
   const offen = e.tasks.filter(t => OFFEN(t)
     && (!e.bereich || bereichVonSpace(t.spaceId ?? (t.space === 'privat' ? 'privat' : undefined)) === e.bereich)
     && (!e.nurEigene || istEigene(t, e.person))
+    && (!e.nurSpace || t.spaceId === e.nurSpace)
     && (!such || [t.title, t.description ?? '', projekt.get(t.projectId) ?? ''].some(s => s.toLowerCase().includes(such))));
   const sortiert = [...offen].sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || (PRIO_RANG[a.priority] ?? 2) - (PRIO_RANG[b.priority] ?? 2));
   const sonntag = montagNach(e.heute);
@@ -66,12 +74,13 @@ export function aufgabenLage(e: LageEingabe): string {
     if (t.assignee && t.assignee !== e.person) teile.push(`zuständig ${t.assignee === 'both' ? 'beide' : t.assignee}`);
     const p = projekt.get(t.projectId);
     if (p) teile.push(`Projekt ${kurz(p, 40)}`);
+    if (e.spaces && !e.nurSpace && t.spaceId) teile.push(`Space ${spaceWort(t.spaceId)}`);
     return `- ${teile.join(' · ')}`;
   };
   const block = (titel: string, l: Task[]) => (l.length ? [`${titel} (${l.length}):`, ...l.slice(0, max).map(zeile), ...(l.length > max ? [`… und ${l.length - max} weitere`] : [])] : []);
-  if (!offen.length) return `Keine offenen Aufgaben${e.bereich ? ` im Bereich ${e.bereich === 'privat' ? 'Privat' : 'Business'}` : ''}${such ? ` zu „${kurz(e.suche!, 40)}“` : ''}.`;
+  if (!offen.length) return `Keine offenen Aufgaben${ort}${e.bereich ? ` im Bereich ${e.bereich === 'privat' ? 'Privat' : 'Business'}` : ''}${such ? ` zu „${kurz(e.suche!, 40)}“` : ''}.`;
   return [
-    `Offene Aufgaben${e.bereich ? ` (${e.bereich === 'privat' ? 'Privat' : 'Business'})` : ''}: ${offen.length} · überfällig ${ueber.length} · heute ${heute.length} · bis Sonntag ${woche.length}.`,
+    `Offene Aufgaben${ort}${e.bereich ? ` (${e.bereich === 'privat' ? 'Privat' : 'Business'})` : ''}: ${offen.length} · überfällig ${ueber.length} · heute ${heute.length} · bis Sonntag ${woche.length}.`,
     ...block('Überfällig', ueber), ...block('Heute fällig', heute), ...block('Diese Woche', woche),
     ...block('Später', spaeter), ...block('Ohne Datum (wichtigste zuerst)', ohne),
     'Ändern mit aufgabe_aendern (Kennung in eckigen Klammern); Aufgaben einer anderen Person nur mit fremd: true (Freigabe).',

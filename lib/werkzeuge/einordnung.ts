@@ -89,6 +89,16 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 19.12. (Abdeckung P4): Aufgabe/Projekt archivieren bzw. in den Papierkorb — Klasse `loeschen`: IMMER Karte, nur der Klick aus der eigenen Sitzung
   // (nie endgültig; lib/manni/projekt-werkzeuge.ts). Fokus-Zähler starten/beenden (bucht beim Beenden die Zeit) — intern, Register: immer Karte.
   aufgabe_ablegen: z('loeschen'),
+  // 24.12. (Aufgaben je Firma): Lage je Space — nur Zahlen, Space-Namen der Instanz und Vornamen des Haushalts; Space-Namen tragen Namen der Kartei → Fremd-Quelle wie projekt_struktur.
+  firmen_aufgaben_lage: z('lesen', { fremd: 'aufgaben' }),
+  // Projekt/Liste ändern und Datei umbenennen: interne Wirkung über die Routen (Register: immer Karte); Datei entfernen = endgültig → nur Klick.
+  projekt_aendern: z('intern'),
+  datei_bearbeiten: z('intern'),
+  datei_entfernen: z('loeschen'),
+  // Brain-Vorschläge: Titel können aus fremdem Text stammen (Vorschläge aus Läufen) → Fremd-Quelle notizen, gekapselt im Werkzeug.
+  brain_vorschlaege: z('lesen', { fremd: 'notizen', gekapselt: true, kategorie: 'brain' }),
+  brain_vorschlag_entscheiden: z('intern', { kategorie: 'brain' }),
+  brain_regel_vorbereiten: z('intern', { kategorie: 'brain' }),
   fokus_schalten: z('intern'),
   // 19.12. (Abdeckung Runde 2 · D): Austausch am Meilenstein (immer Karte); Datei aus dem Chat-Anhang — Vorschau kapselt selbst (Text aus der Datei),
   // der Import (Mandate mit Honorar, Produkte mit Preis, viele auf einmal) nur per Klick aus der eigenen Sitzung, die Ablage in eine Akte intern.
