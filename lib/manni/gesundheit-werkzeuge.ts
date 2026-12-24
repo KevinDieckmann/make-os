@@ -26,7 +26,9 @@ export type GesundheitTeil = (typeof GESUNDHEIT_TEILE)[number];
 
 const KEINE_PERSON = 'Nicht ausgeführt: Dieses Werkzeug braucht eine angemeldete Person (kein Systemlauf).';
 export const GESUNDHEIT_OHNE_EINWILLIGUNG = 'Nicht ausgeführt: Deine Gesundheitsdaten gehen nur mit deiner Einwilligung „An die KI geben“ an Manni (Einstellungen › Datenschutz › Gesundheit, /os/datenschutz?s=gesundheit). Sag das ruhig und ohne Druck — ohne die Einwilligung zeigt die Seite Gesundheit alles weiter.';
-const RAT = 'Kein Rat: beschreibe nur die eigenen Angaben; bei Fragen zur Behandlung: mit Ärztin/Arzt bzw. Therapie abstimmen.';
+// 24.12. (Prüfgespräch „kein Rat“): auch keine eigene Empfehlung zu Stufen, Belastung oder Pausen eines Plans („ich würde noch nicht …“) —
+// die Tagesform darf den TAG planen helfen, nie die Behandlung lenken.
+const RAT = 'Kein Rat: beschreibe nur die eigenen Angaben; bei Fragen zur Behandlung, zu Stufen, Belastung oder Pausen eines Plans gib KEINE eigene Empfehlung (nie „ich würde …“, „lieber noch nicht“) — nenne die Angaben (Stufe, letzter Check-in, Tagesform) und dass die Therapie bzw. Ärztin/Arzt das entscheidet.';
 
 const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const wt = (tag: string) => WT[new Date(`${tag}T12:00:00Z`).getUTCDay()];
@@ -101,7 +103,7 @@ async function plaeneTeil(person: string, heute: string): Promise<WerkzeugRueckg
     l.verlauf.length ? `  · Check-ins zuletzt: ${l.verlauf.map(c => `${c.tag}${c.befinden ? ` Befinden ${c.befinden}/5` : ''}${c.belastbar ? ` belastbar ${c.belastbar}/5` : ''}`).join('; ')}` : '',
   ]);
   return erfolg([
-    `Gesundheitspläne der Person (eigene Angaben): ${lagen.length}. ${PLAN_HINWEIS} Ändern nur als Karte (aktion_vorbereiten: gesundheitsplan_stufe · gesundheitsplan_checkin · gesundheitsplan_status). Eine Stufe weiter ist keine Freigabe zur Belastung — das entscheidet die Therapie.`,
+    `Gesundheitspläne der Person (eigene Angaben): ${lagen.length}. ${PLAN_HINWEIS} ${RAT} Ändern nur als Karte (aktion_vorbereiten: gesundheitsplan_stufe · gesundheitsplan_checkin · gesundheitsplan_status). Eine Stufe weiter ist keine Freigabe zur Belastung — das entscheidet die Therapie.`,
     ...zeilen.filter(Boolean),
     'Die Ansicht heißt „erholung“.',
   ].join('\n'), bild ? { bild } : undefined);
@@ -218,7 +220,7 @@ async function heuteTeil(person: string, heute: string): Promise<WerkzeugRueckga
       ? 'Manni kann als Karte einen Trainings- oder Fokusblock vorbereiten: freie_zeit lesen, dann plan_block (art „block“ für Training, „fokus“ für Arbeit) — erst das Ja legt ihn in den Kalender.'
       : 'Wenn die Person mag, bereitet Manni einen Block als Karte vor (freie_zeit, dann plan_block) — erst das Ja legt ihn in den Kalender.';
   return erfolg([
-    `Tagesform heute (${heute}, eigene Werte; Quelle: ${d.quelle === 'whoop' ? 'WHOOP-Spiegel' : 'eigene Vitalwerte'}). ${TAGESFORM_HINWEIS} Formuliere es als Vorschlag für die Planung des Tages, nie als Befund; keine Diagnose, keine Ursache. Zwei, drei ruhige Sätze.`,
+    `Tagesform heute (${heute}, eigene Werte; Quelle: ${d.quelle === 'whoop' ? 'WHOOP-Spiegel' : 'eigene Vitalwerte'}). ${TAGESFORM_HINWEIS} ${RAT} Formuliere es als Vorschlag für die Planung des Tages, nie als Befund; keine Diagnose, keine Ursache. Zwei, drei ruhige Sätze.`,
     `- Recovery heute: ${f.recovery !== null ? `${f.recovery} %` : 'kein Wert'}${f.recMittel !== null ? ` (dein Schnitt ${f.recMittel} %)` : ''}`,
     `- Schlaf letzte Nacht: ${f.schlaf !== null ? `${k(f.schlaf)} h` : 'kein Wert'}${f.bedarf !== null ? ` bei ${k(f.bedarf)} h Bedarf` : f.schlafMittel !== null ? ` (dein Schnitt ${k(f.schlafMittel)} h)` : ''}`,
     `- Strain gestern: ${f.strainGestern !== null ? k(f.strainGestern) : 'kein Wert'}${f.strainMittel !== null ? ` (dein Schnitt ${k(f.strainMittel)})` : ''}`,
