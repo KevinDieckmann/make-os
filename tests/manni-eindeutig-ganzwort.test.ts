@@ -27,4 +27,9 @@ describe('eindeutig: ganzes Wort gewinnt', () => {
     expect(ganzeWoerterPassen(['Müller Bau GmbH'], 'mueller gmbh')).toBe(true);
     expect(ganzeWoerterPassen(['Müllerei GmbH'], 'mueller gmbh')).toBe(false);
   });
+  it('Bindestrich gehört zum Wort: „Person-“ trifft „Person-Zwei“ nicht als ganzes Wort (Rückfrage bleibt)', () => {
+    expect(ganzeWoerterPassen(['Person-Zwei', 'Muster'], 'Person-')).toBe(false);
+    expect(ganzeWoerterPassen(['Hafenkontor Beispiel GmbH'], 'Beispiel GmbH')).toBe(true);
+    expect(ganzeWoerterPassen(['Beispielhaus Holzbau GmbH'], 'Beispiel GmbH')).toBe(false);
+  });
 });

@@ -217,13 +217,16 @@ describe('Manni ≤ 20 Werkzeuge (Fragerunde Teil 1 Nr. 13)', () => {
     expect(viel.bereiche.length).toBeGreaterThan(10);
     // Reihum: jeder getroffene Bereich bekommt erst sein wichtigstes Werkzeug.
     // 18.12.: Finanzen beginnen mit rechnungen_lage (Kennungen für stellen/mahnen/bezahlt).
-    expect(viel.namen).toEqual(expect.arrayContaining(['crm_lage', 'marketing_lage', 'events_lage', 'rechnungen_lage', 'haushalt_stand', 'gesundheits_index']));
+    // 24.12.: Gesundheit beginnt mit gesundheit_lage (Wochenbild, Pläne, Check-ins) — der Index steht gleich dahinter.
+    expect(viel.namen).toEqual(expect.arrayContaining(['crm_lage', 'marketing_lage', 'events_lage', 'rechnungen_lage', 'haushalt_stand', 'gesundheit_lage']));
     expect(W.bereicheFuer('und für Juli?', ['Wie hoch ist der Umsatz im Juni?'])).toEqual(['finanzen']);
     expect(W.bereicheFuer('Was steht an?', [], { art: 'kontakt' })[0]).toBe('vertrieb');
     expect(W.manniWerkzeugWahl({ text: 'Was steht an?', bezug: { art: 'firma' }, verfuegbar: alle }).namen[W.MANNI_KERN.length]).toBe('firma_akte');
     // Nur Verfügbares (KI-Schalter, Einwilligung, Haushalt): ohne Gesundheit kein Gesundheits-Werkzeug, auch wenn die Frage passt.
-    const ohne = new Set([...alle].filter(n => !['gesundheits_index', 'setze_vitalwerte'].includes(n)));
-    expect(W.manniWerkzeugWahl({ text: 'Wie war mein Schlaf?', verfuegbar: ohne }).namen).not.toContain('gesundheits_index');
+    const ohne = new Set([...alle].filter(n => !['gesundheit_lage', 'gesundheits_index', 'setze_vitalwerte'].includes(n)));
+    const ohneGesundheit = W.manniWerkzeugWahl({ text: 'Wie war mein Schlaf?', verfuegbar: ohne }).namen;
+    expect(ohneGesundheit).not.toContain('gesundheits_index');
+    expect(ohneGesundheit).not.toContain('gesundheit_lage');
     // A1 (13.12.): Mit Bühne fehlt im Vertrieb nichts mehr, und der genannte Gegenstand kommt sicher dazu.
     const vertrieb = W.manniWerkzeugWahl({ text: 'Wie steht die Pipeline?', verfuegbar: alle }).namen;
     expect(vertrieb).toEqual(expect.arrayContaining(['crm_lage', 'pipeline', 'notiere_kontakt', 'suche_kontakt', 'firma_akte', 'ansicht_zeigen']));

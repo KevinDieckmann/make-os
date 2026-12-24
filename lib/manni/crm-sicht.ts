@@ -22,7 +22,7 @@ import { abschnittWaehlen } from '@/lib/dateien/aufgaben-regeln';
 import { personImHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { haushaltFuer } from '@/lib/finanzen/haushalt/zugriff';
 import type { CrmBestand } from '@/lib/crm/typen';
-import { suchNorm, suchWoerter } from '@/lib/text/such-norm';
+import { suchNorm } from '@/lib/text/such-norm';
 
 /** Quellenname im `<fremde_daten>`-Rahmen für alles aus der Markttraktion. */
 export const CRM_QUELLE = 'markttraktion';
@@ -123,10 +123,12 @@ export function eindeutig<T extends { id: string }>(liste: readonly T[], suche: 
 
 /** Stehen alle Wörter der Suche als GANZE Wörter in den Feldern (normalisiert)? Rein. */
 export function ganzeWoerterPassen(felder: readonly (string | undefined)[], suche: string): boolean {
-  const w = suchWoerter(suche);
+  // Getrennt wird nur an Leerzeichen und Satzzeichen — ein Bindestrich gehört zum Wort („Person-“ ist kein ganzes Wort von „Person-Zwei“).
+  const teile = (t: string) => suchNorm(t).split(/[\s,;:()/.&+"'„“]+/).filter(Boolean);
+  const w = teile(suche);
   if (!w.length) return false;
-  const worte = new Set(suchNorm(felder.filter(Boolean).join(' ')).split(/[^a-z0-9]+/).filter(Boolean));
-  return w.every(x => x.split(/[^a-z0-9]+/).filter(Boolean).every(t => worte.has(t)));
+  const worte = new Set(teile(felder.filter(Boolean).join(' ')));
+  return w.every(t => worte.has(t));
 }
 
 // ── Bereich erkennen (09.10. spät, lib/manni/bereich.ts) — nur Kennung, Name zum Vergleichen und Bereich, nie Inhalte ─────────────────
