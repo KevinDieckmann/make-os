@@ -217,3 +217,12 @@ describe('Server: Index der Person, Werkzeug, Prompt', () => {
     expect(p.system).not.toContain('Beispiel-Projekt');
   });
 });
+
+describe('24.12.: laufender Ablauf — Bitte geht in den Ablauf', () => {
+  it('Hinweis nur mit ablaufArt und beiden Ablauf-Werkzeugen, im variablen Teil, ohne Inhalt', async () => {
+    const { readFileSync } = await import('node:fs');
+    const q = readFileSync('app/api/kimmi/route.ts', 'utf8');
+    expect(q).toMatch(/const ablaufLaufendHinweis = wahlBasis\.ablaufArt && angebotenSet\.has\('ablauf_lage'\) && angebotenSet\.has\('ablauf_weiter'\)/);
+    expect(q).toMatch(/const variabel = \[sp\.variabel, ablaufLaufendHinweis,/);
+  });
+});
