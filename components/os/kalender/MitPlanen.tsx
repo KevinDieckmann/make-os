@@ -14,7 +14,7 @@ import { instanzArt } from '@/lib/instanz/art';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { WEG } from '@/lib/wege';
-import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, gewaehltStil } from '@/lib/make-one/design';
 import { Karte, Ueberschrift, Knopf, LEUCHT } from '../ui';
 import { personLesen } from '@/lib/make-one/arbeitsplatz-browser';
 import { usePersonen } from '../aufgaben/hilfe';
@@ -123,7 +123,7 @@ function MitPlanenKarte({ personen, ich, planen, setPlanen, vorschlaege, feierta
       <Ueberschrift rechts={planen ? <Knopf leise onClick={() => setPlanen(null)}>aus</Knopf> : undefined}>Mit … planen</Ueberschrift>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {personen.map(p => { const an = wahl.includes(p.speicher); return (
-          <button key={p.speicher} onClick={() => umschalten(p.speicher)} aria-pressed={an} style={{ border: `1px solid ${an ? LEUCHT.puls : hauch(.1)}`, background: an ? `${LEUCHT.puls}22` : 'transparent', color: an ? C.ink : C.inkDim, borderRadius: 999, padding: '4px 12px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>
+          <button key={p.speicher} onClick={() => umschalten(p.speicher)} aria-pressed={an} style={{ ...(an ? { ...gewaehltStil(LEUCHT.puls), color: C.ink } : { border: `1px solid ${hauch(.1)}`, background: 'transparent', color: C.inkDim }), borderRadius: 999, padding: '4px 12px', fontSize: TYP.bedien, cursor: 'pointer', fontFamily: SCHRIFT.text }}>
             {p.name}{p.speicher === ich ? ' (ich)' : ''}
           </button>
         ); })}

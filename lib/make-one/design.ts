@@ -188,6 +188,9 @@ export const WERKZEUG_STIL = !ZUHAUSE && !!SATZ?.werkzeug;
 export const WERKZEUG_AKTIV = { background: 'rgba(255,255,255,.07)', color: FARBE.ink } as const;
 /** Eine aktive Wahl (Chip, Segment, Reiter) im Werkzeug-Stil: hellere Fläche mit feiner Kante — kein Ring, kein Schein. */
 export const WERKZEUG_WAHL = { border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.09)', color: FARBE.ink } as const;
+/** Gewählte Pille/Wahl in eigenen Bausteinen: im Werkzeug-Stil die ruhige helle Fläche, sonst die Farbe als Rand und Hauch (`alpha` = Hex-Alpha der Fläche). */
+export const gewaehltStil = (farbe: string, alpha = '22'): { border: string; background: string; color: string } =>
+  WERKZEUG_STIL ? { ...WERKZEUG_WAHL } : { border: `1px solid ${farbe}`, background: `${farbe}${alpha}`, color: farbe };
 
 /** Ecken: Eingabe, Knopf, flache Fläche, gehobene Karte. Pillen bleiben RADIUS.pille. */
 export const ECKE: { readonly eingabe: number; readonly knopf: number; readonly flach: number; readonly karte: number } = SATZ ? SATZ.ecke : { eingabe: 12, knopf: 14, flach: 16, karte: 20 };

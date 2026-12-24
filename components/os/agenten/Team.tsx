@@ -13,7 +13,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, PanelLeftClose, Plus, X } from 'lucide-react';
-import { FARBE as C, ABSTAND, ECKE, LEUCHT, MIKRO, RADIUS, SCHRIFT, TIEF, TYP, ZIEL } from '@/lib/make-one/design';
+import { FARBE as C, ABSTAND, ECKE, LEUCHT, MIKRO, RADIUS, SCHRIFT, TIEF, TYP, ZIEL, WERKZEUG_STIL, WERKZEUG_AKTIV } from '@/lib/make-one/design';
 import type { FadenKurz, HeadKarte } from '@/lib/agenten/typen';
 import { suchPasst } from '@/lib/text/such-norm';
 import { Hinweis, Knopf, Leer, SymbolKnopf, feld } from '../ui';
@@ -37,7 +37,7 @@ function ListenZeile({ aktiv, onClick, links, titel, rechts, einzug = 0, ariaLab
   return (
     <button type="button" onClick={onClick} aria-current={aktiv ? 'page' : undefined} aria-label={ariaLabel} title={hinweis} className="fassbar"
       style={{ display: 'flex', alignItems: 'center', gap: ABSTAND.s + 2, width: '100%', flex: '1 1 auto', minWidth: 0, minHeight: ZIEL.handy, padding: `${ABSTAND.xs}px ${ABSTAND.s}px ${ABSTAND.xs}px ${ABSTAND.s + einzug}px`,
-        borderRadius: ECKE.eingabe, border: `1px solid ${aktiv ? TIEF.rand(C.aktiv) : 'transparent'}`, background: aktiv ? TIEF.flaeche(C.aktiv) : 'transparent',
+        borderRadius: ECKE.eingabe, border: `1px solid ${aktiv && !WERKZEUG_STIL ? TIEF.rand(C.aktiv) : 'transparent'}`, background: aktiv ? (WERKZEUG_STIL ? WERKZEUG_AKTIV.background : TIEF.flaeche(C.aktiv)) : 'transparent',
         color: aktiv ? C.ink : C.inkDim, fontFamily: SCHRIFT.text, textAlign: 'left', cursor: 'pointer', boxSizing: 'border-box' }}>
       {links}
       <span style={{ flex: 1, minWidth: 0, fontSize: einzug ? TYP.bedien : TYP.body, fontWeight: aktiv ? 700 : 600, color: aktiv ? C.ink : einzug ? C.inkDim : C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{titel}</span>

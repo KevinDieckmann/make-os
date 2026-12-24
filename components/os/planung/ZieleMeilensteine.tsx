@@ -37,7 +37,7 @@
 import { instanzArt } from '@/lib/instanz/art';
 import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, gewaehltStil } from '@/lib/make-one/design';
 import { localDay } from '@/lib/zeit';
 import { useSpace } from '@/hooks/useSpace';
 import { SPACE_LABEL, SPACE_FARBE, type SpaceId } from '@/lib/make-one/space-regeln';
@@ -73,7 +73,7 @@ const col = (v: number) => (v >= 70 ? LEUCHT.gut : v >= 40 ? LEUCHT.achtung : LE
 const prozent: CSSProperties = { fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: TYP.bedien, fontVariantNumeric: 'tabular-nums', width: 40, textAlign: 'right', flex: '0 0 auto' };
 const loeschen: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise, background: 'transparent', border: 'none', cursor: 'pointer', flex: '0 0 auto', padding: '2px 4px' };
 const wahl: CSSProperties = { background: hauch(.05), border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', outline: 'none', cursor: 'pointer' };
-const pille = (an: boolean, farbe: string): CSSProperties => ({ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${an ? farbe : hauch(.1)}`, background: an ? `${farbe}22` : 'transparent', color: an ? farbe : C.inkDim });
+const pille = (an: boolean, farbe: string): CSSProperties => ({ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer', ...(an ? gewaehltStil(farbe) : { border: `1px solid ${hauch(.1)}`, background: 'transparent', color: C.inkDim }) });
 const HORIZONT_WORT: Record<ZielHorizont, string> = { tag: 'Tages', woche: 'Wochen', monat: 'Monats', quartal: 'Quartals', jahr: 'Jahres' };
 const NEU_EINHEIT = '__neu__';
 /** Vier Zeilen sichtbar, der Rest scrollt (Zeile ≈ 50 px). */

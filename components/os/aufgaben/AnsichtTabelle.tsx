@@ -15,7 +15,7 @@ import { hauch } from '@/lib/make-one/hauch';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, type CSSProperties, type Dispatch, type ReactNode } from 'react';
 import { ChevronRight, Columns3, Repeat } from 'lucide-react';
-import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, LEUCHT, WERKZEUG_STIL, WERKZEUG_WAHL } from '@/lib/make-one/design';
 import { Karte, Leer, Punkt, prioFarbe } from '../ui';
 import { Wahl, type WahlEintrag } from '../crm/Wahl';
 import { baum, statusListe, statusVon } from '@/lib/aufgaben/struktur';
@@ -242,7 +242,7 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
           {spalten.filter(s => !s.immer).map(s => {
             const an = !aus.has(s.id);
             return (
-              <label key={s.id} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: an ? C.ink : C.inkLeise, border: `1px solid ${an ? `${C.aktiv}66` : hauch(.1)}`, borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
+              <label key={s.id} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: an ? C.ink : C.inkLeise, border: `1px solid ${an ? (WERKZEUG_STIL ? 'rgba(255,255,255,.14)' : `${C.aktiv}66`) : hauch(.1)}`, ...(an && WERKZEUG_STIL ? { background: WERKZEUG_WAHL.background } : {}), borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
                 <input type="checkbox" checked={an} onChange={() => umschalten(s.id)} style={{ accentColor: C.aktiv }} />{s.label}
               </label>
             );

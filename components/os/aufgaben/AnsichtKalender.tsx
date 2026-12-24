@@ -11,7 +11,7 @@
 import { hauch } from '@/lib/make-one/hauch';
 import { useEffect, useMemo, useState, type CSSProperties, type Dispatch, type DragEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { FARBE as C, SCHRIFT, TYP, LEUCHT } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, LEUCHT, WERKZEUG_STIL, WERKZEUG_WAHL } from '@/lib/make-one/design';
 import { Karte, Leer, Punkt, Segmente, prioFarbe } from '../ui';
 import { statusListe, statusVon } from '@/lib/aufgaben/struktur';
 import { tagPlus } from '@/lib/kalender/zeit';
@@ -35,7 +35,7 @@ const KOPF_HOEHE = 30;
 type FarbeNach = 'status' | 'liste';
 const leiseKnopf: CSSProperties = { background: 'none', border: 'none', color: C.inkLeise, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '6px 8px', borderRadius: 8 };
 const rundKnopf: CSSProperties = { ...leiseKnopf, width: 32, height: 32, display: 'grid', placeItems: 'center', padding: 0, border: `1px solid ${hauch(.08)}`, color: C.inkDim };
-const pille = (an: boolean): CSSProperties => ({ ...leiseKnopf, border: `1px solid ${an ? `${C.aktiv}66` : hauch(.08)}`, color: an ? C.aktiv : C.inkDim, borderRadius: 999, padding: '4px 10px' });
+const pille = (an: boolean): CSSProperties => ({ ...leiseKnopf, ...(an ? (WERKZEUG_STIL ? WERKZEUG_WAHL : { border: `1px solid ${C.aktiv}66`, color: C.aktiv }) : { border: `1px solid ${hauch(.08)}`, color: C.inkDim }), borderRadius: 999, padding: '4px 10px' });
 
 export function AnsichtKalender({ state, dispatch, aufgaben, heute: heuteVorgabe, offenId, onOeffnen, anker: ankerVorgabe }: {
   state: TasksState; dispatch: Dispatch<AufgabenAktion>; aufgaben: Task[]; offenId: string | null; onOeffnen: (id: string) => void;

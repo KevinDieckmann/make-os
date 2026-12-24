@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FARBE as C, ABSTAND, ECKE, FLAECHE_STIL, LEUCHT, RAND, SCHRIFT, TIEF, TYP, ZIEL } from '@/lib/make-one/design';
+import { FARBE as C, ABSTAND, ECKE, FLAECHE_STIL, LEUCHT, RAND, SCHRIFT, TIEF, TYP, ZIEL, WERKZEUG_STIL, WERKZEUG_AKTIV } from '@/lib/make-one/design';
 import { WEG } from '@/lib/wege';
 import { useSpace } from '@/hooks/useSpace';
 import { AgentenView } from '../AgentenView';
@@ -112,7 +112,7 @@ export function AgentenFlaeche({ handyReiter = 'gespraech', setHandyReiter }: { 
             return (
               <button key={r.id} type="button" role="tab" aria-selected={an} onClick={() => setHandyReiter?.(r.id)} className="fassbar"
                 style={{ flex: '1 1 0', minHeight: ZIEL.handy, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: ABSTAND.xs, borderRadius: ECKE.eingabe,
-                  border: `1px solid ${an ? TIEF.rand(C.aktiv) : 'transparent'}`, background: an ? TIEF.flaeche(C.aktiv) : 'transparent', color: an ? C.ink : C.inkDim,
+                  border: `1px solid ${an && !WERKZEUG_STIL ? TIEF.rand(C.aktiv) : 'transparent'}`, background: an ? (WERKZEUG_STIL ? WERKZEUG_AKTIV.background : TIEF.flaeche(C.aktiv)) : 'transparent', color: an ? C.ink : C.inkDim,
                   fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: an ? 700 : 600, cursor: 'pointer' }}>
                 {r.label}{r.zahl ? <span className="krit-puls"><Chip farbe={LEUCHT.achtung}>⚑ {r.zahl}</Chip></span> : null}
               </button>

@@ -19,7 +19,7 @@ import { useSearchParams } from 'next/navigation';
 // die eigene Einstellung „Erinnerungen auch aufs Handy“. Anlegen geht immer über den Editor — eine Stelle für alle Felder.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, gewaehltStil } from '@/lib/make-one/design';
 import { ListenSchreiber, type SchreibErgebnis } from '@/lib/make-one/liste-stand';
 import { localDay } from '@/lib/zeit';
 import { SPACE_FARBE, SPACE_LABEL, type SpaceId } from '@/lib/make-one/space-regeln';
@@ -60,7 +60,7 @@ const katFarbe = (k: Routine['kategorie']) => KAT.find(x => x.id === k)!.farbe;
 
 const wahl: CSSProperties = { background: hauch(.05), border: 'none', borderRadius: 8, color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '7px 10px', colorScheme: 'dark', outline: 'none', cursor: 'pointer' };
 const loeschen: CSSProperties = { fontSize: TYP.bedien, color: C.inkLeise, background: 'transparent', border: 'none', cursor: 'pointer', flex: '0 0 auto', padding: '2px 4px' };
-const pille = (an: boolean, farbe: string): CSSProperties => ({ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer', border: `1px solid ${an ? farbe : hauch(.1)}`, background: an ? `${farbe}22` : 'transparent', color: an ? farbe : C.inkDim });
+const pille = (an: boolean, farbe: string): CSSProperties => ({ fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 600, padding: '5px 11px', borderRadius: 999, cursor: 'pointer', ...(an ? gewaehltStil(farbe) : { border: `1px solid ${hauch(.1)}`, background: 'transparent', color: C.inkDim }) });
 const dtKurz = (iso: string) => `${iso.slice(8)}.${iso.slice(5, 7)}.`;
 
 interface Person { speicher: string; name: string }
