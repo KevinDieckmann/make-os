@@ -977,6 +977,9 @@ für die eigene Personenmarke“. Feste Regel: LinkedIn und Instagram werden NIE
 - **Namen auflösen (24.12.):** `eindeutig` (lib/manni/crm-sicht.ts) nimmt bei mehreren Teilwort-Treffern den EINEN, der alle Wörter als ganzes Wort trägt
   (`ganzeWoerterPassen`; „Beispiel GmbH“ ≠ „Beispielhaus … GmbH“); bleiben mehrere, bleibt die Rückfrage. `crm_suche` findet Kontakte auch über Herkunft und Quelle
   („Messe“, „Veranstaltung“). Beschreibt der Satz eine Person nur über eine Art („ein neuer Lead aus dem Netzwerk“), sucht Manni zuerst — Platzhalter nur ohne Treffer.
+- **Lese-Bremse (24.12.):** derselbe Lese-Aufruf (Name + Eingabe) läuft je Manni-Zug höchstens `LESE_WIEDERHOLUNG_MAX` (2)-mal, solange kein anderes Werkzeug dazwischen
+  erfolgreich lief — danach nur `LESE_WIEDERHOLUNG_SATZ` (lib/agenten/schleife.ts, Parameter `leseWiederholung`, in kimmi = `LESEND`). Personenkarten im Dossier liefert NUR
+  `lieferung_lage` mit `teil: 'analyse'` + `mandat` (steht so in der Beschreibung). Prüffälle nennen Demo-Firmen beim vollen Namen (z. B. „Hafenkontor Beispiel GmbH“).
 - **Vorschau aus sauberem Stand:** solange ein Agent im Worktree arbeitet, baut die Demo aus einem eigenen Worktree am letzten Commit (Skript `bau-sauber.sh` im
   Scratchpad) — offene Arbeit gelangt so nie in den Bau oder die Prüfgespräche.
 
