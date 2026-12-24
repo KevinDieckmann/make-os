@@ -27,6 +27,8 @@ import { NurIchZeichen, PrioZeichen } from './Zeichen';
 import { Flaeche, Kachel } from '../flaeche/Flaeche';
 import { assistentName } from '@/lib/make-one/assistent';
 import { AufgabenKopf } from './AufgabenKopf';
+import { firmenLage } from '@/lib/aufgaben/firmen-lage';
+import type { Person } from './hilfe';
 
 type Gehe = (z: Partial<AufgabenAdresse>) => void;
 const KACHELN: { id: KachelArt; label: string; farbe: string; leer: string }[] = [
@@ -39,17 +41,39 @@ const KACHELN: { id: KachelArt; label: string; farbe: string; leer: string }[] =
 ];
 const mikro: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise };
 
-function Zahlen({ s }: { s: SpaceStand }) {
+function Zahlen({ s, bald }: { s: SpaceStand; bald?: number }) {
   return (
-    <span style={{ display: 'inline-flex', gap: 12, fontSize: TYP.bedien, fontVariantNumeric: 'tabular-nums', color: C.inkDim }}>
+    <span style={{ display: 'inline-flex', gap: 12, flexWrap: 'wrap', fontSize: TYP.bedien, fontVariantNumeric: 'tabular-nums', color: C.inkDim }}>
       <span><b style={{ color: C.ink, fontFamily: SCHRIFT.display, fontSize: 18 }}>{s.offen}</b> offen</span>
-      {s.heute > 0 && <span style={{ color: LEUCHT.achtung }}>{s.heute} heute</span>}
       {s.ueberfaellig > 0 && <span style={{ color: LEUCHT.kritisch }}>{s.ueberfaellig} überfällig</span>}
+      {s.heute > 0 && <span style={{ color: LEUCHT.achtung }}>{s.heute} heute</span>}
+      {!!bald && bald > s.heute && <span>{bald} in 7 Tagen</span>}
     </span>
   );
 }
 
-function SpaceKarte({ s, i, gehe }: { s: SpaceStand; i: number; gehe: Gehe }) {
+/**
+ * „Wer hat was“ je Firma (24.12.): je Person im Haushalt die offenen (und überfälligen) Aufgaben dieser Firma — ein Klick öffnet den Space,
+ * gefiltert wird dort über die Lage. Nur, wenn es mehr als eine Person gibt oder jemand etwas hat.
+ */
+function WerHatWas({ tasks, s, heute, personen, ich }: { tasks: readonly Task[]; s: SpaceStand; heute: string; personen: readonly Person[]; ich: string }) {
+  if (!personen.length || !s.offen) return null;
+  const l = firmenLage(tasks, s.space.id, heute, personen.map(p => p.speicher));
+  return (
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 6, fontSize: TYP.bedien, color: C.inkLeise, fontVariantNumeric: 'tabular-nums' }}>
+      {l.jePerson.map(j => (
+        <span key={j.person}>
+          <span style={{ color: C.inkDim }}>{j.person === ich ? 'du' : personen.find(p => p.speicher === j.person)?.name ?? j.person}</span> {j.offen}
+          {j.ueberfaellig > 0 && <span style={{ color: LEUCHT.kritisch }}> · {j.ueberfaellig} überf.</span>}
+        </span>
+      ))}
+      {l.ohneZustaendig > 0 && <span style={{ color: LEUCHT.achtung }}>{l.ohneZustaendig} ohne Zuständige</span>}
+    </div>
+  );
+}
+
+function SpaceKarte({ s, i, gehe, tasks, heute, personen = [], ich = '' }: { s: SpaceStand; i: number; gehe: Gehe; tasks?: readonly Task[]; heute?: string; personen?: readonly Person[]; ich?: string }) {
+  const bald = tasks && heute ? firmenLage(tasks, s.space.id, heute).bald : undefined;
   const projekte = s.projekte.slice(0, 5);
   const [neu, setNeu] = useState(false);
   return (
@@ -59,7 +83,8 @@ function SpaceKarte({ s, i, gehe }: { s: SpaceStand; i: number; gehe: Gehe }) {
         <span style={{ fontFamily: SCHRIFT.display, fontSize: 17, fontWeight: 700, color: C.ink, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.space.label}</span>
         <span style={{ color: C.aktiv, fontSize: TYP.bedien }}>öffnen ›</span>
       </button>
-      <Zahlen s={s} />
+      <Zahlen s={s} bald={bald} />
+      {tasks && heute && <WerHatWas tasks={tasks} s={s} heute={heute} personen={personen} ich={ich} />}
       <div style={{ marginTop: 10, display: 'grid' }}>
         {projekte.map(p => (
           <button key={p.id} onClick={() => gehe({ ansicht: 'space', s: s.space.id, p: p.id })} className="fassbar" style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', borderTop: `1px solid ${hauch(.05)}`, padding: '7px 0', cursor: 'pointer', textAlign: 'left', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>
@@ -78,8 +103,10 @@ function SpaceKarte({ s, i, gehe }: { s: SpaceStand; i: number; gehe: Gehe }) {
   );
 }
 
-export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, nur }: {
+export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, nur, personen = [] }: {
   state: TasksState; dispatch: Dispatch<AufgabenAktion>; spaces: readonly AufgabenSpace[]; ich: string; heute: string; gehe: Gehe;
+  /** Personen des Haushalts — „Wer hat was“ je Firma (24.12.). */
+  personen?: readonly Person[];
   /** Seitenleiste „Business“: nur Firmen und Mandanten. */
   nur?: 'privat' | 'business';
 }) {
@@ -117,7 +144,7 @@ export function AufgabenUeberblick({ state, dispatch, spaces, ich, heute, gehe, 
         {art !== 'privat' && <div style={{ ...mikro, margin: '0 2px 8px' }}>{art === 'firma' ? 'Firmen' : 'Mandanten'}</div>}
         {l.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))', gap: 12 }}>
-            {l.map((s, i) => <SpaceKarte key={s.space.id} s={s} i={i + 2} gehe={gehe} />)}
+            {l.map((s, i) => <SpaceKarte key={s.space.id} s={s} i={i + 2} gehe={gehe} tasks={state.tasks} heute={heute} personen={personen} ich={ich} />)}
           </div>
         ) : <Karte i={2}><Leer>Kein aktives Mandat — jede CRM-Firma mit aktivem Mandat bekommt hier automatisch einen Space.</Leer></Karte>}
       </section>

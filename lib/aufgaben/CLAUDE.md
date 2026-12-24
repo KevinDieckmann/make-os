@@ -166,3 +166,18 @@ Ausgelagert aus der Projekt-`CLAUDE.md` (21.11.2026, Text unverändert). Die Ker
   - **Export:** `GET /api/aufgaben/export` (Sichtfilter der Person, Papierkorb/Archiv mit Marke, Dateiliste ohne Inhalte), rein `lib/aufgaben/export.ts`
     (`exportBauen`/`exportEinlesen`). Vorlagen: `gruppeIndex`, `versatzArt: 'werktage'` (NRW), `version` → `vorlageVersion`.
     Tests `tests/{neustart,zoe-freigabe-t2,followup-aufgabe,aufgaben-export,aufgaben-vorlagen-t2,aufgaben-umzug-t2}.test.ts`.
+
+## Aufgaben je Firma (24.12., Kevin + Malin: „Aufgabenmanagement pro Firma … sauber nutzbar für uns“)
+- **Register-Gesellschaften sind Spaces:** jede weitere eigene Gesellschaft aus dem Gesellschafts-Register (`g-…`) ist ein Firmen-Space im Business
+  (`registerSpaces` in struktur.ts, `istSpaceId` kennt `g-…`). Aktiv vorn, ruhend/aufgelöst/Papierkorb (mit Aufgaben) bzw. nicht mehr im Register →
+  „Archiv“ (Aufgaben bleiben lesbar). `alleSpaces(crm, tasks, register?)` — ohne Register unverändert. Der Server (`spacesFuer` → `registerFuerSpaces`)
+  liest NUR Kennung/Name/Status/Papierkorb aus `gesellschaften--<haushalt>` und nur für Personen mit Register-Sicht (`einheitenSichtFuer(...).register`);
+  der ETag der Aufgaben-Route trägt den Register-Stand (`spacesStandNamen`). Namen nie im Code. **Rückweg:** ein alter Stand kennt `g-…` nicht und legt
+  solche Aufgaben beim nächsten Lesen in einen festen Space (Übernahme `spaceFuerAltAufgabe`) — Inhalte bleiben, nur der Ort wandert.
+- **Lage je Firma** rein in `lib/aufgaben/firmen-lage.ts` (`firmenLage`: offen · überfällig (ohne Wartende) · heute · nächste 7 Tage · kritisch · wartet ·
+  ohne Datum · je Person im Haushalt · ohne Zuständige). Oberfläche `FirmenLage.tsx` oben im Space (Lage ≤ 5 Kacheln + „Wer hat was“) — jede Kachel/Person
+  setzt den Filter. Überblick-Karten je Firma zeigen zusätzlich „in 7 Tagen“ und „Wer hat was“.
+- **Filter je Person:** `AufgabenFilter.person` (Speichername; `''` = ohne Zuständige aus `personen`) in `passtFilter` — nur im Browser-Zustand, nicht gemerkt.
+- **Masken:** Detail = Status · Zuständig · Fällig (mit Schnellwahl `datumSchnellwahl`: Heute · Morgen · Freitag · Nächste Woche · In 2 Wochen) · Priorität
+  (+ Eisenhower-Zeichen, kritisch pulsiert) · Firma & Ort; Start/Wiederholung/Sichtbarkeit/Erholung/Ebene unter „Weitere Angaben“ (gesetzte Werte stehen oben).
+  Schnell-Anlegen: erst **Firma**, dann Projekt › Liste (nur die der Firma), Fällig per Tipp (gilt nur ohne Datum im Text). Test `tests/aufgaben-je-firma.test.ts`.

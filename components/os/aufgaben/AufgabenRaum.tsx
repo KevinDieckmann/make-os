@@ -52,6 +52,7 @@ import { kette, nachIdKarte } from '@/lib/aufgaben/ebenen';
 import { imArchiv } from '@/lib/aufgaben/neustart';
 import { spacesOderFest, usePersonen, useIch } from './hilfe';
 import { NeuesProjektDialog } from './NeuesProjekt';
+import { FirmenLage } from './FirmenLage';
 import { KalenderAufgabenSchalter } from '../KalenderAufgabenSchalter';
 import { kalenderLink } from '@/lib/kalender/modus';
 import { assistentName } from '@/lib/make-one/assistent';
@@ -159,7 +160,7 @@ export function AufgabenRaum() {
   useWerkzeugListe(AUFGABEN_SPACES, spaces.map(x => ({ id: x.id, label: x.label, bereich: x.bereich, ...(x.archiv ? { archiv: true } : {}), ...(offenJe.get(x.id) ? { zahl: offenJe.get(x.id) } : {}) })));
 
   const zeigen = (t: Task) => passtFilter(t, { ...filter, ich }, heute) && (!suche.trim() || suchPasst([t.title, t.description], suche));
-  const standard = filter.wer === 'alle' && filter.faellig === 'alle' && (filter.status === 'offen' || filter.status === 'alle') && !suche.trim();
+  const standard = filter.wer === 'alle' && filter.person === undefined && filter.faellig === 'alle' && (filter.status === 'offen' || filter.status === 'alle') && !suche.trim();
   const projekteBaum = useMemo(() => (raumId ? baum(state, raumId, zeigen, standard) : []), [state, raumId, filter, ich, heute, suche]); // eslint-disable-line react-hooks/exhaustive-deps
   const baumProjekt = projektId ? projekteBaum.find(p => p.id === projektId) : undefined;
   const imRaum = raumId ? state.tasks.filter(t => t.spaceId === raumId && zeigen(t) && (!projektId || t.projectId === projektId || (istSonstigeProjekt(projektId) && !state.projects.some(p => p.id === t.projectId && p.spaceId === raumId)))) : [];
@@ -189,6 +190,12 @@ export function AufgabenRaum() {
         style={{ ...feld, fontSize: TYP.bedien, padding: '7px 12px', width: 180, minHeight: 36 }} />
       <Wahl klein label="Status" liste={statusWahl} wert={filter.status} onWahl={s => setFilter({ status: s })} />
       <Wahl klein label="Fällig" liste={FAELLIG} wert={filter.faellig} onWahl={f => setFilter({ faellig: f })} />
+      {filter.person !== undefined && (
+        <button type="button" onClick={() => setFilter({ person: undefined })} className="fassbar" aria-label="Filter Zuständig entfernen"
+          style={{ ...leiseKnopf, color: C.aktiv, border: `1px solid ${C.aktiv}55`, borderRadius: 999, padding: '4px 12px' }}>
+          Zuständig: {filter.person === '' ? 'ohne' : personen.find(p => p.speicher === filter.person)?.name ?? filter.person} ×
+        </button>
+      )}
       <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
         {projektId && <button onClick={() => gehe({ ansicht: 'space', s: raum.id })} style={leiseKnopf}>‹ alle Projekte</button>}
         {!raum.archiv && <button onClick={() => setNeuProjekt(true)} style={{ ...leiseKnopf, color: C.aktiv }}>+ Projekt</button>}
@@ -277,7 +284,7 @@ export function AufgabenRaum() {
         ? <Seil ebene="aufgaben" bereich={adresse.bereich ?? bereichGemerkt} titel="Zeitstrahl · Stränge zum Ziel" i={1} schluessel={seilSchluessel} />
         // Sicht Privat · Business (10.10.): der Überblick zeigt nur den Bereich der Adresse bzw. des Kopf-Schalters — vorher zeigte Privat auch
         // Firmen, Mandanten und ihre Aufgaben (nur Business war begrenzt).
-        : <AufgabenUeberblick state={state} dispatch={dispatch} spaces={spaces} ich={ich} heute={heute} gehe={gehe} nur={adresse.bereich ?? bereichGemerkt} />)}
+        : <AufgabenUeberblick state={state} dispatch={dispatch} spaces={spaces} ich={ich} heute={heute} gehe={gehe} personen={personen} nur={adresse.bereich ?? bereichGemerkt} />)}
       {ready && adresse.ansicht === 'archiv' && <AufgabenArchiv state={state} dispatch={dispatch} spaces={spaces} heute={heute} gehe={gehe} />}
       {/* „Automationen & Head“ (22.10. abends): Business — Head of Operations, Head-Takt und Morgenlauf (Serien); Privat — die Persönliche Assistenz. */}
       {adresse.ansicht === 'automationen' && <BereichAutomationen werkzeug={AUFGABEN_WERKZEUG} space={adresse.bereich ?? bereichGemerkt} />}
@@ -285,6 +292,8 @@ export function AufgabenRaum() {
       {ready && raum && <>
         <Brotkrumen adresse={adresse} state={state} spaces={spaces} gehe={gehe} />
         {raum.art === 'mandant' && <MandantKopf space={raum} personen={personen} />}
+        {/* Lage der Firma (24.12.): offen · überfällig · 7 Tage · kritisch und „Wer hat was“ — jede Kachel/Person filtert die Liste darunter. */}
+        {darstellung !== 'zoe' && <FirmenLage tasks={state.tasks} spaceId={raum.id} heute={heute} personen={personen} ich={ich} filter={filter} setFilter={setFilter} />}
         {filterZeile}
         {breit ? (
           <Spalten verhaeltnis="3:2">

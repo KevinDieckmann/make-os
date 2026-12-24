@@ -41,7 +41,7 @@ import { aufgabenSchreiben } from '@/lib/aufgaben/umbau';
 import { zuGross } from '@/lib/zugang/umfang';
 import { uebernehmen } from '@/lib/aufgaben/struktur';
 import { taskSauber, projektSauber, listeSauber, statusSauber, gruppeSauber, vorlageSauber, AUFGABEN_GRENZEN, ZuGross } from '@/lib/aufgaben/saeubern';
-import { ladeAufgaben, spacesFuer, fuerBrowser, opsLesen, aufgabenAendern, orgZuordnung, AUFGABEN_SPEICHER } from '@/lib/aufgaben/speicher';
+import { ladeAufgaben, spacesFuer, spacesStandNamen, fuerBrowser, opsLesen, aufgabenAendern, orgZuordnung, AUFGABEN_SPEICHER } from '@/lib/aufgaben/speicher';
 import type { Task, TasksState, Project, AufgabenListe, AufgabenStatus, AufgabenGruppe, AufgabenVorlage } from '@/types/tasks';
 
 export const runtime = 'nodejs';
@@ -61,7 +61,7 @@ export async function GET(req: Request) {
   // ETag/304 (29.09., #86): Stand von Aufgaben, CRM (Mandanten-Spaces), Orten und Konten (Übernahme) + Person (Sichtfilter
   // „nur ich“ je Person) + Papierkorb ja/nein. Unverändert → 304 ohne Lesen, Übernahme und Fingerabdrücke.
   // Seit 08.10. (eigene Ziele nur geteilt) auch Meilensteine und Ziele: die Liste eines verborgenen Meilensteins trägt nur einen neutralen Namen.
-  const etag = etagAus('aufgaben2', zugang.person ?? 'system', mitPapierkorb ? 'korb' : 'sicht', sicht ?? 'alle', await speicherStand([AUFGABEN_SPEICHER, 'crm', 'ordnung', 'konten', ...await neutraleListenStandNamen()]));
+  const etag = etagAus('aufgaben2', zugang.person ?? 'system', mitPapierkorb ? 'korb' : 'sicht', sicht ?? 'alle', await speicherStand([AUFGABEN_SPEICHER, 'crm', 'ordnung', 'konten', ...await neutraleListenStandNamen(), ...await spacesStandNamen()]));
   const nichts = unveraendert(req, etag);
   if (nichts) return nichts;
   const roh = await loadJson<TasksState>(AUFGABEN_SPEICHER);
