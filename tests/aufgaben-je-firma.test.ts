@@ -7,7 +7,8 @@ import { adresseLesen, aufgabenLink } from '@/lib/aufgaben/adresse';
 import type { Task } from '@/types/tasks';
 
 const G = 'g-0a1b2c3d-aaaa';
-const t = (x: Partial<Task> & { id: string }): Task => ({ projectId: 'p', title: x.id, status: 'todo', priority: 'medium', assignee: 'anna', tags: [], subTasks: [], dependencies: [], sortOrder: 0, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', spaceId: 'kdv', ...x } as Task);
+// Personen-Speichernamen sind je Instanz frei (keine festen Namen) — im Test erfundene.
+const t = (x: Omit<Partial<Task>, 'assignee'> & { id: string; assignee?: string }): Task => ({ projectId: 'p', title: x.id, status: 'todo', priority: 'medium', assignee: 'anna', tags: [], subTasks: [], dependencies: [], sortOrder: 0, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', spaceId: 'kdv', ...x } as Task);
 
 describe('Register-Gesellschaften als Spaces', () => {
   it('g-… ist eine gültige Space-Kennung im Business', () => {

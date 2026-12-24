@@ -20,6 +20,9 @@ import type { AufgabenAktion } from '@/context/TasksContext';
 import { aufgabeAnlegen, projekteImSpace, spacesOderFest, usePersonen, useIch } from './hilfe';
 import type { Owner } from '@/types/common';
 import { nachIdKarte, darfUnteraufgabe, pfadText } from '@/lib/aufgaben/ebenen';
+import { datumSchnellwahl } from '@/lib/aufgaben/firmen-lage';
+import { localDay } from '@/lib/zeit';
+import { tagKurz } from './hilfe';
 
 /** Ort als Schlüssel: Space | Projekt | Liste (leer = „Sonstige“ des Projekts). */
 const ortSchluessel = (spaceId: string, projektId: string, listeId?: string) => `${spaceId}|${projektId}|${listeId ?? ''}`;
@@ -39,6 +42,9 @@ export function SchnellAnlegen({ state, dispatch, spaces, vorbelegt, onAngelegt 
   const [parentId, setParentId] = useState<string | null>(null);
   const [hinweis, setHinweis] = useState<string | null>(null);
   const [nurIch, setNurIch] = useState(false);
+  // Fällig per Tipp (24.12.): gilt, wenn im Text kein Datum steht; nach dem Anlegen wieder leer.
+  const [faellig, setFaellig] = useState<string | null>(null);
+  const heute = localDay();
   const handy = useHandy();
   const [ortAuf, setOrtAuf] = useState(false);
   const personen = usePersonen();
@@ -55,14 +61,16 @@ export function SchnellAnlegen({ state, dispatch, spaces, vorbelegt, onAngelegt 
     .filter(l => l.projektId === p.id && !l.archiviert && !l.archiviertAm).sort((a, b) => a.sortOrder - b.sortOrder)
     .map(l => ({ spaceId: s.id, projektId: p.id, projektTitel: p.title, listeId: l.id, listeTitel: l.titel })))),
   [state, reihe.map(s => s.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
-  const wohinListe: WahlEintrag<string>[] = useMemo(() => reihe.flatMap(s => [
+  // Firma zuerst (24.12., „Aufgaben je Firma“): eine eigene Auswahl der Firma, darunter nur deren Projekte und Listen.
+  const firmaWahl: WahlEintrag<string>[] = alle.map(s => ({ id: s.id, label: s.label, punkt: s.farbe, hinweis: s.art === 'privat' ? 'Privat' : s.art === 'mandant' ? 'Mandant' : s.bereich === 'privat' ? 'Privat · Firma' : 'Firma' }));
+  const wohinListe: WahlEintrag<string>[] = useMemo(() => reihe.filter(s => s.id === o.spaceId).flatMap(s => [
     ...projekteImSpace(state, s.id).flatMap(p => [
       ...(state.listen ?? []).filter(l => l.projektId === p.id && !l.archiviert && !l.archiviertAm).sort((a, b) => a.sortOrder - b.sortOrder)
         .map(l => ({ id: ortSchluessel(s.id, p.id, l.id), label: `${p.title} › ${l.titel}`, hinweis: s.label, punkt: l.farbe ?? p.color })),
       { id: ortSchluessel(s.id, p.id), label: `${p.title} › Sonstige`, hinweis: s.label, punkt: p.color },
     ]),
     { id: ortSchluessel(s.id, sonstigeProjektId(s.id)), label: 'Sonstige (ohne Projekt)', hinweis: s.label, punkt: s.farbe },
-  ]), [state, reihe.map(s => s.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  ]), [state, o.spaceId, reihe.map(s => s.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
   const ortEintrag = wohinListe.find(x => x.id === ort);
   const space = alle.find(s => s.id === o.spaceId);
   const projekte = projekteImSpace(state, o.spaceId);
@@ -100,12 +108,14 @@ export function SchnellAnlegen({ state, dispatch, spaces, vorbelegt, onAngelegt 
     const selbst = ich || personen[0]?.speicher || 'both';
     // „Nur ich“ gehört der Anlegerin — zuständig kann nur sie sein, Beteiligte gibt es dann nicht (Server-Regel T1).
     const z = schnellZustaendigkeit(p, selbst, personen.map(x => x.speicher), nurIch);
-    const id = aufgabeAnlegen(dispatch, state, ziel, { title: p.title, priority: p.priority, assignee: z.assignee as Owner, dueDate: p.dueDate, ...(z.beteiligte?.length ? { beteiligte: z.beteiligte } : {}), ...(nurIch ? { sichtbarkeit: 'nur-ich' as const } : {}) });
+    const id = aufgabeAnlegen(dispatch, state, ziel, { title: p.title, priority: p.priority, assignee: z.assignee as Owner, dueDate: p.dueDate ?? faellig ?? undefined, ...(z.beteiligte?.length ? { beteiligte: z.beteiligte } : {}), ...(nurIch ? { sichtbarkeit: 'nur-ich' as const } : {}) });
     setText('');
     // „nur ich“ gilt für GENAU diese Aufgabe (29.09., F3) — danach wieder aus, sonst wird die nächste still privat.
     setNurIch(false);
+    const tag = p.dueDate ?? faellig ?? undefined;
+    setFaellig(null);
     const wo = p.ziel ? `${p.ziel.projektTitel} › ${p.ziel.listeTitel}` : p.projectId ? `${projekte.find(x => x.id === p.projectId)?.title ?? ''} › Sonstige` : ortEintrag?.label ?? '';
-    setHinweis(`Aufgabe angelegt: „${p.title}“ in ${wo}${p.dueDate ? ` · fällig ${vorschau[0] ?? ''}` : ''}${nurIch ? ' · nur ich' : ''}`);
+    setHinweis(`Aufgabe angelegt: „${p.title}“ in ${wo}${p.dueDate ? ` · fällig ${vorschau[0] ?? ''}` : tag ? ` · fällig ${tagKurz(tag)}` : ''}${nurIch ? ' · nur ich' : ''}`);
     setTimeout(() => setHinweis(null), 3000);
     onAngelegt?.(id);
   };
@@ -142,17 +152,27 @@ export function SchnellAnlegen({ state, dispatch, spaces, vorbelegt, onAngelegt 
       )}
       {handy && !ortAuf && (
         <button type="button" onClick={() => setOrtAuf(true)} aria-expanded={false} className="fassbar" style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', marginTop: 10, padding: '0 12px', minHeight: 44, borderRadius: 12, border: `1px solid ${hauch(.08)}`, background: hauch(.03), color: C.inkDim, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, textAlign: 'left', cursor: 'pointer' }}>
-          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Wohin: <b style={{ color: space?.farbe ?? C.ink, fontWeight: 600 }}>{space?.label ?? 'Space'}</b> › {ortEintrag?.label ?? 'Sonstige'}</span>
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Firma: <b style={{ color: space?.farbe ?? C.ink, fontWeight: 600 }}>{space?.label ?? 'Space'}</b> › {ortEintrag?.label ?? 'Sonstige'}</span>
           <span style={{ color: C.aktiv, fontWeight: 600 }}>ändern</span>
         </button>
       )}
       {(!handy || ortAuf) && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 10, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, color: C.inkLeise }}>
-        <span>Wohin?</span>
-        <Wahl klein label="Wohin? (Firma › Projekt › Liste)" liste={wohinListe} wert={ort} farbe={space?.farbe ?? C.aktiv} onWahl={k => { setOrt(k); setParentId(null); }} />
+        <span>Firma</span>
+        <Wahl klein label="Firma" liste={firmaWahl} wert={o.spaceId} farbe={space?.farbe ?? C.aktiv} onWahl={id => { if (id !== o.spaceId) { setOrt(ortSchluessel(id, sonstigeProjektId(id))); setParentId(null); } }} />
+        <span aria-hidden>›</span>
+        <Wahl klein label="Projekt › Liste" liste={wohinListe} wert={ort} farbe={ortEintrag?.punkt ?? C.inkDim} onWahl={k => { setOrt(k); setParentId(null); }} />
         {elternListe.length > 0 && <>
           <span aria-hidden>›</span>
           <Wahl klein label="Übergeordnete Aufgabe" leer="+ als Unteraufgabe" liste={elternListe} wert={parentId} onWahl={setParentId} onLeeren={() => setParentId(null)} leerenLabel="keine (eigene Aufgabe)" />
         </>}
+        <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', marginLeft: 6 }} role="group" aria-label="Fällig">
+          <span>Fällig</span>
+          {datumSchnellwahl(heute).slice(0, 4).map(e => {
+            const an = faellig === e.tag && !erkannt?.dueDate;
+            return <button key={e.id} type="button" aria-pressed={an} disabled={!!erkannt?.dueDate} title={erkannt?.dueDate ? 'Im Text steht schon ein Datum' : tagKurz(e.tag)} onClick={() => setFaellig(an ? null : e.tag)} className="fassbar"
+              style={{ background: an ? `${C.aktiv}22` : 'none', border: `1px ${an ? 'solid' : 'dashed'} ${an ? `${C.aktiv}88` : hauch(.18)}`, borderRadius: 999, padding: '3px 10px', minHeight: 36, color: an ? C.aktiv : C.inkDim, cursor: erkannt?.dueDate ? 'default' : 'pointer', opacity: erkannt?.dueDate ? 0.5 : 1, fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>{e.label}</button>;
+          })}
+        </span>
         {hinweis && <span role="status" style={{ marginLeft: 'auto', color: LEUCHT.gut }}>{hinweis}</span>}
       </div>}
       {!(!handy || ortAuf) && hinweis && <span role="status" style={{ display: 'block', marginTop: 8, fontSize: TYP.bedien, color: LEUCHT.gut }}>{hinweis}</span>}

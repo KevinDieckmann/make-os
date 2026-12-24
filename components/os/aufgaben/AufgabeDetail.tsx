@@ -46,7 +46,10 @@ import { wiederholungSetzen } from '@/lib/aufgaben/serie';
 import { anlegerinVon } from '@/lib/aufgaben/zustaendig';
 import { useHandlung, NachElternFrist } from './Handlung';
 import { DatumFeld, UhrzeitFeld } from './DatumFeld';
-import { NurIchZeichen, titelStil, AbgebrochenSchild } from './Zeichen';
+import { NurIchZeichen, titelStil, AbgebrochenSchild, EisenhowerZeichen } from './Zeichen';
+import { datumSchnellwahl } from '@/lib/aufgaben/firmen-lage';
+import { aufgabeEinordnung, EISENHOWER_NAME } from '@/lib/aufgaben/eisenhower';
+import { localDay } from '@/lib/zeit';
 import { BeitragsVerlauf } from '../austausch/BeitragsVerlauf';
 import { MeilensteinVerweis } from '../planung/MeilensteinVerweis';
 import { istMeilensteinListe } from '@/lib/planung/meilenstein-aufgaben';
@@ -59,6 +62,7 @@ const PRIO: WahlEintrag<Priority>[] = [
 const SONST = '__sonstige__';
 const mikro: CSSProperties = { fontFamily: SCHRIFT.text, fontSize: TYP.mikro, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: C.inkLeise };
 const datumFeld: CSSProperties = { background: hauch(.05), border: `1px solid ${hauch(.08)}`, borderRadius: 999, color: C.ink, fontFamily: SCHRIFT.text, fontSize: TYP.bedien, padding: '4px 12px', minHeight: 40, maxWidth: '100%', colorScheme: 'dark' };
+const schnellChip = (an: boolean): CSSProperties => ({ background: an ? `${C.aktiv}22` : 'none', border: `1px ${an ? 'solid' : 'dashed'} ${an ? `${C.aktiv}88` : hauch(.18)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: an ? C.aktiv : C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien });
 const zeit = (iso: string) => { try { return new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 
 function Feld({ label, children }: { label: string; children: React.ReactNode }) {
@@ -82,6 +86,7 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
   i?: number;
 }) {
   const aendern = (teil: Partial<Task>) => dispatch({ type: 'UPDATE_TASK', payload: { id: t.id, ...teil } });
+  const heute = localDay();
   const handlung = useHandlung(dispatch, state.statusEigen);
   const alleSpaces = spacesOderFest(spaces);
   const space = alleSpaces.find(s => s.id === t.spaceId);
@@ -148,7 +153,7 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
           <Lock size={13} /> Blockiert — wartet auf {wartet.map((w, n) => <button key={w.id} onClick={() => onOeffnen(w.id)} className="fassbar" style={{ background: 'none', border: 'none', padding: 0, color: LEUCHT.achtung, textDecoration: 'underline', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>{w.title}{n < wartet.length - 1 ? ',' : ''}</button>)}
         </div>
       )}
-      <div style={{ display: 'grid', gap: 4, marginBottom: 14 }}>
+      <div style={{ display: 'grid', gap: 4, marginBottom: 10 }}>
         <Feld label="Status">
           <Wahl klein label="Status" liste={statusWahl} wert={status.id} farbe={status.farbe} onWahl={id => handlung.statusSetzen(t, id)} />
         </Feld>
@@ -159,7 +164,89 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
               onWahl={l => aendern({ beteiligte: l.length ? l : undefined })} />
           )}
         </Feld>
+        <Feld label="Fällig">
+          <DatumFeld wert={t.dueDate} onWert={d => handlung.verschieben(t, { dueDate: d }, d ? 'verschoben' : 'ohne Deadline')} style={datumFeld} label="Deadline" />
+          {/* Uhrzeit der Deadline (29.09., Kalender K1) — dieselbe Aufgabe steht im Kalender an dieser Zeit. */}
+          {t.dueDate && <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: C.inkLeise }}>um
+            <UhrzeitFeld wert={t.dueTime} onWert={z => handlung.verschieben(t, { dueTime: z }, z ? 'Uhrzeit gesetzt' : 'ohne Uhrzeit')} style={datumFeld} label="Uhrzeit der Deadline" /></label>}
+          {eltern && <NachElternFrist unter={t} eltern={eltern} />}
+          {/* Schnellwahl (24.12.): ein Tipp statt Kalender — Heute · Morgen · Freitag · Nächste Woche · In 2 Wochen (lib/aufgaben/firmen-lage.ts). */}
+          <span role="group" aria-label="Deadline schnell wählen" style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
+            {datumSchnellwahl(heute).map(e => (
+              <button key={e.id} type="button" aria-pressed={t.dueDate === e.tag} onClick={() => { if (t.dueDate !== e.tag) handlung.verschieben(t, { dueDate: e.tag }, 'verschoben'); }} className="fassbar" title={tagKurz(e.tag)}
+                style={schnellChip(t.dueDate === e.tag)}>{e.label}</button>
+            ))}
+            {t.dueDate && <button type="button" onClick={() => handlung.verschieben(t, { dueDate: undefined }, 'ohne Deadline')} className="fassbar" style={schnellChip(false)}>ohne</button>}
+          </span>
+        </Feld>
+        <Feld label="Priorität">
+          <Wahl klein label="Priorität" liste={PRIO} wert={t.priority} farbe={prioFarbe(t.priority)} onWahl={p => aendern({ priority: p })} />
+          {/* Eisenhower (24.12. auch im Detail): aus Priorität + Deadline gerechnet, nie gespeichert; kritisch pulsiert. */}
+          {(() => { const e = aufgabeEinordnung(t, heute); return <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: C.inkLeise }}><EisenhowerZeichen q={e.quadrant} kritisch={e.kritisch && t.status !== 'done'} />{EISENHOWER_NAME[e.quadrant]}</span>; })()}
+        </Feld>
         {!eltern && (
+          <Feld label="Firma & Ort">
+            <Wahl klein label="Firma (Space)" liste={spaceWahl} wert={t.spaceId} farbe={space?.farbe} onWahl={id => handlung.umziehen(t, umzugTeil(state, t, { spaceId: id }))} />
+            <Wahl klein label="Projekt" liste={fremdesProjekt ? [{ id: t.projectId, label: state.projects.find(p => p.id === t.projectId)?.title ?? '' }, ...projektWahl] : projektWahl} wert={t.projectId}
+              onWahl={id => aendern(umzugTeil(state, t, { projectId: id, listeId: null }))} />
+            <Wahl klein label="Liste" liste={listenWahl} wert={t.listeId && listen.some(l => l.id === t.listeId) ? t.listeId : SONST}
+              onWahl={id => aendern(umzugTeil(state, t, { listeId: id === SONST ? null : id }))}
+              onNeu={async titel => listeAnlegen(dispatch, state, t.projectId, titel)} neuMax={80} />
+          </Feld>
+        )}
+        {eltern && <Feld label="Firma"><span style={{ fontSize: TYP.bedien, color: space?.farbe ?? C.inkDim, fontWeight: 600 }}>{space?.label ?? 'Space'}</span><span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>wie die Hauptaufgabe</span></Feld>}
+        {t.startDate ? <Feld label="Start">
+          <DatumFeld wert={t.startDate} onWert={d => handlung.verschieben(t, { startDate: d }, 'Start geändert')} style={datumFeld} label="Startdatum" />
+        </Feld> : null}
+        {!eltern && nurIch && (
+          <Feld label="Sichtbar">
+            <button type="button" aria-pressed={nurIch} disabled={!darfSichtbarkeit} onClick={() => aendern(nurIch ? { sichtbarkeit: 'haushalt' } : { sichtbarkeit: 'nur-ich', assignee: (ich || t.assignee) as Owner, beteiligte: undefined, ...(t.wiederholung?.rotation ? { wiederholung: (() => { const w = { ...t.wiederholung! }; delete w.rotation; return w; })() } : {}) })} className="fassbar"
+              title={darfSichtbarkeit ? `Nur ich: niemand sonst sieht die Aufgabe — auch nicht in Kalender, Glocke, Suche oder bei ${assistentName()}.` : 'Nur wer die Aufgabe angelegt hat, kann das ändern.'}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 40, borderRadius: 999, padding: '4px 12px', cursor: darfSichtbarkeit ? 'pointer' : 'default', fontFamily: SCHRIFT.text, fontSize: TYP.bedien,
+                border: `1px solid ${nurIch ? `${LEUCHT.schlaf}99` : hauch(.1)}`, background: nurIch ? `${LEUCHT.schlaf}22` : hauch(.03), color: nurIch ? LEUCHT.schlaf : C.inkDim, opacity: darfSichtbarkeit ? 1 : 0.55 }}>
+              <Lock size={13} aria-hidden /> nur ich
+            </button>
+            <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{nurIch ? 'Nur du siehst sie — und nur du bist zuständig.' : t.assignee !== ich || t.beteiligte?.length ? 'Für euch beide sichtbar. „Nur ich“ macht dich zuständig und nimmt Beteiligte und Wechsel heraus.' : 'Für euch beide sichtbar.'}</span>
+          </Feld>
+        )}
+        {t.wiederholung && !eltern ? <><Feld label="Wiederholt">
+          <WiederholungWahl wert={t.wiederholung} basis={t.dueDate} onChange={w => aendern(wiederholungSetzen(t, w))} extras personen={personen} zustaendig={t.assignee} />
+          {t.wiederholung && (
+            <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+              {serieLaeuft && t.dueDate && t.status !== 'done' && t.status !== 'cancelled' && (
+                <button type="button" onClick={() => { if (handlung.ueberspringen(t)) onSchliessen(); }} className="fassbar" title="Nur diesen Termin auslassen — die nächste Instanz entsteht sofort"
+                  style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>Diese überspringen</button>
+              )}
+              <button type="button" onClick={() => aendern({ wiederholung: serieLaeuft ? { ...t.wiederholung!, serieBeendet: true } : (() => { const w = { ...t.wiederholung! }; delete w.serieBeendet; return w; })() })} className="fassbar"
+                title={serieLaeuft ? 'Nach dieser Aufgabe kommt keine weitere — die Regel bleibt sichtbar' : 'Die Serie läuft nach dieser Aufgabe wieder weiter'}
+                style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: serieLaeuft ? C.inkDim : C.aktiv, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>{serieLaeuft ? 'Serie beenden' : 'Serie fortsetzen'}</button>
+            </span>
+          )}
+        </Feld></> : null}
+      </div>
+      {/* Zusatzfelder erst bei Bedarf (24.12., DESIGN_STANDARD › Übersichtlichkeit): Start, Wiederholung, Sichtbarkeit, Erholung, Ebene. */}
+      <details style={{ marginBottom: 14 }}>
+        <summary className="fassbar" style={{ ...mikro, cursor: 'pointer', listStyle: 'revert', minHeight: 36, display: 'list-item', paddingTop: 8 }}>Weitere Angaben</summary>
+        <div style={{ display: 'grid', gap: 4, marginTop: 6 }}>
+        {!t.startDate && <Feld label="Start">
+          <DatumFeld wert={t.startDate} onWert={d => handlung.verschieben(t, { startDate: d }, 'Start geändert')} style={datumFeld} label="Startdatum" />
+          <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Ab wann daran gearbeitet wird (Kalender-Balken Start → Deadline).</span>
+        </Feld>}
+        {!t.wiederholung && !eltern ? <><Feld label="Wiederholt">
+          <WiederholungWahl wert={t.wiederholung} basis={t.dueDate} onChange={w => aendern(wiederholungSetzen(t, w))} extras personen={personen} zustaendig={t.assignee} />
+          {t.wiederholung && (
+            <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
+              {serieLaeuft && t.dueDate && t.status !== 'done' && t.status !== 'cancelled' && (
+                <button type="button" onClick={() => { if (handlung.ueberspringen(t)) onSchliessen(); }} className="fassbar" title="Nur diesen Termin auslassen — die nächste Instanz entsteht sofort"
+                  style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>Diese überspringen</button>
+              )}
+              <button type="button" onClick={() => aendern({ wiederholung: serieLaeuft ? { ...t.wiederholung!, serieBeendet: true } : (() => { const w = { ...t.wiederholung! }; delete w.serieBeendet; return w; })() })} className="fassbar"
+                title={serieLaeuft ? 'Nach dieser Aufgabe kommt keine weitere — die Regel bleibt sichtbar' : 'Die Serie läuft nach dieser Aufgabe wieder weiter'}
+                style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: serieLaeuft ? C.inkDim : C.aktiv, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>{serieLaeuft ? 'Serie beenden' : 'Serie fortsetzen'}</button>
+            </span>
+          )}
+        </Feld></> : null}
+        {!eltern && !nurIch && (
           <Feld label="Sichtbar">
             <button type="button" aria-pressed={nurIch} disabled={!darfSichtbarkeit} onClick={() => aendern(nurIch ? { sichtbarkeit: 'haushalt' } : { sichtbarkeit: 'nur-ich', assignee: (ich || t.assignee) as Owner, beteiligte: undefined, ...(t.wiederholung?.rotation ? { wiederholung: (() => { const w = { ...t.wiederholung! }; delete w.rotation; return w; })() } : {}) })} className="fassbar"
               title={darfSichtbarkeit ? `Nur ich: niemand sonst sieht die Aufgabe — auch nicht in Kalender, Glocke, Suche oder bei ${assistentName()}.` : 'Nur wer die Aufgabe angelegt hat, kann das ändern.'}
@@ -182,43 +269,6 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
             <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{t.erholung ? 'Abgehakt zählt sie in deine Erholung des Tages.' : 'Markieren, wenn die Aufgabe Erholung ist.'}</span>
           </Feld>
         )}
-        <Feld label="Priorität">
-          <Wahl klein label="Priorität" liste={PRIO} wert={t.priority} farbe={prioFarbe(t.priority)} onWahl={p => aendern({ priority: p })} />
-        </Feld>
-        <Feld label="Zeitraum">
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: C.inkLeise }}>Start
-            <DatumFeld wert={t.startDate} onWert={d => handlung.verschieben(t, { startDate: d }, 'Start geändert')} style={datumFeld} label="Startdatum" /></label>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: C.inkLeise }}>Deadline
-            <DatumFeld wert={t.dueDate} onWert={d => handlung.verschieben(t, { dueDate: d }, d ? 'verschoben' : 'ohne Deadline')} style={datumFeld} label="Deadline" /></label>
-          {/* Uhrzeit der Deadline (29.09., Kalender K1) — dieselbe Aufgabe steht im Kalender an dieser Zeit. */}
-          {t.dueDate && <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: C.inkLeise }}>um
-            <UhrzeitFeld wert={t.dueTime} onWert={z => handlung.verschieben(t, { dueTime: z }, z ? 'Uhrzeit gesetzt' : 'ohne Uhrzeit')} style={datumFeld} label="Uhrzeit der Deadline" /></label>}
-          {eltern && <NachElternFrist unter={t} eltern={eltern} />}
-        </Feld>
-        {!eltern && <Feld label="Wiederholt">
-          <WiederholungWahl wert={t.wiederholung} basis={t.dueDate} onChange={w => aendern(wiederholungSetzen(t, w))} extras personen={personen} zustaendig={t.assignee} />
-          {t.wiederholung && (
-            <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
-              {serieLaeuft && t.dueDate && t.status !== 'done' && t.status !== 'cancelled' && (
-                <button type="button" onClick={() => { if (handlung.ueberspringen(t)) onSchliessen(); }} className="fassbar" title="Nur diesen Termin auslassen — die nächste Instanz entsteht sofort"
-                  style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>Diese überspringen</button>
-              )}
-              <button type="button" onClick={() => aendern({ wiederholung: serieLaeuft ? { ...t.wiederholung!, serieBeendet: true } : (() => { const w = { ...t.wiederholung! }; delete w.serieBeendet; return w; })() })} className="fassbar"
-                title={serieLaeuft ? 'Nach dieser Aufgabe kommt keine weitere — die Regel bleibt sichtbar' : 'Die Serie läuft nach dieser Aufgabe wieder weiter'}
-                style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '4px 11px', minHeight: 40, color: serieLaeuft ? C.inkDim : C.aktiv, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>{serieLaeuft ? 'Serie beenden' : 'Serie fortsetzen'}</button>
-            </span>
-          )}
-        </Feld>}
-        {!eltern && (
-          <Feld label="Ort">
-            <Wahl klein label="Space" liste={spaceWahl} wert={t.spaceId} farbe={space?.farbe} onWahl={id => handlung.umziehen(t, umzugTeil(state, t, { spaceId: id }))} />
-            <Wahl klein label="Projekt" liste={fremdesProjekt ? [{ id: t.projectId, label: state.projects.find(p => p.id === t.projectId)?.title ?? '' }, ...projektWahl] : projektWahl} wert={t.projectId}
-              onWahl={id => aendern(umzugTeil(state, t, { projectId: id, listeId: null }))} />
-            <Wahl klein label="Liste" liste={listenWahl} wert={t.listeId && listen.some(l => l.id === t.listeId) ? t.listeId : SONST}
-              onWahl={id => aendern(umzugTeil(state, t, { listeId: id === SONST ? null : id }))}
-              onNeu={async titel => listeAnlegen(dispatch, state, t.projectId, titel)} neuMax={80} />
-          </Feld>
-        )}
         {!eltern && elternWahl.length > 0 && (
           <Feld label="Ebene">
             <Wahl klein label="Unteraufgabe von" leer={unter.length ? 'samt Unteraufgaben in Unteraufgabe umwandeln' : 'in Unteraufgabe umwandeln'} liste={elternWahl} wert={null} onWahl={id => aendern(umhaengenTeil(state, id))} />
@@ -231,8 +281,8 @@ export function AufgabeDetail({ task: t, state, dispatch, spaces, personen, ich,
             <button onClick={() => aendern(umhaengenTeil(state, null))} className="fassbar" title={teilbaum.length ? `Ihre ${teilbaum.length} Unteraufgabe${teilbaum.length === 1 ? '' : 'n'} kommen mit` : undefined} style={{ background: 'none', border: `1px dashed ${hauch(.2)}`, borderRadius: 999, padding: '3px 10px', minHeight: 30, color: C.inkDim, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien }}>zur Hauptaufgabe machen</button>
           </Feld>
         )}
-      </div>
-
+        </div>
+      </details>
       <div style={{ ...mikro, marginBottom: 6 }}>Beschreibung</div>
       <textarea key={`${t.id}-${t.updatedAt}`} defaultValue={t.description ?? ''} placeholder="Worum geht es? Links (z. B. aus der Markttraktion) werden klickbar."
         onBlur={e => { const v = e.target.value.trim(); if (v !== (t.description ?? '').trim()) aendern({ description: v }); }}
