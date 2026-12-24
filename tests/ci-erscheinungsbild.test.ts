@@ -22,16 +22,17 @@ afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
 describe('Erscheinungsbild der Instanz', () => {
   it('unbekannt oder leer = Vorgabe; die Namen sind eine feste Liste', () => {
-    expect(CI_VORGABE).toBe('aurora');
-    expect(ciAus('')).toBe('aurora'); expect(ciAus(undefined)).toBe('aurora'); expect(ciAus('irgendwas')).toBe('aurora');
+    expect(CI_VORGABE).toBe('graphit');
+    expect(ciAus('')).toBe('graphit'); expect(ciAus(undefined)).toBe('graphit'); expect(ciAus('irgendwas')).toBe('graphit');
     expect(ciAus('klar')).toBe('klar');
     expect(ciAus(' Aurora ')).toBe('aurora');
     expect(CI_NAMEN).toContain('aurora');
   });
-  it('ohne Wahl gilt Aurora (die Vorgabe)', async () => {
+  it('ohne Wahl gilt Graphit (die Vorgabe seit 24.12.) — Vision Control behält den Welt-Look von Aurora', async () => {
     vi.stubEnv('MAKE_OS_CI', '');
     const d = await import('@/lib/make-one/design');
-    expect(d.FARBE).toEqual(AURORA_FARBE);
+    expect(d.FARBE.grund).toBe('#0A0A0B');
+    expect(d.VISION.business).toEqual(AURORA.visionBusiness);
   });
   it('der Rückweg `klar` ist bit-gleich wie das frühere Bild', async () => {
     vi.stubEnv('MAKE_OS_CI', 'klar');

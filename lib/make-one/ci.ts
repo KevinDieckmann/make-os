@@ -7,8 +7,9 @@
 
 export const CI_NAMEN = ['klar', 'aurora', 'graphit', 'papier'] as const;
 export type CiName = typeof CI_NAMEN[number];
-/** Vorgabe seit 19.12. (Kevin: „lass uns bei Aurora bleiben, pass darauf alles an“). Rückweg je Instanz: `MAKE_OS_CI=klar` (das frühere Klar·DARK). */
-export const CI_VORGABE: CiName = 'aurora';
+/** Vorgabe seit 24.12. (Kevin: „sobald es in die Software geht … Graphit, das moderne Apple-Werkzeug — die Welt bleibt bei Manni im Hintergrund“).
+ *  Vision Control behält den Welt-Look (Graphit trägt dafür die Vision-Werte von Aurora). Rückweg je Instanz: `MAKE_OS_CI=aurora` bzw. `klar`. */
+export const CI_VORGABE: CiName = 'graphit';
 export const CI_ATTRIBUT = 'data-make-ci';
 
 /** Ein Rohwert → Name des Erscheinungsbilds; leer oder unbekannt = Vorgabe (nie ein Fehler: die Oberfläche bleibt immer benutzbar). */

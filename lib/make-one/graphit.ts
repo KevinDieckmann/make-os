@@ -3,6 +3,7 @@
 // kantige Ecken, gedämpfte Zustandsfarben — Farbe ist selten und zählt dann. Die eine Hauptaktion ist ein WEISSER Knopf mit dunkler Schrift;
 // Links und aktive Schalter tragen ein ruhiges Blau. Wirkt wie ein Werkzeug für Vielnutzer: schnell, exakt, ohne Dekoration.
 import type { CiSatz } from './ci-satz';
+import { AURORA } from './aurora';
 
 const BLAU = '#8FB4FF';
 
@@ -31,11 +32,7 @@ export const GRAPHIT: CiSatz = {
   knopf: f => (f === BLAU
     ? { background: '#F4F4F5', border: '1px solid #F4F4F5', color: '#0A0A0B' }
     : { background: `${f}1F`, border: `1px solid ${f}66`, color: f }),
-  visionBusiness: {
-    akzent: BLAU, licht: ['#DADDE6', BLAU, '#B4A7FF', '#E3B95B', '#7FD1C4'],
-    glas: 'rgba(10,10,12,.8)', buehne: 'rgba(10,10,11,.93)',
-    himmel: 'linear-gradient(180deg, #050506 0%, #0A0A0B 100%)',
-    strom: '#DADDE6',
-  },
+  // Vision Control = die Welt im Hintergrund, unverändert wie unter Aurora (Kevin 24.12.); nur die Software-Seiten sind Graphit.
+  visionBusiness: AURORA.visionBusiness,
   lese: { oben: 'rgba(10,10,12,.84)', unten: 'rgba(10,10,12,.7)' },
 };
