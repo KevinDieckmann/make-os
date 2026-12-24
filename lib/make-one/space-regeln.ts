@@ -5,6 +5,7 @@
 // Client-safe, keine Server-Importe.
 
 import { ortVon } from './orte';
+import { ciSatz } from './ci-satz';
 import { bereichVon, finanzOrtAusKern, istGesellschaft, selbstImBusiness } from '@/lib/einheiten';
 
 export type SpaceId = 'privat' | 'business';
@@ -12,7 +13,8 @@ export const SPACE_LABEL: Record<SpaceId, string> = { privat: 'Privat', business
 /** Tiefe Akzente (Kevin 25.09.: „nicht diese Neonfarben“): Privat warm (Bernstein), Business Indigo wie in Malins Bild. */
 // 31.10. (Rückmeldung): Business = das Lila der Event-/Agenturmarke (Website-Token `--akzent`), Privat = etwas Warmes (Terrakotta). Vorher Gold #D9A45B
 // bzw. Blau #6E7EF5. EINE Stelle — Aufgaben (PRIVAT_FARBE, MANDANT_FARBE), Leiste, Kopf und Inbox lesen von hier.
-export const SPACE_FARBE: Record<SpaceId, string> = { privat: '#E8835F', business: '#A78BFA' };
+// 24.12.: ein Erscheinungsbild darf sie ersetzen (Graphit: Business im ruhigen Blau — Kevin: „das Dunkellila überdenken“).
+export const SPACE_FARBE: Record<SpaceId, string> = ciSatz()?.spaceFarbe ?? { privat: '#E8835F', business: '#A78BFA' };
 export const istSpace = (v: unknown): v is SpaceId => v === 'privat' || v === 'business';
 
 /**

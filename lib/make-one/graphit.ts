@@ -26,6 +26,8 @@ export const GRAPHIT: CiSatz = {
     lichtKarte: '#101012', fokusGrund: '#151518',
   },
   glasAn: false,
+  werkzeug: true,
+  spaceFarbe: { privat: '#E8835F', business: BLAU },
   fokusLicht: BLAU,
   fadenToene: { finanzen: '#D9A66E', belegt: '#8A8A94' },
   /** Die Hauptaktion in der Leitfarbe wird weiß gefüllt; farbige Knöpfe (gut, Achtung) bleiben getönt. */

@@ -182,6 +182,12 @@ export function leuchtFarbe(wert: number | null | undefined): string {
 
 /** Tippziele: Hauptaktion 48, alles andere am Handy mindestens 44, am Rechner 40 (dichte Listen bleiben lesbar). */
 export const ZIEL = { haupt: 48, handy: 44, rechner: 40 } as const;
+/** Werkzeug-Stil des Erscheinungsbilds (Graphit): freie Symbole, ruhige Flächen statt Ringen und Schein — siehe ci-satz.ts. */
+export const WERKZEUG_STIL = !ZUHAUSE && !!SATZ?.werkzeug;
+/** Die aktive Zeile im Werkzeug-Stil: eine leise Fläche, Schrift in voller Tinte. */
+export const WERKZEUG_AKTIV = { background: 'rgba(255,255,255,.07)', color: FARBE.ink } as const;
+/** Eine aktive Wahl (Chip, Segment, Reiter) im Werkzeug-Stil: hellere Fläche mit feiner Kante — kein Ring, kein Schein. */
+export const WERKZEUG_WAHL = { border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.09)', color: FARBE.ink } as const;
 
 /** Ecken: Eingabe, Knopf, flache Fläche, gehobene Karte. Pillen bleiben RADIUS.pille. */
 export const ECKE: { readonly eingabe: number; readonly knopf: number; readonly flach: number; readonly karte: number } = SATZ ? SATZ.ecke : { eingabe: 12, knopf: 14, flach: 16, karte: 20 };

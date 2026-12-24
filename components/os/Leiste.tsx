@@ -33,7 +33,7 @@ import { useWartezahl, wartezahlText } from '@/lib/netzwerken/zaehler';
 import { EINSTELLUNGEN_PFADE } from '@/lib/make-one/einstellungen';
 import { useNurBusiness, useOperativ, useFreigabeModule } from './useInhaber';
 import { werkzeugFuer, werkzeugFuerKonto, werkzeugKontext, werkzeugVonHref, WERKZEUG_ZURUECK } from '@/lib/make-one/werkzeuge';
-import { WerkzeugMenue, MenueSymbol } from './werkzeug/menue';
+import { WerkzeugMenue, MenueSymbol, menueZeileStil } from './werkzeug/menue';
 import { useWerkzeugListen } from './werkzeug/listen';
 import { WerkzeugSpalteZiel, useSpalteBelegt, SPALTE_BREITE } from './werkzeug/spalte';
 import { useCrmQuelle } from './brevo/useCrmQuelle';
@@ -132,13 +132,8 @@ export function Leiste() {
   }, []);
   const werkzeugMenue = !!werkzeug && !spaceZeigen;
 
-  /** Ein Punkt der Leiste: Symbol + Text, eingeklappt nur das Symbol; aktiv in der Farbe des Space. */
-  const zeileStil = (an: boolean, farbe: string = C.aktiv): CSSProperties => ({
-    display: 'flex', alignItems: 'center', justifyContent: zu ? 'center' : 'flex-start', gap: 10, padding: zu ? '10px 0' : '9px 10px', minHeight: 44, boxSizing: 'border-box', borderRadius: 10, textDecoration: 'none',
-    color: an ? farbe : C.inkDim, background: an ? `${farbe}1A` : 'transparent', transition: 'background .2s ease, color .2s ease, box-shadow .2s ease',
-    ...(an ? { boxShadow: `inset 0 0 0 2px ${farbe}, 0 0 14px ${farbe}2E` } : {}),
-    fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: an ? 600 : 500,
-  });
+  /** Ein Punkt der Leiste: Symbol + Text, eingeklappt nur das Symbol — derselbe Zeilenstil wie im Werkzeug-Menü. */
+  const zeileStil = (an: boolean, farbe: string = C.aktiv): CSSProperties => menueZeileStil(an, farbe, zu);
   const zeile = (e: SpaceEintrag, an: boolean, farbe?: string) => {
     const Icon = symbolVon(e);
     // Im Werkzeug, aber mit der Space-Leiste: der Punkt des Werkzeugs klappt die Leiste wieder auf das Werkzeug um (kein Seitenwechsel).

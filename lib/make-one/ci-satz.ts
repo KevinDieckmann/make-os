@@ -25,6 +25,10 @@ export interface CiSatz {
   flaeche: { gehoben: { background: string; boxShadow: string }; eingabe: string; flach: string; glas: string; lichtGlas: string; lichtKarte: string; fokusGrund: string };
   /** Gelten die Glas-Bausteine des Vision-Stils? (aus = flache Karten aus `flaeche`). */
   glasAn: boolean;
+  /** Werkzeug-Stil (Graphit, 24.12.): Symbole frei ohne getönte Kachel, die aktive Zeile eine ruhige Fläche statt Ring mit Schein. */
+  werkzeug?: boolean;
+  /** Farben der Bereiche Privat/Business, wenn sie vom Satz abweichen (Graphit: Business im ruhigen Blau statt Lila). */
+  spaceFarbe?: { privat: string; business: string };
   fokusLicht: string;
   fadenToene: { finanzen: string; belegt: string };
   /** Der Hauptknopf zu einer Farbe. */

@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { klickSperren, type KlickSperre } from '@/lib/make-one/klick-sperre';
 import { useHandy } from './medien';
 import { Erklaert, useAnZeileMelden, type ErklaerungsQuelle } from './erklaerung';
-import { FARBE as C, SCHRIFT, TIEF, TYP, LEUCHT, RAND, ECKE, AKZENT, GLAS, toenung } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TIEF, TYP, LEUCHT, RAND, ECKE, AKZENT, GLAS, toenung, WERKZEUG_STIL, WERKZEUG_WAHL } from '@/lib/make-one/design';
 import { useBereichFarbe, anRing } from './bereich-farbe';
 
 export type KnopfTon = 'haupt' | 'leise' | 'gut' | 'warn';
@@ -81,10 +81,11 @@ export function Wahl({ an, onClick, children, farbe: eigene, klein }: { an: bool
   const bereich = useBereichFarbe();
   const farbe = eigene ?? bereich;
   return (
-    <button type="button" onClick={onClick} aria-pressed={an} className={`ui-wahl fassbar${klein ? ' ui-wahl-klein' : ''}${an ? ' ui-an' : ''}`} style={{
-      border: `1px solid ${an ? TIEF.rand(farbe) : RAND.flaeche}`, background: an ? TIEF.flaeche(farbe) : hauch(.04), color: an ? farbe : C.ink,
-      ...(an ? anRing(farbe) : {}),
-    }}>{children}</button>
+    <button type="button" onClick={onClick} aria-pressed={an} className={`ui-wahl fassbar${klein ? ' ui-wahl-klein' : ''}${an && !WERKZEUG_STIL ? ' ui-an' : ''}`} style={
+      an && WERKZEUG_STIL ? WERKZEUG_WAHL : {
+        border: `1px solid ${an ? TIEF.rand(farbe) : RAND.flaeche}`, background: an ? TIEF.flaeche(farbe) : hauch(.04), color: an ? farbe : C.ink,
+        ...(an ? anRing(farbe) : {}),
+      }}>{children}</button>
   );
 }
 
@@ -124,8 +125,8 @@ export function Segmente<T extends string>({ liste, aktiv, onWahl, umbrechen, fa
     <div className={`ui-segmente${umbrechen ? ' ui-segmente-umbrechen' : ''}`}>
       {liste.map(s => {
         const an = s.id === aktiv;
-        return <button key={s.id} type="button" onClick={() => onWahl(s.id)} aria-pressed={an} className={`ui-segment fassbar${an ? ' ui-an' : ''}`}
-          style={{ border: `1px solid ${an ? TIEF.rand(farbe) : 'transparent'}`, background: an ? TIEF.flaeche(farbe) : 'transparent', color: an ? farbe : C.inkDim, ...(an ? anRing(farbe) : {}) }}>{s.label}</button>;
+        return <button key={s.id} type="button" onClick={() => onWahl(s.id)} aria-pressed={an} className={`ui-segment fassbar${an && !WERKZEUG_STIL ? ' ui-an' : ''}`}
+          style={an && WERKZEUG_STIL ? WERKZEUG_WAHL : { border: `1px solid ${an ? TIEF.rand(farbe) : 'transparent'}`, background: an ? TIEF.flaeche(farbe) : 'transparent', color: an ? farbe : C.inkDim, ...(an ? anRing(farbe) : {}) }}>{s.label}</button>;
       })}
     </div>
   );
@@ -156,8 +157,8 @@ export function Reiter<T extends string>({ liste, aktiv, onWahl, farbe: eigene, 
         const an = aktiv === b.id;
         const f = b.farbe ?? farbe;
         return (
-          <button key={b.id} type="button" role="tab" aria-selected={an} onClick={() => onWahl(b.id)} className={`ui-reiter-knopf fassbar${an ? ' ui-an' : ''}`}
-            style={{ border: `1px solid ${an ? TIEF.rand(f) : 'transparent'}`, background: an ? TIEF.flaeche(f) : 'transparent', color: an ? C.ink : C.inkDim, fontFamily: SCHRIFT.text, ...(an ? anRing(f) : {}) }}>
+          <button key={b.id} type="button" role="tab" aria-selected={an} onClick={() => onWahl(b.id)} className={`ui-reiter-knopf fassbar${an && !WERKZEUG_STIL ? ' ui-an' : ''}`}
+            style={{ ...(an && WERKZEUG_STIL ? WERKZEUG_WAHL : { border: `1px solid ${an ? TIEF.rand(f) : 'transparent'}`, background: an ? TIEF.flaeche(f) : 'transparent', color: an ? C.ink : C.inkDim, ...(an ? anRing(f) : {}) }), fontFamily: SCHRIFT.text }}>
             {b.farbe && <span aria-hidden className="ui-reiter-punkt" style={{ background: b.farbe }} />}
             {b.label}
           </button>

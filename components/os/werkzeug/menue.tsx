@@ -10,7 +10,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowUpRight, ChevronDown, type LucideIcon } from 'lucide-react';
-import { FARBE as C, SCHRIFT, TYP, ZIEL, ECKE, MIKRO } from '@/lib/make-one/design';
+import { FARBE as C, SCHRIFT, TYP, ZIEL, ECKE, MIKRO, WERKZEUG_STIL, WERKZEUG_AKTIV } from '@/lib/make-one/design';
 import {
   werkzeugPunkte, werkzeugAktion, imWerkzeugModus, RUECKWEG_LABEL, RUECKWEG_TITEL, type Werkzeug, type WerkzeugKontext, type PunktAnsicht,
 } from '@/lib/make-one/werkzeuge';
@@ -22,10 +22,13 @@ export type MenueVariante = 'leiste' | 'schiene' | 'blatt';
 export function menueZeileStil(an: boolean, farbe: string, schmal: boolean, kind = false): CSSProperties {
   return {
     display: 'flex', alignItems: 'center', justifyContent: schmal ? 'center' : 'flex-start', gap: 10, minHeight: ZIEL.handy, boxSizing: 'border-box', width: '100%',
-    padding: schmal ? '10px 0' : kind ? '8px 10px 8px 30px' : '9px 10px', borderRadius: 10, textDecoration: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
-    color: an ? farbe : C.inkDim, background: an ? `${farbe}1A` : 'transparent', transition: 'background .2s ease, color .2s ease, box-shadow .2s ease',
+    padding: schmal ? '10px 0' : kind ? '8px 10px 8px 30px' : '9px 10px', borderRadius: WERKZEUG_STIL ? ECKE.knopf : 10, textDecoration: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
+    transition: 'background .2s ease, color .2s ease, box-shadow .2s ease',
     // „Hier bist du“ (31.10., components/os/ui/bereich-farbe.tsx): derselbe Ring wie bei jeder aktiven Wahl — innen, sonst schneidet die Leiste ihn ab.
-    ...(an ? { boxShadow: `inset 0 0 0 2px ${farbe}, 0 0 14px ${farbe}2E` } : {}),
+    // Im Werkzeug-Stil (Graphit) statt Ring und Schein eine ruhige Fläche in voller Tinte — wie in einem modernen Werkzeug.
+    ...(WERKZEUG_STIL
+      ? (an ? WERKZEUG_AKTIV : { color: C.inkDim, background: 'transparent' })
+      : { color: an ? farbe : C.inkDim, background: an ? `${farbe}1A` : 'transparent', ...(an ? { boxShadow: `inset 0 0 0 2px ${farbe}, 0 0 14px ${farbe}2E` } : {}) }),
     fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: an ? 600 : 500,
   };
 }
@@ -37,6 +40,12 @@ export function menueZeileStil(an: boolean, farbe: string, schmal: boolean, kind
  */
 export function MenueSymbol({ icon: S, farbe, an, klein = false }: { icon: LucideIcon; farbe: string; an: boolean; klein?: boolean }) {
   const m = klein ? 22 : 26;
+  if (WERKZEUG_STIL) return (
+    <span aria-hidden className="wz-symbol" style={{ width: m, height: m, flex: '0 0 auto', display: 'grid', placeItems: 'center',
+      color: an ? C.ink : C.inkLeise, transition: 'color .2s ease' }}>
+      <S size={klein ? 15 : 17} strokeWidth={an ? 1.9 : 1.6} />
+    </span>
+  );
   return (
     <span aria-hidden className="wz-symbol" style={{ width: m, height: m, flex: '0 0 auto', borderRadius: klein ? 6 : 8, display: 'grid', placeItems: 'center', boxSizing: 'border-box',
       background: `${farbe}${an ? '24' : '12'}`, border: `1px solid ${farbe}${an ? '66' : '2E'}`, color: farbe, opacity: an ? 1 : 0.9, transition: 'background .2s ease, border-color .2s ease' }}>
