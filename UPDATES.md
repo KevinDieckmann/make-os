@@ -30,6 +30,14 @@ Brain als Sonnensystem, Stimme Conrad (Abschnitt darunter), zweites Nachfassen b
 **Rückweg:** `git push -f origin vor-update-2312:main` nur nach Rücksprache (Daten bleiben lesbar, Probe „Rückweg“ ✓). Stimme allein aus: Zeile `MAKE_OS_STIMME_AZURE_KEY`
 aus der `.env`, `docker compose up -d` — dann spricht wieder das Gerät.
 
+### Prüfstand 24.12. abends (Mac, Zweig `manni`, Stand d383b8886) — gilt für den Upload
+- Update-Probe 35ad526ef → d383b8886: **VERLUSTFREI: ja**, 0 echte Abweichungen, 38 erlaubt, Bestände 190 → 195 (`probe-2412r.md`).
+- vitest der berührten Bereiche (Reha, Privat-Vault, Rückschau, Gesundheit, Leben, Rechte, Verträge, Trennung, Routen, Neuigkeiten): 349/349 grün.
+- Neu seit Stand 9538e0138: Reha betreuen (Erinnerungen, Termine/Rezept, Arzt-Zettel, Tagebuch per Sprache, Schübe, Schmerz), eigener Privat-Vault, Bilder Wirkung/Jahr.
+  Echtes Modell: „Wie lief meine Reha diese Woche?“ → `gesundheit_lage`, Bild auf der Bühne. Sicherheit: Privat-Vault folgt keinen Verknüpfungen, Business-Sicht gesperrt.
+- **Neu am Server, nur auf Kevins Wort:** `MAKE_VAULT_PRIVAT_DIR` in der `.env`, Einhängen in compose, Ordner in `deploy/sicherung.sh`. Offen: Privat-Vault liegt wie der
+  heutige Vault unverschlüsselt auf dem Server — Entscheidung vor dem Einschalten.
+
 ### Prüfstand 24.12. (Mac, Zweig `manni`, Stand 9538e0138) — gilt für den Upload
 - tsc 0 Fehler · Lint 0 Fehler · vitest 1.188 Dateien / 16.685 Tests grün (3 übersprungen).
 - Update-Probe 35ad526ef → Upload-Stand: **VERLUSTFREI: ja** (`probe-2412q.md`).

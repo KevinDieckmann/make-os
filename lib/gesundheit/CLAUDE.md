@@ -178,6 +178,8 @@ Inhaber: „Routinen etc. müssen sauberst über Manni laufen, auch Meilensteine
   Liste von Körperstellen** (Wortliste in `tests/privat-neutral.test.ts`). Geteilte Ansicht ohne Auslöser/Notiz. Rechnungen rein in `reha.ts` (`schmerzZuletzt`,
   `schuebeAktuell`, `schubZeile`; Zettel-Abschnitt „Schübe im Zeitraum“, Schmerz je Einheit unter „Übungen“) — nur Eingetragenes, nie eine Schwelle, die bewertet.
   Karten `reha_schub` (neu) und `schmerz`/`schwierigkeit`/`umfang` an `erholung_einheit` · `reha_tagebuch` (dort nur bei GENAU einem Programm).
+  Das Bild `reha-woche` trägt dazu `schmerz` (Mittel der eingetragenen Werte der Woche, nur mit ≥ 1 Wert) und `schub` (der offene, nur Beginn + Stärke) aus `rehaKoerper` —
+  nie rot, keine Bewertung, ohne Einträge fehlen beide Zeilen.
 
 
 ## Wirkung & Jahr (24.12.; Wächter `tests/manni-wirkung.test.ts`)
