@@ -31,7 +31,9 @@ beforeAll(async () => {
   await kontenSaeen();
   m = modellFake();
 });
-afterAll(() => { m?.zurueck(); rmSync(ordner, { recursive: true, force: true }); });
+// 24.12.: Läufe der Morgen-Route buchen den KI-Verbrauch nach der Antwort — erst kurz warten, sonst räumt der Test den Ordner unter dem
+// laufenden Schreiben weg (unbehandelte Ablehnung ENOENT im vollen Lauf).
+afterAll(async () => { m?.zurueck(); await new Promise(r => setTimeout(r, 750)); rmSync(ordner, { recursive: true, force: true }); });
 
 describe('B1 · Protokoll-Rücknahme nur im eigenen Haushalt und in der Sicht des Kontos', () => {
   it('Konto „nur Business“: Privat-Eintrag ohne Person (Fach und Altbestand) → 404; Inhaberin findet ihn (409 ohne Rücknahme)', async () => {
