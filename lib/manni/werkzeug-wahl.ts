@@ -123,16 +123,19 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 18.12. (A7): Liste/Plan/Gerichte lesen zuerst, dann draufsetzen bzw. eine Mahlzeit einplanen.
     werkzeuge: ['einkauf_lage', 'einkauf_setzen', 'essen_planen'] },
   // 18.12. (A7): Familie & Partnerschaft — nur im Modus Privat (lib/manni/modus.ts); „Partner“ meint hier die Partnerschaft.
-  { id: 'familie', muster: W('familie', 'wertsch(ä|ae)tz', 'w(u|ü)nsch', 'zielkarte', 'familienrunde', 'menschen', 'freund', 'kontakte? privat', 'thema f(ü|ue)r', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch'),
+  { id: 'familie', muster: W('familie', 'wertsch(ä|ae)tz', 'w(u|ü)nsch', 'zielkarte', 'familienrunde', 'menschen', 'freund', 'kontakte? privat', 'thema f(ü|ue)r', 'partnerschaft', 'partner(in)?', 'vereinbarung', `dates?${E}`, 'date-idee', `paar${E}`, 'beziehung', 'geburtstag', 'jahrestag', 'wir zwei', 'zweisamkeit', 'paar-?gespräch', 'paargespräch', 'ritual'),
     werkzeuge: ['familie_lage', 'familie_eintrag'] },
   { id: 'kalender', muster: ODER(W('termin', 'kalender', `block${E}`, 'blöcke', 'einplan', `plane?n?${E}`, 'fokuszeit', 'zeitfenster', `uhr${E}`, 'übermorgen', 'nachmittag', 'vormittag', 'absag', 'einlad', 'meeting', 'treffen', 'zeit blocken', 'zeit für', 'zeit fuer',
       // 19.12. (Paket „Kette“): „Anruf am Dienstag um 14:30“, „Rückruf“, „Telefonat“ — der Termin als Karte (termin_vorbereiten mit kontakt) steht dann mit im Zug.
-      'um \\d{1,2}([:.]\\d{2})?', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'telefonat'),
+      'um \\d{1,2}([:.]\\d{2})?', 'r(ü|ue)ckruf', 'zur(ü|ue)ckruf', 'telefonat',
+      // 24.12. (Ausbau Kalender & Planung): Wochenvorschlag/-plan, Serie, Fokuszeit, Abwesenheit, Arbeitsort.
+      'wochen-?vorschlag', 'wochen-?plan', 'woche planen', 'serie', 'jeden (montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|tag|morgen)', 'arbeitsort', 'home-?office'),
       // 19.12.: „Fokusblock“, „Sportblock“, „Arbeitsblock“, „Kundentermin“ — Zusammensetzungen.
       T('\\p{L}{2,}block', '\\p{L}{2,}termin')),
     // 18.12.: Termine lesen und als Karte vorbereiten (anlegen · verschieben · absagen); Wörter absag, einlad, meeting, treffen dazu.
     // 19.12.: termin_brief (Gesprächsvorbereitung per Regel, nur Business — in Privat lehnt die Hülle es ab) direkt nach termine_lesen.
-    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'termin_brief', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen'] },
+    // 24.12. (Ausbau Kalender & Planung): Kalender-Zuordnung und Wochenvorschlag lesen (Aktionen kalender_zuordnen · woche_planen · woche_uebernehmen).
+    werkzeuge: ['termin_vorbereiten', 'termine_lesen', 'termin_brief', 'plan_block', 'kapazitaet_lage', 'termin_verknuepfen', 'kalender_zuordnung_lage', 'wochenvorschlag_lage'] },
   { id: 'aufgaben', muster: W('aufgabe', 'todo', 'to-do', 'erledig', 'projekt', 'unterlage', 'datei', 'dokument', 'überfällig', 'ueberfaellig', 'verschieb', 'priorit', 'zuweis', 'zuständig', 'was steht an', 'abhak', `hak${E}`, 'umhäng', 'umhaeng', 'archivier', 'papierkorb',
       // 19.12.: getrennte Verbform „Hake die Meditation ab“, „Hak das mal ab“.
       `hak(e|t|en)?\\s.{1,60}?\\sab${E}`),
@@ -148,7 +151,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
       'urlaub', 'abwesen', 'einheit', 'business-?frei', 'arbeitsrahmen', 'erinnerung(en)? (aufs|auf das) handy', 'frei ?nehmen', 'freie[rn]? tag', 'feiertag', 'stunden (je|pro|die) woche', 'wochenstunden', 'arbeitszeit', 'zeit (zuordnen|umbuchen|buchen)'), T('\\p{L}{2,}ziel')),
     // A5a (18.12.): Planung und Kapazität lesen.
     // 19.12. (Abdeckung P4): Fokus-Zähler starten/beenden (fokus_schalten, Karte); Ziel/Routine/Kapazität/Soll/Zeit ändern = aktion_vorbereiten.
-    werkzeuge: ['setze_meilenstein', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage', 'fokus_schalten', 'meilenstein_austausch'] },
+    // 24.12.: meilenstein_austausch nach vorn — Notiz/Verlauf/Link am Meilenstein (sonst fiel es bei „Meilenstein … Notiz“ hinter die Grenze 20).
+    werkzeuge: ['setze_meilenstein', 'meilenstein_austausch', 'setze_fokus', 'setze_ziele', 'planung_lage', 'kapazitaet_lage', 'fokus_schalten'] },
   // 18.12.: das Gedächtnis (fakt_merken, frag_gedaechtnis) wohnt hier statt im Kern.
   { id: 'wissen', muster: W('notiz', `brain${E}`, 'vault', 'obsidian', 'protokoll', 'wissen', 'offene frage', 'merk', 'gedächtnis', 'gedaechtnis', 'erinner'),
     // 20.12. (Prüfgespräche): notiz_anlegen an zweiter Stelle — trifft ein Satz vier Bereiche, bekommt jeder nur drei Plätze, und „Leg im Brain eine Notiz an“

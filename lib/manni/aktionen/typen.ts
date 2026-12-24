@@ -49,7 +49,16 @@ export interface AktionDef {
    * `basisStand`, Buchungs-Regeln `stand`). GET derselben Route (mit `abfrage` der Aktion), `pfad` mit Punkt (z. B. `dokument.stand`). Wie bei
    * `stand`: beim Vorbereiten festgehalten, beim Ja mitgeschickt (geändert → 409), ohne festgehaltenen Stand wird nichts ausgeführt.
    */
-  standDokument?: { pfad: string };
+  standDokument?: {
+    pfad: string;
+    /**
+     * 24.12. (Ausbau Kalender & Planung): die Route trägt keinen Stand (z. B. eigene Bezeichnungen) — dann zählt ein Fingerabdruck des Werts am Pfad.
+     * Beim Ja liest der Katalog ihn neu und vergleicht selbst (geändert → 409, nichts ausgeführt), weil die Route ihn nicht prüft.
+     */
+    fingerabdruck?: true;
+    /** 24.12.: „vorher“ an der Karte aus dem gelesenen Wert (nur Anzeige, rein, mit den Feldern der Aktion). */
+    vorher?: (wert: unknown, f: Record<string, unknown>) => string;
+  };
   /**
    * 19.12. (Abdeckung Finanzen): Abfrage-Teil der Adresse — beim SCHREIBEN und beim Lesen des Stands (z. B. `sicht=business`: die Route filtert
    * dann serverseitig auf den Business-Teil, Privates → 403/404). Ein `stand.abfrage` geht für das Lesen vor.

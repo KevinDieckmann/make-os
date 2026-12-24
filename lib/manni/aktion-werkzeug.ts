@@ -60,6 +60,12 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   // 19.12. (Abdeckung P4 Kalender/Aufgaben/Planung, lib/manni/aktionen/planung.ts): Ziel ändern/abschließen/archivieren (Route steht oben),
   // Routine anlegen/ändern, Kapazität, Fokus-Soll, Zeit umbuchen/zuordnen — alle intern, im Bereich des Modus.
   '/api/state/routinen': () => import('@/app/api/state/routinen/route'),
+  // 24.12. (Ausbau Kalender & Planung, lib/manni/aktionen/planung.ts): Kalender zuordnen, Wochenvorschlag planen/übernehmen, eigene Bezeichnungen,
+  // Rituale (nur Privat) — alle nur per Sitzung (keine Zeile in lib/manni/innen.ts).
+  '/api/state/kalender-einstellungen': () => import('@/app/api/state/kalender-einstellungen/route'),
+  '/api/planung/wochenvorschlag': () => import('@/app/api/planung/wochenvorschlag/route'),
+  '/api/state/labels': () => import('@/app/api/state/labels/route'),
+  '/api/state/rituale': () => import('@/app/api/state/rituale/route'),
   '/api/kapazitaet': () => import('@/app/api/kapazitaet/route'),
   '/api/fokus/steuerung': () => import('@/app/api/fokus/steuerung/route'),
   '/api/state/zeit': () => import('@/app/api/state/zeit/route'),
@@ -176,7 +182,7 @@ async function standLesen(def: AktionDef, felder: Record<string, unknown>, perso
 }
 
 /** 19.12. (Abdeckung Finanzen): der Stand des GANZEN Bestands (`standDokument`), wie ihn die Oberfläche bekommt — oder ein Fehlersatz. */
-async function dokumentStandLesen(def: AktionDef, person: string, felder: Record<string, unknown> = {}): Promise<{ ok: true; stand: string } | { ok: false; fehler: string }> {
+async function dokumentStandLesen(def: AktionDef, person: string, felder: Record<string, unknown> = {}): Promise<{ ok: true; stand: string; wert?: unknown } | { ok: false; fehler: string }> {
   if (!def.standDokument) return { ok: false, fehler: 'Kein Stand nötig.' };
   const r = await wieKlick(def.route, 'GET', person, undefined, ausFeldern(def.abfrage, felder));
   if (r.status >= 400) return { ok: false, fehler: String(r.json.fehler ?? r.json.error ?? `Nicht lesbar (${r.status}).`) };
@@ -186,6 +192,11 @@ async function dokumentStandLesen(def: AktionDef, person: string, felder: Record
     let knoten: unknown = r.json;
     for (const teil of pfad.split('.')) knoten = knoten && typeof knoten === 'object' ? (knoten as Record<string, unknown>)[teil] : undefined;
     if (typeof knoten === 'string' && knoten) return { ok: true, stand: knoten };
+    // 24.12.: ohne Stand der Route ein Fingerabdruck des Werts (der Katalog vergleicht ihn beim Ja selbst).
+    if (def.standDokument.fingerabdruck && knoten !== undefined) {
+      const { createHash } = await import('node:crypto');
+      return { ok: true, stand: `fp:${createHash('sha256').update(JSON.stringify(knoten)).digest('hex').slice(0, 32)}`, wert: knoten };
+    }
   }
   return { ok: false, fehler: 'Dafür gibt es noch keinen Bestand (kein Stand lesbar) — erst in der Oberfläche anlegen.' };
 }
@@ -283,6 +294,7 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   let stand: string | undefined;
   let eintragTitel: string | undefined;
   let eintrag: Record<string, unknown> | undefined;
+  let vorherText: string | undefined;
   if (p.def.stand) {
     const s = await standLesen(p.def, p.felder, person);
     if (!s.ok) return fehlschlag('eingabe', s.fehler);
@@ -293,6 +305,7 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
     const s = await dokumentStandLesen(p.def, person, p.felder);
     if (!s.ok) return fehlschlag('eingabe', s.fehler);
     stand = s.stand;
+    if (p.def.standDokument.vorher && s.wert !== undefined) vorherText = p.def.standDokument.vorher(s.wert, p.felder).slice(0, 1200);
   }
   // 18.12. (Bank-Härtung): Geld/Außenwirkung auf Rechnung oder Angebot → Betrag, Empfänger, Nummer, Fälligkeit an die Karte — aus demselben
   // Datensatz (mit Stand: dessen Stand gilt beim Ja). Nicht lesbar → keine Karte.
@@ -319,7 +332,7 @@ async function vorbereiten(input: Record<string, unknown>, _origin: string, pers
   // bzw. mit Geld nimmt dann kein Ja per Wort an (`jaPerWort`), nur den Klick auf genau diese Karte.
   const fremd = kontext?.zoe?.fremdGelesen === true;
   const v = await lege({
-    werkzeug: AKTION_WERKZEUG, gruppe: 'manni', titel: fremd ? `Prüfen · ${p.def.titel}` : p.def.titel, nachher,
+    werkzeug: AKTION_WERKZEUG, gruppe: 'manni', titel: fremd ? `Prüfen · ${p.def.titel}` : p.def.titel, nachher, ...(vorherText ? { vorher: vorherText } : {}),
     eingabe: { aktion: p.def.id, felder: p.felder, kennung, ...(stand ? { stand } : {}), ...(fremd ? { fremd: true, wirkung: p.def.wirkung } : {}) },
     person, quelle: 'gespraech', bezug: { art: 'manni', id: kennung },
     // 19.12. (Runde 2): die Rechteklasse der Wirkung steht an der Karte — die Oberfläche zeigt den Chip („geht nach außen“, „Geld“, „Löschen“) und
@@ -385,6 +398,11 @@ export const MANNI_STAPEL_ART: StapelArtFreigabe = {
     if (stand && p.def.stand && brauchtGeldZeile(p.def)) {
       const jetzt = await standLesen(p.def, p.felder, person).catch(() => null);
       if (!jetzt?.ok || jetzt.stand !== stand) { await loslassen(v.id); return { ok: false, status: 409, fehler: 'Der Datensatz hat sich seit dem Vorbereiten geändert — Betrag oder Empfänger stimmen evtl. nicht mehr. Nichts ausgeführt; bitte neu vorbereiten.' }; }
+    }
+    // 24.12.: ein Fingerabdruck statt eines Stands der Route — die Route prüft ihn nicht, also hier: geändert seit dem Vorbereiten → 409.
+    if (stand && p.def.standDokument?.fingerabdruck) {
+      const jetzt = await dokumentStandLesen(p.def, person, p.felder).catch(() => null);
+      if (!jetzt?.ok || jetzt.stand !== stand) { await loslassen(v.id); return { ok: false, status: 409, fehler: 'Das hat sich seit dem Vorbereiten geändert — die Karte zeigt nicht mehr den heutigen Stand. Nichts ausgeführt; bitte neu vorbereiten.' }; }
     }
     try { r = await aktionAusfuehren(p.def, p.felder, kennung, person, opt?.sitzung === true, stand); }
     catch (e) { await loslassen(v.id); throw e; }
