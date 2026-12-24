@@ -2209,6 +2209,12 @@ html[data-mission='an'][data-vision-lage='arbeit'] .mission-dock, html[data-miss
 
   /* Der Kopf wird ruhig: kein Glas, keine breite Suche (Lupe bleibt, ⌘K bleibt) — links sitzt der Modus-Schalter. */
   html[data-vision-ansicht='klar'] .wachstum-kopf, html[data-vision-ansicht='klar'] .wachstum-kopf:hover { background: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* (24.12., Durchlauf) Auf Arbeitsseiten rollt der Inhalt unter dem freien Kopf durch — Schalter und Symbole lagen dann über Text. Ein weicher
+     Schleier hinter dem Kopf (oben dicht, unten auslaufend) hält ihn lesbar; auf der Ruhe von Vision Control (Erde) bleibt er ganz frei. */
+  html[data-vision-ansicht='klar']:not(:has(.vision-ruhe)) .wachstum-kopf, html[data-vision-ansicht='klar']:not(:has(.vision-ruhe)) .wachstum-kopf:hover {
+    background: linear-gradient(180deg, var(--klar-glas) 0%, var(--klar-glas) 62%, transparent 100%);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%); }
   html[data-vision-ansicht='klar'] .wachstum-kopf-suche { display: none !important; }
   html[data-vision-ansicht='klar'] .wachstum-kopf-lupe { display: block; }
   html[data-vision-ansicht='klar'] .wachstum-kopf-innen { max-width: none; padding-left: 300px; }

@@ -165,7 +165,7 @@ export function SeilBand({ ansicht, heute, fokus, onFokus, onBlaettern, onBreite
                   <>
                     <Link href={s.link ?? '#'} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0, flex: '0 1 auto', color: C.ink, textDecoration: 'none', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, fontWeight: 700 }} title={`Ziel „${s.titel}“ öffnen`}>
                       <Target size={14} color={s.farbe} aria-hidden style={{ flex: '0 0 auto' }} />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.titel}</span>
+                      <span title={s.titel} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.titel}</span>
                     </Link>
                     <span style={{ fontFamily: SCHRIFT.display, fontSize: 12, color: C.inkDim, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', flex: '0 0 auto' }}>
                       {prozent(s.fortschritt)}{s.ist ? ` · ${s.ist}` : ''} · {s.fertig}/{s.straenge.length} fertig{blockiert ? ` · ${blockiert} wartet` : ''}{s.ankerArt === 'frist' ? ` · Frist ${kurz(s.anker)}` : ''}{s.ueberfaellig ? ' (überschritten)' : ''}

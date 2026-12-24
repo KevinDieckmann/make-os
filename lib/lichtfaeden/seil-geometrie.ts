@@ -39,7 +39,7 @@ export const SEIL_FORM = {
    * schmal (unter 520 px zeigt Seil.tsx ohnehin das Handy-Seil). Die Zeit-Fläche rechts behält mindestens `zeitMin` px. `einzug` =
    * Einzug der Spur-Zeilen unter dem Ziel-Kopf, `luft` = Abstand der Zeile zur Zeit-Fläche.
    */
-  spalte: { breit: 208, mittel: 172, schmal: 136, ab: { breit: 980, mittel: 720 }, zeitMin: 200, einzug: 10, luft: 12 },
+  spalte: { breit: 256, mittel: 188, schmal: 136, ab: { breit: 980, mittel: 720 }, zeitMin: 200, einzug: 10, luft: 12 },
   /**
    * Zeit-Achse über der Bühne in zwei Zeilen (Abnahme 15.10. C3: „HEUTE“ lag über „Okt“): oben die Monatsnamen, darunter versetzt
    * „HEUTE“ — die Zeilen überlappen nie. `zeichen` = geschätzte Breite je Zeichen (px), `luft` = Mindestabstand zweier Monatsnamen,
