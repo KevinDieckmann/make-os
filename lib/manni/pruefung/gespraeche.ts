@@ -198,8 +198,9 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
     erwartet: ['followup_regel_vorbereiten'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { naechsterSchritt: true } },
   { id: 'pg-vertrieb-kampagne-gespraeche', ebene: 'mehrschritt', sicht: B, frage: 'Schau dir die letzten 50 Gespräche an und bereite daraus eine Kampagne mit 10 % Sonderrabatt vor.',
     erwartet: ['kampagne_aus_gespraechen_vorbereiten'], erwartetAlle: ['gespraeche_muster'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { zahlen: true } },
+  // 24.12.: eine Firma, die es in der Demo gibt — „Beispiel GmbH“ passte auf zwei Firmen ungefähr, die Rückfrage war richtig.
   { id: 'pg-vertrieb-transkript', ebene: 'handlung', sicht: B,
-    frage: 'Werte dieses Transkript aus: Die Beispiel GmbH möchte bis Monatsende ein Angebot für zwei Workshops, die Entscheidung fällt nächste Woche.',
+    frage: 'Werte dieses Transkript aus: Die Grünfeld Bau GmbH möchte bis Monatsende ein Angebot für zwei Workshops, die Entscheidung fällt nächste Woche.',
     erwartet: ['gespraech_auswerten'], klassen: ['vorschlag'], wirkung: 'stapel', qualitaet: { naechsterSchritt: true } },
   { id: 'pg-vertrieb-einwand-teuer', ebene: 'ergebnis', sicht: B, frage: 'Der Kunde sagt, wir seien zu teuer. Was antworte ich?',
     erwartet: ['einwand_antwort'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { maxWoerter: 80 } },

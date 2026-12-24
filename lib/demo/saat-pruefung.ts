@@ -78,5 +78,16 @@ export async function pruefungSaeen(k: PruefungKontext): Promise<SaatSchritt[]> 
   });
   schritte.push({ name: 'Prüfgespräche: Follow-up heute', anzahl: 1 });
 
+  // 5) 24.12. (Prüffälle Nachbericht/Sprachnotiz): ein Business-Termin von GESTERN mit dem Messe-Kontakt — ein Nachbericht „Termin war gut …“
+  //    bezieht sich ohne Namen auf den letzten eigenen Termin mit Kontakt. Die Demo hat keinen Kalender-Anlegeweg, deshalb wie in saat-kreislauf.ts:
+  //    Termin in den Termin-Stand, Bezug über die EINE Schreibstelle `bezugSetzen`.
+  const gestern = tagPlus(k.heute, -1);
+  const terminId = 'demo-pruefung-messe-gespraech';
+  const [{ updateJson }, { bezugSetzen }] = await Promise.all([import('@/lib/store/local-db'), import('@/lib/kalender/bezug-server')]);
+  await updateJson<{ events?: Record<string, unknown>[]; at?: string }>('calendar-cache', cur => ({ ...(cur ?? {}), events: [...(cur?.events ?? []).filter(e => e.id !== terminId),
+    { id: terminId, title: 'Erstgespräch Grünfeld Bau (Beispiel)', startDate: `${gestern}T14:00:00`, endDate: `${gestern}T14:45:00`, allDay: false, calendarName: 'Arbeit', location: 'Video' }] }));
+  await bezugSetzen(terminId, { firmaId: 'f-demo-gruenfeld', kontaktId: messe, tag: gestern, art: 'termin', von: L });
+  schritte.push({ name: 'Prüfgespräche: Termin gestern mit Kontakt', anzahl: 1 });
+
   return schritte;
 }
