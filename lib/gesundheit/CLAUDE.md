@@ -106,6 +106,28 @@ mit einstellbar sein.“
 - Erholungs-Ziele und Fokus-Satz liegen bewusst im Art.-9-Bestand, nicht in `ziele-eigen`/`fokus-eigen`. Wächter `tests/erholung-{modell,route,ueberall}.test.ts`,
   Messlatte-Marke `erholung--kevin`.
 
+## Gesundheit an Manni — Pläne, Check-ins, Bilder (24.12., Branch `manni`, nur lokal)
+Inhaber: „Routinen etc. müssen sauberst über Manni laufen, auch Meilensteine, Planung, Reha.“
+- **Gesundheitspläne** liegen ADDITIV im Erholungs-Bestand `erholung--<person>` (Feld `plaene` optional; fehlt es, rechnet alles bit-gleich — kein neuer Bestand,
+  keine neue Route): Art `reha` · `wiedereinstieg` · `ziel`, Stufen (Name, `bis`, Kriterium, optional Programm, `erledigtAm`), Check-ins je Tag einmal (Befinden/
+  Belastbarkeit 1–5, Notiz), Abstand `checkinAlleTage`, Haken `abgestimmt`, Status. Schritte `plan` · `plan-stufe` · `plan-stufe-weg` · `plan-checkin`, `weg` mit
+  `liste: 'plaene'`; Grenzen 20 Pläne · 20 Stufen · 400 Check-ins (413, nie gekürzt). Lage NUR in `lib/gesundheit/plan-lage.ts` (aktuelle Stufe, überfällig, nächster
+  Check-in = letzter bzw. Start + Abstand — gerechnet, nie gespeichert); `ErholungSicht.plaene`. Geteilte Ansicht (`erholungFuerBetrachter`) ohne Check-in-Notizen.
+- **Medizinische Grenze:** Manni strukturiert, erinnert, zeigt — keine Diagnose, kein Behandlungs- oder Belastungsrat. Stufen und Fristen nur so, wie die Person bzw.
+  ihre Therapie sie vorgibt; jede Plan-Karte und jedes Plan-Bild trägt `PLAN_HINWEIS` („mit Ärztin/Arzt bzw. Therapie abstimmen“). Nie Beschwerden/Diagnosen in
+  Code, Prompts, Beispielen oder Tests (Wächter in `tests/manni-gesundheit.test.ts`).
+- **Karten** (lib/manni/aktionen/privat.ts, alle in `PRIVAT_GESUNDHEIT` = Einwilligung (b), nur die Person selbst per Sitzung, Stand/409):
+  `gesundheitsplan_anlegen` · `_stufe` · `_checkin` · `_status`, `erholung_programm_aendern` (Stufe, Status, je Woche, Tage), `erholung_behandlung`,
+  `erholung_behandlung_termin` (selber Tag → derselbe Termin). `privat-aufloesen.ts` prüft die Kennungen im EIGENEN Bestand (`BEZUG_ERHOLUNG`) vor der Karte.
+- **Lesen:** `gesundheit_lage` (lib/manni/gesundheit-werkzeuge.ts, Gruppe `gesundheit`, nur Modus Privat, nur die eigene Person — auch bei geteilter Gesundheit nie
+  die andere): `woche` (Schlaf, Recovery, Strain aus `vitals--<person>`, Routinen, Erholung) · `plaene` · `routinen` (Raster) · `behandlungen`.
+- **Bilder** (lib/manni/antwort-bild-gesundheit.ts, Prüfstelle `gesundheitBildAus`, eingehängt in `antwortBildAus`): `gesundheitsplan` (Reha/Wiedereinstieg als Leiste,
+  Ziel als Pfad), `raster`, `gesundheit-woche` — NUR Zahlen, Tage, Kennungen und feste Wörter (Stufe 1 …, Routine 1 …), nie Titel/Namen/Notizen; Rot nur für Überfälliges.
+  Zeichner `components/os/manni/AntwortBildGesundheit.tsx`, Erklärungen `lib/erklaerungen/manni-gesundheit.ts`. Ohne Einwilligung (b) wird das Werkzeug gar nicht
+  angeboten — es gibt dann kein Bild, nur den ruhigen Hinweis auf Einstellungen › Datenschutz › Gesundheit.
+- Oberfläche: Karte „Gesundheitspläne“ in Gesundheit › Erholung (Kachel `plaene`). Prüfgespräche `PRUEF_GESPRAECHE_PRIVAT` (eigene Liste, Sicht Privat).
+  Tests: `tests/gesundheitsplan-modell.test.ts`, `tests/manni-gesundheit.test.ts`, `tests/manni-gesundheit-bild-zeichnen.test.ts`, `tests/manni-pruefgespraeche-privat.test.ts`.
+
 ## Ernährung & Einkauf zu zweit (seit 26.09.2026, online)
 - Modell `lib/ernaehrung/modell.ts` (rein): Profile je Person (Konto = nur selbst, Gast = Haushalt), Stammliste
   (bevorzugte Lebensmittel + Hinweis), Vorrat, Gerichte (Rezepte), Plan + `planGerichte`, Einkauf mit Menge/Kategorie/

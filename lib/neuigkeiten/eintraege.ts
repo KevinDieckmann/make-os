@@ -57,6 +57,10 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: '„Wie war mein Tag?“ oder „Was ist heute noch offen?“: Manni zählt auf, was erledigt ist, was offen ist und was morgen ansteht — auch schon am Nachmittag.', bereich: 'alle', weg: '/os/manni' },
         { text: '„Schreib ihm eine Mail mit meinem Buchungslink“: Manni holt den Link eurer eigenen Buchungsseite und setzt ihn in den Entwurf. In der Power Hour legt er auf Zuruf auch gleich den Folgetermin als Karte hin.', bereich: 'business', weg: '/os/manni' },
         { text: 'Nach einem gewonnenen Deal erinnert Manni daran, nach einer Empfehlung zu fragen. Bleibt ein Angebot fünf Tage ohne Antwort, liegt eine Nachfass-Karte bereit.', bereich: 'business', weg: '/os/markttraktion' },
+        { text: 'Gesundheitspläne im Bereich Privat: Reha, Wiedereinstieg oder ein Gesundheitsziel mit Stufen, Zieldatum und Check-ins — so, wie ihr es mit eurer Therapie festgelegt habt. Zu finden unter Gesundheit › Erholung.', bereich: 'privat', weg: '/os/gesundheit?s=erholung' },
+        { text: '„Wie geht es mir diese Woche?“: Manni zeigt Schlaf, Recovery, Routinen und Erholung der Woche als Bild — nur eure eigenen Werte und nur mit eurer Einwilligung „An die KI geben“.', bereich: 'privat', weg: '/os/manni' },
+        { text: '„Zeig meine Routinen“ zeigt die Woche als Raster mit Serie; „Wo stehe ich in meinem Reha-Plan?“ zeigt die Stufen als Weg mit dem nächsten Check-in.', bereich: 'privat', weg: '/os/manni' },
+        { text: 'Per Zuruf als Karte: Plan anlegen, Stufe abhaken, Check-in eintragen, Programm anpassen, Behandlungstermin eintragen. Geschrieben wird erst nach eurem Ja. Manni stellt keine Diagnose und gibt keinen Behandlungsrat.', bereich: 'privat', weg: '/os/manni' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Am Handy steht das Gespräch mit Manni im Mittelpunkt: Eingabe und Mikrofon unten fest, Ergebnisse kommen als Blatt von unten.', bereich: 'alle', weg: '/os/manni' },
