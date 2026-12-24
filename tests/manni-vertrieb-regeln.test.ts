@@ -35,6 +35,10 @@ describe('Systemauftrag Vertrieb', () => {
     expect(s).toMatch(/Verlangt der Schritt ein Pflichtfeld, das nicht genannt wurde/);
     expect(s).toMatch(/Nachfassen in drei Werktagen/);
   });
+  it('Privat ohne Einwilligung (b): ruhiger Hinweis mit Weg statt Vermutung (24.12.)', () => {
+    expect(s).toMatch(/nicht an dich freigegeben \(Einwilligung „An die KI geben“\)/);
+    expect(s).toMatch(/!o\.gesundheit && space === 'privat'/);
+  });
   it('Karten nicht einzeln aufzählen, auch außerhalb von Vision Control (24.12.)', () => {
     expect(s).toMatch(/die Karten nicht einzeln aufzählen \(der Stapel zeigt sie\)/);
   });

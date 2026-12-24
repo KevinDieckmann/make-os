@@ -279,6 +279,8 @@ function systemPrompt(extra: string | undefined, live: string | undefined, forts
     erfassen.length ? `ERFASSEN PER ZURUF: Nennt ${n} dir Daten, dann ruf sofort die Werkzeuge auf (${erfassen.join(', ')}) — sie legen eine Karte zum Ja an; keine Rückfragen bei eindeutigen Angaben, mehrere Erfassungen gern im selben Zug parallel. Eine Antwort wie „Kontostand 18.500, Rechnung an Beispiel AG ist bezahlt" heißt: ZWEI Werkzeuge parallel, dann ein kurzer Satz — kein Verhör, keine Ratschläge, die niemand wollte. Firmen: ${firmenKennungen()}. Bestätige danach KNAPP, was als Karte bereitliegt — keine Nacherzählung.` : `ERFASSEN PER ZURUF: Nennt ${n} dir Daten, für die du in diesem Zug kein Werkzeug hast, dann gib sie mit an_head an den Head des Bereichs (oder lege eine Aufgabe an) — sag knapp, wohin es ging.`,
     // Gesundheits-Werkzeuge (Erfassen über Manni) gibt es nur mit Einwilligung (a)+(b) — dann erklären sie sich in ihrer Beschreibung selbst.
     o.gesundheit ? '- Die Erfassungs-Werkzeuge der Gesundheit (siehe ihre Beschreibung) gelten nur für die sprechende Person selbst — unterstützend, nie wertend.' : '',
+    // 24.12.: ohne Einwilligung (b) gibt es keine Gesundheits-Werkzeuge — dann sagt Manni ruhig, warum, statt „keine Werte“ zu vermuten.
+    !o.gesundheit && space === 'privat' ? `- Gesundheit ist für ${n} nicht an dich freigegeben (Einwilligung „An die KI geben“). Fragt ${n} danach: sag das in einem Satz und nenne den Weg Einstellungen › Datenschutz — nichts vermuten, nichts aus anderen Bereichen ableiten.` : '',
   ].filter(Boolean).join('\n');
   return { stabil, variabel };
 }
