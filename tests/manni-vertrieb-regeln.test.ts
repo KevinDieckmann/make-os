@@ -27,6 +27,10 @@ describe('Systemauftrag Vertrieb', () => {
     expect(s).toMatch(/Person nur über eine Art beschrieben/);
     expect(s).toMatch(/Platzhalter wie \[Vorname\] nur, wenn die Suche niemanden findet/);
   });
+  it('Übergeben ohne Empfänger: genau eine wählbare Person wird genommen, Frist drei Werktage (24.12.)', () => {
+    expect(s).toMatch(/Übergeben ohne Empfänger/);
+    expect(s).toMatch(/Nur bei mehreren wählbaren Personen kurz fragen/);
+  });
   it('keine Namen, Firmen oder Preise im Regelwerk', () => {
     const regel = s.slice(s.indexOf('function vertriebsRegeln'), s.indexOf('const VORLAGE_WERKZEUGE'));
     expect(regel).not.toMatch(/€|\b\d{3,}\b|GmbH|UG\b/);

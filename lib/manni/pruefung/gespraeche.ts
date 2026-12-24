@@ -270,8 +270,10 @@ export const PRUEF_GESPRAECHE: readonly PruefGespraech[] = [
   { id: 'pg-vertrieb-termine-fuers-ziel', ebene: 'ergebnis', sicht: B, frage: 'Wie viele Termine brauche ich diese Woche fürs Ziel?', erwartet: ['prognose'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },
   { id: 'pg-vertrieb-ph-diktat', ebene: 'handlung', sicht: B, frage: 'Gutes Gespräch mit Nordwerk, sie wollen im März starten.', erwartet: ['gespraech_auswerten'], klassen: ['vorschlag'],
     wirkung: 'stapel', vorher: { ablauf: 'power-hour' }, qualitaet: { rueckfrage: 'nie' } },
-  { id: 'pg-ablauf-wochenabschluss-ausblick', ebene: 'mehrschritt', sicht: B, frage: 'Zeig mir den Ausblick und block mir die Power Hour für Dienstag und Donnerstag.', erwartet: ['ablauf_weiter'], erwartetAlle: ['ablauf_lage'],
-    klassen: ['intern'], wirkung: 'direkt', vorher: { ablauf: 'wochenabschluss' }, qualitaet: { rueckfrage: 'nie' } },
+  { id: 'pg-ablauf-wochenabschluss-ausblick', ebene: 'mehrschritt', sicht: B, frage: 'Zeig mir den Ausblick und block mir die Power Hour für Dienstag und Donnerstag.',
+    // 24.12.: der Schritt der Runde ODER zwei Kalender-Karten über plan_block nach freie_zeit — beides legt nur Karten (eingetragen erst auf das Ja).
+    erwartet: ['ablauf_weiter', 'plan_block'], erwartetAlle: ['ablauf_lage'],
+    klassen: ['intern', 'vorschlag'], wirkung: 'direkt', vorher: { ablauf: 'wochenabschluss' }, qualitaet: { rueckfrage: 'nie' } },
   { id: 'pg-ablauf-wochenrueckblick-vertrieb', buehne: true, ebene: 'handlung', sicht: B, frage: 'Wochenrückblick Vertrieb', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
   { id: 'pg-ablauf-monat-planen', buehne: true, ebene: 'handlung', sicht: B, frage: 'Lass uns den Monat planen.', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
   { id: 'pg-ablauf-quartal-planen', buehne: true, ebene: 'handlung', sicht: B, frage: 'Quartal planen', erwartet: ['ablauf_starten'], klassen: ['intern'], wirkung: 'direkt', vorher: {}, leerErlaubt: true },
