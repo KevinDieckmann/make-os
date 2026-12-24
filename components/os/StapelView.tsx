@@ -41,6 +41,7 @@ import { FreigabeFelder, alleFelder } from './aufgaben/ManniAufgabe';
 import { useSpace } from '@/hooks/useSpace';
 import { SPACE_FARBE } from '@/lib/make-one/space-regeln';
 import { BeispielMarke } from './BeispielMarke';
+import { terminZusatzZeilen, terminFarbeHex } from '@/lib/manni/termin-anzeige';
 import { BEREICH_NAME, bereichGrund, bereichVonVorschlag, type Bereich, type BereichNennt, type BereichOrt, type BereichQuelle } from '@/lib/manni/bereich';
 
 interface Vorschlag { id: string; zeit: string; werkzeug: string; gruppe: string; titel: string; vorher?: string; nachher: string; eingabe: Record<string, unknown>; anlass?: string; /** Aus dem Gespräch oder aus einem Lauf — fürs Etikett des Anlasses. */ quelle?: 'gespraech' | 'lauf'; status: 'offen' | 'in_arbeit' | 'freigegeben' | 'abgelehnt' | 'fehlgeschlagen'; ergebnis?: string; grund?: string; /** Wer entschieden hat (29.09.). */ entschiedenVon?: string; /** Art mit Bezug (lib/manni/stapel-arten.ts), z. B. „aufgabe“. */ bezug?: { art: string; id: string };
@@ -251,6 +252,8 @@ export function StapelView() {
           {/* Art „crm“ (28.09., C7): Text zum Kopieren, Mail-Programm, Sprung in die Markttraktion. */}
           {v.bezug?.art === 'crm' && <CrmStapelDetail v={v} wahl={crmWahl(v)} gewaehlt={crmHaken[v.id]} onWahl={f => setCrmHaken(h => ({ ...h, [v.id]: f }))} />}
           {v.bezug?.art === 'inbox' && <InboxStapelDetail v={v} />}
+          {/* Art „kalender“ (24.12.): Art, Serie, Erinnerung, Sichtbarkeit, Farbe eines Termins lesbar — wie die Route sie einträgt. */}
+          {v.bezug?.art === 'kalender' && <TerminStapelDetail v={v} />}
           {/* Art „mail“ (18.12.): Antwort-Entwurf von Manni — der ganze Text mit Zeilen; Freigeben sendet über das eigene Postfach, „Felder ändern“ ändert nur den Text. */}
           {v.bezug?.art === 'mail' && typeof v.eingabe?.text === 'string' && (
             <div style={{ marginTop: 10 }}>
@@ -429,6 +432,27 @@ function AufgabeVorschlag({ v }: { v: Vorschlag }) {
  * Inbox-Vorschlag (Prüf-Fund 11.10.): `nachher` ist neutral (geht in Prompts) — Titel der Aufgabe und Fälligkeit stehen nur in der Eingabe
  * und werden NUR hier in der Oberfläche gezeigt.
  */
+function TerminStapelDetail({ v }: { v: Vorschlag }) {
+  const e = v.eingabe ?? {};
+  const start = typeof e.start === 'string' ? e.start.slice(0, 10) : '';
+  const zeilen = terminZusatzZeilen(e, start);
+  if (!zeilen.length) return null;
+  const farbe = terminFarbeHex(e.farbe);
+  return (
+    <dl style={{ marginTop: 10, display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 12, rowGap: 4, fontSize: TYP.bedien }}>
+      {zeilen.map(z => (
+        <div key={z.name} style={{ display: 'contents' }}>
+          <dt style={{ color: C.inkLeise }}>{z.name}</dt>
+          <dd style={{ margin: 0, color: C.ink, display: 'flex', alignItems: 'center', gap: 6 }}>
+            {z.name === 'Farbe' && farbe && <span aria-hidden style={{ width: 10, height: 10, borderRadius: 999, background: farbe, flex: '0 0 auto' }} />}
+            {z.wert}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function InboxStapelDetail({ v }: { v: Vorschlag }) {
   const a = v.eingabe?.aufgabe && typeof v.eingabe.aufgabe === 'object' ? v.eingabe.aufgabe as { title?: unknown; dueDate?: unknown } : null;
   const titel = typeof a?.title === 'string' ? a.title : '';
