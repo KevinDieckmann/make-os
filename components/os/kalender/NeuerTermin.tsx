@@ -20,11 +20,15 @@
 // Seit 08.10. (Business-frei, Lücke 7): ein Business-Termin in einer Business-freien Zeit kommt vom Server als 409
 // { businessFrei } zurück — der Dialog fragt „Business-frei — trotzdem?“; erst „Trotzdem anlegen“ schickt
 // `businessFreiBestaetigt: true`. Die Antwort nennt weder Zeiten noch Gründe.
+// Seit 24.12. („Kalender auf höchstem Niveau“, für die Nutzung zu zweit): Reihenfolge Titel · Art · Zeit · Wiederholung · Für wen/Kalender
+// (mit Bereich Privat/Business am Kalender) · Ort · Beschreibung · CRM/Gäste; unter der Zeit Schnellwahl für den Tag (Heute · Morgen ·
+// Nächster Montag) und die Dauer (15 Min. … 2 Std., das Ende wandert) — Regeln rein in lib/kalender/formular.ts.
 
 import { hauch } from '@/lib/make-one/hauch';
 import { useMemo, useState } from 'react';
 import { FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
-import { Knopf, Segmente, feld, LEUCHT, SymbolKnopf } from '../ui';
+import { Knopf, Segmente, Pillen, Chip, feld, LEUCHT, SymbolKnopf } from '../ui';
+import { SPACE_FARBE } from '@/lib/make-one/space-regeln';
 import { Fenster } from '../Fenster';
 import { Wahl, type WahlEintrag } from '../crm/Wahl';
 import { MandatWahl } from '../zeit/MandatWahl';
@@ -38,7 +42,7 @@ import { ART_INFO, TERMIN_ARTEN, ARBEITSORTE, SICHTBARKEIT_LABEL, ERINNERUNG_VOR
 import { ZONEN, gmtText, ausWandzeitIn, STANDARD_ZONE } from '@/lib/kalender/zeitzone';
 import { wiederholungVorlagen, wiederholungBeschreiben, wochentagVon, wochentagNr, WOCHENTAGE, TAG_KURZ, type Wiederholung, type WiederholungFreq } from '@/lib/kalender/wiederholung';
 import { neueTerminUid } from '@/lib/kalender/eingabe';
-import { formularStart, formularErgaenzen, artWechseln, formularFehler, formularAnfrage, entwurfWertvoll, vonAendern, speicherFehlerText, ENTWURF_SCHLUESSEL, type Formular, type Vorgabe } from '@/lib/kalender/formular';
+import { formularStart, formularErgaenzen, artWechseln, formularFehler, formularAnfrage, entwurfWertvoll, vonAendern, speicherFehlerText, DAUER_SCHNELL, dauerMinuten, mitDauer, dauerText, tagSchnell, ENTWURF_SCHLUESSEL, type Formular, type Vorgabe } from '@/lib/kalender/formular';
 import { FarbPunkte, WER_FARBE, useWerLabel, type Wer } from './teile';
 import { FAECHER } from '@/lib/make-one/fach-namen';
 import { TerminVerknuepfen, GaesteWahl, EinladungFrage } from './verknuepfen';
@@ -60,13 +64,15 @@ async function ueberschneidungenHolen(start: string, ende: string): Promise<Uebe
   } catch { return []; }
 }
 
-export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, kalender, kalenderStandard, bereich, onZu, onAngelegt }: {
+export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, kalender, kalenderStandard, bereich, bereichVonKalender, onZu, onAngelegt }: {
   vorgabe: Vorgabe; heute: string; standardDauer: number; fokusDauer?: number;
   kalender: { name: string; wer: Wer; schreibbar: boolean; farbe?: string; quelle?: 'google' | 'icloud' | 'google-zusatz' }[];
   /** Welcher Kalender gehört wem (Einstellungen) — für die Farbe „Standard“. */
   kalenderStandard?: Partial<Record<Wer, string>>;
   /** Aktiver Bereich der Kalenderseite: im Business-Bereich ist der Standard der Google Kalender der Person (03.10.), sofern verbunden. */
   bereich?: 'privat' | 'business';
+  /** Bereich eines Kalenders (Kalender-Einstellungen, `spaceVonKalender`) — zeigt am Kalender „Privat“/„Business“. Ohne: keine Anzeige. */
+  bereichVonKalender?: (name: string) => 'privat' | 'business';
   onZu: () => void; onAngelegt: (was: { uid?: string; aufgabeId?: string; gaeste?: number; hinweis?: string }) => void;
 }) {
   const WER_LABEL = useWerLabel(); // Namen der Fächer aus den Konten (14.10.) — nie fest im Code
@@ -237,6 +243,17 @@ export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, ka
           ? <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: TYP.bedien, color: C.inkDim, paddingBottom: 10 }}><input type="checkbox" checked={f.aufgabe.mitZeit} onChange={e => setF({ ...f, ganztags: false, aufgabe: { ...f.aufgabe, mitZeit: e.target.checked } })} /> mit Uhrzeit</label>
           : art !== 'arbeitsort' && <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: TYP.bedien, color: C.inkDim, paddingBottom: 10 }}><input type="checkbox" checked={f.ganztags} onChange={e => setF({ ...f, ganztags: e.target.checked, bisTag: f.tag, erinnerungen: e.target.checked ? [] : f.erinnerungen })} /> ganztägig</label>}
       </div>
+      {/* Schnellwahl (24.12.): Tag mit einem Tipp, Dauer wie bei Google — das Ende wandert, der Anfang bleibt (lib/kalender/formular.ts). */}
+      <div style={{ display: 'grid', gap: 6 }}>
+        <Pillen einzeilig liste={tagSchnell(heute).map(t => ({ id: t.id, label: t.label }))} aktiv={tagSchnell(heute).find(t => t.tag === f.tag)?.id ?? null}
+          onWahl={id => { const t = tagSchnell(heute).find(x => x.id === id)?.tag; if (t) setF({ ...f, tag: t, bisTag: f.bisTag < t || !f.ganztags ? t : f.bisTag }); }} />
+        {!f.ganztags && art !== 'aufgabe' && art !== 'arbeitsort' && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={beschr}>Dauer · {dauerText(dauerMinuten(f))}</span>
+            <Pillen einzeilig liste={DAUER_SCHNELL.map(d => ({ id: String(d), label: dauerText(d) }))} aktiv={String(dauerMinuten(f))} onWahl={d => setF({ ...f, ...mitDauer(f, Number(d)) })} />
+          </div>
+        )}
+      </div>
 
       {/* Wiederholung (nicht für Aufgaben — die haben ihre eigene Serie im Aufgaben-Modell) */}
       {art !== 'aufgabe' && (
@@ -256,7 +273,7 @@ export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, ka
                 <div role="group" aria-label="Wochentage" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                   {WOCHENTAGE.map(t => { const an = (w.tage ?? []).includes(t); return (
                     <button key={t} type="button" aria-pressed={an} onClick={() => { const tage = an ? (w.tage ?? []).filter(x => x !== t) : [...(w.tage ?? []), t]; setW({ tage: tage.length ? tage : [t] }); }}
-                      style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 700, background: an ? LEUCHT.puls : hauch(.06), color: an ? '#0b0b0c' : C.inkDim }}>{TAG_KURZ[t]}</button>
+                      style={{ width: 34, height: 34, borderRadius: '50%', border: 'none', cursor: 'pointer', fontSize: TYP.bedien, fontWeight: 700, background: an ? LEUCHT.puls : hauch(.06), color: an ? C.grund : C.inkDim }}>{TAG_KURZ[t]}</button>
                   ); })}
                 </div>
               )}
@@ -277,6 +294,24 @@ export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, ka
               <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>{wiederText}</span>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Kalender + Farbe */}
+      {art !== 'aufgabe' && (
+        <div style={{ display: 'grid', gap: 6 }}>
+          <span style={beschr}>Für wen · Kalender · Farbe</span>
+          <div style={zeile}>
+            <Segmente liste={(WER_LABEL.belegt.includes(f.wer) ? WER_LABEL.belegt : [...WER_LABEL.belegt, f.wer]).map(x => ({ id: x, label: WER_LABEL[x] }))} aktiv={f.wer} onWahl={x => setF({ ...f, wer: x, kalender: '' })} />
+            {schreibbar.length > 0 && (
+              <select value={f.kalender} onChange={e => setF({ ...f, kalender: e.target.value })} aria-label="Kalender" style={{ ...eingabe, width: 'auto' }}>
+                <option value="">{kalStandardName ? `${kalStandardName} (Standard)` : `Standard für ${WER_LABEL[f.wer]}`}</option>
+                {schreibbar.map(k => <option key={k.name} value={k.name}>{k.name}{k.quelle === 'google' ? ' · Google' : ''}</option>)}
+              </select>
+            )}
+            {bereichVonKalender && kalName && (() => { const b = bereichVonKalender(kalName); return <Chip farbe={SPACE_FARBE[b]}>{b === 'business' ? 'Business' : 'Privat'}</Chip>; })()}
+          </div>
+          <FarbPunkte wert={f.farbe} onWahl={id => setF({ ...f, farbe: id })} kalenderFarbe={kalFarbe} />
         </div>
       )}
 
@@ -313,23 +348,6 @@ export function NeuerTermin({ vorgabe, heute, standardDauer, fokusDauer = 90, ka
         <TerminVerknuepfen wert={f.crm} onWert={crm => setF({ ...f, crm })} />
         <GaesteWahl gaeste={f.gaeste} onGaeste={gaeste => setF({ ...f, gaeste })} hinweis={f.gaeste.length ? 'Die Einladung verschickt iCloud — erst nach deiner Bestätigung beim Speichern.' : undefined} />
       </>}
-
-      {/* Kalender + Farbe */}
-      {art !== 'aufgabe' && (
-        <div style={{ display: 'grid', gap: 6 }}>
-          <span style={beschr}>Für wen · Kalender · Farbe</span>
-          <div style={zeile}>
-            <Segmente liste={(WER_LABEL.belegt.includes(f.wer) ? WER_LABEL.belegt : [...WER_LABEL.belegt, f.wer]).map(x => ({ id: x, label: WER_LABEL[x] }))} aktiv={f.wer} onWahl={x => setF({ ...f, wer: x, kalender: '' })} />
-            {schreibbar.length > 0 && (
-              <select value={f.kalender} onChange={e => setF({ ...f, kalender: e.target.value })} aria-label="Kalender" style={{ ...eingabe, width: 'auto' }}>
-                <option value="">{kalStandardName ? `${kalStandardName} (Standard)` : `Standard für ${WER_LABEL[f.wer]}`}</option>
-                {schreibbar.map(k => <option key={k.name} value={k.name}>{k.name}{k.quelle === 'google' ? ' · Google' : ''}</option>)}
-              </select>
-            )}
-          </div>
-          <FarbPunkte wert={f.farbe} onWahl={id => setF({ ...f, farbe: id })} kalenderFarbe={kalFarbe} />
-        </div>
-      )}
 
       {/* Beschäftigt · Sichtbarkeit · Erinnerungen — kurz als Zeile, voll mit allen Schaltern */}
       {art !== 'aufgabe' && (!voll ? (
