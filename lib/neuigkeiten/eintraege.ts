@@ -64,6 +64,7 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
       ] },
       { art: 'besser', punkte: [
         { text: 'Manni findet Firmen und Kontakte genauer: „die Beispiel GmbH“ trifft nicht mehr eine Firma, die nur ähnlich heißt, und „der Kontakt von der Messe“ oder „ein neuer Lead aus dem Netzwerk“ findet die Person über ihre Herkunft — Platzhalter nur, wenn niemand passt.', bereich: 'business', weg: '/os/manni' },
+        { text: '„Der Kontakt aus dem letzten Erstgespräch“: Manni schaut in eure letzten Termine und nimmt die Person, die dort verknüpft ist, statt in der Kartei zu raten. In einer laufenden Runde antwortet er kürzer.', bereich: 'business', weg: '/os/manni' },
         { text: 'Am Handy steht das Gespräch mit Manni im Mittelpunkt: Eingabe und Mikrofon unten fest, Ergebnisse kommen als Blatt von unten.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Heute, Pipeline, Produkte & Mandate und Marketing zeigen das Wichtigste zuerst, der Rest ist eingeklappt. Rot steht nur noch bei echter Dringlichkeit.', bereich: 'business', weg: '/os' },
         { text: 'Jede Freigabe-Karte zeigt wörtlich, was beim „Ja“ passiert. Hat sich vorher etwas geändert, wird nichts geschrieben und Manni sagt Bescheid.', bereich: 'alle', weg: '/os/manni' },
