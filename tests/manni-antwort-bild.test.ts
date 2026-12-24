@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   antwortBildAus, bildDerAntwort, bildAusDaten, trichterBild, ampelBild, zielBild, zeitstrahlBild, vergleichBild, vorDreissig,
   bildZiel, bildSatz, bildTitel, trichterZeilen, ampelZeilen, zielTeile, zeitstrahlSaeulen, vergleichTeile, BILD_GRENZEN, BILD_ARTEN,
-  liquiditaetBild, lastBild, planBild, wegBild,
+  liquiditaetBild, lastBild, planBild, wegBild, firmenBild, firmenZeilen,
 } from '@/lib/manni/antwort-bild';
 
 const FREMD = 'Beispiel GmbH Geheimprojekt';
@@ -116,6 +116,8 @@ describe('Bauer', () => {
       lastBild([{ woche: '2026-12-21', belastbar: 30, bedarf: 35, stufe: 'ueber' }]),
       planBild([{ teil: 'zeit', ampel: 'gruen', grund: 'zeit_passt', wert: 4 }, { teil: 'geld', ampel: 'gelb', grund: 'geld_tiefpunkt', wert: 120 }, { teil: 'todos', ampel: 'rot', grund: 'todos_ueberfaellig', wert: 1 }]),
       wegBild('z-1', [{ id: 'ms-1', lage: 'frei', offen: 2 }]),
+      // 24.12. (Aufgaben je Firma)
+      firmenBild([{ space: 'g-0a1b2c3d-aaaa', offen: 3, ueberfaellig: 1, bald: 1, kritisch: 0, ohneZustaendig: 0 }]),
     ];
     expect(bilder.map(b => b?.art)).toEqual([...BILD_ARTEN]);
     for (const b of bilder) {
@@ -145,5 +147,27 @@ describe('Verdrahtung', () => {
     expect(z).not.toMatch(/rgba?\(/);
     expect(z).not.toMatch(/Math\.(max|min)\(/);
     expect(z).not.toMatch(/router\.push|window\.open/);
+  });
+});
+
+describe('Bild „firmen“ (24.12., Aufgaben je Firma)', () => {
+  const G = 'g-0a1b2c3d-aaaa';
+  it('nur Spaces mit Offenem, Überfälliges zuerst, ohne Namen', () => {
+    const b = firmenBild([
+      { space: 'kdv', offen: 5, ueberfaellig: 0, bald: 2, kritisch: 0, ohneZustaendig: 1 },
+      { space: G, offen: 2, ueberfaellig: 2, bald: 0, kritisch: 1, ohneZustaendig: 0 },
+      { space: 'ug', offen: 0, ueberfaellig: 0, bald: 0, kritisch: 0, ohneZustaendig: 0 },
+    ])!;
+    expect(b.zeilen.map(z => z.space)).toEqual([G, 'kdv']);
+    expect(antwortBildAus(b)).toEqual(b);
+    const z = firmenZeilen(b);
+    expect(z[0].wort).toBe('Gesellschaft');
+    expect(z[0].ton).toBe('kritisch');
+    expect(enthaeltFremd(b)).toBe(false);
+    expect(bildZiel(b).href).toContain('/os/aufgaben');
+  });
+  it('Prüfstelle verwirft fremde Kennungen und Texte', () => {
+    expect(antwortBildAus({ art: 'firmen', zeilen: [{ space: FREMD, offen: 1, ueberfaellig: 0, bald: 0, kritisch: 0, ohneZustaendig: 0 }], weitere: 0 })).toBeNull();
+    expect(firmenBild([])).toBeNull();
   });
 });
