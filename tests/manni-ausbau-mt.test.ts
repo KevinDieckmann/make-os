@@ -31,6 +31,7 @@ import { ZUORDNUNGEN } from '@/lib/finanzen/haushalt/entflechtung';
 /** Gültige Eingabe je neuer Aktion. */
 const GUELTIG: Record<string, Record<string, unknown>> = {
   event_punkt: { event: 'ev-test', text: 'Namensschilder', tageVorher: 2 },
+  event_punkt_entfernen: { event: 'ev-test', punkt: 'cl-1' },
   event_checkliste_aufgaben: { event: 'ev-test' },
   event_zielperson: { event: 'ev-test', op: 'hinzu', kontakt: 'c-test' },
   event_nachfassen: { event: 'ev-test', teilnahme: 't-test', ergebnis: 'gespraech' },
@@ -87,7 +88,7 @@ describe('Katalog', () => {
 
   it('Gewicht: Geld/Löschen/freigabe nur mit Sitzung — über den Dienstweg 403, ohne die Route zu treffen', async () => {
     const mitSitzung = NEU.filter(id => nurMitSitzung(AKTION.get(id)!)).sort();
-    expect(mitSitzung).toEqual(['buchungsseite_loeschen', 'event_checkliste_aufgaben', 'event_liquiplan', 'event_loeschen', 'haushalt_pruefliste', 'mandat_liquiplan',
+    expect(mitSitzung).toEqual(['buchungsseite_loeschen', 'event_checkliste_aufgaben', 'event_liquiplan', 'event_loeschen', 'event_punkt_entfernen', 'haushalt_pruefliste', 'mandat_liquiplan',
       'mandat_person_art14', 'mandat_person_pruefen', 'mandat_person_verknuepfen', 'rechnung_entwurf_aendern', 'rechnung_entwurf_loeschen'].sort());
     const fetchSpion = vi.spyOn(globalThis, 'fetch');
     for (const id of mitSitzung) {
@@ -110,6 +111,11 @@ describe('Körper wie die Oberfläche', () => {
 
     expect(an('event_punkt', GUELTIG.event_punkt)).toEqual({ aktion: 'punkt', eventId: 'ev-test', aenderung: { op: 'neu', punkt: { id: neuerPunktId(K), text: 'Namensschilder', tageVorher: 2 } } });
     expect(an('event_punkt', { event: 'ev-test', punkt: 'cl-1', erledigt: true })).toEqual({ aktion: 'punkt', eventId: 'ev-test', aenderung: { op: 'aendern', id: 'cl-1', felder: { erledigt: true } } });
+    // 24.12.: Entfernen = das „×“ der Checkliste (`op: 'weg'`), Wirkung `loeschen` (nur Klick).
+    expect(quelle('components/os/crm/events/Checkliste.tsx')).toContain("schicke({ op: 'weg', id: p.id })");
+    expect(an('event_punkt_entfernen', GUELTIG.event_punkt_entfernen)).toEqual({ aktion: 'punkt', eventId: 'ev-test', aenderung: { op: 'weg', id: 'cl-1' } });
+    expect(AKTION.get('event_punkt_entfernen')!.wirkung).toBe('loeschen');
+    expect(aktionPruefen('event_punkt_entfernen', { event: 'ev-test' }).ok).toBe(false);
     expect(an('event_checkliste_aufgaben', GUELTIG.event_checkliste_aufgaben)).toEqual({ aktion: 'checkliste-aufgaben', eventId: 'ev-test' });
     expect(an('event_zielperson', GUELTIG.event_zielperson)).toEqual({ aktion: 'ziel', eventId: 'ev-test', aenderung: { op: 'hinzu', kontaktId: 'c-test' } });
     expect(an('event_zielperson', { event: 'ev-test', op: 'getroffen', firma: 'f-test', getroffen: true })).toEqual({ aktion: 'ziel', eventId: 'ev-test', aenderung: { op: 'getroffen', firmaId: 'f-test', wert: true } });

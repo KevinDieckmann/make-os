@@ -1031,7 +1031,8 @@ Wirkung & Jahr (24.12.): Bilder `wirkung` (Rang 17) und `jahr` (Rang 18) über `
   nennt die Seiten mit Kennung).
 - **Bewusst nicht gebaut:** `kampagne_ergebnis` (gibt es als `crm_vorschlag` Art `kampagnen_ergebnis`), `buchungslink_senden` (= `buchungslinks_lesen` + `mail_neu_vorbereiten`),
   `buchungsseite_speichern` (die Route baut die GANZE Seite neu — eine Karte müsste die ganze Seite tragen), `visitenkarte_aendern` (kein Lese-Werkzeug für eigene Karten).
-  Offen: Punkt ENTFERNEN, Aktivität beim Nachfassen (eigener Schritt `crm_vorschlag aktivitaet`), Mandate von Privat-Einheiten schließt `mandat_liquiplan` nicht selbst aus.
+  Punkt entfernen seit 24.12. als eigene Aktion `event_punkt_entfernen` (`op: 'weg'` wie das „×“ der Checkliste, Wirkung `loeschen` = nur Klick).
+  Offen: Aktivität beim Nachfassen (eigener Schritt `crm_vorschlag aktivitaet`), Mandate von Privat-Einheiten schließt `mandat_liquiplan` nicht selbst aus.
 
 ## Ausbau 24.12. · Aufgaben je Firma (Wächter `tests/manni-ausbau-auf.test.ts`)
 - **Spaces der Sicht NUR über `spacesDerSicht`** (lib/manni/projekt-werkzeuge.ts = `spacesFuer` + Bereich + Register-Sicht `einheitenSichtFuer(person).register`, fail-closed):

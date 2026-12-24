@@ -180,7 +180,7 @@ export const neuerPunktId = (kennung: string) => `cl-${kennung.toLowerCase().rep
 const AKTIONEN_EVENT_ABLAUF: readonly AktionDef[] = [
   {
     id: 'event_punkt', bereich: 'marketing', titel: 'Checklisten-Punkt eines Events',
-    beschreibung: 'Legt einen Punkt der Event-Checkliste an, ändert ihn oder hakt ihn ab — wie in der Event-Akte › Checkliste. Ohne „punkt“ entsteht ein neuer Punkt (text und tageVorher Pflicht), mit „punkt“ (Kennung aus events_lage mit event) wird er geändert. Eine verknüpfte Aufgabe zieht die Route mit. Punkte entfernen nur in der Oberfläche.',
+    beschreibung: 'Legt einen Punkt der Event-Checkliste an, ändert ihn oder hakt ihn ab — wie in der Event-Akte › Checkliste. Ohne „punkt“ entsteht ein neuer Punkt (text und tageVorher Pflicht), mit „punkt“ (Kennung aus events_lage mit event) wird er geändert. Eine verknüpfte Aufgabe zieht die Route mit. Entfernen: event_punkt_entfernen.',
     route: '/api/crm/events', methode: 'POST', wirkung: 'intern', liestAus: 'events_lage',
     felder: {
       event: { typ: 'text', max: 64, beschreibung: 'Kennung des Events' },
@@ -206,6 +206,22 @@ const AKTIONEN_EVENT_ABLAUF: readonly AktionDef[] = [
     vorschau: f => (f.punkt === undefined
       ? `Neuer Punkt „${t(f.text, 80)}“, fällig ${f.tageVorher} Tage vorher`
       : [`Punkt ${t(f.punkt, 40)}`, f.text && `Text „${t(f.text, 80)}“`, f.tageVorher !== undefined && `${f.tageVorher} Tage vorher`, f.erledigt === true && 'abgehakt', f.erledigt === false && 'wieder offen'].filter(Boolean).join(' · ')),
+    zeigen: f => WEG.event(String(f.event), 'checkliste'),
+  },
+  {
+    // 24.12.: Entfernen = derselbe Weg wie das „×“ in der Checkliste (`op: 'weg'`). Eigene Aktion, weil es unwiederbringlich wegnimmt: Wirkung `loeschen`
+    // (nur der Klick aus der eigenen Sitzung). Eine verknüpfte Aufgabe bleibt in der Aufgabenliste stehen (sagt die Route).
+    id: 'event_punkt_entfernen', bereich: 'marketing', titel: 'Checklisten-Punkt entfernen',
+    beschreibung: 'Entfernt einen Punkt der Event-Checkliste — wie das „×“ in der Event-Akte › Checkliste. Kennung des Punkts aus events_lage mit event. Nicht rückgängig zu machen; eine verknüpfte Aufgabe bleibt in der Aufgabenliste stehen.',
+    route: '/api/crm/events', methode: 'POST', wirkung: 'loeschen', liestAus: 'events_lage',
+    felder: {
+      event: { typ: 'text', max: 64, beschreibung: 'Kennung des Events' },
+      punkt: { typ: 'text', max: 40, beschreibung: 'Kennung des Punkts' },
+    },
+    pflicht: ['event', 'punkt'],
+    pruefen: f => eventOk(f) ?? (PUNKT_ID.test(String(f.punkt)) ? null : 'punkt: Kennung des Punkts aus events_lage erwartet.'),
+    anfrage: f => ({ aktion: 'punkt', eventId: f.event, aenderung: { op: 'weg', id: f.punkt } }),
+    vorschau: f => `Punkt ${t(f.punkt, 40)} wird aus der Checkliste entfernt (nicht rückgängig; eine verknüpfte Aufgabe bleibt stehen)`,
     zeigen: f => WEG.event(String(f.event), 'checkliste'),
   },
   {
