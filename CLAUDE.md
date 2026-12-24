@@ -485,6 +485,10 @@ die passende Datei lesen.** Neue Bereichsregeln gehören in die Datei ihres Bere
 - Speichername gleich in beiden Instanzen (Konten beim Umzug übernommen). Offen: Business-freie Zeiten der Familie fließen nicht über die Brücke.
 
 ## Design & Produkt
+- **Graphit ist die Vorgabe (Kevin 24.12.: „sobald es in die Software geht, möchte ich das Graphit — das moderne Apple-Werkzeug“):** `CI_VORGABE = 'graphit'`
+  (lib/make-one/ci.ts); die Welt (Erde, Himmel) NUR in Vision Control (`visionBusiness` aus Aurora). Werkzeug-Stil `SATZ.werkzeug` → `WERKZEUG_STIL`/`WERKZEUG_AKTIV`/
+  `WERKZEUG_WAHL` (design.ts): freie Symbole, aktive Zeile/Wahl als ruhige helle Fläche statt Ring mit Schein, Tönung nur als Hauch, Business Blau (`spaceFarbe`).
+  Neue Bausteine mit aktivem Zustand prüfen `WERKZEUG_STIL` (andere CIs bleiben bit-gleich). Zurück: `MAKE_OS_CI=aurora|klar` — alles in `RUECKWEG.md`.
 - Design-Sprache: Klar·DARK — Token in `lib/make-one/os-data.ts` (THEME),
   Petrol `#21B5AA` als Akzent. Motion-Sprache in `app/globals.css`.
 - **Keine Untertitel/Hinweise hinter Namen** — Namen stehen allein.

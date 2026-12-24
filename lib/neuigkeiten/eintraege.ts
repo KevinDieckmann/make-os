@@ -33,6 +33,24 @@ export const NEU_ART_NAME: Record<NeuArt, string> = { neu: 'Neu', besser: 'Besse
 
 export const NEUIGKEITEN: readonly Neuigkeit[] = [
   {
+    id: 'u-2026-12-25',
+    datum: '2026-12-25',
+    titel: 'Neues Aussehen: ruhig, klar, wie ein modernes Werkzeug',
+    kurz: 'Die ganze Software trägt jetzt das neue Bild „Graphit“: ruhiges Schwarz, klare Symbole, Farbe nur dort, wo sie etwas bedeutet. Wenn Manni arbeitet, bleibt die Welt im Hintergrund.',
+    abschnitte: [
+      { art: 'neu', punkte: [
+        { text: 'Jede Seite im selben ruhigen Stil: freie Symbole in der Leiste, die gewählte Seite leise hinterlegt statt leuchtend umrandet.', bereich: 'alle' },
+        { text: 'Unten liegt eine Zeile zu Manni: ein Klick, und ihr sagt ihm, was zu tun ist.', bereich: 'alle' },
+        { text: 'In Vision Control bleibt die Welt im Hintergrund — die Software selbst ist schlicht und klar.', bereich: 'alle', weg: '/os/manni' },
+      ] },
+      { art: 'besser', punkte: [
+        { text: 'Business trägt jetzt ein ruhiges Blau statt Lila; der Bereichsschalter oben zeigt die Farbe nur als kleinen Punkt.', bereich: 'alle' },
+        { text: 'Farbige Karten sind leiser, fünf Kennzahlen passen in eine Reihe, das Datum über der Erde ist immer lesbar.', bereich: 'alle' },
+        { text: 'Was Manni selbst erledigen darf, liegt für Privat und Business getrennt. Hat er im Gespräch fremden Text gelesen (eine Mail, eine Website), erledigt er nichts selbst — dann gibt es immer eine Karte.', bereich: 'alle' },
+      ] },
+    ],
+  },
+  {
     id: 'u-2026-12-23',
     datum: '2026-12-23',
     titel: 'Mit Manni planen, Mails öffnen und alles klarer',
