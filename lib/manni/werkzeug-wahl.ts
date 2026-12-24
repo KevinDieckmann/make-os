@@ -112,8 +112,8 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
     // 22.12.: Deal-Gesundheit und Prognose gehören ins Lagebild („was brennt“, „wie stehen wir“).
     werkzeuge: ['was_haengt', 'business_index', 'aufgaben_lage', 'rechnungen_lage', 'angebote_lage', 'mandate_lage', 'sales_lage', 'vertrieb_woche', 'pipeline', 'deals_in_gefahr', 'prognose', 'heads_lage', 'prozesse_lage'] },
   // 19.12. (Prüfung „Was kann Manni“): das Lagebild im Modus Privat — der Satz, den die Bühne selbst vorschlägt („Wie war meine Woche?“), ging ins Leere.
-  { id: 'lagebild-privat', muster: W('wie war (meine|unsere|die) woche', 'wie war (mein|unser|der) tag', 'wie geht.s uns', 'wie stehen wir', 'was ist los', 'überblick', 'ueberblick', 'was steht an', 'was liegt an', 'wie läuft', 'wie laeuft', 'privat-?score', 'was ist dran'),
-    werkzeuge: ['heute_lage', 'routinen_lage', 'aufgaben_lage', 'termine_lesen', 'haushalt_stand', 'familie_lage', 'einkauf_lage', 'gesundheits_index', 'planung_lage'] },
+  { id: 'lagebild-privat', muster: W('wie war (meine|unsere|die) woche', 'wie war (mein|unser|der) tag', 'wie geht.s uns', 'wie stehen wir', 'was ist los', 'überblick', 'ueberblick', 'was steht an', 'was liegt an', 'wie läuft', 'wie laeuft', 'privat-?score', 'was ist dran', 'mein(em)? leben', 'gib mir den (ü|ue)berblick', 'privat dran', 'wochenr(ü|ue)ckblick privat', 'privater? wochenr(ü|ue)ckblick', 'meine woche privat'),
+    werkzeuge: ['leben_lage', 'heute_lage', 'routinen_lage', 'aufgaben_lage', 'termine_lesen', 'haushalt_stand', 'familie_lage', 'einkauf_lage', 'gesundheits_index', 'planung_lage'] },
   // 19.12.: Produkte & Leistungen lesen (Katalog über die Stammdaten) — „Welche Produkte haben wir?“ bekam vorher kein Werkzeug.
   { id: 'produkte', muster: W('produkt(?!iv)', 'leistung', 'preisliste', `preise?${E}`, `pakete?${E}`, 'sortiment', 'portfolio', 'angebotspalette'),
     werkzeuge: ['stammdaten_lage', 'angebote_lage', 'mandate_lage', 'crm_vorschlag'] },

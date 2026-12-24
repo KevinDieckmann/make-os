@@ -48,6 +48,7 @@ import { VERTRIEB_HEBEL_WERKZEUG_DEFS } from './vertrieb-hebel-werkzeuge';
 import { SPORT_WERKZEUG_DEFS } from './sport-werkzeuge';
 import { PRIVAT_A7_WERKZEUG_DEFS } from './privat-werkzeuge';
 import { GESUNDHEIT_WERKZEUG_DEFS } from './gesundheit-werkzeuge';
+import { LEBEN_DEFS } from './leben-server';
 import { MARKETING_A3_WERKZEUG_DEFS } from './marketing-werkzeuge';
 import { KANAELE_WERKZEUG_DEFS } from './kanaele-werkzeuge';
 import { EXTERN_WERKZEUG_DEFS } from './extern-oeffnen';
@@ -635,6 +636,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(SPORT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(PRIVAT_A7_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(GESUNDHEIT_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
+    ...(LEBEN_DEFS as unknown as WerkzeugDef[]),
     ...(MARKETING_A3_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(KANAELE_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. (Runde 2, Paket K): Kanäle
     ...(EXTERN_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: LinkedIn/WhatsApp/Anruf/Mail als Knopf

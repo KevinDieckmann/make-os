@@ -19,6 +19,7 @@ import { jetztSatz, localDay } from '@/lib/zeit';
 import { hasAnthropicKey, fremd, FREMD_REGEL, kiGesperrt, modellFehlerText } from '@/lib/anthropic';
 import { vorlageZuerstSatz } from '@/lib/manni/vorlage-zuerst';
 import { wahlImGespraech } from '@/lib/manni/werkzeug-wahl-gespraech';
+import { lebenKategorienAus } from '@/lib/manni/leben-server';
 import { mitSpur } from '@/lib/agenten/spur-server';
 import { spurBereichAus, type SpurErgebnis } from '@/lib/agenten/spur';
 import { fuerPrompt, type VerlaufNachricht } from '@/lib/make-one/manni-verlauf';
@@ -742,6 +743,8 @@ export async function POST(req: Request) {
             // wirklich drinstehen (das Werkzeug hat Einwilligung (b) bzw. `gesundheitFuerManni` schon geprüft).
             const famDaten = name === 'familie_lage' && lauf.ok ? (lauf.ergebnis.daten as FamilieLageDaten | undefined) : undefined;
             if (famDaten?.gesundheit) kats.push('gesundheit');
+            // 24.12.: Lebens-Überblick — Kategorien nur der Bereiche, die wirklich Werte tragen.
+            if (name === 'leben_lage' && lauf.ok) kats.push(...lebenKategorienAus(lauf.ergebnis?.daten));
             const quelle = FREMD_WERKZEUGE[name] ?? (famDaten?.fremd ? FAMILIE_FREMD_QUELLE : null);
             // 23.12.: trägt das Ergebnis ein Bild, weiß das Modell davon (nur in der Stimme/Ansicht, nie in Telegram: dort gibt es kein Bild).
             let bildDa = false;

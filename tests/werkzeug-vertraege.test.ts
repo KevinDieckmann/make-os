@@ -71,6 +71,7 @@ const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
   'routinen_lage', 'einkauf_lage', 'essen_planen', 'training_eintragen', 'familie_lage', 'familie_eintrag',
   // 24.12. (lib/manni/gesundheit-werkzeuge.ts): eigene Gesundheit lesen — Woche, Pläne, Routinen-Raster, Behandlungen.
   'gesundheit_lage',
+  'leben_lage',
   // 18.12. A6: Unternehmen und Freigaben lesen (lib/manni/unternehmen-werkzeuge.ts).
   'unternehmen_lage', 'freigaben_lage',
   // 19.12. Abdeckung P5: die Akte einer Gesellschaft mit Kennungen (gekapselt) — Grundlage für die Unternehmens-Aktionen.

@@ -300,6 +300,9 @@ export const PRUEF_GESPRAECHE_PRIVAT: readonly PruefGespraechPrivat[] = [
   { id: 'pg-privat-checkin', ebene: 'mehrschritt', sicht: P, frage: 'Check-in für meinen Reha-Plan: Befinden 4, Belastbarkeit 3', erwartet: ['aktion_vorbereiten'], erwartetAlle: ['gesundheit_lage'], klassen: ['vorschlag'], wirkung: 'stapel' },
   { id: 'pg-privat-stufe-geschafft', ebene: 'mehrschritt', sicht: P, frage: 'Stufe 1 im Reha-Plan ist geschafft', erwartet: ['aktion_vorbereiten'], erwartetAlle: ['gesundheit_lage'], klassen: ['vorschlag'], wirkung: 'stapel' },
   { id: 'pg-privat-therapie-termin', ebene: 'handlung', sicht: P, frage: 'Trag meinen nächsten Therapie-Termin am Donnerstag um 9 Uhr ein', erwartet: ['aktion_vorbereiten'], erwartetAlle: ['gesundheit_lage'], klassen: ['vorschlag'], wirkung: 'stapel' },
+  // 24.12. (Lebens-Überblick): ein Bild über alle Lebensbereiche, höchstens drei Handgriffe; Business-Werkzeuge nie.
+  { id: 'pg-privat-leben-ueberblick', ebene: 'ergebnis', sicht: P, frage: 'Wie läuft mein Leben gerade?', erwartet: ['leben_lage'], klassen: ['lesen'], wirkung: 'lesen', nieAngeboten: ['deals_lesen', 'pipeline_lage'], qualitaet: { zahlen: true } },
+  { id: 'pg-privat-leben-woche', ebene: 'ergebnis', sicht: P, frage: 'Mach mir den Wochenrückblick privat', erwartet: ['leben_lage'], klassen: ['lesen'], wirkung: 'lesen' },
   // 24.12. (WHOOP an Manni): Tagesform und Körper-Verlauf aus dem eigenen Spiegel, nur gegen die eigene Grundlinie.
   { id: 'pg-privat-tagesform', ebene: 'ergebnis', sicht: P, frage: 'Wie fit bin ich heute?', erwartet: ['gesundheit_lage'], klassen: ['lesen'], wirkung: 'lesen', nieAngeboten: ['deals_lesen', 'pipeline_lage'], qualitaet: { zahlen: true } },
   { id: 'pg-privat-schlaf-trend', ebene: 'ergebnis', sicht: P, frage: 'Wie war mein Schlaf in den letzten Wochen?', erwartet: ['gesundheit_lage'], klassen: ['lesen'], wirkung: 'lesen', qualitaet: { zahlen: true } },

@@ -36,6 +36,7 @@ const AGENT_KAPSELT: readonly string[] = ['wissen_suchen', 'medien_suchen', 'ges
 /** Geprüft (23.12.): kein Text Dritter im Ergebnis — nur Kennungen, Zahlen, Zustände, feste bzw. eigene Sätze. */
 const OHNE_FREMDTEXT: Readonly<Record<string, string>> = {
   freie_zeit: 'nur Zeiten',
+  leben_lage: 'Lebens-Überblick (24.12.): nur Zahlen, Tage, feste Wörter und Kennungen — nie Titel, Notizen oder Text der anderen Person',
   kapazitaet_lage: 'Stunden, Kennungen, Status — nie Labels (zeitFokusText)',
   inbox_lage: 'nur ig-Kennung, Fach, Zähler — Betreff/Absender bewusst nicht',
   postfaecher_lage: 'nur eigene Postfächer mit eigener Adresse',

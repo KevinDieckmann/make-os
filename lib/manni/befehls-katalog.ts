@@ -44,7 +44,7 @@ export const BEFEHLS_GRUPPEN: readonly { id: BefehlsGruppe; titel: string }[] = 
   // 23.12. (Wochen-Check zu zweit)
   { id: 'familie', titel: 'Familie & Partnerschaft' },
   // 24.12. (Gesundheit an Manni)
-  { id: 'gesundheit', titel: 'Gesundheit, Routinen & Reha' },
+  { id: 'gesundheit', titel: 'Leben, Gesundheit & Routinen' },
 ];
 
 /** Was ein Befehl bewirkt: nur lesen · eine Karte zum Ja (nichts wirkt ohne Klick) · eine geführte Runde. */
@@ -489,6 +489,10 @@ export const BEFEHLS_KATALOG: readonly Befehl[] = [
     werkzeuge: ['aktion_vorbereiten', 'gesundheit_lage'], wirkung: 'karte', modus: P },
   { id: 'behandlung-termin', gruppe: 'gesundheit', satz: 'Trag meinen nächsten Therapie-Termin am Donnerstag ein', varianten: ['Physio-Termin war heute, bitte abhaken'],
     werkzeuge: ['aktion_vorbereiten', 'gesundheit_lage'], wirkung: 'karte', modus: P },
+  { id: 'leben-ueberblick', gruppe: 'gesundheit', satz: 'Wie läuft mein Leben?', varianten: ['Gib mir den Überblick', 'Was ist privat dran?'],
+    werkzeuge: ['leben_lage'], wirkung: 'lesen', modus: P },
+  { id: 'leben-woche', gruppe: 'gesundheit', satz: 'Wochenrückblick privat', varianten: ['Wie war meine Woche privat?'],
+    werkzeuge: ['leben_lage'], wirkung: 'lesen', modus: P },
   { id: 'gesundheit-heute', gruppe: 'gesundheit', satz: 'Wie fit bin ich heute?', varianten: ['Wie ist meine Recovery?', 'Wie ist meine Tagesform?'],
     werkzeuge: ['gesundheit_lage'], wirkung: 'lesen', modus: P },
   { id: 'gesundheit-koerper', gruppe: 'gesundheit', satz: 'Zeig mir meine WHOOP-Werte', varianten: ['Wie war mein Schlaf?', 'Wie ist mein HRV-Trend?', 'Wie viel hab ich trainiert?'],

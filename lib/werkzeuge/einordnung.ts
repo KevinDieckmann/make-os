@@ -327,6 +327,8 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // Haushalts, kein Text Dritter.
   routinen_lage: z('lesen'),
   gesundheit_lage: z('lesen'),
+  // 24.12.: Lebens-Überblick Privat — nur Zahlen, Tage, feste Wörter, Kennungen.
+  leben_lage: z('lesen', { kategorie: 'aufgaben' }),
   einkauf_lage: z('lesen', { kategorie: null }),
   essen_planen: z('intern', { kategorie: null }),
   training_eintragen: z('intern'),

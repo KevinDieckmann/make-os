@@ -34,7 +34,7 @@ const FREI = [
     // 18.12. A7 „Privat komplett“: lesen bzw. interne Handgriffe im Modus Privat (über die offiziellen Routen).
     'routinen_lage', 'einkauf_lage', 'essen_planen', 'training_eintragen', 'familie_lage', 'familie_eintrag',
     // 24.12.: eigene Gesundheit lesen (nur Modus Privat, Einwilligung (b)).
-    'gesundheit_lage',
+    'gesundheit_lage', 'leben_lage',
     // 18.12. A6: Unternehmen und Freigaben lesen.
     'unternehmen_lage', 'freigaben_lage',
     // 19.12. Abdeckung P5: Akte einer Gesellschaft lesen (Kennungen, gekapselt).

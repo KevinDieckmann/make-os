@@ -24,6 +24,7 @@ import { EINSTELLUNGEN_FULFILLMENT_ANALYSE } from './fulfillment-analyse';
 import { EINSTELLUNGEN_PROZESSE_LAEUFE } from './prozesse-laeufe';
 import { EINSTELLUNGEN_MANNI_ARBEIT } from './manni-arbeit';
 import { EINSTELLUNGEN_MANNI_GESUNDHEIT } from './manni-gesundheit';
+import { EINSTELLUNGEN_MANNI_LEBEN } from './manni-leben';
 
 export type { EinstellungsText, ErklaerAbschnitt } from './typen';
 export { KOPF } from './typen';
@@ -32,7 +33,7 @@ export { KOPF } from './typen';
 export const EINSTELLUNGEN = {
   ...EINSTELLUNGEN_DATENSCHUTZ, ...EINSTELLUNGEN_KONTO, ...EINSTELLUNGEN_PRIVAT, ...EINSTELLUNGEN_BUSINESS,
   ...EINSTELLUNGEN_FULFILLMENT_PROZESSE, ...EINSTELLUNGEN_FULFILLMENT_KUNDE, ...EINSTELLUNGEN_FULFILLMENT_ANALYSE,
-  ...EINSTELLUNGEN_PROZESSE_LAEUFE, ...EINSTELLUNGEN_MANNI_ARBEIT, ...EINSTELLUNGEN_MANNI_GESUNDHEIT,
+  ...EINSTELLUNGEN_PROZESSE_LAEUFE, ...EINSTELLUNGEN_MANNI_ARBEIT, ...EINSTELLUNGEN_MANNI_GESUNDHEIT, ...EINSTELLUNGEN_MANNI_LEBEN,
 } as const;
 
 export type EinstellungsSchluessel = keyof typeof EINSTELLUNGEN;

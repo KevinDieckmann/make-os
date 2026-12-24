@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   LEBEN_BEREICHE, LEBEN_GRENZEN, LEBEN_WEG, LEBEN_WEG_EINWILLIGUNG, LEBEN_WEG_KI,
-  lebenKategorien, lebenLage, lebenText, lebenWoche, type LebenRoh,
+  lebenKategorien, lebenLage, lebenText, lebenWoche, type LebenRoh, type Quelle,
 } from '@/lib/manni/leben';
 import { lebenBildAus, lebenradBild, lebenradGriffe, lebenradTeile, lebenBildSatz } from '@/lib/manni/antwort-bild-leben';
 import { WEG } from '@/lib/wege';
@@ -33,6 +33,9 @@ const leer = (): LebenRoh => ({
   aufgaben: { z: 'ok', w: { offen: 4, ueberfaellig: 0, heute: 0, woche: 1, kritischUeberfaellig: 0, kritischId: null, erledigt7: 5 } },
 });
 
+/** Wert einer geladenen Quelle (im Test immer geladen). */
+function wert<T>(q: Quelle<T>): T { if (q.z !== 'ok') throw new Error('Quelle nicht geladen'); return q.w; }
+
 describe('reine Rechnung', () => {
   it('alles im Lot: keine Handgriffe, kein Rot, sieben Felder in fester Reihenfolge', () => {
     const l = lebenLage(leer());
@@ -43,15 +46,15 @@ describe('reine Rechnung', () => {
 
   it('rot NUR bei kritisch überfällig oder wichtigem Tag heute/morgen ohne Vorbereitung', () => {
     const r = leer();
-    r.aufgaben = { z: 'ok', w: { ...(r.aufgaben as { w: never }).w, ueberfaellig: 3, kritischUeberfaellig: 0 } };
+    r.aufgaben = { z: 'ok', w: { ...wert(leer().aufgaben), ueberfaellig: 3, kritischUeberfaellig: 0 } };
     r.haushalt = { z: 'ok', w: { gemessen: true, ampel: 'rot' } };
     r.gesundheit = { z: 'ok', w: { index: 20, erholung: 10 } };
     const l = lebenLage(r);
     expect(l.felder.find(f => f.id === 'aufgaben')?.ampel).toBe('gelb');
     expect(l.felder.find(f => f.id === 'haushalt')?.ampel).toBe('gelb'); // nie Rot für Geld
     expect(l.felder.find(f => f.id === 'gesundheit')?.ampel).toBe('gelb'); // nie Rot für Gesundheit
-    r.aufgaben = { z: 'ok', w: { ...(r.aufgaben as { w: never }).w, kritischUeberfaellig: 1, kritischId: 't-1' } };
-    r.familie = { z: 'ok', w: { ...(r.familie as { w: never }).w, tagInTagen: 1, tagVorbereiten: 1 } };
+    r.aufgaben = { z: 'ok', w: { ...wert(leer().aufgaben), kritischUeberfaellig: 1, kritischId: 't-1' } };
+    r.familie = { z: 'ok', w: { ...wert(leer().familie), tagInTagen: 1, tagVorbereiten: 1 } };
     const l2 = lebenLage(r);
     expect(l2.felder.filter(f => f.ampel === 'rot').map(f => f.id).sort()).toEqual(['aufgaben', 'familie']);
   });

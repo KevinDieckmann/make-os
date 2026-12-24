@@ -31,9 +31,9 @@ afterAll(() => rmSync(ordner, { recursive: true, force: true }));
 const PERSONEN = new RegExp(`\\b(${['kev' + 'in', 'mal' + 'in', 'kema' + 'ris', 'dieck' + 'mann'].join('|')})\\b`, 'i');
 
 describe('Prüfgespräche Privat', () => {
-  it('4–12 Einträge, Kennungen eindeutig pg-privat-…, Sicht Privat, keine Doppel mit Business, nichts Persönliches', () => {
+  it('4–20 Einträge (24.12.: WHOOP und Lebens-Überblick dazu), Kennungen eindeutig pg-privat-…, Sicht Privat, keine Doppel mit Business, nichts Persönliches', () => {
     expect(PRUEF_GESPRAECHE_PRIVAT.length).toBeGreaterThanOrEqual(4);
-    expect(PRUEF_GESPRAECHE_PRIVAT.length).toBeLessThanOrEqual(12);
+    expect(PRUEF_GESPRAECHE_PRIVAT.length).toBeLessThanOrEqual(20);
     const ids = PRUEF_GESPRAECHE_PRIVAT.map(g => g.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const g of PRUEF_GESPRAECHE_PRIVAT) {
