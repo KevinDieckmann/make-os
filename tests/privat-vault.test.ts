@@ -273,3 +273,25 @@ describe('Verdrahtung', () => {
     }
   });
 });
+
+describe('Gesundheit unter Gemeinsam/ geht nie an Manni (Sicherheitsprüfung 24.12.)', () => {
+  it('lesen, suchen, schreiben — auch mit eigener Einwilligung (b) gesperrt', async () => {
+    schreib('Gemeinsam/Gesundheit/Plan.md', '# Plan\n\nFluss-Termin der anderen Person.\n');
+    schreib('Gemeinsam/Notiz-Fluss.md', '# Notiz\n\nFluss-Woche #gesundheit\n');
+    gesundheitB.add('anna');
+    try {
+      expect(ok(await S.privatNotizLesen('anna', 'Gemeinsam/Gesundheit/Plan.md', { gesundheitFrei: true }))).toBe(false);
+      expect(ok(await S.privatNotizLesen('anna', 'Gemeinsam/Notiz-Fluss.md', { gesundheitFrei: true }))).toBe(false);
+      const s = await S.privatNotizenSuchen('anna', 'Fluss', { gesundheitFrei: true });
+      const t = JSON.stringify(s);
+      expect(t).not.toContain('Gemeinsam/Gesundheit/Plan.md');
+      expect(t).not.toContain('Gemeinsam/Notiz-Fluss.md');
+      expect(t).toContain('Gemeinsam/Einkauf.md');
+      const w = await S.privatSchreibenPruefen('anna', 'Gemeinsam/Gesundheit/Neu.md', 'anlegen', 'Text');
+      expect(ok(w)).toBe(false);
+      expect(String((w as { fehler?: string }).fehler)).toContain('Gemeinsam');
+      // Der eigene Ordner bleibt mit (b) lesbar.
+      expect(ok(await S.privatNotizLesen('anna', 'Gesundheit/Werte.md', { gesundheitFrei: true }))).toBe(true);
+    } finally { gesundheitB.delete('anna'); }
+  });
+});

@@ -111,10 +111,17 @@ export interface PrivatNotiz { anzeige: string; titel: string; text: string; gek
 const titelAus = (anzeige: string, text: string) => /^#\s+(.+)$/m.exec(text)?.[1]?.trim().slice(0, 200) || path.basename(anzeige, '.md');
 const ohneKopf = (t: string) => t.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
 
+/**
+ * 24.12. (Sicherheitsprüfung): Gesundheitsnotizen unter `Gemeinsam/` haben keinen Verfasser — die Einwilligung (b)/(c) der ANDEREN Person lässt sich
+ * nicht prüfen. Deshalb gehen sie nie an Manni (auch nicht mit der eigenen Einwilligung), und Manni schreibt keine dorthin.
+ */
+export const GEMEINSAM_GESUNDHEIT = 'Gesundheitsnotizen unter „Gemeinsam/“ gehen nie an Manni — sie gehören euch beiden. Lege sie in deinem eigenen Ordner ab.';
+
 /** EINE Notiz lesen (eigener Ordner oder Gemeinsam). Gesundheitsbezug nur mit `gesundheitFrei`. */
 export async function privatNotizLesen(person: string, relPfad: unknown, opt: { gesundheitFrei: boolean; maxZeichen?: number }): Promise<{ ok: true; notiz: PrivatNotiz } | PrivatFehler> {
   const ort = kopf(person, relPfad);
   if (!ort.ok) return ort;
+  if (ort.gesundheit && ort.wurzel === 'gemeinsam') return fehler('sperre', GEMEINSAM_GESUNDHEIT);
   if (ort.gesundheit && !opt.gesundheitFrei) return fehler('sperre', 'Diese Notiz liegt unter Gesundheit — sie geht nur mit der Einwilligung „An die KI geben“ an Manni.');
   const o = await orteFuer(person, false);
   if ('ok' in o) return o;
@@ -123,19 +130,20 @@ export async function privatNotizLesen(person: string, relPfad: unknown, opt: { 
   const st = await fs.stat(p.pfad);
   if (st.size > PRIVAT_GRENZEN.datei) return fehler('grenze', 'Diese Notiz ist zu groß für Manni — bitte in Obsidian öffnen.');
   const text = await fs.readFile(p.pfad, 'utf8');
+  if (ort.wurzel === 'gemeinsam' && textGesundheit(text)) return fehler('sperre', GEMEINSAM_GESUNDHEIT);
   if (!opt.gesundheitFrei && textGesundheit(text)) return fehler('sperre', 'Diese Notiz trägt das Stichwort Gesundheit — sie geht nur mit der Einwilligung „An die KI geben“ an Manni.');
   const max = opt.maxZeichen ?? PRIVAT_GRENZEN.lesen;
   const rumpf = ohneKopf(text);
   return { ok: true, notiz: { anzeige: ort.anzeige, titel: titelAus(ort.anzeige, rumpf), text: rumpf.slice(0, max), gekuerzt: rumpf.length > max, zeichen: rumpf.length, geaendert: st.mtime.toISOString() } };
 }
 
-interface Datei { abs: string; anzeige: string; gesundheitOrdner: boolean; groesse: number; geaendert: number }
+interface Datei { abs: string; anzeige: string; gemeinsam: boolean; gesundheitOrdner: boolean; groesse: number; geaendert: number }
 
 /** Alle `.md` unter den beiden Ordnern (ohne Symlinks, versteckte Teile, `.obsidian`) — höchstens `PRIVAT_GRENZEN.dateien`. */
 async function dateienFuer(o: Orte): Promise<{ dateien: Datei[]; mehr: number }> {
   const dateien: Datei[] = [];
   let mehr = 0;
-  const lauf = async (abs: string, anzeige: string, tiefe: number, gesundheit: boolean) => {
+  const lauf = async (abs: string, anzeige: string, tiefe: number, gesundheit: boolean, gemeinsam: boolean) => {
     let eintraege: Dirent[];
     try { eintraege = await fs.readdir(abs, { withFileTypes: true }); } catch { return; }
     for (const e of eintraege.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -143,16 +151,16 @@ async function dateienFuer(o: Orte): Promise<{ dateien: Datei[]; mehr: number }>
       const a = path.join(abs, e.name);
       const n = e.name.normalize('NFC');
       const anz = anzeige ? `${anzeige}/${n}` : n;
-      if (e.isDirectory()) { if (tiefe < PRIVAT_GRENZEN.tiefe) await lauf(a, anz, tiefe + 1, gesundheit || istGesundheitSegment(n)); continue; }
+      if (e.isDirectory()) { if (tiefe < PRIVAT_GRENZEN.tiefe) await lauf(a, anz, tiefe + 1, gesundheit || istGesundheitSegment(n), gemeinsam); continue; }
       if (!e.isFile() || !n.endsWith('.md')) continue;
       if (dateien.length >= PRIVAT_GRENZEN.dateien) { mehr++; continue; }
       const st = await fs.lstat(a).catch(() => null);
       if (!st || !st.isFile()) continue;
-      dateien.push({ abs: a, anzeige: anz, gesundheitOrdner: gesundheit, groesse: st.size, geaendert: st.mtimeMs });
+      dateien.push({ abs: a, anzeige: anz, gemeinsam, gesundheitOrdner: gesundheit, groesse: st.size, geaendert: st.mtimeMs });
     }
   };
-  await lauf(o.eigen, '', 1, false);
-  await lauf(o.gemeinsam, PRIVAT_GEMEINSAM, 1, false);
+  await lauf(o.eigen, '', 1, false, false);
+  await lauf(o.gemeinsam, PRIVAT_GEMEINSAM, 1, false, true);
   return { dateien, mehr };
 }
 
@@ -174,11 +182,11 @@ export async function privatNotizenSuchen(person: string, frage: string | null, 
   let gesperrt = 0, zuGross = 0;
   const kandidaten: (PrivatTreffer & { rang: number; zeit: number })[] = [];
   for (const d of dateien) {
-    if (d.gesundheitOrdner && !opt.gesundheitFrei) { gesperrt++; continue; }
+    if (d.gesundheitOrdner && (d.gemeinsam || !opt.gesundheitFrei)) { gesperrt++; continue; }
     if (d.groesse > PRIVAT_GRENZEN.datei) { zuGross++; continue; }
     const text = await fs.readFile(d.abs, 'utf8').catch(() => null);
     if (text === null) continue;
-    if (!opt.gesundheitFrei && textGesundheit(text)) { gesperrt++; continue; }
+    if ((d.gemeinsam || !opt.gesundheitFrei) && textGesundheit(text)) { gesperrt++; continue; }
     const rumpf = ohneKopf(text);
     const titel = titelAus(d.anzeige, rumpf);
     let rang = 1;
@@ -233,11 +241,11 @@ export async function privatRueckschau(person: string, heute: string, opt: { ges
   const out: PrivatRueckblick[] = [];
   let gesperrt = 0;
   for (const d of dateien) {
-    if (d.gesundheitOrdner && !opt.gesundheitFrei) { gesperrt++; continue; }
+    if (d.gesundheitOrdner && (d.gemeinsam || !opt.gesundheitFrei)) { gesperrt++; continue; }
     if (d.groesse > PRIVAT_GRENZEN.datei) continue;
     const text = await fs.readFile(d.abs, 'utf8').catch(() => null);
     if (text === null) continue;
-    if (!opt.gesundheitFrei && textGesundheit(text)) { gesperrt++; continue; }
+    if ((d.gemeinsam || !opt.gesundheitFrei) && textGesundheit(text)) { gesperrt++; continue; }
     for (const { tag, zeile } of datierteZeilen(text)) {
       const f = fenster.find(w => tag >= w.von && tag <= w.bis);
       if (f && zeile && !zeile.startsWith('angelegt:')) out.push({ wann: f.wort, tag, anzeige: d.anzeige, ausschnitt: zeile });
@@ -298,7 +306,9 @@ export async function privatSchreibenPruefen(person: string, relPfad: unknown, a
       vorher = await fs.readFile(p.pfad, 'utf8');
     }
   } else if (art === 'anhaengen') return fehler('nicht_gefunden', `Keine Notiz unter „${ort.anzeige}“.`);
-  if (istGesundheitNotiz(ort, `${vorher}\n${t.text}`) && !(await gesundheitErlaubt(person, opt.gesundheit))) return fehler('sperre', OHNE_GESUNDHEIT);
+  const gesundheitBezug = istGesundheitNotiz(ort, `${vorher}\n${t.text}`);
+  if (gesundheitBezug && ort.wurzel === 'gemeinsam' && (opt.gesundheit ?? 'ki') === 'ki') return fehler('sperre', GEMEINSAM_GESUNDHEIT);
+  if (gesundheitBezug && !(await gesundheitErlaubt(person, opt.gesundheit))) return fehler('sperre', OHNE_GESUNDHEIT);
   if (Buffer.byteLength(art === 'anhaengen' ? angehaengt(vorher, t.text) : t.text, 'utf8') > PRIVAT_GRENZEN.datei) return fehler('grenze', 'Die Notiz würde zu groß — bitte eine neue Notiz anlegen.');
   return { ok: true, ort, text: t.text, vorher };
 }
