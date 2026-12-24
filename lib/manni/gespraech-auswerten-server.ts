@@ -193,7 +193,9 @@ async function letzterEigenerTermin(person: string, heute: string): Promise<Retu
     const [{ termineFuerManni }, { spaceVonKalender }, { tagePlus }, { wandzeit }] = await Promise.all([
       import('@/lib/kalender/manni-sicht-server'), import('@/lib/kalender/space'), import('@/lib/zeit'), import('@/lib/kalender/zeit'),
     ]);
-    const r = await termineFuerManni(person, tagePlus(heute, -1), tagePlus(heute, 1));
+    // 24.12. (Prüfgespräche): drei Tage zurück statt einem — ein Nachbericht kommt auch nach dem Wochenende oder am Morgen danach; die Annahme
+    // („Bezug aus deinem letzten Termin …“) steht sichtbar auf der Karte, die Person korrigiert vor dem Ja.
+    const r = await termineFuerManni(person, tagePlus(heute, -3), tagePlus(heute, 1));
     const einst = r.einstellungen;
     type Roh = { id: string; start: string; ganztags?: boolean; maskiert?: boolean; kalender: string; bezug?: Partial<Record<string, string>> };
     const eigene = (r.termine as unknown as Roh[]).filter(t => (einst ? spaceVonKalender(einst, t.kalender) : 'privat') === 'business');
@@ -308,7 +310,7 @@ async function auswerten(input: Eingabe, origin: string, person?: string, kontex
   const a = abschnitteAus(text, undefined, undefined, q.art === 'text' ? GESPRAECH_GRENZEN.minZeichenDiktat : GESPRAECH_GRENZEN.minZeichen);
   if (!a.ok) return a.grund === 'lang' ? fehlschlag('grenze', zuLang(a.zeichen)) : fehlschlag('eingabe', 'Fehlgeschlagen: Da steht zu wenig Text zum Auswerten — ein Transkript bzw. ein paar Sätze, was besprochen wurde.');
 
-  // 22.12. (Paket 2.2): diktierter Nachbericht ohne Bezug → der letzte schon begonnene eigene Business-Termin von heute/gestern mit Kontakt bzw. Deal.
+  // 22.12. (Paket 2.2): diktierter Nachbericht ohne Bezug → der letzte schon begonnene eigene Business-Termin der letzten drei Tage mit Kontakt bzw. Deal.
   let termin = q.termin; let terminAnnahme = '';
   // 23.12. (B4): läuft eine Power Hour o. Ä., gehört das Diktat zum Kontakt (und Deal) des AKTUELLEN Schritts — gelesen nur über `ablaufBezugFuer`
   // (eigene Abläufe, nur Business, Art. 18 nie); er geht vor dem letzten Termin.
