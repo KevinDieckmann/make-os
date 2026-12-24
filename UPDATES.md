@@ -30,6 +30,13 @@ Brain als Sonnensystem, Stimme Conrad (Abschnitt darunter), zweites Nachfassen b
 **Rückweg:** `git push -f origin vor-update-2312:main` nur nach Rücksprache (Daten bleiben lesbar, Probe „Rückweg“ ✓). Stimme allein aus: Zeile `MAKE_OS_STIMME_AZURE_KEY`
 aus der `.env`, `docker compose up -d` — dann spricht wieder das Gerät.
 
+### Prüfstand 24.12. (Mac, Zweig `manni`, Stand 9538e0138) — gilt für den Upload
+- tsc 0 Fehler · Lint 0 Fehler · vitest 1.188 Dateien / 16.685 Tests grün (3 übersprungen).
+- Update-Probe 35ad526ef → Upload-Stand: **VERLUSTFREI: ja** (`probe-2412q.md`).
+- Neu seit 23.12.: WHOOP-Teile `koerper`/`heute` an Manni, Lebens-Überblick `leben_lage` (nur Privat, nur eigene Daten, Gesundheit nur mit (b)).
+  Privat-Prüfgespräche 13/13 mit echtem Modell sinnvoll; Gegenprobe Business und ohne Einwilligung: nichts sichtbar. Sicherheitsprüfung des Unterschieds:
+  kein Befund hoch/mittel (Termin-Zählung ohne Kalender-Einstellung jetzt fail-closed).
+
 ### Prüfstand 23.12. (Mac, Zweig `manni`)
 - tsc 0 Fehler · Lint 0 Fehler · vitest 1.152 Dateien / 16.345 Tests grün (3 übersprungen).
 - Update-Probe 35ad526ef → Upload-Stand: **VERLUSTFREI: ja**, 0 Abweichungen, 15 bestehend (alt genauso), 38 erlaubt, 1 Formänderung (Wert erhalten), Rückweg liest alle Bestände.
