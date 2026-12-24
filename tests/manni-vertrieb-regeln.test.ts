@@ -31,6 +31,9 @@ describe('Systemauftrag Vertrieb', () => {
     expect(s).toMatch(/Übergeben ohne Empfänger/);
     expect(s).toMatch(/Nur bei mehreren wählbaren Personen kurz fragen/);
   });
+  it('Karten nicht einzeln aufzählen, auch außerhalb von Vision Control (24.12.)', () => {
+    expect(s).toMatch(/die Karten nicht einzeln aufzählen \(der Stapel zeigt sie\)/);
+  });
   it('keine Namen, Firmen oder Preise im Regelwerk', () => {
     const regel = s.slice(s.indexOf('function vertriebsRegeln'), s.indexOf('const VORLAGE_WERKZEUGE'));
     expect(regel).not.toMatch(/€|\b\d{3,}\b|GmbH|UG\b/);
