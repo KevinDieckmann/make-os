@@ -16,3 +16,13 @@ den ersten drei), `ziele` (Jahresziele mit Prozent + Link `WEG.ziel`, auch im Bu
   taugt dafür nicht (Systemlauf des Inhabers über alle Bereiche).
 - Routen `GET/PUT /api/heute/top3`, `GET /api/heute/briefing`: Klasse `person` (`eigenePerson`, Dienstweg 403), `?space=` filtert auf dem Server (ohne: beide Bereiche der Person; Konto „nur Business“
   nie Privat). Wächter `tests/heute-top3.test.ts` („Sicht Business bekommt nichts aus Privat“, „Person B sieht … von A nicht“), Messlatte-Marke `top3`.
+
+## Die nächsten 14 Tage · Jetzt-Leiste · Seit gestern (25.12., 12/10; Wächter `tests/heute-ausblick.test.ts`)
+- **Ausblick** rein in `lib/heute/ausblick.ts` (`ausblickRechnen`, 14 Tage, höchstens 5 Punkte + `weitere`), Server `ausblick-server.ts` (gemerkt 60 s je Person/Bereich/Tag). Liest NUR
+  vorhandene Wege: Termine `termineLesen` → `maskieren` (ohne „Belegt“ der anderen, Abgesagtes, Arbeitsort, Routinen; nur Kalender des Bereichs), Fristen `fristenLesen` (eigene/ohne Zuständigkeit,
+  nur Bereich), Aufgaben `ladeAufgabenSicht(person)` (eigene offene mit Datum, nur Bereich). Privat über `privatAusgeblendetFuer` (fail-closed). **Ton:** rot (`brennt`) NUR bei kritischer
+  Aufgabe, Kündigung oder Frist mit Folge (`FOLGE_ARTEN`); gelb (`eng`) = Tag mit ≥ 6 h oder ≥ 4 Punkten; übrige Punkte grau (`voll`). Punkte: Rot zuerst, dann nach Tag.
+- Die Briefing-Route reicht `ausblick` und (nur Business) `seitGestern` durch — **neue Felder im `BriefingAntwort` auch in `app/api/heute/briefing/route.ts` eintragen** (die Route kopiert einzeln).
+- **Seit gestern** (`lib/heute/seit-gestern.ts`): nur Business, gezählt aus `ereignisseSeit` (nur Kennungen, schon für die Person gefiltert); neue Art = Zeile in `SEIT_GESTERN_ARTEN`. Nie Namen/Beträge.
+- **Jetzt-Leiste** (`lib/heute/jetzt.ts`): laufender bzw. nächster Termin + nächster offener Top-3-Punkt, oben in der Briefing-Karte.
+- Manni liest denselben Ausblick über `ausblick_lesen` (lib/manni/ausblick-werkzeug.ts, Titel nur im `fremd()`-Block; Bild `antwort-bild-ausblick.ts` nur Zahlen).

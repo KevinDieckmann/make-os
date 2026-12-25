@@ -1043,3 +1043,13 @@ Wirkung & Jahr (24.12.): Bilder `wirkung` (Rang 17) und `jahr` (Rang 18) über `
   (Klasse `loeschen` = nur Klick; Belege nie), `brain_vorschlag_entscheiden` (POST /api/brain/inbox), `brain_regel_vorbereiten` (nur anlegen/ändern, nie Konstitution, Privat
   nur im Modus Privat, Status Entwurf). `inbox_aktion` „automatisch“ = immer Karte (`risikoFuer`); „holen“ frei (legt nur Karten).
 - **Lesen frei:** `brain_vorschlaege` (Business nur `gemeinsam`, Privat nur `privat-<person>`, Titel gekapselt — Fremd-Quelle `notizen`).
+
+## 10/10 · 12/10 (25.12.; Wächter `tests/manni-{rueckfrage,gespraeche-suche,quellen,ausblick,waechter,hinweis-budget}.test.ts`)
+- **Rückfrage** `rueckfrage_stellen` (lib/manni/rueckfrage.ts): 2–4 Knöpfe statt Raten; Bühnen-Werkzeug wie `ansicht_zeigen` (`MANNI_BUEHNE`, zählt nicht in die 20 — Tests filtern es mit aus).
+- **Frühere Gespräche suchen** (`fruehere_gespraeche` mit `suche`, `gespraecheSuchenFuer`) · **Quellen-Marken** mit Link (`lib/manni/quellen.ts` `QUELLE_VON`/`quelleHref`).
+- **Ausblick** `ausblick_lesen`: siehe `lib/heute/CLAUDE.md` › Die nächsten 14 Tage. Ohne Sicht kein Ausblick.
+- **Kennzahl-Wächter** (`waechter.ts` rein, `waechter-server.ts`, `waechter-werkzeuge.ts`): nur Kennzahlen aus den vorhandenen Index-Katalogen (nie Gesundheit), Bestände
+  `manni-waechter-business|privat--<person>` getrennt, Bereich nur aus dem Gespräch, höchstens 20 je Person/Bereich; meldet NUR beim Umschlagen über `melde()` an die Person selbst, Glocke/Telegram
+  ohne Wert und Schwelle, Privat-Wächter nie als Push. Takt `manni-waechter` höchstens stündlich, Not-Aus/Zugang fail-closed. `waechter_entfernen` (nie „loeschen“ — Rechte-Matrix).
+- **Hinweis-Budget** (`lib/meldungen/hinweis-budget.ts`): Arten `runde · vertrieb · lead · meeting`, 3 einzelne je Tag (Dringendes zählt nicht), Rest gesammelt (`gesammelt = Tag`, nie verworfen),
+  „Weniger davon“ je Art in der Glocke; Gesammeltes nie an Telegram/Push. Neuer nicht-dringender Hinweis → `hinweisArt` beim `melde()` setzen.
