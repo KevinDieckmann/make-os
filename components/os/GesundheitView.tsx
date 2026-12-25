@@ -30,6 +30,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
 import { WhoopImport } from './WhoopImport';
 import { WhoopKarte } from './gesundheit/WhoopKarte';
+import { EinrichtungKarte } from './gesundheit/EinrichtungKarte';
 import { UnterlagenKarte } from './gesundheit/Unterlagen';
 import { Seite, Karte, Ueberschrift, Ring, Chip, Fortschritt, Balken as Trend, Leer, Hinweis, Schalter, ZielBezug, feld, LEUCHT, FlussKarte, flussInInstanz } from './ui';
 import { instanzArt } from '@/lib/instanz/art';
@@ -312,6 +313,8 @@ export function GesundheitView() {
         <>
           {/* Antwort zuerst (18.12., Vision-Stil): EINE Zahl „Tagesform“, höchstens drei Handgriffe — NUR die eigene Ansicht (Art. 9), lib/gesundheit/antwort-kopf.ts. */}
           {eigeneSicher && <GesundheitKopf rec={rec} schlaf={schlaf} vonGestern={!!v && !v.heute} routinen={heuteListe} />}
+          {/* Gesundheit einrichten (25.12.): alle Einstellungen des Bereichs mit Stand + „Mit Manni einrichten“ — nur die EIGENE Ansicht, steht alles: eine Zeile. */}
+          {eigene && <EinrichtungKarte i={0} />}
           <Flaeche seite="gesundheit-heute">
           {/* „Zuerst“ (09.10.): was morgens oben steht — Tagesform · Schlaf · Training heute · Countdown, je Person einstellbar; nur die EIGENE
               Ansicht (der Sport-Bestand ist persönlich). Darunter (10.10.) Schlaf-Hilfe und Ernährung heute — nur die EIGENE Ansicht, ohne

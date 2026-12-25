@@ -12,6 +12,7 @@ import { FORDERUNGS_LAUF } from './forderungs-lauf';
 import { RECHNUNGS_LAUF } from './rechnungs-lauf';
 import { MONATSABSCHLUSS } from './monatsabschluss';
 import { TAGES_CHECK_IN } from './tages-check-in';
+import { GESUNDHEIT_EINRICHTEN } from './gesundheit-einrichten';
 import { WOCHEN_RUECKBLICK_PRIVAT } from './wochen-rueckblick-privat';
 import { WOCHE_PLANEN } from './woche-planen';
 import { WOCHE_PRIVAT } from './woche-privat';
@@ -68,6 +69,7 @@ export const ABLAUF_ARTEN: readonly AblaufArt[] = [
   TERMINE_NACHBEREITEN, ANGEBOTE_RUNDE, EMPFEHLUNG_RUNDE, WIEDERVORLAGE_RUNDE, LINKEDIN_RUNDE, // Vertrieb geschärft (22.12.)
   MORGEN_BUSINESS, MORGEN_PRIVAT, // Morgen mit Manni (22.12., A4)
   WOCHENABSCHLUSS, // Wochenabschluss Business (23.12.)
+  GESUNDHEIT_EINRICHTEN, // Gesundheit einrichten (25.12.)
 ];
 
 /** Die Art zu einer Kennung — oder null. */

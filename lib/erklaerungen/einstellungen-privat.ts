@@ -50,6 +50,11 @@ export const EINSTELLUNGEN_PRIVAT = {
     aus: 'Keine Monatsfrage. Die Aufgabenkarten bleiben.',
   },
   // ── Gesundheit ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  'gesundheit.einrichtung': {
+    was: 'Alles, was du im Bereich Gesundheit einstellen kannst, auf einen Blick: der Ring zählt die Grundschritte, die schon stehen, darunter jede Einstellung mit ihrem Stand. Ein Klick führt zur Seite, auf der sie eingestellt wird. Mit „Mit Manni einrichten“ geht Manni die offenen Schritte mit dir durch — er fragt, schlägt Karten vor, und erst dein Ja trägt etwas ein.',
+    beispiel: 'Der Ring zeigt 5 von 9. Offen sind noch Schlaf-Hilfe, Routinen und Erholung. Du startest „Mit Manni einrichten“, sagst ihm deine Aufstehzeit, bestätigst die Karte, und der Schritt Schlaf-Hilfe springt auf erledigt — der Ring zeigt 6 von 9.',
+    daten: 'Gerechnet auf dem Server nur aus deinen eigenen Einstellungen; die Karte bekommt nur „steht / steht noch nicht“ und Zähler, nie einen Gesundheitswert. Einwilligungen, WHOOP und Teilen stellst nur du selbst auf der Seite ein — Manni zeigt dir dorthin.',
+  },
   'gesundheit.module': {
     was: 'Eigene Tagebücher, die nur du ein- oder ausschaltest. Aus: Es wird nichts angezeigt oder abgefragt, es entsteht keine Index-Kennzahl, und andere sehen nichts. Bereits gespeicherte Einträge bleiben.',
     beispiel: 'Du willst einen Wert über ein paar Wochen beobachten. Du schaltest das Symptom-Tagebuch ein: Jeden Abend fragt MAKE OS nach einer Zahl von 0 bis 10, und der Verlauf zeigt die Entwicklung.',

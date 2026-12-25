@@ -284,6 +284,13 @@ export const ABLAUF_ZUEGE: Readonly<Record<string, readonly ZugKnopf[]>> = {
     ueberspringen('Später'),
     abschliessen('Check-in abschließen'),
   ],
+  // 25.12. Gesundheit einrichten: „Steht“ liest neu und hakt erst ab, wenn es wirklich steht; eingerichtet wird über Manni (Karte) oder die Seite.
+  'gesundheit-einrichten': [
+    zug('pruefen', 'Steht — prüfen', { aktion: 'pruefen' }, { praefix: 'g-', wartend: true }),
+    manni('mitmanni', 'Mit Manni einrichten', 'Lass uns den aktuellen Schritt der Gesundheits-Einrichtung zusammen einstellen. ', { praefix: 'g-' }),
+    ueberspringen('Später', true),
+    abschliessen('Einrichtung abschließen'),
+  ],
   'wochen-rueckblick-privat': [
     zug('angesehen', 'Angesehen', { aktion: 'erledigt' }, { ausser: ['gut', 'vorsatz'] }),
     zug('satz', 'Festhalten', { aktion: 'ergebnis' }, { nur: ['gut', 'vorsatz'], felder: [{ pfad: 'notiz', wort: 'Ein Satz in deinen Worten', art: 'text', pflicht: true, max: 300 }] }),
