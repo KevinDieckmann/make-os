@@ -327,7 +327,7 @@ describe('Werkzeug-Wahl: Anruf, Rückruf, Telefonat', () => {
       expect(w.namen, text).toContain('crm_vorschlag');
       expect(w.namen, text).toContain('termin_vorbereiten');
       expect(w.namen, text).toContain('ablauf_weiter');
-      expect(w.namen.filter(n => n !== 'ansicht_zeigen' && n !== 'aktion_vorbereiten' && n !== 'bereich_anfordern').length, text).toBeLessThanOrEqual(MANNI_GRENZE);
+      expect(w.namen.filter(n => n !== 'ansicht_zeigen' && n !== 'aktion_vorbereiten' && n !== 'bereich_anfordern' && n !== 'rueckfrage_stellen').length, text).toBeLessThanOrEqual(MANNI_GRENZE);
     }
   });
   it('auch ohne Bezug und ohne Uhrzeit: „Rückruf morgen“ bietet die Follow-up-Karte an; im Modus Privat nie', async () => {

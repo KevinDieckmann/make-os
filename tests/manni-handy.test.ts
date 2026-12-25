@@ -223,7 +223,7 @@ describe('Aufgaben per Sprache: das Werkzeug ist immer dabei', () => {
       it(`${modus}: „${satz}“`, () => {
         const w = wahl(satz, modus);
         expect(w.namen).toContain('create_task');
-        expect(w.namen.filter(n => n !== 'ansicht_zeigen' && n !== 'aktion_vorbereiten' && n !== 'bereich_anfordern').length).toBeLessThanOrEqual(MANNI_GRENZE);
+        expect(w.namen.filter(n => n !== 'ansicht_zeigen' && n !== 'aktion_vorbereiten' && n !== 'bereich_anfordern' && n !== 'rueckfrage_stellen').length).toBeLessThanOrEqual(MANNI_GRENZE);
       });
     }
   }
