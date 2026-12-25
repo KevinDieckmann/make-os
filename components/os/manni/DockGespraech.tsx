@@ -10,7 +10,10 @@ import { AnhangAnNachricht } from './DockAnhang';
 import { memo, useEffect, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { Rich } from '../Rich';
 import { KiMarke } from '../KiMarke';
+import Link from 'next/link';
 import { Chip } from '../ui';
+import { quelleHref } from '@/lib/manni/quellen';
+import type { Rueckfrage } from '@/lib/manni/rueckfrage';
 import { BEDEUTUNG_FARBE, FARBE, ECKE, AKZENT_MODUS } from '@/lib/make-one/design';
 import type { FadenKurz, Nachricht } from '@/lib/agenten/typen';
 import type { Karte } from './karte';
@@ -83,6 +86,8 @@ export interface Zug {
   ohneBeleg?: string[];
   /** Knöpfe „LinkedIn/WhatsApp/Anruf/Mail öffnen“ (19.12., lib/manni/extern-oeffnen.ts) — nur dieser Zug, nur geprüfte Adressen, öffnen nur per Klick. */
   extern?: ExternKnopf[];
+  /** 25.12.: Rückfrage mit 2–4 Antworten als Knöpfe (lib/manni/rueckfrage.ts) — nur live, nicht gespeichert. */
+  rueckfrage?: Rueckfrage;
   /** EIN Bild zur Antwort (22.12., A3, lib/manni/antwort-bild.ts) — seit 22.12. spät an der Antwort im Faden gespeichert und beim Laden wieder gezeigt. */
   bild?: AntwortBild;
   daumen?: { wert: 'hoch' | 'runter'; grund?: string };
@@ -255,13 +260,28 @@ function ZugAnsichtRoh({ z, aktionen, KartenTeil }: { z: Zug; aktionen: ZugAktio
       {!mitPlan && schritteOffen && z.schritte && <SchrittListe schritte={z.schritte} />}
       <Rich text={z.text} />
       {z.bild && <AntwortBildKarte bild={z.bild} oeffnen={aktionen.oeffnen} />}
+      {z.rueckfrage && (
+        <div data-manni="rueckfrage" role="group" aria-label={z.rueckfrage.frage} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          {z.rueckfrage.optionen.map(o => (
+            <button key={o} type="button" onClick={() => aktionen.nochmal(o)}
+              style={{ ...klein, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 14px', fontSize: 14, color: FARBE.ink, border: `1px solid ${AKZENT_MODUS}66`, background: `${AKZENT_MODUS}14` }}>{o}</button>
+          ))}
+        </div>
+      )}
       {!mitPlan && z.ran && z.ran.length > 0 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-          {z.ran.map((x, i) => (
-            <Chip key={i} farbe={x.gestapelt ? BEDEUTUNG_FARBE.achtung : x.ok ? BEDEUTUNG_FARBE.gut : BEDEUTUNG_FARBE.kritisch}>
-              {werkzeugText(x.agent)} · {x.gestapelt ? 'als Karte' : x.ok ? '✓' : 'fehlgeschlagen'}
-            </Chip>
-          ))}
+          {z.ran.map((x, i) => {
+            // Quellen-Marke (25.12.): eine gelungene Marke führt dorthin, woher die Antwort ihre Daten hat.
+            const href = quelleHref(x.agent, { ok: x.ok, gestapelt: x.gestapelt });
+            const chip = (
+              <Chip farbe={x.gestapelt ? BEDEUTUNG_FARBE.achtung : x.ok ? BEDEUTUNG_FARBE.gut : BEDEUTUNG_FARBE.kritisch}>
+                {werkzeugText(x.agent)} · {x.gestapelt ? 'als Karte' : x.ok ? (href ? 'öffnen ↗' : '✓') : 'fehlgeschlagen'}
+              </Chip>
+            );
+            return href
+              ? <Link key={i} href={href} data-manni="quelle" title={`Quelle öffnen: ${werkzeugText(x.agent)}`} style={{ textDecoration: 'none' }}>{chip}</Link>
+              : <span key={i}>{chip}</span>;
+          })}
         </div>
       )}
       {aktionen.rueckgaengig && direktGetan(z.ran) && (

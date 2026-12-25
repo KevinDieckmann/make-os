@@ -54,6 +54,7 @@ import { PRIVAT_VAULT_DEFS } from './privat-vault-werkzeuge';
 import { MARKETING_A3_WERKZEUG_DEFS } from './marketing-werkzeuge';
 import { KANAELE_WERKZEUG_DEFS } from './kanaele-werkzeuge';
 import { EXTERN_WERKZEUG_DEFS } from './extern-oeffnen';
+import { RUECKFRAGE_DEFS } from './rueckfrage';
 import { A6_WERKZEUG_DEFS } from './unternehmen-werkzeuge';
 import { AGENT_ZWECK } from './agenten';
 import { AUFGABEN_EBENEN_MAX } from '@/lib/aufgaben/ebenen';
@@ -646,6 +647,7 @@ export function werkzeugDefs(o: DefOptionen = {}): ReadonlyMap<string, WerkzeugD
     ...(PRIVAT_VAULT_DEFS as unknown as WerkzeugDef[]),
     ...(MARKETING_A3_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(KANAELE_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12. (Runde 2, Paket K): Kanäle
+    ...(RUECKFRAGE_DEFS as unknown as WerkzeugDef[]), // 25.12.: Rückfrage mit Knöpfen
     ...(EXTERN_WERKZEUG_DEFS as unknown as WerkzeugDef[]), // 19.12.: LinkedIn/WhatsApp/Anruf/Mail als Knopf
     ...(A6_WERKZEUG_DEFS as unknown as WerkzeugDef[]),
     ...(crmWerkzeugDefs() as unknown as WerkzeugDef[]),

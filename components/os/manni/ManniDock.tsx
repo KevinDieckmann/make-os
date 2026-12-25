@@ -77,6 +77,7 @@ import { FreigabenListe, useSichtbarLaden } from './Freigaben';
 import { AnhangChips, AnhangKnoepfe, useDockAnhaenge } from './DockAnhang';
 import { NUR_ANHANG_TEXT } from '@/lib/manni/chat-anhang';
 import { externKnoepfeAus } from '@/lib/manni/extern-adresse';
+import { rueckfrageAus } from '@/lib/manni/rueckfrage';
 import { antwortBildAus } from '@/lib/manni/antwort-bild';
 import { AntwortBildKarte } from './AntwortBild';
 import { gespraechKosten, kostenText, EntstehendeAntwort, fadenLaden, faedenLaden, schrittNach, stromSpeicher, STROM_LEER, ZugAnsicht, zuegeAusFaden, werkzeugText, type Lauf, type Schritt, type Zug, type ZugAktionen } from './DockGespraech';
@@ -542,7 +543,7 @@ function ManniDockInhalt() {
         return;
       }
       if (r.netz) { scheitern({ netz: true }); return; }
-      const d = (r.body ?? {}) as { reply?: string; fehler?: unknown; error?: unknown; nachrichtId?: unknown; kostenCent?: unknown; ohneBeleg?: unknown; fadenId?: unknown; ok?: unknown; ran?: unknown; buehne?: { titel?: unknown; href?: unknown }; buehnen?: { titel?: unknown; href?: unknown; rolle?: unknown }[]; zusammenhang?: { mehr?: unknown }; vorschlagIds?: unknown; extern?: unknown; bild?: unknown };
+      const d = (r.body ?? {}) as { reply?: string; fehler?: unknown; error?: unknown; nachrichtId?: unknown; kostenCent?: unknown; ohneBeleg?: unknown; fadenId?: unknown; ok?: unknown; ran?: unknown; buehne?: { titel?: unknown; href?: unknown }; buehnen?: { titel?: unknown; href?: unknown; rolle?: unknown }[]; zusammenhang?: { mehr?: unknown }; vorschlagIds?: unknown; extern?: unknown; bild?: unknown; rueckfrage?: unknown };
       if (typeof d.fadenId === 'string' && d.fadenId) { fadenRef.current = d.fadenId; void faedenLaden(space).then(fs => { if (fs) setFaeden(fs); }); }
       // Kein Ergebnis (abgerissen, abgelehnt, Modell nicht erreichbar): kein „Ich bin gerade nicht erreichbar.“ — ein Hinweis mit Grund und „Nochmal senden“.
       if (r.unterbrochen || d.ok === false || r.status >= 400) {
@@ -574,6 +575,8 @@ function ManniDockInhalt() {
         ...(Array.isArray(d.ohneBeleg) ? { ohneBeleg: d.ohneBeleg.filter((x): x is string => typeof x === 'string') } : {}),
         // 19.12.: Knöpfe nach außen (LinkedIn/WhatsApp/Anruf/Mail) — nur geprüfte Adressen (Allowlist), geöffnet nur per Klick.
         ...(externKnoepfeAus(d.extern).length ? { extern: externKnoepfeAus(d.extern) } : {}),
+        // 25.12.: Rückfrage mit Knöpfen — erneut geprüft; ein Klick schickt die Antwort als nächste Nachricht.
+        ...(rueckfrageAus(d.rueckfrage) ? { rueckfrage: rueckfrageAus(d.rueckfrage)! } : {}),
         // 22.12. (A3): EIN Bild zur Antwort — erneut durch die Prüfstelle; was nicht passt, erscheint nicht.
         ...(antwortBildAus(d.bild) ? { bild: antwortBildAus(d.bild)! } : {}),
       }]);

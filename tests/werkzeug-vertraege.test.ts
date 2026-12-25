@@ -39,7 +39,7 @@ import { EINORDNUNG, ALT_NAMEN } from '@/lib/werkzeuge/einordnung';
 import { LESEND_VOR_V3, FREMD_VOR_V3, GEKAPSELT_VOR_V3, KATEGORIE_VOR_V3 } from './fixtures/werkzeug-listen-vor-v3';
 
 /** Werkzeuge, die nach V3 dazukamen — ihre Einordnung steht in lib/werkzeuge/einordnung.ts; der Altbestand bleibt bit-gleich (Abschnitt b). */
-const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten',
+const NEU_SEIT_V3: ReadonlySet<string> = new Set(['aktion_vorbereiten', 'rueckfrage_stellen',
   // 18.12.: Vorgangs-Gedächtnis (frühere Gespräche nachlesen) und eigene Regeln in Worten (Karte zum Ja).
   'fruehere_gespraeche', 'regel_anlegen', 'claude_auftrag', 'lernsatz_merken', 'claude_notiz',
   // 23.12.: Brain-Notiz ändern/verknüpfen (Karte mit vorher/nachher und Stand, lib/manni/notiz-aendern-werkzeug.ts).

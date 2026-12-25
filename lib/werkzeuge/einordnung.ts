@@ -377,6 +377,7 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // 19.12. (lib/manni/extern-oeffnen.ts): EIN Knopf „LinkedIn/WhatsApp/Anruf/Mail öffnen“ für einen Kontakt — Adresse nur aus der Kartei und durch die
   // Allowlist, nichts gesendet. Ans Modell nur Kennung und Kanal (kein Text Dritter), deshalb ohne Fremd-Quelle.
   extern_oeffnen: z('lesen'),
+  rueckfrage_stellen: z('lesen', { bereich: 'beide' }),
 };
 
 /**

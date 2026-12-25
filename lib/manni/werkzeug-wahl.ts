@@ -27,7 +27,7 @@ export const MANNI_KERN = ['an_head', 'head_fragen', 'suche_arbeit', 'lies_notiz
  * handelt über den Aktions-Katalog, lib/manni/aktionen.ts) ist immer dabei, wenn die Person es haben darf — es legt nur eine Karte zum Ja ab.
  */
 // 23.12.: `bereich_anfordern` ist Steuerung wie `ansicht_zeigen` (holt Werkzeuge eines Bereichs nach) — zählt nicht in die 20 und verdrängt nichts.
-export const MANNI_BUEHNE = ['ansicht_zeigen', 'aktion_vorbereiten', 'bereich_anfordern'] as const;
+export const MANNI_BUEHNE = ['ansicht_zeigen', 'aktion_vorbereiten', 'bereich_anfordern', 'rueckfrage_stellen'] as const;
 
 export interface ManniBereich {
   id: string;

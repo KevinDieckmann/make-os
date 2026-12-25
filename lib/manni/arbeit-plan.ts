@@ -53,7 +53,7 @@ export const PLAN_TEXT = {
 
 /** Werkzeuge, die nur lesen bzw. nachsehen (Muster am Namen, rein). Alles andere bearbeitet oder bereitet vor. */
 const LIEST = /(_lage|_lesen|_stand|_suche|_suchen|^suche_|^lies_|_akte$|_ansehen|^frag_|^fruehere_|^pipeline$|^kennzahlen$|^prognose$|^funde|_index$|^was_haengt$|^durchsicht$|^hoi$|^morgen$|^abend$|^heads_lage$|_woche$|^antworten_woche$|^einwaende_haeufig$|^lead_fit$|^deals_in_gefahr$|_muster$|^plan_pruefen$|^datei_eingang$|^visitenkarte_lesen$|^freie_zeit$|^termin_brief$|^einwand_antwort$|^selbstbild$|^gesundheit$|^datenqualitaet$|^loeschfristen$|^konsolidierung$|^markttraktion$|^tagesstart$|^tageslauf$)/;
-const OEFFNET = new Set(['ansicht_zeigen', 'extern_oeffnen', 'open_agent']);
+const OEFFNET = new Set(['ansicht_zeigen', 'extern_oeffnen', 'open_agent', 'rueckfrage_stellen']);
 const GIBT = new Set(['an_head', 'head_fragen', 'run_agent', 'starte_auftraege', 'uebergeben']);
 
 /** Die Art eines Werkzeug-Schritts (rein). */

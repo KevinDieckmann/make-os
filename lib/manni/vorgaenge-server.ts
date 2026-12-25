@@ -5,7 +5,7 @@
 // der eigene Bestand `agenten-faeden--<person>`).
 
 import type { SichtBereich } from '@/lib/agenten/sicht';
-import { fruehereGespraeche, istFrueheresGespraech, mitWorum, vorgaengeFuerPrompt, worumAus, VORGAENGE_KOPF, type FrueheresGespraech } from './vorgaenge';
+import { eigeneFragen, fruehereGespraeche, gespraecheSuchen, istFrueheresGespraech, mitWorum, vorgaengeFuerPrompt, worumAus, VORGAENGE, VORGAENGE_KOPF, type FrueheresGespraech, type SuchTreffer } from './vorgaenge';
 
 /** Die früheren Manni-Gespräche der Person in diesem Bereich — mit „worum“, wo erlaubt. `ausser` = das laufende Gespräch. */
 export async function fruehereGespraecheFuer(person: string, bereich: SichtBereich, o: { ausser?: string | null; jetzt?: string } = {}): Promise<FrueheresGespraech[]> {
@@ -52,4 +52,19 @@ export async function frueheresGespraechLesen(person: string, bereich: SichtBere
   const f = await fadenLesen(person, id);
   if (!f || f.besitzer !== person || f.agent.art !== 'zoe' || f.bereich !== bereich) return { ok: false, grund: 'nicht_gefunden' };
   return { ok: true, faden: { id: f.id, titel: f.titel, besitzer: f.besitzer, fremdGelesen: !!f.fremdGelesen, vertraulich: !!f.vertraulich, nachrichten: f.nachrichten.map(n => ({ rolle: n.rolle, von: n.von, text: n.text, zeit: n.zeit })) } };
+}
+
+/** Suche über ALLE früheren eigenen Manni-Gespräche des Bereichs (25.12.): Titel aller Köpfe, eigene Fragen der jüngsten Threads ohne Marke. */
+export async function gespraecheSuchenFuer(person: string, bereich: SichtBereich, suche: string, ausser?: string | null): Promise<SuchTreffer[]> {
+  if (!person || (bereich !== 'privat' && bereich !== 'business')) return [];
+  const { indexLesen, fadenLesen } = await import('@/lib/agenten/faeden-ablage');
+  const koepfe = (await indexLesen(person)).faeden.filter(k => istFrueheresGespraech(k, { person, bereich, ausser: ausser ?? null }));
+  const zeit = (k: (typeof koepfe)[number]) => k.letzte?.zeit ?? k.aktualisiert ?? k.erstellt ?? '';
+  const zuLesen = koepfe.filter(k => !k.fremdGelesen && !k.vertraulich).sort((a, b) => zeit(b).localeCompare(zeit(a))).slice(0, VORGAENGE.sucheThreads);
+  const fragen = new Map<string, string[]>();
+  for (const k of zuLesen) {
+    const f = await fadenLesen(person, k.id).catch(() => null);
+    if (f && f.besitzer === person) fragen.set(k.id, eigeneFragen(f));
+  }
+  return gespraecheSuchen(koepfe, fragen, { person, bereich, ausser: ausser ?? null, suche });
 }

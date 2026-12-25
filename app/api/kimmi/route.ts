@@ -642,6 +642,8 @@ export async function POST(req: Request) {
       // 19.12. (lib/manni/extern-oeffnen.ts): Knöpfe „LinkedIn/WhatsApp/Anruf/Mail öffnen“ DIESES Zugs — nur aus dem Ergebnis von extern_oeffnen und erneut
       // durch die Allowlist (`externKnopfAus`); nie aus dem Text des Modells. Die Oberfläche zeigt sie als Knopf, geöffnet wird nur per Klick.
       const externKnoepfe: ExternKnopf[] = [];
+      // 25.12.: Rückfrage mit Knöpfen (lib/manni/rueckfrage.ts) — die letzte gilt.
+      let rueckfrageZug: import('@/lib/manni/rueckfrage').Rueckfrage | null = null;
       // 22.12. (A3 „Manni zeigt statt erzählt“): Bild-Objekte DIESES Zugs aus `daten.bild` der Werkzeuge — nur durch die Prüfstelle (lib/manni/antwort-bild.ts),
       // höchstens EINES geht an die Oberfläche (das zuletzt gelieferte). Nie aus dem Text des Modells; seit 22.12. spät an der Antwort im Faden (nur nach `antwortBildAus`).
       const bildKandidaten: unknown[] = [];
@@ -752,6 +754,7 @@ export async function POST(req: Request) {
             // 23.12.: trägt das Ergebnis ein Bild, weiß das Modell davon (nur in der Stimme/Ansicht, nie in Telegram: dort gibt es kein Bild).
             let bildDa = false;
             if (lauf.ok && lauf.ergebnis.daten) { const bd = (await import('@/lib/manni/antwort-bild')).bildAusDaten(lauf.ergebnis.daten); if (bd) { bildKandidaten.push(bd); bildDa = true; } }
+            if (name === 'rueckfrage_stellen' && lauf.ok) rueckfrageZug = (await import('@/lib/manni/rueckfrage')).rueckfrageAus((lauf.ergebnis.daten as { rueckfrage?: unknown } | undefined)?.rueckfrage) ?? rueckfrageZug;
             if (name === 'extern_oeffnen' && lauf.ok) { const kn = externKnopfAus((lauf.ergebnis.daten as { extern?: unknown } | undefined)?.extern); if (kn) externKnoepfe.push(kn); }
             // Der Ausgang kommt typisiert aus der Hülle (V3) — ein Vorschlag im Stapel ist kein Fehlschlag, nie mehr ein Muster über den Text.
             const hw = await import('@/lib/manni/antwort-bild');
@@ -834,7 +837,7 @@ export async function POST(req: Request) {
         const reply = [aus.text, ...researchSaetze, `⚠️ ${satz}${werkzeuge.length ? ` Schon ausgeführt: ${schonGelaufen()}.` : ''}`].filter(Boolean).join('\n\n');
         const bildZug = bildKandidaten.length ? (await import('@/lib/manni/antwort-bild')).bildDerAntwort(bildKandidaten) : null;
         if (zug) await manniAntwortAnhaengen(person, zug.faden.id, reply, { ki: !!aus.text, werkzeuge, ...marken, kostenCent: aus.cent, ...(bildZug ? { bild: bildZug } : {}) });
-        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(bildZug ? { bild: bildZug } : {}) } };
+        return { status: 200, body: { reply, fehler: satz, error: roh, ...offlineFeld, ran: aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok })), vorschlagIds, stapelOffen: await offeneAnzahlFuer(person, gespraechBereich).catch(() => 0), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(rueckfrageZug ? { rueckfrage: rueckfrageZug } : {}), ...(bildZug ? { bild: bildZug } : {}) } };
       }
       // 20.12.: `gestapelt` sagt, dass der Aufruf nur als Karte im Stapel liegt (auch wenn die gleiche Karte schon lag) — Prüfung und Oberfläche müssen es nicht raten.
       const ran = aus.aufrufe.map(x => ({ agent: x.name, ok: x.ok, ...(x.gestapelt ? { gestapelt: true } : {}) }));
@@ -872,7 +875,7 @@ export async function POST(req: Request) {
       // Abläufe (18.12., lib/ablauf): lief in diesem Zug ein Ablauf-Werkzeug, nennt die Antwort den Ablauf (nur die Kennung) — die Oberfläche lädt ihn nach.
       const ablaufId = aus.aufrufe.some(x => x.name.startsWith('ablauf_')) ? await ablaufZuletzt(person, werkzeugSicht) : null;
       // KI-VO Art. 50 (05.10.): Manni-Antworten tragen das Kennzeichen — die Oberfläche markiert sie, wo sie weitergehen können.
-      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ...(gruppe ? { zusammenhang: { mehr: gruppe.mehr } } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(bildZug ? { bild: bildZug } : {}) } };
+      return { status: 200, body: { reply, handoffs, vorschlagIds, ...(buehnenZiel_ ? { buehne: buehnenZiel_ } : {}), ...(buehne && buehnenZiele.length > 1 ? { buehnen: buehnenZiele.slice(-4) } : {}), ...(gruppe ? { zusammenhang: { mehr: gruppe.mehr } } : {}), ran, stapelOffen, ...(ablaufId ? { ablauf: ablaufId } : {}), ...(aus.text ? { ki: kiKennzeichen() } : {}), ...(zug ? { fadenId: zug.faden.id, titel: zug.faden.titel } : {}), ...(nachrichtId ? { nachrichtId } : {}), ...(aus.cent > 0 ? { kostenCent: aus.cent } : {}), ...(ohneBeleg.length ? { ohneBeleg } : {}), ...(externKnoepfe.length ? { extern: externKnoepfe.slice(-EXTERN_MAX) } : {}), ...(rueckfrageZug ? { rueckfrage: rueckfrageZug } : {}), ...(bildZug ? { bild: bildZug } : {}) } };
     } catch (err) {
       // Interner Fehler (nicht das Modell): verständlich sagen; lief noch nichts, geht die Frage wieder heraus (Härtetest 09.10.).
       console.warn('[kimmi] Zug gescheitert:', err instanceof Error ? err.message.slice(0, 160) : 'unbekannt');

@@ -59,6 +59,7 @@ import { PRIVAT_VAULT_WERKZEUGE } from './privat-vault-werkzeuge';
 import { MARKETING_A3_WERKZEUGE } from './marketing-werkzeuge';
 import { KANAELE_WERKZEUGE } from './kanaele-werkzeuge';
 import { EXTERN_WERKZEUGE } from './extern-oeffnen';
+import { RUECKFRAGE_WERKZEUGE } from './rueckfrage';
 import { A6_WERKZEUGE } from './unternehmen-werkzeuge';
 import { CRM_LESE_LAEUFE, suche_kontakt as sucheKontaktSicht, crm_lage as crmLageSicht } from './crm-werkzeuge';
 import { CRM_VORSCHLAG_LAUF, ausVorschlag } from './crm-vorschlag';
@@ -1324,6 +1325,7 @@ export const WERKZEUGE: Record<string, { gruppe: string; lauf: Lauf }> = {
   ...KANAELE_WERKZEUGE,
   // 19.12. (lib/manni/extern-oeffnen.ts): LinkedIn/WhatsApp/Anruf/Mail eines Kontakts als Knopf — prüft Haushalt, Sicht und Art. 18 selbst (nur Business).
   ...EXTERN_WERKZEUGE,
+  ...RUECKFRAGE_WERKZEUGE,
   // 18.12. (A6, lib/manni/unternehmen-werkzeuge.ts): Unternehmens-Lage (nur Business) und Freigaben-Lage (je Sicht) — nur lesen, ohne Text Dritter.
   ...A6_WERKZEUGE,
   // Manni steuert die Heads (09.10., Paket 4a, lib/agenten/zoe-heads.ts): Auftrag in einen Thread des Heads bzw. eine kurze Frage —

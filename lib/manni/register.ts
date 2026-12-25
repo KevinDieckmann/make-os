@@ -56,6 +56,7 @@ import { PRIVAT_VAULT_REGISTER } from './privat-vault-werkzeuge';
 import { MARKETING_A3_REGISTER } from './marketing-werkzeuge';
 import { KANAELE_REGISTER } from './kanaele-werkzeuge';
 import { EXTERN_REGISTER } from './extern-oeffnen';
+import { RUECKFRAGE_REGISTER } from './rueckfrage';
 import { A6_REGISTER } from './unternehmen-werkzeuge';
 import { ARBEIT_REGISTER } from './arbeit-werkzeug';
 import { planZugangFuer } from '@/lib/finanzen/haushalt/zugriff';
@@ -497,6 +498,7 @@ export const REGISTER: Record<string, Eintrag> = {
   ...KANAELE_REGISTER,
   // 19.12.: Kontakt extern öffnen (LinkedIn/WhatsApp/Anruf/Mail) — frei, baut nur einen Knopf; nichts gesendet.
   ...EXTERN_REGISTER,
+  ...RUECKFRAGE_REGISTER,
   // 18.12. (A6): Unternehmen und Freigaben lesen — frei.
   ...A6_REGISTER,
   // Eine Suche über Brain und App (29.09., B3, lib/manni/arbeit-werkzeug.ts) — nur lesen.

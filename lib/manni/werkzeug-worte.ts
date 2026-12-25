@@ -168,6 +168,7 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   kampagne_aus_gespraechen_vorbereiten: 'bereitet eine Kampagne vor',
   kanaele_stand: 'liest Kennungen für Website, Social, Brevo und WhatsApp',
   extern_oeffnen: 'öffnet LinkedIn, Instagram, WhatsApp, Anruf oder Mail',
+  rueckfrage_stellen: 'fragt nach',
   kanal_nachricht_vorbereiten: 'bereitet eine Nachricht vor',
   netzwerk_erinnerung: 'legt eine Erinnerung im Netzwerk an',
   kennzahlen: 'liest die Kennzahlen',
