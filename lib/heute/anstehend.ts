@@ -131,7 +131,7 @@ export const GEBURTSTAG_FENSTER = 14;
 const tageZwischen = (von: string, bis: string) => Math.round((Date.parse(`${bis}T12:00:00Z`) - Date.parse(`${von}T12:00:00Z`)) / 864e5);
 
 /** Wessen Termin? — `wer` des Kalenders; gemeinsam zählt für beide (Abwesend/Arbeitsort nur für `von`). Wie K1 `betrifft`. */
-function betrifftPerson(t: { wer?: string; von?: string; art?: string }, person: string): boolean {
+export function betrifftPerson(t: { wer?: string; von?: string; art?: string }, person: string): boolean {
   if (t.wer === person) return true;
   if (t.wer !== 'beide') return false;
   if (t.art === 'abwesend' || t.art === 'arbeitsort') return !t.von || t.von === person;

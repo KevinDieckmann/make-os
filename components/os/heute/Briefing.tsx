@@ -18,6 +18,8 @@ import type { TopBereich } from '@/lib/heute/top3';
 import type { VertriebBriefing } from '@/lib/crm/vertrieb-assist';
 import type { BriefingZahlen } from '@/lib/heute/briefing';
 import { jetztZeile } from '@/lib/heute/jetzt';
+import { saeulenText, wochentag, type Ausblick, type AusblickTon } from '@/lib/heute/ausblick';
+import type { SeitGestern } from '@/lib/heute/seit-gestern';
 import { assistentName } from '@/lib/make-one/assistent';
 
 /** Die Lage des Tages als Kacheln (höchstens fünf): was als Nächstes kommt, wo wir stehen, was hängt — Rot nur bei Überfälligem. */
@@ -54,17 +56,21 @@ export function BriefingKarte({ i, sicht, titel, vorgabe, vorgabeZahlen }: { i: 
   const [zahlen, setZahlen] = useState<BriefingZahlen | null>(vorgabeZahlen ?? null);
   // 23.12.: Vertriebs-Block — kommt vom Server nur in Business (Privat bekommt das Feld nie).
   const [vertrieb, setVertrieb] = useState<{ satz: string; v: VertriebBriefing } | null>(null);
+  const [ausblick, setAusblick] = useState<Ausblick | null>(null);
+  const [seit, setSeit] = useState<SeitGestern | null>(null);
   const laden = useCallback(async () => {
     try {
       const r = await fetch(`/api/heute/briefing?space=${sicht}`, { cache: 'no-store' });
-      const d = r.ok ? await r.json() as { saetze?: string[]; zahlen?: BriefingZahlen; vertrieb?: VertriebBriefing; vertriebSatz?: string } : null;
+      const d = r.ok ? await r.json() as { saetze?: string[]; zahlen?: BriefingZahlen; vertrieb?: VertriebBriefing; vertriebSatz?: string; ausblick?: Ausblick; seitGestern?: SeitGestern } : null;
       setSaetze(Array.isArray(d?.saetze) && d!.saetze!.length ? d!.saetze! : null);
       setZahlen(d?.zahlen && typeof d.zahlen === 'object' ? d.zahlen : null);
       setVertrieb(sicht === 'business' && d?.vertrieb && typeof d.vertriebSatz === 'string' ? { satz: d.vertriebSatz, v: d.vertrieb } : null);
+      setAusblick(d?.ausblick && Array.isArray(d.ausblick.tage) && d.ausblick.tage.length ? d.ausblick : null);
+      setSeit(sicht === 'business' && d?.seitGestern && Array.isArray(d.seitGestern.teile) && d.seitGestern.teile.length ? d.seitGestern : null);
     } catch { setSaetze(prev => prev ?? null); }
   }, [sicht]);
   // Bereich gewechselt: Text UND Kacheln leeren, bis die Zahlen des neuen Bereichs da sind (nie kurz die des anderen Bereichs zeigen).
-  useEffect(() => { setSaetze(undefined); setZahlen(null); setVertrieb(null); void laden(); }, [laden]);
+  useEffect(() => { setSaetze(undefined); setZahlen(null); setVertrieb(null); setAusblick(null); setSeit(null); void laden(); }, [laden]);
   useEffect(() => {
     const frisch = () => { if (document.visibilityState === 'visible') void laden(); };
     const spaeter = () => { window.setTimeout(() => { void laden(); }, 600); };
@@ -79,6 +85,16 @@ export function BriefingKarte({ i, sicht, titel, vorgabe, vorgabeZahlen }: { i: 
     <Karte i={i} akzent={SPACE_FARBE[sicht]}>
       <Ueberschrift farbe={SPACE_FARBE[sicht]} erklaerung="heute.briefing">{titel ?? `Tages-Briefing · ${SPACE_LABEL[sicht]}`}</Ueberschrift>
       {zahlen && <JetztLeiste z={zahlen} farbe={SPACE_FARBE[sicht]} />}
+      {seit && (
+        <div aria-label={seit.satz} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+          <span style={{ fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise, marginRight: 4 }}>Seit gestern</span>
+          {seit.teile.map(t => (
+            <Link key={t.art} href={t.href} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 32, padding: '0 10px', borderRadius: 999, border: `1px solid ${C.linie}`, background: hauch(0.04), color: C.ink, fontSize: TYP.bedien, textDecoration: 'none' }}>
+              <b style={{ fontWeight: 700 }}>{t.n}</b><span style={{ color: C.inkDim }}>{t.wort}</span>
+            </Link>
+          ))}
+        </div>
+      )}
       {zahlen && <div style={{ marginBottom: 14 }}><Lage eintraege={briefingLage(zahlen, sicht)} label={`Lage heute · ${SPACE_LABEL[sicht]}`} /></div>}
       {saetze === undefined ? <Leer>lade …</Leer> : <p style={{ margin: 0, fontSize: TYP.body, lineHeight: 1.6, color: zahlen ? C.inkDim : C.ink }}>{saetze.join(' ')}</p>}
       {vertrieb && (
@@ -89,7 +105,56 @@ export function BriefingKarte({ i, sicht, titel, vorgabe, vorgabeZahlen }: { i: 
           )}
         </div>
       )}
+      {ausblick && <AusblickBild a={ausblick} sicht={sicht} />}
     </Karte>
+  );
+}
+
+const TON_FARBE: Record<AusblickTon, string> = { ruhig: C.inkLeise, voll: C.inkDim, eng: LEUCHT.achtung, brennt: LEUCHT.kritisch };
+
+/** Die nächsten 14 Tage (25.12.): je Tag eine Säule (Höhe = Termin-Stunden, bis 8 h), darunter ein Punkt in der Farbe des Tons; dann höchstens drei Punkte. */
+function AusblickBild({ a, sicht }: { a: Ausblick; sicht: TopBereich }) {
+  const farbe = SPACE_FARBE[sicht];
+  return (
+    <figure aria-label={`Die nächsten 14 Tage. ${a.satz}`} style={{ margin: '16px 0 0', paddingTop: 14, borderTop: `1px solid ${C.linieWeich}` }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
+        <span style={{ fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise }}>Nächste 14 Tage</span>
+        <span style={{ fontSize: TYP.bedien, color: C.inkDim, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.satz}</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${a.tage.length}, minmax(0, 1fr))`, gap: 4, alignItems: 'end' }}>
+        {a.tage.map((t, n) => {
+          const s = saeulenText(t), we = s.wt === 'Sa' || s.wt === 'So';
+          const hoehe = Math.min(1, t.stunden / 8);
+          const was = [t.termine ? `${t.termine} Termin${t.termine === 1 ? '' : 'e'} (${t.stunden} h)` : '', t.fristen ? `${t.fristen} Frist${t.fristen === 1 ? '' : 'en'}` : '', t.aufgaben ? `${t.aufgaben} fällig` : ''].filter(Boolean).join(' · ') || 'frei';
+          return (
+            <Link key={t.tag} href={`${WEG.kalender(t.tag)}${WEG.kalender(t.tag).includes('?') ? '&' : '?'}space=${sicht}`} title={`${s.wt} ${t.tag.slice(8, 10)}.${t.tag.slice(5, 7)}.: ${was}`} aria-label={`${s.wt} ${s.tag}: ${was}`}
+              style={{ display: 'grid', justifyItems: 'center', gap: 4, textDecoration: 'none', minHeight: 44, color: n === 0 ? C.ink : we ? C.inkLeise : C.inkDim, fontSize: 12 }}>
+              <span aria-hidden style={{ width: '64%', maxWidth: 18, height: 46, display: 'flex', alignItems: 'flex-end', borderBottom: `1px solid ${C.linie}` }}>
+                {hoehe > 0 && <span style={{ width: '100%', height: `${Math.max(8, hoehe * 100)}%`, borderRadius: '3px 3px 0 0', background: t.ton === 'eng' || t.ton === 'brennt' ? hauch(0.22) : `${farbe}99` }} />}
+              </span>
+              <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', background: t.ton === 'ruhig' ? 'transparent' : TON_FARBE[t.ton], border: t.ton === 'ruhig' ? `1px solid ${C.linie}` : 'none' }} />
+              <span style={{ fontWeight: n === 0 ? 700 : 500 }}>{s.wt}</span>
+            </Link>
+          );
+        })}
+      </div>
+      {a.punkte.length > 0 && (
+        <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gap: 2 }}>
+          {a.punkte.slice(0, 3).map(p => (
+            <li key={p.id}>
+              <Link href={p.href} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, textDecoration: 'none', color: C.ink, fontSize: TYP.body }}>
+                <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', flex: '0 0 auto', background: TON_FARBE[p.ton] }} />
+                <span style={{ flex: '0 0 auto', width: 64, color: C.inkDim, fontSize: TYP.bedien }}>{p.inTagen === 0 ? 'heute' : p.inTagen === 1 ? 'morgen' : `${wochentag(p.tag)} ${p.tag.slice(8, 10)}.${p.tag.slice(5, 7)}.`}</span>
+                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.titel}</span>
+                <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: C.inkLeise, fontSize: TYP.bedien }}>{p.grund}</span>
+              </Link>
+            </li>
+          ))}
+          {a.punkte.length + a.weitere > 3 && <li style={{ fontSize: TYP.bedien, color: C.inkLeise, paddingLeft: 16 }}>+ {a.punkte.length + a.weitere - 3} weitere im Kalender</li>}
+        </ul>
+      )}
+      <figcaption style={{ marginTop: 8, fontSize: 13, lineHeight: 1.45, color: C.inkLeise }}><b style={{ color: C.inkDim, fontWeight: 600 }}>Was sehe ich?</b> Jede Säule ist ein Tag: die Höhe zeigt die Stunden in Terminen, der Punkt darunter den Ton — gelb wird es eng, rot steht eine Frist mit Folge oder eine kritische Aufgabe an. Ein Klick öffnet den Tag im Kalender.</figcaption>
+    </figure>
   );
 }
 

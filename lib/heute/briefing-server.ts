@@ -20,7 +20,8 @@ import { vertriebSatz, type VertriebBriefing } from '@/lib/crm/vertrieb-assist';
  * `vertrieb` (23.12., optional, NUR Business): der Vertriebs-Block — Termine mit Kontakten, fällige Follow-ups, wartende Karten, Top 3 hängende Deals
  * (nur Kennung + eigener Grund), Tagesziel (lib/manni/vertrieb-assist-server.ts). Privat bekommt das Feld nie.
  */
-export interface BriefingAntwort { tag: string; bereich: TopBereich; saetze: string[]; text: string; zahlen: BriefingZahlen; vertrieb?: VertriebBriefing; vertriebSatz?: string }
+/** `ausblick` (25.12.): die nächsten 14 Tage des Bereichs als Bild (lib/heute/ausblick.ts) — fehlt, wenn er nicht lesbar war. */
+export interface BriefingAntwort { tag: string; bereich: TopBereich; saetze: string[]; text: string; zahlen: BriefingZahlen; vertrieb?: VertriebBriefing; vertriebSatz?: string; ausblick?: import('./ausblick').Ausblick; seitGestern?: import('./seit-gestern').SeitGestern }
 
 const sicher = async <T>(p: Promise<T>, sonst: T): Promise<T> => { try { return await p; } catch { return sonst; } };
 
@@ -78,6 +79,12 @@ export async function briefingLesen(person: string, bereich: TopBereich, jetzt: 
     const saetze = briefingSaetze(r.zahlen);
     // 23.12.: der Vertriebs-Block nur in Business (Privat ruft den Vertrieb gar nicht erst).
     const vertrieb = bereich === 'business' ? await sicher((async () => (await import('@/lib/manni/vertrieb-assist-server')).vertriebBriefingLesen(person, bereich, jetzt))(), null) : null;
-    return { tag: r.tag, bereich, saetze, text: saetze.join(' '), zahlen: r.zahlen, ...(vertrieb ? { vertrieb, vertriebSatz: vertriebSatz(vertrieb) } : {}) };
+    const ausblick = await sicher((async () => (await import('./ausblick-server')).ausblickLesen(person, bereich, jetzt))(), null);
+    // 25.12. (Tages-Delta): nur Business — die Ereignisstelle filtert für die Person (`ereignisseSeit`: nur Business, nur Sichtbares, nur Kennungen).
+    const seitGestern = bereich === 'business' ? await sicher((async () => {
+      const [{ ereignisseSeit }, { seitGesternAus }] = await Promise.all([import('@/lib/ereignisse/server'), import('./seit-gestern')]);
+      return seitGesternAus(await ereignisseSeit(person, new Date(jetzt.getTime() - 24 * 3_600_000).toISOString(), jetzt));
+    })(), null) : null;
+    return { tag: r.tag, bereich, saetze, text: saetze.join(' '), zahlen: r.zahlen, ...(vertrieb ? { vertrieb, vertriebSatz: vertriebSatz(vertrieb) } : {}), ...(ausblick ? { ausblick } : {}), ...(seitGestern?.teile.length ? { seitGestern } : {}) };
   });
 }
