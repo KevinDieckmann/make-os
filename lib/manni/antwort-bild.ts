@@ -19,6 +19,7 @@
 import { WEG } from '@/lib/wege';
 import { FESTE_SPACES, istSpaceId } from '@/lib/aufgaben/struktur';
 import { lebenBildAus, lebenBildZiel, lebenBildTitel, lebenBildSatz, type LebenradBild } from './antwort-bild-leben';
+import { ausblickBildAus, ausblickBildZiel, ausblickBildTitel, ausblickBildSatz, type AusblickBild } from './antwort-bild-ausblick';
 import { GESUNDHEIT_BILD_ARTEN, gesundheitBildAus, gesundheitBildZiel, gesundheitBildTitel, gesundheitBildSatz, type GesundheitBild, type GesundheitBildArt } from './antwort-bild-gesundheit';
 
 export const BILD_ARTEN = ['trichter', 'ampel', 'ziel', 'zeitstrahl', 'vergleich', 'liquiditaet', 'last', 'plan', 'weg', 'firmen'] as const;
@@ -110,7 +111,7 @@ export interface PlanBild { art: 'plan'; teile: { teil: PlanTeil; ampel: Ampel; 
 export interface WegBild { art: 'weg'; ziel: string; punkte: { id: string; lage: string; offen: number; faellig?: string }[]; weitere: number }
 /** 24.12.: Aufgaben je Firma — je Space nur Kennung und Zahlen (kein Name, kein Titel). */
 export interface FirmenBild { art: 'firmen'; zeilen: { space: string; offen: number; ueberfaellig: number; bald: number; kritisch: number; ohneZustaendig: number }[]; weitere: number }
-export type AntwortBild = FirmenBild | TrichterBild | AmpelBild | ZielBild | ZeitstrahlBild | VergleichBild | LiquiditaetBild | LastBild | PlanBild | WegBild | GesundheitBild | LebenradBild;
+export type AntwortBild = FirmenBild | TrichterBild | AmpelBild | ZielBild | ZeitstrahlBild | VergleichBild | LiquiditaetBild | LastBild | PlanBild | WegBild | GesundheitBild | LebenradBild | AusblickBild;
 
 // ── Prüfbausteine ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -135,6 +136,7 @@ const URTEILE = Object.keys(URTEIL_WORT) as Urteil[];
 export function antwortBildAus(x: unknown): AntwortBild | null {
   // 24.12.: die Bilder der eigenen Gesundheit (Modus Privat) prüft ihre eigene Stelle (lib/manni/antwort-bild-gesundheit.ts).
   if (istObj(x) && x.art === 'lebensrad') return lebenBildAus(x);
+  if (istObj(x) && x.art === 'ausblick') return ausblickBildAus(x);
   if (istObj(x) && GESUNDHEIT_BILD_ARTEN.includes(x.art as GesundheitBildArt)) return gesundheitBildAus(x);
   if (!istObj(x) || !BILD_ARTEN.includes(x.art as BildArt)) return null;
   switch (x.art as BildArt) {
@@ -258,7 +260,7 @@ export function antwortBildAus(x: unknown): AntwortBild | null {
 
 /** Rangfolge, wenn mehrere Werkzeuge in einem Zug Bilder liefern (23.12., Bewertung: die Wahl hing an der Reihenfolge, in der parallele Werkzeuge
  *  fertig wurden). Das Gesamtbild schlägt die Einzelteile: Plan vor Weg vor Ziel … Gleiche Art → das zuletzt gelieferte (die jüngste Frage zählt). */
-export const BILD_RANG: Record<AntwortBild['art'], number> = { firmen: 19, plan: 9, weg: 8, ziel: 7, ampel: 6, trichter: 5, liquiditaet: 4, last: 3, vergleich: 2, zeitstrahl: 1, 'gesundheit-woche': 12, gesundheitsplan: 11, raster: 10, tagesform: 14, koerper: 13, lebensrad: 15, 'reha-woche': 16, wirkung: 17, jahr: 18 };
+export const BILD_RANG: Record<AntwortBild['art'], number> = { firmen: 19, plan: 9, weg: 8, ziel: 7, ampel: 6, trichter: 5, liquiditaet: 4, last: 3, vergleich: 2, zeitstrahl: 1, 'gesundheit-woche': 12, gesundheitsplan: 11, raster: 10, tagesform: 14, koerper: 13, lebensrad: 15, ausblick: 1.5, 'reha-woche': 16, wirkung: 17, jahr: 18 };
 
 /** Höchstens EIN Bild je Antwort: das gültige mit dem höchsten Rang (`BILD_RANG`), bei gleichem Rang das zuletzt gelieferte — fest, nie Zufall. */
 export function bildDerAntwort(kandidaten: readonly unknown[]): AntwortBild | null {
@@ -380,6 +382,7 @@ export function wertText(groesse: string, n: number): string {
 export function bildZiel(b: AntwortBild, punktId?: string): { href: string; titel: string } {
   switch (b.art) {
     case 'lebensrad': return lebenBildZiel(b);
+    case 'ausblick': return ausblickBildZiel(b);
     case 'gesundheitsplan': case 'raster': case 'gesundheit-woche': case 'koerper': case 'tagesform': case 'reha-woche': case 'wirkung': case 'jahr': return gesundheitBildZiel(b);
     case 'trichter': return { href: WEG.deals(), titel: 'Pipeline' };
     case 'ampel': return punktId && b.punkte.some(p => p.id === punktId) ? { href: WEG.deal(punktId), titel: 'Deal' } : { href: WEG.deals(), titel: 'Deals' };
@@ -397,6 +400,7 @@ export function bildZiel(b: AntwortBild, punktId?: string): { href: string; tite
 /** Überschrift mit Zeitraum, wo es einen gibt. */
 export function bildTitel(b: AntwortBild): string {
   if (b.art === 'lebensrad') return lebenBildTitel(b);
+  if (b.art === 'ausblick') return ausblickBildTitel(b);
   if (b.art === 'gesundheitsplan' || b.art === 'raster' || b.art === 'gesundheit-woche' || b.art === 'koerper' || b.art === 'tagesform' || b.art === 'reha-woche' || b.art === 'wirkung' || b.art === 'jahr') return gesundheitBildTitel(b);
   if (b.art === 'ziel') return `${BILD_TITEL.ziel} · ${zeitraumText(b.zeitraum)}`;
   if (b.art === 'zeitstrahl') return `${BILD_TITEL.zeitstrahl} · ${b.tage.length} Tage ab ${tagKurz(b.von)}`;
@@ -410,6 +414,7 @@ export function bildTitel(b: AntwortBild): string {
 export function bildSatz(b: AntwortBild): string {
   switch (b.art) {
     case 'lebensrad': return lebenBildSatz(b);
+    case 'ausblick': return ausblickBildSatz(b);
     case 'gesundheitsplan': case 'raster': case 'gesundheit-woche': case 'koerper': case 'tagesform': case 'reha-woche': case 'wirkung': case 'jahr': return gesundheitBildSatz(b);
     case 'trichter': {
       const n = b.stufen.reduce((a, s) => a + s.anzahl, 0);

@@ -15,6 +15,7 @@ import {
 } from '@/lib/manni/antwort-bild';
 import { GesundheitBildInhalt } from './AntwortBildGesundheit';
 import { LebenBildInhalt } from './AntwortBildLeben';
+import { AusblickBildInhalt } from './AntwortBildAusblick';
 
 const TON: Record<Ton, string> = { gut: BEDEUTUNG_FARBE.gut, achtung: BEDEUTUNG_FARBE.achtung, neutral: FARBE.inkDim };
 /** 23.12.: dieselben Töne plus „kritisch“ (nur Engpass unter null, zu viel, überfällig). */
@@ -242,6 +243,7 @@ export function AntwortBildKarte({ bild, oeffnen }: { bild: AntwortBild; oeffnen
       {bild.art === 'weg' && <Weg b={bild} oeffnen={oeffnen} />}
       {bild.art === 'firmen' && <Firmen b={bild} oeffnen={oeffnen} />}
       {bild.art === 'lebensrad' && <LebenBildInhalt b={bild} />}
+      {bild.art === 'ausblick' && <AusblickBildInhalt b={bild} />}
       {(bild.art === 'gesundheitsplan' || bild.art === 'raster' || bild.art === 'gesundheit-woche' || bild.art === 'koerper' || bild.art === 'tagesform' || bild.art === 'reha-woche' || bild.art === 'wirkung' || bild.art === 'jahr') && <GesundheitBildInhalt b={bild} />}
       <figcaption style={{ marginTop: 8, fontSize: 13, lineHeight: 1.45, color: FARBE.inkLeise }}><b style={{ color: FARBE.inkDim, fontWeight: 600 }}>Was sehe ich?</b> {satz}</figcaption>
     </figure>
