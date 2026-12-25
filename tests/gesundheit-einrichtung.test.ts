@@ -174,3 +174,18 @@ describe('Ablauf „Gesundheit einrichten“', () => {
     if (lage.ok && stelle >= 0) { expect(lage.text).toContain('NUR die Person selbst'); expect(lage.text).not.toMatch(/als Karte vorschlagen/); }
   });
 });
+
+describe('Manni liest den Stand (gesundheit_lage teil „einrichtung“)', () => {
+  it('nur Privat, nur mit (b), nur ja/nein — mit den Karten zum Vorschlagen', async () => {
+    const { GESUNDHEIT_WERKZEUGE } = await import('@/lib/manni/gesundheit-werkzeuge');
+    const lage = GESUNDHEIT_WERKZEUGE.gesundheit_lage.lauf;
+    const a = await lage({ teil: 'einrichtung' }, 'http://test', 'anna', { sicht: 'privat' } as never);
+    expect(a.ok, JSON.stringify(a)).toBe(true);
+    const text = JSON.stringify(a);
+    expect(text).toContain('Grundschritten');
+    expect(text).toContain('koerper_leitsatz');
+    expect(text).not.toContain(MARKE);
+    expect((await lage({ teil: 'einrichtung' }, 'http://test', 'anna', { sicht: 'business' } as never)).ok).toBe(false);
+    expect((await lage({ teil: 'einrichtung' }, 'http://test', 'ben', { sicht: 'privat' } as never)).ok).toBe(false);
+  });
+});
