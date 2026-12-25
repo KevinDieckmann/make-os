@@ -71,7 +71,6 @@ export async function GET(req: Request) {
   // Regel 5 (08.10. abends): die Person kommt aus dem Tor (Sitzung bzw. Dienstweg MIT Person) — nie der Rückfall von `personAus`.
   const zugang = await imHaushaltDesInhabers(req);
   if (!zugang) return nurHaushalt();
-  const schranke = modellSchranke(req); if (schranke) return schranke;
   const person = zugang.person;
   // Sicht Privat/Business (09.10. spät): Zahl der Freigaben und Lage nur dieses Bereichs (lib/manni/bereich.ts `lageFuerSicht`); je Sicht gehalten.
   const roh = new URL(req.url).searchParams.get('space');
@@ -92,6 +91,9 @@ export async function GET(req: Request) {
   if (!hasAnthropicKey()) {
     return NextResponse.json({ text: `Ich bin da. ${KI_SCHLUESSEL_FEHLT}` });
   }
+  // Modell-Schranke erst hier (25.12.): eine schon gehaltene Begrüßung kostet kein Modell und zählt nicht gegen das Gesprächs-Budget —
+  // sonst bremst häufiges Neuladen Manni im Gespräch aus (Prüf-Durchlauf 25.12.: 429 nach rund 40 Seitenaufrufen je Minute).
+  const schranke = modellSchranke(req); if (schranke) return schranke;
 
   // Nur die Vorschläge, die diese Person sieht (Sicherheitsprüfung 09.10.: vorher zählte die Zahl die der anderen Person mit).
   const offen = await offeneAnzahlFuer(person, space).catch(() => 0);

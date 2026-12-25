@@ -228,6 +228,15 @@ export function ManniPanel() {
   // `manuell` = der Umschalter „↔“ im Kopf (gilt nur für den Head, für den er gesetzt wurde). Gewechselt wird nie während einer Antwort.
   const [einmalOffen, setEinmalOffen] = useState(false);
   useEffect(() => { if (fenster.offen) setEinmalOffen(true); }, [fenster.offen]);
+  // Befehlszeile (Prüf-Durchlauf 25.12.): wer „Sag Manni, was zu tun ist …“ klickt, will gleich tippen — das Eingabefeld bekommt den Fokus.
+  const eingabeRef = useRef<HTMLTextAreaElement | null>(null);
+  const fokusNachOeffnen = useRef(false);
+  useEffect(() => {
+    if (!fenster.offen || !fokusNachOeffnen.current) return;
+    fokusNachOeffnen.current = false;
+    const t = window.setTimeout(() => eingabeRef.current?.focus(), 60);
+    return () => window.clearTimeout(t);
+  }, [fenster.offen]);
   const kx = useChatKontext(einmalOffen);
   const [manuell, setManuell] = useState<{ ziel: 'zoe' | 'head'; fuer: string | null } | null>(null);
   // Ein anderer Bereich (anderer Head der Seite) beginnt wieder mit der eigenen Wahl — der Umschalter gilt nur, solange man im Bereich bleibt.
@@ -591,7 +600,7 @@ export function ManniPanel() {
       <>
       {/* Befehlszeile (Graphit, 24.12. Runde 1): der Streifen unten ist kein leerer Rand mehr, sondern die Zeile zu Manni — öffnet dasselbe Fenster wie die Kugel. */}
       {WERKZEUG_STIL && (
-        <button type="button" onClick={() => setFenster(f => ({ ...f, offen: true }))} className="os-befehl">
+        <button type="button" onClick={() => { fokusNachOeffnen.current = true; setFenster(f => ({ ...f, offen: true })); }} className="os-befehl">
           <ManniSymbol size={18} zustand={kugelZustand} puls={false} />
           <span>Sag {partnerName}, was zu tun ist …</span>
         </button>
@@ -636,11 +645,12 @@ export function ManniPanel() {
         {kopfHead
           ? <KuerzelKugel name={kopfHead.name} farbe={PF} bereich={kopfHead.bereich} groesse={28} />
           : <ManniSymbol size={28} zustand={kugelZustand} puls={stimme.hoert || stimme.spricht} />}
-        <div style={{ minWidth: 0, flex: '0 1 auto' }}>
+        {/* Name nie gekürzt (Prüf-Durchlauf 25.12.: „Ma…“ neben vielen Chips) — die Chips rechts brechen um, der Name bleibt ganz. */}
+        <div style={{ minWidth: 0, flex: '0 0 auto', maxWidth: 150 }}>
           <div style={{ fontFamily: SCHRIFT.display, fontSize: TYP.bedien, fontWeight: 700, letterSpacing: kopfHead ? '.02em' : '.06em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{partnerName}</div>
           <div style={{ fontSize: TYP.mikro, fontWeight: 600, color: zustandFarbe, whiteSpace: 'nowrap' }}>{zustand}</div>
         </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }} onPointerDown={e => e.stopPropagation()}>
+        <div style={{ marginLeft: 'auto', display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', minWidth: 0 }} onPointerDown={e => e.stopPropagation()}>
           {/* Umschalter (10.10.): zwischen dem Head der Seite und ZOE — beide Verläufe bleiben. Während einer Antwort gesperrt. */}
           {ap.angebot && (
             <button onClick={umschalten} disabled={thinking} className="zoe-umschalten"
@@ -880,7 +890,7 @@ export function ManniPanel() {
         )}
         {stimme.fehler && <div style={{ fontSize: TYP.mikro, color: LEUCHT.achtung, marginBottom: 6 }}>{stimme.fehler}</div>}
         <div style={{ ...feld, display: 'flex', alignItems: 'flex-end', gap: 9, padding: '8px 10px', boxShadow: stimme.hoert ? `0 0 0 1px ${LEUCHT.kritisch}, 0 0 14px ${LEUCHT.kritisch}33` : undefined }}>
-          <textarea value={ask} onChange={e => setAsk(e.target.value)}
+          <textarea ref={eingabeRef} value={ask} onChange={e => setAsk(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && ask.trim() && !thinking) { e.preventDefault(); send(ask.trim()); } }}
             placeholder={stimme.hoert ? 'Sprich einfach …' : `Sprich mit ${partnerName} …`} aria-label={`Nachricht an ${partnerName}`} rows={fenster.h > 640 ? 2 : 1} disabled={thinking}
             style={{ flex: 1, minWidth: 0, background: 'transparent', border: 0, outline: 'none', color: C.ink, fontSize: 13.5, fontFamily: SCHRIFT.text, resize: 'none', lineHeight: 1.5, padding: '4px 2px' }} />
