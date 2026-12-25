@@ -4,6 +4,28 @@ Kevin 25.09.2026: „Das Ganze hier vorbereiten und später ein Update sauber
 planen — dann müssen wir nicht immer wieder hochladen. Dann haben wir einen
 Stand hier und einen Stand, der online ist.“
 
+## Upload 25.12.2026 — Graphit, Manni 12/10, Gesundheit einrichten (Zweig `manni`; Was ist neu `u-2026-12-25`, dazu `u-2026-12-23` · `-22` · `-21`)
+Der Upload vom 23.12. ist nie online gegangen — dieses Paket nimmt ALLES seit dem Online-Stand 35ad526ef mit (Abschnitte 21.12.–25.12. darunter): Graphit überall, Manni
+(Planen, Mails, Morgen, Stimme Conrad, Reha betreuen, Privat-Vault, 14-Tage-Bild, „Seit gestern“, Wächter, Hinweis-Budget, Rückfrage), Gesundheit einrichten mit Manni.
+Keine Änderung an Dockerfile, Compose, Caddy oder Workflow. Neue Bestände nur je Person (`manni-autonomie-*`, `manni-selbst-*`, `manni-waechter-*`, `welt-briefing*`), alles additiv.
+**Gates (Mac, 25.12.):** tsc 0 Fehler · Lint 0 Fehler · vitest 1.215 Dateien / 16.981 Tests grün (3 übersprungen) · Update-Probe 35ad526ef → Upload-Stand **VERLUSTFREI: ja**,
+0 Abweichungen, 15 bestehend (alt genauso), 38 erlaubt, 1 Formänderung (Wert erhalten), Rückweg liest alle Bestände (Bericht im Scratch `probe-2512.md`). In der Saat lehnte
+die ONLINE-Version einen Zusatz ab („weitere Gesellschaft“: unbekannte Rechtsform) — ein fehlender Probe-Eintrag, kein Verlust.
+**Schritte (nur auf Kevins Wort, Befehle zum Kopieren in Kevins Terminal):**
+1. **Platz und Sicherung beider Instanzen** (letzte Zeilen enden auf `: ok`, Platte danach < 85 %):
+   `ssh make@2.28.108.162 'df -h / && docker image prune -af --filter until=48h && bash /srv/make-os/app/deploy/sicherung.sh'`
+   `ssh make@2.28.108.162 'cd /srv/make-os/app && MAKE_OS_BASIS=/srv/make-os/privat MAKE_OS_APP=/srv/make-os/app MAKE_OS_SICHERUNG_DIENST=privat MAKE_OS_SICHERUNG_PUB=/srv/make-os/sicherung.pub MAKE_OS_SICHERUNG_PASSWORT=/srv/make-os/.sicherung-passwort bash deploy/sicherung.sh'`
+2. **Push** (vorher prüfen, dass `origin/main` noch 35ad526ef ist; Rückweg-Marke `vor-update-2312` = 35ad526ef, liegt schon an):
+   `GIT_SSH_COMMAND="ssh -o HostName=140.82.121.3 -o HostKeyAlias=github.com" git fetch origin && git rev-parse --short origin/main`
+   `GIT_SSH_COMMAND="ssh -o HostName=140.82.121.3 -o HostKeyAlias=github.com" git push origin main entwicklung vor-update-2312`
+3. **Lauf abwarten** (~5–10 Min.): https://github.com/KevinDieckmann/make-os/actions — Prüfen (tsc, vitest, lint) grün, dann Ausrollen.
+4. **Prüfen:** https://2-28-108-162.sslip.io anmelden → Hinweis „Was ist neu“ · Graphit auf Heute, Unternehmen, Finanzen · Privat › Gesundheit: Karte „Gesundheit einrichten“,
+   „Mit Manni einrichten“ (braucht die eigene Einwilligung „An die KI geben“) · Business › Heute: 14-Tage-Bild, „Seit gestern“ · Manni: „Was kommt auf mich zu?“.
+   Speicher: `ssh make@2.28.108.162 'free -m && docker stats --no-stream'`.
+**Bleibt aus, bis Kevin es einschaltet:** Stimme Conrad (erst AVV Microsoft, dann Schlüssel — Schritte 4–5 im Abschnitt 23.12.) · Privat-Vault (`MAKE_VAULT_PRIVAT_DIR`,
+Einhängen in compose, Ordner in `deploy/sicherung.sh`; offen: liegt unverschlüsselt auf dem Server). Ohne diese Schritte läuft alles andere.
+**Rückweg:** `git push -f origin vor-update-2312:main` nur nach Rücksprache (Daten bleiben lesbar, Probe „Rückweg“ ✓).
+
 ## Upload 23.12.2026 abends — Manni planen, Mails, Klarheit, Stimme Conrad (Zweig `manni`; Was ist neu `u-2026-12-23` mit `u-2026-12-22` und `u-2026-12-21`)
 Inhalt: alles seit dem Online-Stand 35ad526ef — Planen per Stimme („Passt der Plan?“, Was-wäre-wenn), Mails öffnen und lesen, 2–4 zusammengehörende Dinge
 nebeneinander, Antwort-Bilder, Morgen mit Manni, Telegram gleichwertig, Mannis Gedächtnis („merk dir“, Notiz für Claude), Kampagnen-Reihen und Prospects mit

@@ -36,7 +36,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
     id: 'u-2026-12-25',
     datum: '2026-12-25',
     titel: 'Neues Aussehen: ruhig, klar, wie ein modernes Werkzeug',
-    kurz: 'Die ganze Software trägt jetzt das neue Bild „Graphit“: ruhiges Schwarz, klare Symbole, Farbe nur dort, wo sie etwas bedeutet. Wenn Manni arbeitet, bleibt die Welt im Hintergrund.',
+    kurz: 'Die ganze Software trägt jetzt das neue Bild „Graphit“: ruhiges Schwarz, klare Symbole, Farbe nur dort, wo sie etwas bedeutet. Wenn Manni arbeitet, bleibt die Welt im Hintergrund. Unter Gesundheit richtet ihr jetzt alles Schritt für Schritt ein — auf Wunsch zusammen mit Manni.',
+    kurzBusiness: 'Die ganze Software trägt jetzt das neue Bild „Graphit“: ruhiges Schwarz, klare Symbole, Farbe nur dort, wo sie etwas bedeutet. Wenn Manni arbeitet, bleibt die Welt im Hintergrund. Heute zeigt die nächsten 14 Tage als Bild.',
     abschnitte: [
       { art: 'neu', punkte: [
         { text: 'Jede Seite im selben ruhigen Stil: freie Symbole in der Leiste, die gewählte Seite leise hinterlegt statt leuchtend umrandet.', bereich: 'alle' },
