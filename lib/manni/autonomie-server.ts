@@ -16,8 +16,9 @@ import {
 } from '@/lib/manni/autonomie';
 
 const SPACES: readonly AutonomieSpace[] = ['business', 'privat'];
-const STUFEN = (person: string, space: AutonomieSpace) => `manni-autonomie-${space}--${person}`;
-const SELBST = (person: string, space: AutonomieSpace) => `manni-selbst-${space}--${person}`;
+// Namen ausgeschrieben (nicht zusammengesetzt), damit das Register (tests/datenschutz-register.test.ts) jeden Bestand im Code findet.
+const STUFEN = (person: string, space: AutonomieSpace) => space === 'privat' ? `manni-autonomie-privat--${person}` : `manni-autonomie-business--${person}`;
+const SELBST = (person: string, space: AutonomieSpace) => space === 'privat' ? `manni-selbst-privat--${person}` : `manni-selbst-business--${person}`;
 /** Stufen-Schlüssel tragen ihren Bereich vorn (`business:…`) — danach wird getrennt gespeichert. */
 const spaceVonSchluessel = (k: string): AutonomieSpace => (k.startsWith('privat:') ? 'privat' : 'business');
 type Stufen = AutonomieEinstellung['stufen'];

@@ -198,7 +198,8 @@ describe('Einbau und Rückfall', () => {
   it('ManniPanel: unten das Symbol (auch im Kopf), ohne WebGL das bisherige Orb', () => {
     const s = lies('components/os/ManniPanel.tsx');
     expect(s).toContain('<ManniKugel groesse="symbol"'); expect(s).toContain('rueckfall={<Orb size={size} puls={puls} />}');
-    expect((s.match(/<ManniSymbol size=/g) ?? []).length).toBe(2);
+    // 2 im Panel + 1 in der Befehlszeile unten (Graphit, 25.12.: „Sag Manni, was zu tun ist …“).
+    expect((s.match(/<ManniSymbol size=/g) ?? []).length).toBe(3);
   });
   it('die Leinwand rendert serverseitig dekorativ (aria-hidden) und ohne Hydrationsfalle', async () => {
     const { Kugel } = await import('@/components/os/kugel/Kugel');

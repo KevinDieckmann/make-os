@@ -242,7 +242,7 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
           {spalten.filter(s => !s.immer).map(s => {
             const an = !aus.has(s.id);
             return (
-              <label key={s.id} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: an ? C.ink : C.inkLeise, border: `1px solid ${an ? (WERKZEUG_STIL ? 'rgba(255,255,255,.14)' : `${C.aktiv}66`) : hauch(.1)}`, ...(an && WERKZEUG_STIL ? { background: WERKZEUG_WAHL.background } : {}), borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
+              <label key={s.id} className="fassbar" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: TYP.bedien, color: an ? C.ink : C.inkLeise, border: `1px solid ${an ? (WERKZEUG_STIL ? hauch(.14) : `${C.aktiv}66`) : hauch(.1)}`, ...(an && WERKZEUG_STIL ? { background: WERKZEUG_WAHL.background } : {}), borderRadius: 999, padding: '4px 10px', cursor: 'pointer' }}>
                 <input type="checkbox" checked={an} onChange={() => umschalten(s.id)} style={{ accentColor: C.aktiv }} />{s.label}
               </label>
             );
