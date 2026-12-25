@@ -125,7 +125,7 @@ export function SchnellAnlegen({ state, dispatch, spaces, vorbelegt, onAngelegt 
     <Karte i={0} akzent={LEUCHT.achtung}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <input ref={eingabe} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') anlegen(); }}
-          aria-label="Neue Aufgabe" placeholder="Neue Aufgabe …" aria-describedby="schnell-kuerzel"
+          aria-label="Neue Aufgabe" placeholder="Neue Aufgabe …" aria-describedby="schnell-kuerzel" data-aufgaben-schnell="" aria-keyshortcuts="c"
           style={{ ...feld, fontSize: TYP.body, flex: '1 1 240px', minWidth: 0, width: 'auto' }} />
         <button type="button" aria-pressed={nurIch} onClick={() => setNurIch(n => !n)} className="fassbar" title="Nur ich: niemand sonst sieht die Aufgabe"
           style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 44, padding: '0 12px', borderRadius: 12, cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: TYP.bedien, whiteSpace: 'nowrap',

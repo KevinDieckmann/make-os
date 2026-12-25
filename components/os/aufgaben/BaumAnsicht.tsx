@@ -36,6 +36,7 @@ import { SerienZeichen } from './WiederholungWahl';
 import { ListeSerieKnopf } from './SerienListeEinstellen';
 import { NeueListeFeld, NeueAufgabeFeld, NeueUnteraufgabeFeld } from './NeuFelder';
 import { useZiehen } from './Ziehen';
+import { useAuswahl, AuswahlKaestchen, auswahlKlick, auswahlFlaeche } from './Auswahl';
 import { assistentName } from '@/lib/make-one/assistent';
 
 const ZU_MERKER = 'make-aufgaben-zu';
@@ -82,6 +83,8 @@ export function BaumAnsicht({ projekte, state, dispatch, raumId, offenId, onOeff
   const [zu, setZu] = useState<Set<string>>(new Set());
   const [mehr, setMehr] = useState<Record<string, number>>({});
   const handlung = useHandlung(dispatch, state.statusEigen);
+  // Auswahl für die Massenbearbeitung (25.12.) — nur unter dem AuswahlProvider (Aufgaben-Raum), sonst null (Meilenstein).
+  const auswahl = useAuswahl();
   const { melden, hinweis } = useRueckgaengig();
   const { bestaetigen, dialog } = useRueckfrage();
   const ich = useIch();
@@ -168,6 +171,8 @@ export function BaumAnsicht({ projekte, state, dispatch, raumId, offenId, onOeff
   });
   const aufgabenMenue = (t: Task, tiefe: number): ZeilenMehr[] => {
     const punkte: ZeilenMehr[] = [verschiebenNach(t)];
+    // Der Weg in die Auswahl ohne Tastatur und ohne Umschalt-Klick (Handy): danach zeigt jede Zeile ihr Häkchen.
+    if (auswahl) punkte.unshift({ id: 'auswaehlen', label: auswahl.gewaehlt.has(t.id) ? 'Abwählen' : 'Auswählen', hinweis: 'für Erledigt · Datum · Person · Liste · Papierkorb auf einmal (Taste x)', tun: () => auswahl.umschalten(t.id) });
     const eltern = elternKandidaten(t, state.tasks).map(x => ({ id: x.id, label: pfadText(x, nachId) })).sort((a, b) => a.label.localeCompare(b.label, 'de'));
     if (tiefe === 0) {
       punkte.push({ id: 'in-liste', label: 'In Liste umwandeln', hinweis: (kinder.get(t.id)?.length ?? 0) ? 'Unteraufgaben werden ihre Aufgaben; die Aufgabe selbst kommt ins Archiv' : 'Die Aufgabe selbst kommt ins Archiv (zurückholbar)', tun: () => { anwenden(aufgabeZuListe(vollRef.current, t.id, { jetzt: jetzt() })); } });
@@ -233,13 +238,14 @@ export function BaumAnsicht({ projekte, state, dispatch, raumId, offenId, onOeff
         <ZeileAktionen titel={t.title} onArchivieren={() => handlung.archivieren(t)} onLoeschen={() => { void handlung.loeschen(t).then(weg => { if (weg && istOffen) onOeffnen(null); }); }}
           // Die Handlung fragt selbst, wenn Unteraufgaben mitgehen oder eine Serie läuft — dann keine zweite Rückfrage.
           loeschenFragt={a.unter.length > 0 || !!t.wiederholung} onOeffnen={() => onOeffnen(t.id)} href={WEG.aufgabe(t.id)} mehr={aufgabenMenue(t, tiefe)}>
-        <div className="zeile" {...ziehen.griff(t.id, t.title)} style={{ ...ZIEHBAR, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 4px', paddingLeft: einzug, borderBottom: `1px solid ${hauch(.05)}`, minHeight: 44, background: istOffen ? hauch(.05) : 'transparent', borderRadius: istOffen ? 10 : 0, opacity: gezogen ? 0.45 : 1 }}>
+        <div className="zeile" data-aufgabe-zeile={t.id} {...ziehen.griff(t.id, t.title)} style={{ ...ZIEHBAR, display: 'flex', alignItems: 'center', gap: 6, padding: '7px 4px', paddingLeft: einzug, borderBottom: `1px solid ${hauch(.05)}`, minHeight: 44, background: auswahlFlaeche(!!auswahl?.gewaehlt.has(t.id)) ?? (istOffen ? hauch(.05) : 'transparent'), borderRadius: istOffen || auswahl?.gewaehlt.has(t.id) ? 10 : 0, opacity: gezogen ? 0.45 : 1 }}>
+          {auswahl?.an && <AuswahlKaestchen id={t.id} titel={t.title} />}
           {klappbar ? (
             <button onClick={() => umschalten(auf, setAuf, t.id)} aria-label={aufgeklappt ? `Unteraufgaben von „${t.title}“ zuklappen` : `Unteraufgaben von „${t.title}“ aufklappen`} aria-expanded={aufgeklappt} className="fassbar"
               style={{ ...klappKnopf, color: a.unter.length ? C.inkDim : hauch(.18) }}>{chevron(!aufgeklappt)}</button>
           ) : <span aria-hidden style={{ width: 36, flex: '0 0 auto' }} />}
           <HakenZiel an={t.status === 'done'} onChange={() => handlung.erledigen(t)} farbe={prioFarbe(t.priority)} label={t.title} />
-          <button id={`oeffnen-${t.id}`} onClick={() => onOeffnen(istOffen ? null : t.id)} aria-expanded={istOffen} className="fassbar" style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', padding: '4px 2px', minHeight: 40, cursor: 'pointer', fontFamily: SCHRIFT.text, display: 'grid', gap: 2 }}>
+          <button id={`oeffnen-${t.id}`} onClick={e => { if (auswahlKlick(auswahl, e, t.id)) return; onOeffnen(istOffen ? null : t.id); }} aria-expanded={istOffen} className="fassbar aufgabe-titel" style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', padding: '4px 2px', minHeight: 40, cursor: 'pointer', fontFamily: SCHRIFT.text, display: 'grid', gap: 2 }}>
             <span style={{ fontSize: tiefe ? TYP.bedien : 14.5, fontWeight: tiefe ? 500 : 550, ...titelStil(t), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
             {ziel(t) && <span style={{ display: 'flex', minWidth: 0 }}><ZielChip bezug={ziel(t)!} /></span>}
             {!breit && meta(t, a.unter, true)}

@@ -33,6 +33,7 @@ import { useHandlung } from './Handlung';
 import { DatumFeld } from './DatumFeld';
 import { NurIchZeichen, PrioZeichen, titelStil } from './Zeichen';
 import { FENSTER_ZEILEN } from './BaumAnsicht';
+import { useAuswahl, AuswahlKaestchen, auswahlKlick, auswahlFlaeche } from './Auswahl';
 
 const MERKER = 'make-aufgaben-tabelle';
 const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -113,6 +114,8 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
   const verweise = useCrmVerweise(sichtbar.some(s => s.id === 'crm'));
   const aendern = (t: Task, teil: Partial<Task>) => dispatch({ type: 'UPDATE_TASK', payload: { id: t.id, ...teil } });
   const handlung = useHandlung(dispatch, state.statusEigen);
+  // Auswahl für die Massenbearbeitung (25.12.): Häkchen in der Aufgaben-Spalte, Umschalt-Klick wählt einen Bereich.
+  const auswahl = useAuswahl();
   const [grenze, setGrenze] = useState(FENSTER_ZEILEN);
   // Einmal je Render (#84) statt je Zeile eine Karte zu bauen.
   const nachId = useMemo(() => new Map(state.tasks.map(x => [x.id, x])), [state.tasks]);
@@ -164,7 +167,9 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
       case 'titel': {
         const offen = auf.has(t.id);
         return (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: tiefe * 22, minWidth: 0 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+            <AuswahlKaestchen id={t.id} titel={t.title} />
+            {tiefe > 0 && <span aria-hidden style={{ width: tiefe * 22, flex: '0 0 auto' }} />}
             {unter > 0 ? (
               <button onClick={() => setAuf(a => { const n = new Set(a); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; })} aria-expanded={offen}
                 aria-label={offen ? `Unteraufgaben von „${t.title}“ zuklappen` : `${unter} Unteraufgaben von „${t.title}“ aufklappen`} className="fassbar"
@@ -174,7 +179,7 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
             ) : <span style={{ width: 22, flex: '0 0 auto' }} />}
             <Punkt farbe={prioFarbe(t.priority)} groesse={7} />
             <PrioZeichen p={t.priority} />
-            <button id={`oeffnen-${t.id}`} onClick={() => onOeffnen(t.id)} className="fassbar" title={t.title}
+            <button id={`oeffnen-${t.id}`} onClick={e => { if (!auswahlKlick(auswahl, e, t.id)) onOeffnen(t.id); }} className="fassbar aufgabe-titel" title={t.title}
               style={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer', fontFamily: SCHRIFT.text, fontSize: tiefe ? 12.5 : 13.5, fontWeight: tiefe ? 500 : 600, ...titelStil(t), overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</button>
             {t.sichtbarkeit === 'nur-ich' && <NurIchZeichen />}
             {t.wiederholung && <span title="wiederkehrend" aria-label="wiederkehrend" style={{ color: C.inkLeise, display: 'inline-flex' }}><Repeat size={12} /></span>}
@@ -256,13 +261,17 @@ export function AnsichtTabelle({ state, dispatch, spaceId, aufgaben, personen, h
             <colgroup>{sichtbar.map(s => <col key={s.id} style={{ width: s.breite }} />)}</colgroup>
             <thead><tr>{sichtbar.map(kopf)}</tr></thead>
             <tbody>
-              {zeilen.slice(0, grenze).map(({ task: t, tiefe, unter }) => (
-                <tr key={t.id} data-aufgabe={t.id} style={{ background: offenId === t.id ? hauch(.05) : undefined }}>
-                  {sichtbar.map((s, i) => (
-                    <td key={s.id} style={{ ...zelle, ...(i === 0 ? { position: 'sticky', left: 0, zIndex: 1, background: offenId === t.id ? C.flaecheHoch : C.flaeche } : {}) }}>{inhalt(t, s, tiefe, unter)}</td>
-                  ))}
-                </tr>
-              ))}
+              {zeilen.slice(0, grenze).map(({ task: t, tiefe, unter }) => {
+                // Ausgewählt: die Fläche aus `gewaehltStil` — in der klebenden ersten Spalte über dem deckenden Grund, damit nichts durchscheint.
+                const wahl = auswahlFlaeche(!!auswahl?.gewaehlt.has(t.id));
+                return (
+                  <tr key={t.id} data-aufgabe={t.id} data-aufgabe-zeile={t.id} aria-selected={auswahl ? !!auswahl.gewaehlt.has(t.id) : undefined} style={{ background: wahl ?? (offenId === t.id ? hauch(.05) : undefined) }}>
+                    {sichtbar.map((s, i) => (
+                      <td key={s.id} style={{ ...zelle, ...(i === 0 ? { position: 'sticky', left: 0, zIndex: 1, backgroundColor: offenId === t.id ? C.flaecheHoch : C.flaeche, ...(wahl ? { backgroundImage: `linear-gradient(${wahl}, ${wahl})` } : {}) } : {}) }}>{inhalt(t, s, tiefe, unter)}</td>
+                    ))}
+                  </tr>
+                );
+              })}
             </tbody>
             {summenZeile && (
               <tfoot>

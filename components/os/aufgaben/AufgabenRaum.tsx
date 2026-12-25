@@ -17,7 +17,7 @@
 // `aufgaben-spaces` ab (Kennung, Name, Bereich, Archiv, offen; components/os/werkzeug/listen.ts). Projekt › Liste › Aufgabe bleiben als Brotkrumen in der Seite.
 
 import { hauch } from '@/lib/make-one/hauch';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FARBE as C, TYP, SCHRIFT } from '@/lib/make-one/design';
 import { Seite, Karte, Spalten, Spalte, Segmente, Leer, feld, useBreit } from '../ui';
@@ -47,8 +47,9 @@ import { VorlagenKnopf } from './VorlagenDialog';
 import { ManniAufgabenSicht } from './ManniAufgabe';
 import { NeuAnfangenKnopf } from './NeuAnfangen';
 import { HandlungProvider } from './Handlung';
+import { AuswahlProvider, AuswahlSteuerung } from './Auswahl';
 import { suchPasst } from '@/lib/text/such-norm';
-import { kette, nachIdKarte } from '@/lib/aufgaben/ebenen';
+import { kette, nachIdKarte, kinderKarte, nachfahren } from '@/lib/aufgaben/ebenen';
 import { imArchiv } from '@/lib/aufgaben/neustart';
 import { spacesOderFest, usePersonen, useIch } from './hilfe';
 import { NeuesProjektDialog } from './NeuesProjekt';
@@ -61,6 +62,7 @@ const RAUM_MERKER = 'make-aufgaben-raum';
 const FILTER_MERKER = 'make-aufgaben-filter';
 const lies = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const merke = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* egal */ } };
+const LEER: ReadonlySet<string> = new Set();
 const FAELLIG: { id: FaelligFilter; label: string }[] = [{ id: 'alle', label: 'Jederzeit' }, { id: 'ueberfaellig', label: 'Überfällig' }, { id: 'heute', label: 'Bis heute' }, { id: 'woche', label: '7 Tage' }, { id: 'ohne', label: 'Ohne Datum' }];
 
 
@@ -172,6 +174,22 @@ export function AufgabenRaum() {
   const board = darstellung === 'board';
   // Tabelle/Kalender (C5): Kontext = Space bzw. Projekt, dazu die Liste aus der Adresse.
   const imKontext = imRaum.filter(t => !adresse.l || t.listeId === adresse.l);
+  // Tastatur + Massenbearbeitung (25.12., Auswahl.tsx): in Liste und Tabelle. Die Auswahl gilt nur für das, was die Ansicht zeigt.
+  const zeilenBox = useRef<HTMLDivElement>(null);
+  const mitAuswahl = !!raum && (darstellung === 'liste' || darstellung === 'tabelle');
+  // Liste: was der Baum zeigt — Hauptaufgaben des Filters samt ALLER Unteraufgaben (die Zeilen klappen sie ungefiltert auf); Tabelle: ihre Zeilen.
+  const imBaum = useMemo(() => {
+    const ps = projektId ? (baumProjekt ? [baumProjekt] : []) : projekteBaum;
+    const ids: string[] = [];
+    const kinder = kinderKarte(state.tasks);
+    for (const p of ps) for (const l of p.listen) {
+      if (projektId && adresse.l && l.id !== adresse.l) continue;
+      for (const x of l.aufgaben) { ids.push(x.task.id); for (const u of nachfahren(x.task.id, kinder)) ids.push(u.id); }
+    }
+    return ids;
+  }, [projekteBaum, baumProjekt, projektId, adresse.l, state.tasks]);
+  const sichtbarSchluessel = (darstellung === 'tabelle' ? imKontext.map(t => t.id) : imBaum).join('|');
+  const sichtbar = useMemo(() => new Set(sichtbarSchluessel ? sichtbarSchluessel.split('|') : []), [sichtbarSchluessel]);
 
   const detail = (t: Task) => (
     <AufgabeDetail task={t} state={state} dispatch={dispatch} spaces={spaces} personen={personen} ich={ich} onSchliessen={schliessen} onOeffnen={id => setOffen(id)} />
@@ -231,6 +249,7 @@ export function AufgabenRaum() {
   const treffer = adresse.ansicht === 'ueberblick' && suche.trim() ? state.tasks.filter(t => suchPasst([t.title, t.description], suche)).slice(0, 40) : [];
   return (
     <HandlungProvider>
+    <AuswahlProvider schluessel={`${raumId ?? ''}|${projektId ?? ''}|${darstellung}|${adresse.l ?? ''}`} sichtbar={mitAuswahl ? sichtbar : LEER}>
     <Seite titel={titel} rechts={
       <span style={{ display: 'inline-flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         {/* Umschalter Kalender | Aufgaben (29.09., K5): springt mit Space/Projekt/Filter in den Kalender. */}
@@ -297,7 +316,7 @@ export function AufgabenRaum() {
         {filterZeile}
         {breit ? (
           <Spalten verhaeltnis="3:2">
-            <Spalte>{inhalt}</Spalte>
+            <Spalte><div ref={zeilenBox} data-aufgaben-box="">{inhalt}</div></Spalte>
             <Spalte klebt>
               {offen ? detail(offen) : <Karte i={1}><Leer>Eine Aufgabe antippen — hier stehen Status, Deadline, Zuständig, Felder, „wartet auf“, Notiz, Unteraufgaben, Zeit, Dateien, Kommentare und Verlauf.</Leer></Karte>}
               {statusZeigen && <StatusVerwalten state={state} dispatch={dispatch} spaceId={raum.id} spaceLabel={raum.label} i={3} />}
@@ -307,11 +326,13 @@ export function AufgabenRaum() {
           <>
             {offen && <div style={{ marginBottom: 12 }}>{detail(offen)}</div>}
             {statusZeigen && <StatusVerwalten state={state} dispatch={dispatch} spaceId={raum.id} spaceLabel={raum.label} />}
-            {inhalt}
+            <div ref={zeilenBox} data-aufgaben-box="">{inhalt}</div>
           </>
         )}
       </>}
+      {mitAuswahl && raum && <AuswahlSteuerung spaceId={raum.id} personen={personen} heute={heute} offenId={offenId} onOeffnen={id => setOffen(id)} onSchliessen={schliessen} tasten box={zeilenBox} />}
     </Seite>
+    </AuswahlProvider>
     </HandlungProvider>
   );
 }
