@@ -43,8 +43,9 @@ describe('Heute: die nächsten 14 Tage', () => {
     expect(ton('2026-12-30')).toBe('voll');
     expect(ton('2026-12-29')).toBe('voll');
     expect(a.ueberfaellig).toBe(1);
-    // Rote zuerst, nach Tag; dann Fristen, dann Aufgaben. Außerhalb und Erledigtes fehlt.
-    expect(a.punkte.map(p => p.id)).toEqual(['f:k', 'a:a1', 'f:s', 'f:m', 'a:a2']);
+    // Rote zuerst, nach Tag; danach alles nach Tag (am selben Tag Fristen vor Aufgaben). Außerhalb und Erledigtes fehlt.
+    expect(a.punkte.map(p => p.id)).toEqual(['f:k', 'a:a1', 'f:s', 'a:a2', 'f:m']);
+    expect(a.punkte.filter(p => p.ton !== 'brennt').every(p => p.ton === 'voll')).toBe(true);
     expect(a.punkte.length).toBeLessThanOrEqual(AUSBLICK_PUNKTE);
     expect(a.satz).toBe('3 Tage brennen. Als Erstes: Vertrag am Do 31.12. Dazu 1 überfällig.');
   });
@@ -56,7 +57,7 @@ describe('Heute: die nächsten 14 Tage', () => {
     expect(a.tage[1].ton).toBe('eng');
   });
   it('Satz: morgen und eng', () => {
-    expect(ausblickSatz([{ tag: heute, stunden: 7, termine: 3, fristen: 0, aufgaben: 0, ton: 'eng' }], [{ id: 'x', art: 'aufgabe', titel: 'Angebot', tag: '2026-12-29', inTagen: 1, href: '/os', grund: 'Aufgabe fällig', ton: 'eng' }], 0))
+    expect(ausblickSatz([{ tag: heute, stunden: 7, termine: 3, fristen: 0, aufgaben: 0, ton: 'eng' }], [{ id: 'x', art: 'aufgabe', titel: 'Angebot', tag: '2026-12-29', inTagen: 1, href: '/os', grund: 'Aufgabe fällig', ton: 'voll' }], 0))
       .toBe('1 Tag ist eng. Als Erstes: Angebot morgen.');
   });
   it('Server liest nur über die gefilterten Wege und den Bereich', () => {

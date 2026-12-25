@@ -26,7 +26,7 @@ export interface AusblickAufgabe { id: string; titel: string; faellig: string; k
 export interface AusblickEingang { heute: string; termine: readonly AusblickTermin[]; fristen: readonly AusblickFrist[]; aufgaben: readonly AusblickAufgabe[] }
 
 export interface AusblickTag { tag: string; stunden: number; termine: number; fristen: number; aufgaben: number; ton: AusblickTon }
-export interface AusblickPunkt { id: string; art: 'frist' | 'aufgabe'; titel: string; tag: string; inTagen: number; href: string; grund: string; ton: 'brennt' | 'eng' }
+export interface AusblickPunkt { id: string; art: 'frist' | 'aufgabe'; titel: string; tag: string; inTagen: number; href: string; grund: string; ton: 'brennt' | 'voll' }
 export interface Ausblick {
   von: string;
   tage: AusblickTag[];
@@ -88,18 +88,19 @@ export function ausblickRechnen(e: AusblickEingang, anzahl = AUSBLICK_TAGE): Aus
     tage.push({ tag, stunden, termine: ts.length, fristen: fs.length, aufgaben: as.length, ton: tonVon(stunden, fs.length, as.length, brennt) });
   }
 
-  // Punkte: Rot zuerst (kritisch, Folge-Fristen), dann übrige Fristen, dann übrige Aufgaben — je nach Tag; gleiche Kennung nur einmal.
-  const alle: (AusblickPunkt & { rang: number })[] = [
+  // Punkte: Rot zuerst (kritisch, Folge-Fristen), danach alles Übrige nach Tag — am selben Tag Fristen vor Aufgaben; gleiche Kennung nur einmal.
+  // Übrige Punkte tragen den ruhigen Ton „voll“ (grauer Punkt): Gelb steht nur für einen engen Tag, Rot nur für echte Folge.
+  const alle: (AusblickPunkt & { rang: number; folge: number })[] = [
     ...fristen.map(f => {
       const rot = !!f.kuendigung || FOLGE_ARTEN.has(f.art);
-      return { id: `f:${f.id}`, art: 'frist' as const, titel: f.titel, tag: f.tag.slice(0, 10), inTagen: inTagen(von, f.tag.slice(0, 10)), href: f.href, grund: fristGrund(f), ton: rot ? 'brennt' as const : 'eng' as const, rang: rot ? 0 : 1 };
+      return { id: `f:${f.id}`, art: 'frist' as const, titel: f.titel, tag: f.tag.slice(0, 10), inTagen: inTagen(von, f.tag.slice(0, 10)), href: f.href, grund: fristGrund(f), ton: rot ? 'brennt' as const : 'voll' as const, rang: rot ? 0 : 1, folge: 0 };
     }),
     ...kommend.map(a => ({ id: `a:${a.id}`, art: 'aufgabe' as const, titel: a.titel, tag: a.faellig.slice(0, 10), inTagen: inTagen(von, a.faellig.slice(0, 10)), href: a.href,
-      grund: a.kritisch ? 'kritische Aufgabe' : 'Aufgabe fällig', ton: a.kritisch ? 'brennt' as const : 'eng' as const, rang: a.kritisch ? 0 : 2 })),
+      grund: a.kritisch ? 'kritische Aufgabe' : 'Aufgabe fällig', ton: a.kritisch ? 'brennt' as const : 'voll' as const, rang: a.kritisch ? 0 : 1, folge: 1 })),
   ];
   const gesehen = new Set<string>();
-  const sortiert = alle.sort((x, y) => x.rang - y.rang || x.tag.localeCompare(y.tag) || x.titel.localeCompare(y.titel, 'de')).filter(p => !gesehen.has(p.id) && !!gesehen.add(p.id));
-  const punkte = sortiert.slice(0, AUSBLICK_PUNKTE).map(({ rang: _r, ...p }) => p);
+  const sortiert = alle.sort((x, y) => x.rang - y.rang || x.tag.localeCompare(y.tag) || x.folge - y.folge || x.titel.localeCompare(y.titel, 'de')).filter(p => !gesehen.has(p.id) && !!gesehen.add(p.id));
+  const punkte = sortiert.slice(0, AUSBLICK_PUNKTE).map(({ rang: _r, folge: _f, ...p }) => p);
 
   return { von, tage, punkte, weitere: Math.max(0, sortiert.length - punkte.length), ueberfaellig, satz: ausblickSatz(tage, punkte, ueberfaellig) };
 }

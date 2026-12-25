@@ -115,22 +115,24 @@ const TON_FARBE: Record<AusblickTon, string> = { ruhig: C.inkLeise, voll: C.inkD
 /** Die nächsten 14 Tage (25.12.): je Tag eine Säule (Höhe = Termin-Stunden, bis 8 h), darunter ein Punkt in der Farbe des Tons; dann höchstens drei Punkte. */
 function AusblickBild({ a, sicht }: { a: Ausblick; sicht: TopBereich }) {
   const farbe = SPACE_FARBE[sicht];
+  // Höhe relativ zum vollsten Tag des Fensters (mindestens 4 h als Maßstab) — sonst bleiben ruhige Wochen flach wie Striche.
+  const massstab = Math.max(4, ...a.tage.map(t => t.stunden));
   return (
     <figure aria-label={`Die nächsten 14 Tage. ${a.satz}`} style={{ margin: '16px 0 0', paddingTop: 14, borderTop: `1px solid ${C.linieWeich}` }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
-        <span style={{ fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise }}>Nächste 14 Tage</span>
+        <span style={{ flex: '0 0 auto', whiteSpace: 'nowrap', fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise }}>Nächste 14 Tage</span>
         <span style={{ fontSize: TYP.bedien, color: C.inkDim, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.satz}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${a.tage.length}, minmax(0, 1fr))`, gap: 4, alignItems: 'end' }}>
         {a.tage.map((t, n) => {
           const s = saeulenText(t), we = s.wt === 'Sa' || s.wt === 'So';
-          const hoehe = Math.min(1, t.stunden / 8);
+          const hoehe = Math.min(1, t.stunden / massstab);
           const was = [t.termine ? `${t.termine} Termin${t.termine === 1 ? '' : 'e'} (${t.stunden} h)` : '', t.fristen ? `${t.fristen} Frist${t.fristen === 1 ? '' : 'en'}` : '', t.aufgaben ? `${t.aufgaben} fällig` : ''].filter(Boolean).join(' · ') || 'frei';
           return (
             <Link key={t.tag} href={`${WEG.kalender(t.tag)}${WEG.kalender(t.tag).includes('?') ? '&' : '?'}space=${sicht}`} title={`${s.wt} ${t.tag.slice(8, 10)}.${t.tag.slice(5, 7)}.: ${was}`} aria-label={`${s.wt} ${s.tag}: ${was}`}
               style={{ display: 'grid', justifyItems: 'center', gap: 4, textDecoration: 'none', minHeight: 44, color: n === 0 ? C.ink : we ? C.inkLeise : C.inkDim, fontSize: 12 }}>
-              <span aria-hidden style={{ width: '64%', maxWidth: 18, height: 46, display: 'flex', alignItems: 'flex-end', borderBottom: `1px solid ${C.linie}` }}>
-                {hoehe > 0 && <span style={{ width: '100%', height: `${Math.max(8, hoehe * 100)}%`, borderRadius: '3px 3px 0 0', background: t.ton === 'eng' || t.ton === 'brennt' ? hauch(0.22) : `${farbe}99` }} />}
+              <span aria-hidden style={{ width: '64%', maxWidth: 18, height: 56, display: 'flex', alignItems: 'flex-end', borderBottom: `1px solid ${C.linie}` }}>
+                {hoehe > 0 && <span style={{ width: '100%', height: `${Math.max(10, hoehe * 100)}%`, borderRadius: '3px 3px 0 0', background: t.ton === 'eng' || t.ton === 'brennt' ? hauch(0.22) : `${farbe}99` }} />}
               </span>
               <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', background: t.ton === 'ruhig' ? 'transparent' : TON_FARBE[t.ton], border: t.ton === 'ruhig' ? `1px solid ${C.linie}` : 'none' }} />
               <span style={{ fontWeight: n === 0 ? 700 : 500 }}>{s.wt}</span>
@@ -139,13 +141,13 @@ function AusblickBild({ a, sicht }: { a: Ausblick; sicht: TopBereich }) {
         })}
       </div>
       {a.punkte.length > 0 && (
-        <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gap: 2 }}>
+        <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
           {a.punkte.slice(0, 3).map(p => (
-            <li key={p.id}>
-              <Link href={p.href} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 40, textDecoration: 'none', color: C.ink, fontSize: TYP.body }}>
+            <li key={p.id} style={{ minWidth: 0 }}>
+              <Link href={p.href} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, minHeight: 40, textDecoration: 'none', color: C.ink, fontSize: TYP.body }}>
                 <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', flex: '0 0 auto', background: TON_FARBE[p.ton] }} />
                 <span style={{ flex: '0 0 auto', width: 64, color: C.inkDim, fontSize: TYP.bedien }}>{p.inTagen === 0 ? 'heute' : p.inTagen === 1 ? 'morgen' : `${wochentag(p.tag)} ${p.tag.slice(8, 10)}.${p.tag.slice(5, 7)}.`}</span>
-                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.titel}</span>
+                <span style={{ flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.titel}</span>
                 <span style={{ marginLeft: 'auto', flex: '0 0 auto', color: C.inkLeise, fontSize: TYP.bedien }}>{p.grund}</span>
               </Link>
             </li>
