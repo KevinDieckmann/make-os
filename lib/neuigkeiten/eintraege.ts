@@ -51,6 +51,8 @@ export const NEUIGKEITEN: readonly Neuigkeit[] = [
         { text: 'Manni fragt nach, statt zu raten: Ist eine Bitte mehrdeutig, legt er zwei bis vier Antworten als Knöpfe hin.', bereich: 'alle', weg: '/os/manni' },
         { text: 'Manni findet frühere Gespräche über ein Stichwort und zeigt bei jeder Antwort, woher sie kommt — mit einem Klick auf die Quelle.', bereich: 'alle', weg: '/os/manni' },
         { text: '„Was kommt auf mich zu?“ — Manni zeigt die nächsten 14 Tage des Bereichs als Bild und nennt das Dringendste zuerst.', bereich: 'alle', weg: '/os/manni' },
+        { text: '„Sag mir Bescheid, wenn …“ — Manni legt einen Wächter auf eine Kennzahl und meldet sich in der Glocke, sobald die Schwelle erreicht ist. Je Bereich getrennt, die Glocke nennt keine Werte.', bereich: 'alle', weg: '/os/manni' },
+        { text: 'Weniger Rauschen: Hinweise von Manni kommen höchstens dreimal am Tag einzeln, der Rest gesammelt. „Weniger davon“ in der Glocke schaltet eine Art auf gesammelt.', bereich: 'alle' },
       ] },
       { art: 'besser', punkte: [
         { text: 'Lädt ein Teil einer Seite einmal nicht, bleibt der Rest stehen — mit einem Knopf „Erneut versuchen“.', bereich: 'alle' },
