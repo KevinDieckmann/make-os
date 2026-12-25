@@ -241,11 +241,11 @@ export async function vertriebMorgenlauf(heute: string = localDay()): Promise<{ 
         const id = MERKER.dealWoche(d.id, heute);
         if (await schonGemeldet(p.speicher, id)) continue;
         if (gemeldet >= VERTRIEB_ASSIST.warnungenMax) { uebrig++; continue; }
-        await melde({ an: p.speicher, art: 'prozess', titel: GLOCKE.deal, link: WEG.deal(d.id), bezug: { art: 'prozess', id } });
+        await melde({ an: p.speicher, art: 'prozess', titel: GLOCKE.deal, link: WEG.deal(d.id), bezug: { art: 'prozess', id }, hinweis: 'vertrieb' });
         gemeldet++;
       }
       if (uebrig && !(await schonGemeldet(p.speicher, MERKER.dealMehr(heute)))) {
-        await melde({ an: p.speicher, art: 'prozess', titel: GLOCKE.dealMehr(uebrig), link: WEG.manni('business'), bezug: { art: 'prozess', id: MERKER.dealMehr(heute) } });
+        await melde({ an: p.speicher, art: 'prozess', titel: GLOCKE.dealMehr(uebrig), link: WEG.manni('business'), bezug: { art: 'prozess', id: MERKER.dealMehr(heute) }, hinweis: 'vertrieb' });
       }
       z.deals += gemeldet;
       const kalt = kalteAus(s, true);
@@ -253,11 +253,11 @@ export async function vertriebMorgenlauf(heute: string = localDay()): Promise<{ 
         const k = await kalteKarten(p.speicher, kalt, heute);
         z.karten += k.ids.length;
         if (k.ids.length && !(await schonGemeldet(p.speicher, MERKER.reaktGlocke(heute)))) {
-          await melde({ an: p.speicher, art: 'prozess', titel: GLOCKE.kalt(kalt.length), link: WEG.freigaben(), bezug: { art: 'prozess', id: MERKER.reaktGlocke(heute) } });
+          await melde({ an: p.speicher, art: 'prozess', titel: GLOCKE.kalt(kalt.length), link: WEG.freigaben(), bezug: { art: 'prozess', id: MERKER.reaktGlocke(heute) }, hinweis: 'vertrieb' });
         }
       }
       if (istMontag(heute) && !(await schonGemeldet(p.speicher, MERKER.montag(heute)))) {
-        await melde({ an: p.speicher, art: 'prozess', titel: GLOCKE.montag, link: WEG.manni('business'), bezug: { art: 'prozess', id: MERKER.montag(heute) } });
+        await melde({ an: p.speicher, art: 'prozess', titel: GLOCKE.montag, link: WEG.manni('business'), bezug: { art: 'prozess', id: MERKER.montag(heute) }, hinweis: 'vertrieb' });
         z.montag++;
       }
     } catch { /* eine Person hält die anderen nicht auf */ }

@@ -97,7 +97,7 @@ export async function meetingAuswertungImTakt(o: { sofort?: boolean; origin?: st
         b.ausgewertet++; b.karten += r.karten;
         try {
           const [{ melde }, { WEG }] = await Promise.all([import('@/lib/meldungen/melden'), import('@/lib/wege')]);
-          await melde({ an: k.von, art: 'zoe', titel: `Gespräch ausgewertet · ${r.karten} ${r.karten === 1 ? 'Vorschlag' : 'Vorschläge'} zum Freigeben`, link: WEG.manni('business') });
+          await melde({ an: k.von, art: 'zoe', titel: `Gespräch ausgewertet · ${r.karten} ${r.karten === 1 ? 'Vorschlag' : 'Vorschläge'} zum Freigeben`, link: WEG.manni('business'), hinweis: 'meeting' });
         } catch { /* die Glocke ist Beiwerk */ }
       } else if (art === 'nichts') b.ausgewertet++;
       else b.uebersprungen++;

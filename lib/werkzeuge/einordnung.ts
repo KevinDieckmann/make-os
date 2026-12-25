@@ -378,6 +378,12 @@ export const EINORDNUNG: Readonly<Record<string, Einordnung>> = {
   // Allowlist, nichts gesendet. Ans Modell nur Kennung und Kanal (kein Text Dritter), deshalb ohne Fremd-Quelle.
   extern_oeffnen: z('lesen'),
   rueckfrage_stellen: z('lesen', { bereich: 'beide' }),
+  // 25.12. (12/10): die nächsten 14 Tage des Bereichs — Titel von Fristen/Aufgaben im fremd-Block.
+  ausblick_lesen: z('lesen', { fremd: 'aufgaben', bereich: 'beide' }),
+  // 25.12. Kennzahl-Wächter (lib/manni/waechter-werkzeuge.ts): eigene Erinnerung je Bereich — Bereich aus dem Gespräch, Werte aus den Finanz-Indizes.
+  waechter_anlegen: z('intern', { bereich: 'beide', kategorie: 'finanzen' }),
+  waechter_liste: z('lesen', { bereich: 'beide', kategorie: 'finanzen' }),
+  waechter_entfernen: z('intern', { bereich: 'beide', kategorie: null }),
 };
 
 /**

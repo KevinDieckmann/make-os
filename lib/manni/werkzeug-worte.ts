@@ -62,6 +62,7 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   projekt_unterlagen: 'liest die Unterlagen eines Projekts',
   datei_lesen: 'liest eine Datei',
   heute_lage: 'liest den heutigen Tag',
+  ausblick_lesen: 'liest die nächsten 14 Tage',
   top3_festlegen: 'legt die Top 3 fest',
   // ── Abläufe ──
   ablauf_starten: 'startet einen Ablauf',
@@ -169,6 +170,9 @@ export const WERKZEUG_WORTE: Readonly<Record<string, string>> = {
   kanaele_stand: 'liest Kennungen für Website, Social, Brevo und WhatsApp',
   extern_oeffnen: 'öffnet LinkedIn, Instagram, WhatsApp, Anruf oder Mail',
   rueckfrage_stellen: 'fragt nach',
+  waechter_anlegen: 'legt einen Wächter an',
+  waechter_liste: 'liest die eigenen Wächter',
+  waechter_entfernen: 'entfernt einen Wächter',
   kanal_nachricht_vorbereiten: 'bereitet eine Nachricht vor',
   netzwerk_erinnerung: 'legt eine Erinnerung im Netzwerk an',
   kennzahlen: 'liest die Kennzahlen',

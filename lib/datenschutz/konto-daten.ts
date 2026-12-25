@@ -103,6 +103,8 @@ export const PERSON_BESTAENDE: readonly { basis: string; export?: false; grund?:
   // Manni-Autonomie (24.12.): eigene Stufen und Protokoll der selbst erledigten Karten — Privat und Business getrennt, IMMER mit Suffix.
   { basis: 'manni-autonomie-privat', nurMitSuffix: true }, { basis: 'manni-autonomie-business', nurMitSuffix: true },
   { basis: 'manni-selbst-privat', nurMitSuffix: true }, { basis: 'manni-selbst-business', nurMitSuffix: true },
+  // Kennzahl-Wächter (25.12.): eigene Erinnerungen je Bereich — Privat und Business getrennt, IMMER mit Suffix.
+  { basis: 'manni-waechter-privat', nurMitSuffix: true }, { basis: 'manni-waechter-business', nurMitSuffix: true },
   // Mein Fokus (09.10.): Privat und Business getrennt, IMMER mit Suffix (lib/planung/fokus.ts `fokusBestand`).
   { basis: 'fokus-eigen', nurMitSuffix: true }, { basis: 'fokus-eigen-business', nurMitSuffix: true },
   // Soll-Zeit der Fokus-Steuerung (10.10.): Privat und Business getrennt, IMMER mit Suffix (lib/fokus/steuerung-server.ts).

@@ -246,6 +246,14 @@ export const EINSTELLUNGEN_KONTO = {
     aus: 'Die Glocke bleibt in MAKE OS.',
     daten: 'Telegram bekäme nur neutrale Hinweise mit Link (Einstellungen › Datenschutz › Telegram), keine Inhalte.',
   },
+  // 25.12. (Hinweis-Budget, lib/meldungen/hinweis-budget.ts): „Weniger davon“ je Hinweis-Art von Manni.
+  'glocke.weniger': {
+    was: 'Manni meldet sich von selbst mit Hinweisen (Morgen-Runde, Vertrieb, neue Leads, Protokolle). Je Tag stehen höchstens drei davon einzeln in der Glocke, der Rest wird gesammelt. Mit „Weniger davon“ kommt eine Art nur noch gesammelt.',
+    beispiel: 'Du tippst bei einem Vertriebs-Hinweis auf „Weniger davon“. Ab dann stehen Vertriebs-Hinweise unter „+2 weitere Hinweise von Manni“ — gelesen werden kann alles, nichts geht verloren.',
+    an: 'Diese Art kommt nur gesammelt, ohne Telegram und ohne Push. Dringendes kommt weiter einzeln.',
+    aus: 'Die Art zählt wieder zum Tagesbudget und steht bis zu dreimal am Tag einzeln in der Glocke.',
+    daten: 'Gespeichert wird nur die Art in deinen eigenen Glocken-Einstellungen — keine Inhalte, nichts für andere Personen.',
+  },
 
   // ── Medien (Fotos & Videos) ────────────────────────────────────────────────────────────────────────────────────────────
   'medien.minderjaehrig': {

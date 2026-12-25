@@ -113,6 +113,8 @@ export const PUSH_ARTEN: readonly string[] = ['zoe', 'agenten', 'prozess'];
  */
 export function pushFuerMeldung(m: { art: string; bezug?: { art: string; id: string }; freiBis?: string; ruheBis?: string }): PushNachricht | null {
   if (m.freiBis || m.ruheBis) return null;
+  // Kennzahl-Wächter (25.12.): ein Privat-Wächter (`wp-…`) nie als Push (Privates nie aufs Sperr-Display).
+  if (m.bezug?.art === 'waechter' && !m.bezug.id.startsWith('wb-')) return null;
   // Art `zoe`: mit Bezug auf eine Aufgabe hat der Assistent etwas zur Freigabe vorbereitet; ohne Bezug ist es eine Nachricht von ihm.
   if (m.art === 'zoe') return m.bezug?.art === 'aufgabe' ? PUSH_FREIGABE : PUSH_NACHRICHT;
   if (m.art === 'agenten') return PUSH_BERICHT;

@@ -264,7 +264,7 @@ async function neuerLead(e: Ereignis, personen: ReadonlySet<string>, rueckfall: 
   marken.einmalig.add(einmalig);
   b.karten.lead += 1;
   const [{ melde }, { WEG }] = await Promise.all([import('@/lib/meldungen/melden'), import('@/lib/wege')]);
-  await melde({ an: person, art: 'zoe', titel: AUSLOESER_TITEL.lead, link: WEG.freigaben(undefined, 'business') });
+  await melde({ an: person, art: 'zoe', titel: AUSLOESER_TITEL.lead, link: WEG.freigaben(undefined, 'business'), hinweis: 'lead' });
   b.meldungen += 1;
 }
 

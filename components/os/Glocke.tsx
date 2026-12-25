@@ -19,6 +19,7 @@ import { Erklaert } from './ui';
 import { Bell, UserPlus, MessageSquare, AtSign, Clock, AlertTriangle, Layers, Sparkles, Cake, CalendarPlus, CalendarClock, CalendarX, ClipboardCheck, Hourglass, PhoneForwarded, Handshake, Mail, ShieldCheck, Unplug, Moon, ImageIcon, Repeat, FileSignature, Heart, type LucideIcon } from 'lucide-react';
 import { AKZENT_MODUS, FARBE as C, SCHRIFT, TYP } from '@/lib/make-one/design';
 import { vorZeit, type GespeicherteArt, type AbgeleiteteArt, type Meldung, type MeldungenSicht } from '@/lib/meldungen/regeln';
+import { HINWEIS_LABEL, type HinweisArt } from '@/lib/meldungen/hinweis-budget';
 import { useTasks } from '@/context/TasksContext';
 import { imArchiv } from '@/lib/aufgaben/neustart';
 import { useSpace } from '@/hooks/useSpace';
@@ -145,6 +146,8 @@ const ART: Record<GespeicherteArt | AbgeleiteteArt, { Icon: LucideIcon; label: s
   angebot: { Icon: FileSignature, label: 'Angebote', farbe: C.aktiv },
   // 08.10. (Lücke 7): Business-Hinweise, die während einer Business-freien Zeit kamen — gesammelt, danach EINE Meldung.
   businessfrei: { Icon: Moon, label: 'Aus der freien Zeit', farbe: C.aktiv },
+  // 25.12. (Hinweis-Budget): Hinweise von Manni über dem Tagesbudget bzw. „weniger davon“ — gesammelt, nichts geht verloren.
+  hinweise: { Icon: Layers, label: 'Gesammelte Hinweise', farbe: C.inkLeise },
   // 09.10. (Schlaf-Hilfe): die eigene Abend-Erinnerung zur Schlafenszeit — neutral.
   gesundheit: { Icon: Moon, label: 'Gesundheit', farbe: C.aktiv },
   // 10.10. (Routinen 2): eine Routine mit Erinnerung ist jetzt dran — abgeleitet, nie gespeichert.
@@ -167,16 +170,29 @@ function zeitVon(m: Meldung, jetzt: number): string {
   return vorZeit(m.am, jetzt);
 }
 
+/** „Weniger davon“ (25.12.): unter einem Hinweis von Manni — eigener Knopf außerhalb des Links (≥ 44 px), setzt nur die eigene Einstellung. */
+function WenigerKnopf({ art, weniger }: { art: HinweisArt; weniger: (art: HinweisArt, an: boolean) => void }) {
+  return (
+    <button type="button" onClick={() => weniger(art, true)} className="fassbar" data-weniger={art}
+      style={{ background: 'none', border: 'none', margin: '0 0 2px 48px', padding: '4px 10px', minHeight: 44, borderRadius: 8, cursor: 'pointer', color: C.inkLeise, font: 'inherit', fontSize: TYP.bedien }}>
+      Weniger davon
+    </button>
+  );
+}
+
 /** Die Liste im Panel — eigene Komponente, damit sie ohne Browser prüfbar ist (Render-Test). */
-export function GlockeListe({ sicht, jetzt, oeffnen, alleGelesen, telegram, lage }: {
+export function GlockeListe({ sicht, jetzt, oeffnen, alleGelesen, telegram, lage, weniger }: {
   sicht: MeldungenSicht;
   jetzt: number;
   oeffnen: (m: Meldung) => void;
   alleGelesen: () => void;
   telegram: (an: boolean) => void;
+  /** „Weniger davon“ je Hinweis-Art (25.12.) — `an: false` zeigt sie wieder einzeln. Fehlt (Test), gibt es keinen Knopf. */
+  weniger?: (art: HinweisArt, an: boolean) => void;
   /** Lage der Aufgabe hinter einer Meldung (fehlt z. B. im Test). */
   lage?: (aufgabeId: string) => AufgabeLage;
 }) {
+  const gedrosselt = new Set<HinweisArt>(sicht.einstellungen.hinweise?.weniger ?? []);
   return (
     <div style={{ display: 'grid', gap: 0, fontFamily: SCHRIFT.text }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderBottom: `1px solid ${C.linie}` }}>
@@ -207,6 +223,7 @@ export function GlockeListe({ sicht, jetzt, oeffnen, alleGelesen, telegram, lage
                   </span>
                   {!m.gelesen && <span aria-label="ungelesen" style={{ width: 8, height: 8, marginTop: 6, borderRadius: '50%', background: C.kritisch, boxShadow: `0 0 8px ${C.kritisch}` }} />}
                 </Link>
+                {weniger && m.hinweis && !gedrosselt.has(m.hinweis) ? <WenigerKnopf art={m.hinweis} weniger={weniger} /> : null}
                 {/* Business-frei (Lücke 7): die gesammelten Meldungen stehen darunter — nichts geht verloren. */}
                 {m.enthalten?.length ? (
                   <ul role="list" aria-label="Gesammelte Business-Hinweise" style={{ listStyle: 'none', margin: '0 0 4px 48px', padding: 0, display: 'grid', gap: 0 }}>
@@ -225,6 +242,22 @@ export function GlockeListe({ sicht, jetzt, oeffnen, alleGelesen, telegram, lage
           })}
         </ul>
       )}
+      {weniger && gedrosselt.size ? (
+        <div style={{ borderTop: `1px solid ${C.linie}`, padding: '0 6px 0 0' }}><Erklaert breit erklaerung="glocke.weniger" name="Weniger davon">
+          <div style={{ display: 'grid', gap: 2, padding: '8px 14px' }}>
+            <span style={{ fontSize: TYP.bedien, color: C.inkLeise }}>Kommt nur gesammelt:</span>
+            {[...gedrosselt].map(art => (
+              <span key={art} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: TYP.bedien, color: C.inkDim }}>
+                <span style={{ flex: 1 }}>{HINWEIS_LABEL[art]}</span>
+                <button type="button" onClick={() => weniger(art, false)} className="fassbar" data-weniger-aus={art}
+                  style={{ background: 'none', border: 'none', padding: '4px 10px', minHeight: 44, borderRadius: 8, cursor: 'pointer', color: C.aktiv, font: 'inherit', fontSize: TYP.bedien, fontWeight: 600 }}>
+                  Wieder einzeln zeigen
+                </button>
+              </span>
+            ))}
+          </div>
+        </Erklaert></div>
+      ) : null}
       <div style={{ borderTop: `1px solid ${C.linie}`, padding: '0 6px 0 0' }}><Erklaert breit erklaerung="glocke.telegram" name="Telegram-Hinweise">
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', fontSize: TYP.bedien, color: C.inkLeise, cursor: 'pointer' }}>
           <input type="checkbox" checked={sicht.einstellungen.telegram} onChange={e => telegram(e.target.checked)} style={{ accentColor: C.aktiv }} />
@@ -356,7 +389,8 @@ export function Glocke() {
               lage={lage}
               oeffnen={m => { if (!m.gelesen) gelesenMarkieren([m.id]); setAuf(false); }}
               alleGelesen={() => gelesenMarkieren('alle')}
-              telegram={an => { const x = stand.sicht; if (x) setzen({ sicht: { ...x, einstellungen: { telegram: an } }, gesperrt: false }); void senden({ aktion: 'einstellungen', telegram: an }); }} />
+              telegram={an => { const x = stand.sicht; if (x) setzen({ sicht: { ...x, einstellungen: { ...x.einstellungen, telegram: an } }, gesperrt: false }); void senden({ aktion: 'einstellungen', telegram: an }); }}
+              weniger={(art, an) => { void senden({ aktion: 'hinweise', weniger: { art, an } }); }} />
           ) : (
             <div style={{ padding: '22px 14px', fontSize: TYP.bedien, color: C.inkLeise, textAlign: 'center' }}>Lädt …</div>
           )}

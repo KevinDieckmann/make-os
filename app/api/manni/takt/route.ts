@@ -116,6 +116,8 @@ export async function POST(req: Request) {
   // Manni-Auslöser (22.12.): Termin-Push, Angebot → Follow-up-Regel-Karte, Antwort → Deal-Karte, Website-Lead → Antwort-Karte. Ohne Modell, nur Karten/Meldungen,
   // fail-closed (Not-Aus, Budget, unlesbar), nur Business (laufInArt, LAEUFE_NUR_BUSINESS), höchstens alle 5 Minuten (lib/manni/ausloeser-server.ts).
   if (laufInArt('manni-ausloeser')) void import('@/lib/manni/ausloeser-server').then(m => m.manniAusloeserImTakt()).catch(() => {});
+  // Kennzahl-Wächter (25.12., lib/manni/waechter-server.ts): „Sag mir Bescheid, wenn …“ — höchstens stündlich, ohne Modell; meldet nur beim Umschlagen, Not-Aus hält an.
+  if (laufInArt('manni-waechter')) void import('@/lib/manni/waechter-server').then(m => m.waechterImTakt()).catch(() => {});
   // Meeting-Automatik (23.12.): gespeicherte Protokolle an eigenen Business-Terminen über gespraech_auswerten im Hintergrund auswerten → Karten im Stapel,
   // nichts gesendet; Hintergrund-KI je Person, fail-closed, idempotent je Protokoll, höchstens alle 15 Minuten (lib/manni/meeting-automatik-server.ts).
   if (laufInArt('meeting-auswertung')) void import('@/lib/manni/meeting-automatik-server').then(m => m.meetingAuswertungImTakt()).catch(() => {});

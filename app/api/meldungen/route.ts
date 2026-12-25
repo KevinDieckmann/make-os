@@ -4,6 +4,7 @@
 // POST { aktion: 'gelesen', ids?: string[], alle?: true }  → dieselbe Sicht, frisch.
 // POST { aktion: 'einstellungen', telegram: boolean }      → Kanal vorgesehen, versendet noch nichts.
 // POST { aktion: 'ruhe', ruhe: { von, bis } | null }      → eigene Ruhezeit (28.11.): Familie/Chat still sammeln, Dringendes kommt durch.
+// POST { aktion: 'hinweise', weniger?: { art, an }, budget?: number | null } → eigenes Hinweis-Budget / „Weniger davon“ (25.12., lib/meldungen/hinweis-budget.ts).
 // Zugang: angemeldete Person im Haushalt des Inhabers (`imHaushaltDesInhabers` — streng, Regel 5);
 // Dienstweg ohne Person → 403. Es gibt nur die EIGENEN Meldungen — keine Abfrage für andere Personen.
 
@@ -14,7 +15,8 @@ import { imHaushaltDesInhabers } from '@/lib/zugang/haushalt-inhaber';
 import { personStreng } from '@/lib/finanzen/haushalt/zugriff';
 import { zuGross } from '@/lib/zugang/umfang';
 import { etagAus, unveraendert, jsonAntwort } from '@/lib/http/json-antwort';
-import { heuteBerlin, meldungenEinstellen, meldungenGelesen, meldungenSicht, meldungenStand, ruheEinstellen } from '@/lib/meldungen/speicher';
+import { heuteBerlin, hinweiseEinstellen, meldungenEinstellen, meldungenGelesen, meldungenSicht, meldungenStand, ruheEinstellen } from '@/lib/meldungen/speicher';
+import { HINWEIS_BUDGET_MAX, istHinweisArt } from '@/lib/meldungen/hinweis-budget';
 import { GELESEN_IDS_MAX, MELDUNG_ID_OK, nurTeamMeldungen, type MeldungenSicht } from '@/lib/meldungen/regeln';
 import { freigabeFuer } from '@/lib/zugang/freigabe-server';
 import { ladeAufgabenSicht } from '@/lib/aufgaben/sicht';
@@ -63,7 +65,7 @@ export async function POST(req: Request) {
   const person = await eigenePerson(req);
   if (!person) return NextResponse.json(GESPERRT, { status: 403 });
   if (zuGross(req, 200_000)) return NextResponse.json({ ok: false, fehler: 'Zu groß.' }, { status: 413 });
-  let body: { aktion?: unknown; ids?: unknown; alle?: unknown; telegram?: unknown; space?: unknown; ruhe?: unknown };
+  let body: { aktion?: unknown; ids?: unknown; alle?: unknown; telegram?: unknown; space?: unknown; ruhe?: unknown; weniger?: unknown; budget?: unknown };
   try { body = await jsonBegrenzt(req, 200_000); } catch (e) { return jsonZuGross(e) ?? NextResponse.json({ ok: false, fehler: 'Kein gültiges JSON.' }, { status: 400 }); }
 
   if (body.aktion === 'gelesen') {
@@ -91,6 +93,20 @@ export async function POST(req: Request) {
     // Nur die eigene Ruhezeit — es gibt keinen Personen-Parameter. `null` schaltet aus; ein ungültiges Fenster → 400 (nie still aus).
     if (body.ruhe !== null && !ruheSaeubern(body.ruhe)) return NextResponse.json({ ok: false, fehler: 'Ruhezeit: bitte „von“ und „bis“ als HH:MM (verschieden).' }, { status: 400 });
     const sicht = await fuerKonto(person, await ruheEinstellen(person, body.ruhe));
+    return NextResponse.json({ ok: true, ...sicht });
+  }
+  if (body.aktion === 'hinweise') {
+    // Nur die eigene Einstellung — kein Personen-Parameter. Ungültiges → 400 mit Satz (nie still übergangen).
+    const w = body.weniger as { art?: unknown; an?: unknown } | undefined;
+    if (w !== undefined && (!w || typeof w !== 'object' || !istHinweisArt(w.art) || typeof w.an !== 'boolean')) return NextResponse.json({ ok: false, fehler: 'weniger: { art, an } mit bekannter Hinweis-Art.' }, { status: 400 });
+    const b = body.budget;
+    if (b !== undefined && b !== null && !(typeof b === 'number' && Number.isInteger(b) && b >= 0 && b <= HINWEIS_BUDGET_MAX)) return NextResponse.json({ ok: false, fehler: `budget: ganze Zahl von 0 bis ${HINWEIS_BUDGET_MAX} (null = Vorgabe).` }, { status: 400 });
+    if (w === undefined && b === undefined) return NextResponse.json({ ok: false, fehler: 'weniger oder budget angeben.' }, { status: 400 });
+    const aenderung: Parameters<typeof hinweiseEinstellen>[1] = {};
+    if (w && istHinweisArt(w.art)) aenderung.weniger = { art: w.art, an: w.an === true };
+    if (b !== undefined) aenderung.budget = b as number | null;
+    const bereich = sichtAus(typeof body.space === 'string' ? body.space : null) ?? sichtDerAnfrage(req);
+    const sicht = await fuerKonto(person, await hinweiseEinstellen(person, aenderung, new Date(), bereich));
     return NextResponse.json({ ok: true, ...sicht });
   }
   return NextResponse.json({ ok: false, fehler: 'Unbekannte Aktion.' }, { status: 400 });

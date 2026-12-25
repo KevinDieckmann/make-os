@@ -73,6 +73,10 @@ const FREI = [
     'tagesbilanz_lesen', 'buchungslinks_lesen',
     // 23.12. Brain: Notiz-Abschnitt ändern und Notizen verknüpfen — legen NUR eine Karte, erst das Ja schreibt in eine erlaubte Vault-Notiz.
     'notiz_aendern', 'notiz_verknuepfen',
+    // 25.12. Kennzahl-Wächter (lib/manni/waechter-werkzeuge.ts): eigene Erinnerung anlegen/lesen/entfernen — ohne Außenwirkung, nur die eigene Glocke.
+    'waechter_anlegen', 'waechter_liste', 'waechter_entfernen',
+    // 25.12. Rückfrage mit Knöpfen (antwortet die Person selbst) · die nächsten 14 Tage lesen.
+    'rueckfrage_stellen', 'ausblick_lesen',
     // 19.12. Kampagne aus Gesprächen: Muster lesen (gekapselt) und Kampagne als Karte (die Karte trägt aussen: nur per Klick aus der eigenen Sitzung).
     'gespraeche_muster', 'kampagne_aus_gespraechen_vorbereiten',
     // 19.12. (Versand über das Postfach der Gesellschaft): Angebot/Rechnung mit PDF — legt nur die Karte; eigene Postfächer lesen.

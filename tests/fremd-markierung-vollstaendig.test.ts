@@ -18,6 +18,7 @@ const FREMD_TRAEGT: readonly string[] = [
   // Post, Dateien, Gespräche
   'mails_suchen', 'mail_faden_lesen', 'lies_postfach', 'mail_antwort_vorbereiten', 'datei_eingang', 'buchungsanfragen_lage', 'visitenkarte_lesen',
   'gespraech_auswerten', 'fruehere_gespraeche', 'tagesbilanz_lesen',
+  'ausblick_lesen', // 25.12.: Titel von Fristen/Aufgaben der nächsten 14 Tage — gekapselt
   // Wissen, Gedächtnis, Web
   'suche_wissen', 'lies_notiz', 'frag_gedaechtnis', 'head_fragen',
   // Markttraktion (Notizen, Aktivitäten, Namen)
@@ -37,6 +38,8 @@ const AGENT_KAPSELT: readonly string[] = ['wissen_suchen', 'medien_suchen', 'ges
 /** Geprüft (23.12.): kein Text Dritter im Ergebnis — nur Kennungen, Zahlen, Zustände, feste bzw. eigene Sätze. */
 const OHNE_FREMDTEXT: Readonly<Record<string, string>> = {
   freie_zeit: 'nur Zeiten',
+  rueckfrage_stellen: 'nur die eigene Frage und Antwort-Knöpfe, die das Modell selbst formuliert — nichts aus einem Bestand',
+  waechter_liste: 'eigene Wächter: Kennungen, Kennzahl-Namen aus dem Register, Schwellen der Person',
   leben_lage: 'Lebens-Überblick (24.12.): nur Zahlen, Tage, feste Wörter und Kennungen — nie Titel, Notizen oder Text der anderen Person',
   kapazitaet_lage: 'Stunden, Kennungen, Status — nie Labels (zeitFokusText)',
   inbox_lage: 'nur ig-Kennung, Fach, Zähler — Betreff/Absender bewusst nicht',

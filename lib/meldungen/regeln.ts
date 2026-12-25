@@ -27,6 +27,7 @@
 
 import type { MeldungArt, MeldungBezug, MeldungEingabe } from './melden';
 import { ruheSaeubern, ruhtNoch, type Ruhezeit } from './ruhe';
+import { hinweisEinstellungenSaeubern, hinweiseFalten, hinweiseId, hinweiseTitel, istHinweisArt, type HinweisArt, type HinweisEinstellungen } from './hinweis-budget';
 import { geburtstagFuer } from '@/lib/kalender/geburtstag';
 // Restpunkte 29.09.: Datum mit Jahreszahl nur außerhalb des laufenden Jahres — dieselbe Regel wie Agenda/Heute.
 import { tagKurz } from '@/lib/zeit/kalender-kern';
@@ -41,7 +42,7 @@ export const GELESEN_IDS_MAX = 2000;
 
 export const PERSON_OK = /^[a-z0-9-]{1,40}$/;
 const BEZUG_ID_OK = /^[A-Za-z0-9_-]{1,80}$/;
-const BEZUG_ARTEN: readonly unknown[] = ['aufgabe', 'buchung', 'buchung-termin', 'buchung-bestaetigung', 'netzwerken', 'kunden-link', 'prozess', 'team', 'familie'];
+const BEZUG_ARTEN: readonly unknown[] = ['aufgabe', 'buchung', 'buchung-termin', 'buchung-bestaetigung', 'netzwerken', 'kunden-link', 'prozess', 'team', 'familie', 'waechter'];
 export const MELDUNG_ID_OK = /^[A-Za-z0-9:_.-]{1,160}$/;
 export const ARTEN: readonly MeldungArt[] = ['zuweisung', 'kommentar', 'erwaehnung', 'faellig', 'ueberfaellig', 'zoe', 'buchung', 'kalender', 'netzwerken', 'sicherheit', 'vertrag', 'postfach', 'verbindung', 'agenten', 'medien', 'gesundheit', 'produkte', 'prozess', 'angebot', 'team', 'familie', 'warteliste'];
 
@@ -53,7 +54,8 @@ export type GespeicherteArt = MeldungArt | 'sammel';
  * heute/überfällig, Kalender-Vorschläge von Manni im Stapel — alle aus lib/heute/anstehend.ts (`anstehendAbleiten`).
  * Offene Buchungsanfragen meldet die Glocke schon beim Eingang (gespeicherte Art „buchung“) — hier nicht doppelt.
  */
-export type AbgeleiteteArt = 'geburtstag' | 'termin' | 'nachbereiten' | 'frist' | 'followup' | 'vorschlag' | 'danke' | 'businessfrei' | 'routine' | 'kampagne';
+export type AbgeleiteteArt = 'geburtstag' | 'termin' | 'nachbereiten' | 'frist' | 'followup' | 'vorschlag' | 'danke' | 'businessfrei' | 'routine' | 'kampagne' | 'hinweise';
+// `hinweise` (25.12., lib/meldungen/hinweis-budget.ts): die gesammelten Hinweise eines Tages („+N weitere Hinweise von Manni“) — nur in der Sicht gefaltet, nie gespeichert.
 // `kampagne` (02.11., Prüfung D): „n Kampagnen-Mails warten auf Freigabe“ · „n Briefe drucken“ · „n Funde prüfen“ — aus Mail-Stapel und Homepage-Funden
 // abgeleitet (lib/crm/motor-dran.ts), nie gespeichert, die Zahl steckt in der Kennung (wie `danke`), immer Business.
 // `routine` (10.10., Routinen 2): eine Routine mit „Erinnerung“ ist jetzt dran (Uhrzeit bzw. Tageszeit erreicht, noch nicht erledigt) —
@@ -80,8 +82,14 @@ export interface Meldung {
   ruheBis?: string;
   /** Abgeleitet und Business (z. B. eine Business-Frist) — ruht während einer Business-freien Zeit (Regel 6). */
   business?: true;
-  /** Nur bei `businessfrei`: die gesammelten Meldungen aus der freien Zeit (nichts geht verloren). */
+  /** Nur bei `businessfrei` und `hinweise`: die gesammelten Meldungen (nichts geht verloren). */
   enthalten?: Meldung[];
+  /** Hinweis von selbst (25.12.): seine Art — dann steht „Weniger davon“ an der Meldung. */
+  hinweis?: HinweisArt;
+  /** Dringender Hinweis (zählt nicht ins Tagesbudget). */
+  dringend?: true;
+  /** Über dem Tagesbudget bzw. „weniger“: am Berliner Tag gesammelt abgelegt (gefaltet in `hinweise:<tag>`, nie Telegram/Push). */
+  gesammelt?: string;
 }
 
 export interface MeldungEinstellungen {
@@ -89,6 +97,8 @@ export interface MeldungEinstellungen {
   telegram: boolean;
   /** Ruhezeit (28.11., optional, Vorgabe aus) — nur die Person selbst stellt sie ein (lib/meldungen/ruhe.ts). */
   ruhe?: Ruhezeit;
+  /** Hinweis-Budget und „Weniger davon“ (25.12., optional — ohne Feld gilt die Vorgabe). */
+  hinweise?: HinweisEinstellungen;
 }
 
 export interface MeldungenBestand {
@@ -122,7 +132,8 @@ export function bestandSaeubern(roh: unknown): MeldungenBestand {
 /** Einstellungen tolerant lesen — eine Ruhezeit nur, wenn sie gültig ist (ohne sie bleibt der Bestand bit-gleich). */
 export function einstellungenSaeubern(e: Partial<MeldungEinstellungen> | undefined): MeldungEinstellungen {
   const ruhe = ruheSaeubern(e?.ruhe);
-  return { telegram: e?.telegram === true, ...(ruhe ? { ruhe } : {}) };
+  const hinweise = hinweisEinstellungenSaeubern(e?.hinweise);
+  return { telegram: e?.telegram === true, ...(ruhe ? { ruhe } : {}), ...(hinweise ? { hinweise } : {}) };
 }
 
 /** Eingabe der Schnittstelle prüfen. Nie kürzen — Unpassendes wird abgelehnt (mit Grund fürs Protokoll). */
@@ -136,6 +147,8 @@ export function pruefeEingabe(m: MeldungEingabe): { ok: true } | { ok: false; gr
   if (m.titel.length > TITEL_MAX) return { ok: false, grund: `Titel länger als ${TITEL_MAX} Zeichen` };
   if (!istLink(m.link)) return { ok: false, grund: 'Link muss ein Weg in MAKE OS sein' };
   if (m.bezug !== undefined && (!BEZUG_ARTEN.includes(m.bezug?.art) || !istText(m.bezug.id) || !BEZUG_ID_OK.test(m.bezug.id))) return { ok: false, grund: 'Bezug ungültig' };
+  if (m.hinweis !== undefined && !istHinweisArt(m.hinweis)) return { ok: false, grund: 'Hinweis-Art unbekannt' };
+  if (m.dringend !== undefined && m.dringend !== true) return { ok: false, grund: 'dringend nur als true' };
   return { ok: true };
 }
 
@@ -145,6 +158,8 @@ export function eintragAus(m: MeldungEingabe, id: string, am: string): Meldung {
     id, art: m.art, titel: m.titel.trim(), link: m.link, am,
     ...(m.von ? { von: m.von } : {}),
     ...(m.bezug ? { bezug: { art: m.bezug.art, id: m.bezug.id } } : {}),
+    ...(m.hinweis ? { hinweis: m.hinweis } : {}),
+    ...(m.hinweis && m.dringend ? { dringend: true as const } : {}),
   };
 }
 
@@ -404,6 +419,8 @@ export function istBusinessMeldung(m: Pick<Meldung, 'art' | 'bezug' | 'business'
   if (m.business) return true;
   if (m.bezug?.art === 'buchung' || m.bezug?.art === 'buchung-termin' || m.bezug?.art === 'buchung-bestaetigung' || m.bezug?.art === 'netzwerken') return true;
   if (m.bezug?.art === 'aufgabe') return bereichVonAufgabe(m.bezug.id) === 'business';
+  // Kennzahl-Wächter (25.12.): der Bereich steht in der Kennung (`wb-` Business, `wp-` Privat).
+  if (m.bezug?.art === 'waechter') return m.bezug.id.startsWith('wb-');
   return false;
 }
 
@@ -417,6 +434,7 @@ export function meldungBereich(m: Pick<Meldung, 'art' | 'bezug' | 'business'>, b
   if (istBusinessMeldung(m, bereichVonAufgabe)) return 'business';
   if (m.art === 'gesundheit' || m.art === 'familie') return 'privat';
   if (m.bezug?.art === 'aufgabe' && bereichVonAufgabe(m.bezug.id) === 'privat') return 'privat';
+  if (m.bezug?.art === 'waechter' && m.bezug.id.startsWith('wp-')) return 'privat';
   return null;
 }
 
@@ -465,6 +483,26 @@ export function businessFreiSammeln(liste: readonly Meldung[], o: BusinessFreiLa
   return { meldungen: raus, ruhen, gruppen: new Map([...gruppen].map(([k, v]) => [k, v.map(x => x.id)])) };
 }
 
+/**
+ * Hinweis-Budget (25.12.): gesammelte Hinweise je Tag zu EINER Meldung „+N weitere Hinweise von Manni“ falten — aufklappbar über `enthalten`,
+ * gelesen erst, wenn alle darin gelesen sind. Ohne gesammelte Hinweise bleibt die Liste, wie sie ist.
+ */
+export function hinweiseInSicht(liste: Meldung[]): Meldung[] {
+  if (!liste.some(m => m.gesammelt)) return liste;
+  return hinweiseFalten(liste, (tag, drin) => {
+    const offen = drin.filter(m => !m.gelesen).length;
+    return {
+      id: hinweiseId(tag), art: 'hinweise' as const, am: drin[0].am, link: drin[0].link, gelesen: offen === 0, anzahl: drin.length,
+      titel: hinweiseTitel(drin.length), enthalten: drin,
+    };
+  }).meldungen;
+}
+
+/** „gelesen“ für die gefalteten Hinweise auflösen: `hinweise:<tag>` → die Hinweise dieses Tages im eigenen Bestand (25.12.). */
+export function hinweiseIdsAufloesen(ids: readonly string[], eintraege: readonly Meldung[]): string[] {
+  return Array.from(new Set(ids.flatMap(id => (id.startsWith('hinweise:') ? [id, ...eintraege.filter(e => e.gesammelt && hinweiseId(e.gesammelt) === id).map(e => e.id)] : [id]))));
+}
+
 /** „gelesen“ für Sammelmeldungen auflösen: `businessfrei:…` → die Meldungen darin (Regel 6). */
 export function businessFreiIdsAufloesen(ids: readonly string[], gruppen: ReadonlyMap<string, readonly string[]>): string[] {
   return Array.from(new Set(ids.flatMap(id => (gruppen.has(id) ? [id, ...gruppen.get(id)!] : [id]))));
@@ -492,7 +530,7 @@ export function ungelesenZahl(liste: Meldung[], jetztIso: string = new Date().to
 export function sichtBauen(bestand: MeldungenBestand, abgeleitet: Meldung[], heute: string, frei?: BusinessFreiLage): MeldungenSicht {
   const gespeichert = bestand.eintraege.map(e => ({ ...e, gelesen: !!e.gelesen }));
   const alle = [...abgeleitet, ...gespeichert];
-  const liste = frei ? businessFreiSammeln(alle, frei).meldungen : alle;
+  const liste = hinweiseInSicht(frei ? businessFreiSammeln(alle, frei).meldungen : alle);
   // Stabil sortieren: die Reihenfolge der abgeleiteten (überfällig vor fällig) bleibt erhalten.
   const meldungen = liste.map((m, i) => ({ m, i })).sort((a, b) => neuesteZuerst(a.m, b.m) || a.i - b.i).map(x => x.m);
   return { meldungen, ungelesen: ungelesenZahl(meldungen), einstellungen: bestand.einstellungen, heute };

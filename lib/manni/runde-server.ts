@@ -143,7 +143,7 @@ export async function rundeMorgenlauf(heute = localDay()): Promise<number> {
     try {
       const r = await rundeLesen(k.speicher, heute);
       if (!r.gesamt) continue;
-      await melde({ an: k.speicher, art: 'prozess', titel: rundeGlockenTitel(r.gesamt), link: '/os/manni', bezug: { ...RUNDE_BEZUG } });
+      await melde({ an: k.speicher, art: 'prozess', titel: rundeGlockenTitel(r.gesamt), link: '/os/manni', bezug: { ...RUNDE_BEZUG }, hinweis: 'runde' });
       n++;
     } catch { /* eine Person hält die anderen nicht auf */ }
   }

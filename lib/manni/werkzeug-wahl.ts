@@ -388,6 +388,12 @@ export const MANNI_BEREICHE: readonly ManniBereich[] = [
   // 18.12.: Vorgangs-Gedächtnis (ein früheres eigenes Gespräch nachlesen) und eigene Regeln in Worten (Karte zum Ja, lib/manni/vorgang-werkzeuge.ts).
   { id: 'vorgaenge', muster: W('frühere[snr]? gespräch', 'fruehere[snr]? gespraech', 'letztes mal', 'neulich', 'wie besprochen', 'schon besprochen', `regeln?${E}`, 'immer wenn', 'jedes ?mal,? wenn', 'sobald ein', 'wenn ein(e|er)? .{2,60} (ist|sind|liegt|bleibt|wird),? (dann )?(bereite|erinner|leg|schlag|mach|schreib)'),
     werkzeuge: ['fruehere_gespraeche', 'regel_anlegen'] },
+  // 25.12. (lib/manni/waechter-werkzeuge.ts): „Sag mir Bescheid, wenn …“ — eigene Kennzahl-Wächter (beide Modi; Kennzahlen nur aus dem Index der Sicht).
+  // 25.12. (12/10): „Was kommt auf mich zu?“ — die nächsten 14 Tage des Bereichs als Bild.
+  { id: 'ausblick', muster: W('was kommt (da )?auf (mich|uns) zu', 'n(ä|ae)chsten (zwei|2|14) (wochen|tage)', 'was brennt bald', 'ausblick', 'vorausschau', 'die n(ä|ae)chste zeit'),
+    werkzeuge: ['ausblick_lesen', 'termine_lesen', 'aufgaben_lage'] },
+  { id: 'waechter', muster: W('sag (mir )?bescheid', 'gib (mir )?bescheid', 'melde? dich,? (wenn|sobald|falls)', 'meld dich,? (wenn|sobald|falls)', 'warn(e)? mich', 'w(ä|ae)chter', 'schwelle', 'alarm,? (wenn|sobald|falls)', `unter .{1,30} f(ä|ae)llt${E}`, `(ü|ue)ber .{1,30} steigt${E}`),
+    werkzeuge: ['waechter_anlegen', 'waechter_liste', 'waechter_entfernen'] },
   // 18.12. (Vision Control F1): geführte Abläufe (lib/ablauf) — starten, weiter, Lage. Läuft schon einer, kommen sie über `WahlEingabe.ablauf` sicher mit.
   // A1 (18.12.): Vertriebs-Runden als Ablauf — „Wer ist heute dran?“, „Geh mit mir die Follow-ups durch“, „Lass uns die Pipeline durchgehen“, „Qualifiziere die
   // neuen Leads mit mir“ (Arten followup-runde · pipeline-review · qualifizierung-runde).

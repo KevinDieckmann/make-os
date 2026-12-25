@@ -1070,6 +1070,17 @@ const REGISTER_EINTRAEGE: readonly SpeicherEintrag[] = [
     art15: 'Konto › Meine Daten exportiert den Bestand; Vision Control › Mehr zeigt die Stufen',
     loeschfrist: 'solange das Konto besteht; Konto löschen entfernt den Bestand',
   }),
+  // Kennzahl-Wächter (25.12., lib/manni/waechter-server.ts): „Sag mir Bescheid, wenn …“ — je Person UND Bereich getrennt, nur Kennungen, Schwellen, Zustand.
+  mit(H('manni-waechter-business--*', 'Kennzahl-Wächter · Business je Person (Kennzahl des Business-Index, Richtung, Schwelle, zuletzt gemessener Zustand) — nur die Person selbst liest und schreibt sie.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Erinnerung in der Software',
+    art15: 'Konto › Meine Daten exportiert den Bestand; Manni nennt die eigenen Wächter (waechter_liste)',
+    loeschfrist: 'solange das Konto besteht oder bis die Person den Wächter entfernt; Konto löschen entfernt den Bestand',
+  }),
+  mit(H('manni-waechter-privat--*', 'Kennzahl-Wächter · Privat je Person (Kennzahl des Privat-Index, Richtung, Schwelle, zuletzt gemessener Zustand; nie Gesundheit) — nur die Person selbst liest und schreibt sie.'), {
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — die eigene Erinnerung in der Software',
+    art15: 'Konto › Meine Daten exportiert den Bestand; Manni nennt die eigenen Wächter (waechter_liste)',
+    loeschfrist: 'solange das Konto besteht oder bis die Person den Wächter entfernt; Konto löschen entfernt den Bestand',
+  }),
   mit(H('manni-selbst-business--*', 'Was Manni im Bereich Business selbst erledigt hat, je Person (Karten-Kennung, Werkzeug, eigener Titel, Tag) — nur die Person selbst liest sie.'), {
     rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO — Nachvollziehbarkeit der eigenen Assistenz',
     art15: 'Konto › Meine Daten exportiert den Bestand; Vision Control › Heute selbst gemacht zeigt ihn',
@@ -1396,6 +1407,8 @@ const IN_PRIVAT: readonly string[] = [
   'buchungs-regeln-privat--*',
   // Lücken der Bestandsaufnahme (27.11.): Privat-Index, Fotos der Gerichte, Import-Kopien der Selbstständigkeit
   'privat-index--*', 'bilder-gerichte', 'import-kd-finanz-*',
+  // Kennzahl-Wächter · Privat je Person (25.12.; Business liegt getrennt in IN_BUSINESS).
+  'manni-waechter-privat--*',
 ];
 const IN_BUSINESS: readonly string[] = [
   // Kampagne „Homepage“ und Kampagnen-Motor (31.10./01.11.): Funde und Mail-Stapel gehören zur Kundengewinnung.
@@ -1404,6 +1417,8 @@ const IN_BUSINESS: readonly string[] = [
   'followup-regeln--*',
   // Manni-Autonomie · Business je Person (24.12.; Privat liegt getrennt in JE_PERSON — nie ein Bestand für beide).
   'manni-autonomie-business--*', 'manni-selbst-business--*',
+  // Kennzahl-Wächter · Business je Person (25.12.; Privat liegt getrennt in IN_PRIVAT).
+  'manni-waechter-business--*',
   // Einwand-Bibliothek (22.12., Kundengewinnung 2.6 · D): nur Kategorien und Zahlen je Monat.
   'einwand-statistik--*',
   // Meeting-Automatik (23.12.): Merker je Protokoll-Kennung, nur Zahlen.

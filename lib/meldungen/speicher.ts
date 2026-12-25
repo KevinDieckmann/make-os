@@ -33,7 +33,8 @@ import { ladeBuchungBestand, buchungHaushalt } from '@/lib/kalender/buchung-spei
 import { OFFEN } from '@/lib/kalender/buchung';
 import { businessFreiJetzt, eigenerRahmenName } from '@/lib/arbeitsrahmen/server';
 import { spaceVonAufgabe } from '@/lib/make-one/space-regeln';
-import { businessFreiIdsAufloesen, businessFreiSammeln, istBusinessMeldung, meldungBereich, type BusinessFreiLage } from './regeln';
+import { businessFreiIdsAufloesen, businessFreiSammeln, hinweiseIdsAufloesen, istBusinessMeldung, meldungBereich, type BusinessFreiLage } from './regeln';
+import { hinweisEinordnen, hinweisEinstellungAendern, type HinweisArt } from './hinweis-budget';
 import { aufgabenNurBereich } from '@/lib/aufgaben/bereich-sicht';
 import { anstehendFuerSpace, type Anstehend } from '@/lib/heute/anstehend';
 import { speicherFuer } from '@/lib/manni/raum';
@@ -95,6 +96,8 @@ export function telegramText(m: Pick<Meldung, 'art' | 'titel'> & Partial<Pick<Me
   // Head of Recht (10.10.): Recht-Check, Risikorunde, Vertrags-Checkliste (Glocke Art „vertrag“, Bezug `rck-…` = Kennung des Laufs, keine Aufgabe) und
   // die Aufgaben aus dem Check (`rcw-…`) nennen weder Gesellschaft noch Pflicht noch Vertrag.
   if (m.bezug?.art === 'aufgabe' && /^rc[kw]-/.test(m.bezug.id)) return 'Der Head of Recht hat etwas vorbereitet — Details in MAKE OS';
+  // Kennzahl-Wächter (25.12.): nie Kennzahl, Wert oder Schwelle auf einen Messenger (gleicher Satz wie `WAECHTER_TELEGRAM` in lib/manni/waechter.ts — Wächter-Test).
+  if (m.bezug?.art === 'waechter') return 'Ein Wächter hat angeschlagen — Details in MAKE OS';
   if (m.art === 'sicherheit') return 'Am Zugang wurde etwas geändert — Details in MAKE OS';
   if (m.art === 'vertrag') return 'Eine Vertragsfrist naht — Details in MAKE OS';
   if (m.art === 'verbindung') return 'Eine Verbindung braucht eine neue Anmeldung — Details in MAKE OS';
@@ -159,19 +162,24 @@ export async function meldungAblegen(m: MeldungEingabe, jetzt: Date = new Date()
   // Business-frei (08.10., Lücke 7, Regel 6): in einer Business-freien Zeit der Empfängerin trägt die Meldung das Ende des
   // Fensters — ob sie Business ist, entscheidet die Sicht (lib/meldungen/regeln.ts); Business ruht dann bis danach.
   const frei = await businessFreiJetzt(m.an, jetzt).catch(() => ({ frei: false as const, bisIso: undefined }));
-  let neu: Meldung = frei.frei && frei.bisIso ? { ...roh, freiBis: frei.bisIso } : roh;
+  const basis: Meldung = frei.frei && frei.bisIso ? { ...roh, freiBis: frei.bisIso } : roh;
+  let neu: Meldung = basis;
   const next = await updateJson<MeldungenBestand>(meldungenSpeicher(m.an), cur => {
     const b = bestandSaeubern(cur);
+    neu = basis; // jeder Durchlauf entscheidet frisch (Ruhezeit, Budget) — nie ein Rest eines früheren Durchlaufs
     // Ruhezeit (28.11., paar-rhythmus) — EINE Stelle für alle Familien-/Chat-Meldungen: in der eigenen Ruhezeit still sammeln
     // (`ruheBis`), dringende Chat-Nachrichten kommen durch (lib/meldungen/ruhe.ts).
     const ruheBis = ruhtInRuhezeit(neu) ? ruheBisFuer(b.einstellungen.ruhe, jetzt) : null;
     if (ruheBis) neu = { ...neu, ruheBis };
+    // Hinweis-Budget (25.12., lib/meldungen/hinweis-budget.ts): über dem Tagesbudget bzw. „weniger davon“ → gesammelt (nie verworfen, nie Telegram/Push).
+    const tag = hinweisEinordnen(b.eintraege, neu, heuteBerlin(jetzt), tagVonIso, b.einstellungen.hinweise);
+    if (tag) neu = { ...neu, gesammelt: tag };
     return einfuegen(b, neu, MELDUNGEN_MAX);
   });
   // Telegram (heute aus) stellt in der freien Zeit und in der Ruhezeit nichts zu — auch später nicht ungefragt.
-  if (next.einstellungen.telegram && !neu.freiBis && !neu.ruheBis) await telegramHaken(m.an, neu).catch(() => {});
+  if (next.einstellungen.telegram && !neu.freiBis && !neu.ruheBis && !neu.gesammelt) await telegramHaken(m.an, neu).catch(() => {});
   // Web-Push (18.12.): nie im Schreibweg warten — der Versand läuft nebenher (höchstens 5 s je Gerät) und stört bei einem Fehler nichts.
-  void pushHaken(m.an, neu).catch(() => {});
+  if (!neu.gesammelt) void pushHaken(m.an, neu).catch(() => {});
   return { ok: true };
 }
 
@@ -357,7 +365,7 @@ export async function meldungenGelesen(person: string, auswahl0: GelesenAuswahl,
     const b = bestandSaeubern(cur);
     const abg = abgeleitet(b, q.aufgaben, person, heute, q.geburtstage, q.anstehend, q.jetztWand, q.routinen, q.links);
     const s = businessFreiSammeln([...abg, ...b.eintraege.map(e => ({ ...e, gelesen: !!e.gelesen }))], lage);
-    const ids = auswahl.ids ? businessFreiIdsAufloesen(auswahl.ids, s.gruppen) : undefined;
+    const ids = auswahl.ids ? hinweiseIdsAufloesen(businessFreiIdsAufloesen(auswahl.ids, s.gruppen), b.eintraege) : undefined;
     return gelesenSetzen(b, { ...auswahl, ...(ids ? { ids } : {}) }, heute, abg.map(m => m.id), s.ruhen);
   });
   if (sicht) return meldungenSicht(person, jetzt, sicht);
@@ -373,6 +381,20 @@ export async function meldungenEinstellen(person: string, e: { telegram: boolean
   const gespeichert = await updateJson<MeldungenBestand>(meldungenSpeicher(person), cur => { const b = bestandSaeubern(cur); return { ...b, einstellungen: { ...b.einstellungen, telegram: e.telegram === true } }; });
   const next = (await akteFilterFuer(person))(buchungenErledigen(gespeichert, await buchungenLage(gespeichert, jetzt)));
   return sichtBauen(next, abgeleitet(next, q.aufgaben, person, heute, q.geburtstage, q.anstehend, q.jetztWand, q.routinen, q.links), heute, await businessFreiLage(person, q.aufgaben, jetzt));
+}
+
+/**
+ * Hinweis-Budget und „Weniger davon“ (25.12.) — nur die eigene Einstellung. `weniger` schaltet eine Hinweis-Art auf „nur gesammelt“ bzw. zurück,
+ * `budget` setzt die Zahl einzelner Hinweise je Tag (`null` = Vorgabe). Bereits abgelegte Hinweise bleiben, wie sie sind.
+ */
+export async function hinweiseEinstellen(person: string, aenderung: { weniger?: { art: HinweisArt; an: boolean }; budget?: number | null }, jetzt: Date = new Date(), sicht?: GlockenSicht): Promise<MeldungenSicht> {
+  await updateJson<MeldungenBestand>(meldungenSpeicher(person), cur => {
+    const b = bestandSaeubern(cur);
+    const { hinweise: alt, ...rest } = b.einstellungen;
+    const neu = hinweisEinstellungAendern(alt, aenderung);
+    return { ...b, einstellungen: neu ? { ...rest, hinweise: neu } : rest };
+  });
+  return meldungenSicht(person, jetzt, sicht);
 }
 
 /** Ruhezeit der Person (28.11., paar-rhythmus) — nur die Person selbst; `null` (oder ungültig) schaltet aus. */

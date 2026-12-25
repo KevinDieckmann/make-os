@@ -19,7 +19,8 @@
 /** `kunden-link` (11.10.): Uploads über DENSELBEN Kunden-Link (Fulfillment) fallen in eine ungelesene Meldung zusammen. */
 /** `prozess` (21.10., Prozesse C1): je Prozess und Art eine Meldung (Freigabe wartet, Fehler, Flutschutz, Budget, Notbremse) — id `<prozess>:<art>`. */
 /** `buchung-bestaetigung` (14.11.): die automatische Termin-Bestätigung ging nicht (sicher) raus — eine Meldung je Buchung, bleibt bis gelesen. */
-export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 'buchung-bestaetigung' | 'netzwerken' | 'kunden-link' | 'prozess' | 'team' | 'familie'; id: string }
+/** `waechter` (25.12., lib/manni/waechter.ts): ein eigener Kennzahl-Wächter hat angeschlagen — id = Kennung des Wächters (`wb-…` Business, `wp-…` Privat). */
+export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 'buchung-bestaetigung' | 'netzwerken' | 'kunden-link' | 'prozess' | 'team' | 'familie' | 'waechter'; id: string }
 /**
  * `netzwerken` (02.10.): jemand hat dir beim Netzwerken einen Termin gebucht oder eine Person zugeteilt (Bezug `netzwerken` =
  * Kennung der Erfassung, eine Meldung je Erfassung) — gespeichert in der Glocke der anderen Person, das Pop-up zeigt sie einmal.
@@ -37,6 +38,8 @@ export interface MeldungBezug { art: 'aufgabe' | 'buchung' | 'buchung-termin' | 
 /** `familie` (27.11., Paar-Funktionen): Wertschätzung, gute Nachricht, Stress-Check oder Tagesfrage der Partnerin bzw. des Partners — Titel ohne Inhalt, nur Privat. */
 /** `prozess` (21.10., Prozesse C1 „Laufen intern“): ein Prozess wartet auf eine Freigabe, braucht Hilfe (Fehler), hat Läufe zurückgehalten oder pausiert (Budget, Notbremse) — Titel ohne Inhalte, nur Business. */
 /** `warteliste` (28.11., Landingpage der privaten App): neue Anfrage auf der Warteliste — an alle Inhaber, Titel ohne Namen/Adresse. */
+import type { HinweisArt } from './hinweis-budget';
+
 export type MeldungArt = 'zuweisung' | 'kommentar' | 'erwaehnung' | 'faellig' | 'ueberfaellig' | 'zoe' | 'buchung' | 'kalender' | 'netzwerken' | 'sicherheit' | 'vertrag' | 'postfach' | 'verbindung' | 'agenten' | 'medien' | 'gesundheit' | 'produkte' | 'prozess' | 'angebot' | 'team' | 'familie' | 'warteliste';
 
 export interface MeldungEingabe {
@@ -54,6 +57,13 @@ export interface MeldungEingabe {
    * Meldung „Neue Terminanfrage“ gilt als erledigt, sobald die Buchung nicht mehr „angefragt“ ist (lib/meldungen/speicher.ts).
    */
   bezug?: MeldungBezug;
+  /**
+   * Hinweis von selbst (25.12., lib/meldungen/hinweis-budget.ts): die Art des Hinweises — dann gilt das Tagesbudget der Person und ihr „Weniger davon“
+   * (über dem Budget gesammelt, nie verworfen). Ohne Feld: wie bisher.
+   */
+  hinweis?: HinweisArt;
+  /** Dringend: zählt nicht ins Budget und kommt immer einzeln (nur mit `hinweis` von Bedeutung). */
+  dringend?: true;
 }
 
 /**
