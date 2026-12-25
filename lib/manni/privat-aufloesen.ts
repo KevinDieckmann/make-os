@@ -23,7 +23,7 @@ export const WOCHENCHECK_OHNE_EINWILLIGUNG = 'Nicht vorbereitet: Gesundheit und 
 export const PRIVAT_KEIN_ZUGANG = 'Nicht vorbereitet: Dieses Konto hat keinen Privat-Bereich.';
 
 /** Felder, die NUR der Server setzt — aus der Eingabe des Modells werden sie immer entfernt. */
-const SYSTEM_FELDER = ['postenText', 'owner', 'planer', 'an', 'notizGanz', 'heute', 'katId', 'katTyp', 'katSortierung', 'zeilenStand', 'zielId', 'zielStand', 'termin', 'ritualId', 'ritualTitel'] as const;
+const SYSTEM_FELDER = ['postenText', 'owner', 'planer', 'an', 'notizGanz', 'heute', 'katId', 'katTyp', 'katSortierung', 'zeilenStand', 'zielId', 'zielStand', 'termin', 'ritualId', 'ritualTitel', 'name'] as const;
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
 
@@ -118,6 +118,36 @@ export async function privatAufloesen(def: AktionDef, ein: Readonly<Record<strin
         const termin = liste(eintrag.termine).find(x => x.tag === f.tag);
         if (termin) f.termin = String(termin.id);
       }
+    }
+    // 25.12. (Karten zum Einrichten): Pausen im Arbeitstag — die Route verlangt alle vier Werte; was die Person nicht nennt, bleibt wie im EIGENEN Bestand.
+    if (def.id === 'erholung_einstellungen' && ['pausen', 'pausenAlleMin', 'pausenVon', 'pausenBis'].some(k => f[k] !== undefined)) {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const alt = (((r.json.erholung ?? {}) as Record<string, unknown>).einstellungen ?? {}) as { pausen?: { an?: unknown; alleMin?: unknown; von?: unknown; bis?: unknown } };
+      const p = alt.pausen ?? {};
+      if (f.pausen === undefined) f.pausen = p.an === true;
+      if (f.pausenAlleMin === undefined && typeof p.alleMin === 'number') f.pausenAlleMin = p.alleMin;
+      if (f.pausenVon === undefined && typeof p.von === 'string') f.pausenVon = p.von;
+      if (f.pausenBis === undefined && typeof p.bis === 'string') f.pausenBis = p.bis;
+      if (String(f.pausenVon ?? '09:00') >= String(f.pausenBis ?? '17:00')) return nein('eingabe', 'Nicht vorbereitet: Der Arbeitstag beginnt dann nicht vor seinem Ende — nenne von und bis.');
+    }
+    // Ernährungsprofil: immer das EIGENE (die Route nimmt ohne `person` die Person der Sitzung). Ein neues Profil bekommt den Vornamen aus dem Konto.
+    if (def.id === 'ernaehrung_profil') {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const ich = String(r.json.ich ?? person);
+      if (!liste(r.json.profile).some(p => p.person === ich)) {
+        const n = liste(r.json.personen).find(p => p.id === ich)?.name;
+        if (typeof n === 'string' && n.trim()) f.name = n.trim().slice(0, 60);
+      }
+    }
+    // Sport-Einstieg nur, solange er offen ist — danach setzt die Karte keine Vorschlagswoche mehr über einen gepflegten Plan.
+    if (def.id === 'sport_einstieg') {
+      const r = await lesen(def.route, person);
+      if (r.status >= 400) return nichtLesbar(r);
+      const e = ((r.json.stand ?? {}) as { einstieg?: { fertig?: unknown } }).einstieg;
+      if (e?.fertig === true) return nein('eingabe', 'Nicht vorbereitet: Der Sport-Einstieg ist schon abgeschlossen — ein neues Ziel geht mit sport_ziel, den Wochenplan ändert die Person in der Oberfläche.');
+      f.heute = localDay();
     }
     return { ok: true, felder: f };
   }

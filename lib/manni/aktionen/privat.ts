@@ -15,6 +15,12 @@ import { WEG } from '@/lib/wege';
 import { stufenAusText } from '@/lib/gesundheit/plan-lage';
 import { REHA_ERINNERUNG_ARTEN, SCHUB_SEITEN, type RehaErinnerungArt } from '@/lib/gesundheit/erholung';
 import { REHA_ERINNERUNG_WORT, REZEPT_AUFGABE_TITEL } from '@/lib/gesundheit/reha';
+import { CHECK_FRAGEN, CHECK_MAX, istAbgeloest, abgeloestText } from '@/lib/gesundheit/tages-check';
+import { GESUNDHEIT_MODULE, MODUL_INFO, type GesundheitModul } from '@/lib/gesundheit/module';
+import { DISZIPLIN_LABEL, type Disziplin } from '@/lib/sport/modell';
+import { vorschlagWoche } from '@/lib/sport/plan';
+import { montagVon, parseZeit } from '@/lib/sport/pace';
+import { UEBUNGEN } from '@/lib/sport/gym';
 
 const t = (v: unknown, n = 80) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const mitWert = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
@@ -77,9 +83,37 @@ export const PRIVAT_GESUNDHEIT: ReadonlySet<string> = new Set([
   'reha_schub',
   // Runde 2 · D (lib/manni/aktionen/dateien.ts): Trainings-Einheit als Block in den eigenen Kalender.
   'sport_block',
+  // 25.12. (Karten zum Einrichten): Tages-Check-Fragen, Module, Erholungs-Einstellungen, eigenes Ernährungsprofil, Sport-Ziel und -Einstieg.
+  'tages_check_fragen', 'koerper_modul', 'erholung_einstellungen', 'ernaehrung_profil', 'sport_ziel', 'sport_einstieg',
 ]);
 
 const dokument = (stand: string | undefined, ops: unknown[]) => ({ ...(stand ? { stand } : {}), ops });
+
+// ── Karten zum Einrichten (25.12.) — Hilfen ─────────────────────────────────────────────────────────────────────────────────────
+/** Tages-Check: Kennungen aus einer Komma-/Zeilenliste, ohne Doppel, in der Reihenfolge der Person. */
+export const checkFragenAus = (v: unknown): string[] => Array.from(new Set(String(v ?? '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean)));
+/** Pausen im Arbeitstag: nur, wenn ein Pausen-Feld genannt ist; fehlende Werte füllt privat-aufloesen aus dem Bestand (hier nur die Vorgaben der Route). */
+export function pausenAus(f: Readonly<Record<string, unknown>>): { an: boolean; alleMin: number; von: string; bis: string } | undefined {
+  if (f.pausen === undefined && f.pausenAlleMin === undefined && f.pausenVon === undefined && f.pausenBis === undefined) return undefined;
+  return { an: f.pausen === true, alleMin: f.pausenAlleMin !== undefined ? Number(f.pausenAlleMin) : 90, von: String(f.pausenVon ?? '09:00'), bis: String(f.pausenBis ?? '17:00') };
+}
+/** Ernährungsprofil: dieselben Grenzen wie die Route (lib/ernaehrung/modell.ts `liste`: 40 Einträge à 60 Zeichen) — darüber Fehlersatz, nie gekürzt. */
+export const PROFIL_LISTE = { anzahl: 40, zeichen: 60 } as const;
+const PROFIL_FELDER = ['bedarf', 'ziel', 'unvertraeglich', 'nie', 'gern'] as const;
+const PROFIL_WORT: Readonly<Record<(typeof PROFIL_FELDER)[number], string>> = { bedarf: 'Bedarf', ziel: 'Ziel', unvertraeglich: 'Unverträgliches', nie: '„Nie“', gern: '„Gern“' };
+/** „a, b\nc“ → ['a', 'b', 'c']; „keine“/„-“ → [] (leert die Liste). */
+export const profilListeAus = (v: unknown): string[] => {
+  const roh = String(v ?? '').trim();
+  if (/^(keine|keins|nichts|-)$/i.test(roh)) return [];
+  return Array.from(new Set(roh.split(/\n|,|;/).map(x => x.trim()).filter(Boolean)));
+};
+/** Sport: Disziplinen wie `Disziplin` in lib/sport/modell.ts (Gleichlauf im Wächter). */
+export const SPORT_ARTEN = ['hyrox', 'lauf', 'kraft', 'grundlagen'] as const;
+/** Zeit als „h:mm:ss“ oder „mm:ss“ (mit Doppelpunkt — eine bloße Zahl ist mehrdeutig) → Sekunden, sonst null. */
+export const zeitSekAus = (v: unknown): number | null => (typeof v === 'string' && /^\d{1,2}(:[0-5]\d){1,2}$/.test(v.trim()) ? parseZeit(v.trim()) : null);
+const sekOderLeer = (v: unknown) => (v === undefined ? undefined : zeitSekAus(v) ?? undefined);
+/** Bestzeiten im Einstieg: dieselben Grenzen wie `saeubereAusgang` (lib/sport/modell.ts), in Sekunden. */
+const AUSGANG_GRENZEN: Readonly<Record<string, readonly [number, number]>> = { lauf5k: [600, 3 * 3600], lauf10k: [1200, 5 * 3600], hyrox: [30 * 60, 5 * 3600] };
 
 /** Bereiche des Wochen-Checks — dieselben Kennungen wie `BEREICHE` in lib/familie/wochen-check.ts; Gesundheit/Sport = Art. 9 (`WOCHENCHECK_GESUNDHEIT`). */
 export const WOCHENCHECK_WERTE = ['gesundheit', 'sport', 'routinen', 'beziehung'] as const;
@@ -479,6 +513,173 @@ export const AKTIONEN_PRIVAT: readonly AktionDef[] = [
       typeof f.erinnerung === 'boolean' && `Erinnerung ${f.erinnerung ? 'an' : 'aus'}`, f.vorlaufMin !== undefined && `Vorlauf ${f.vorlaufMin} Min.`,
       typeof f.handy === 'boolean' && `Handy-Hinweis ${f.handy ? 'an' : 'aus'}`, typeof f.essen === 'boolean' && `Essens-Orientierung ${f.essen ? 'an' : 'aus'}`].filter(Boolean).join(' · '),
     zeigen: () => WEG.gesundheit(),
+  },
+  // ── Karten zum Einrichten (25.12.): Tages-Check, Module, Erholung, Ernährungsprofil, Sport — je EIN Schritt der Route der Oberfläche ──
+  {
+    id: 'tages_check_fragen', bereich: 'privat', titel: 'Fragen des Tages-Checks wählen',
+    beschreibung: `Wählt die Fragen des EIGENEN Tages-Checks — immer die GANZE Liste (sie ersetzt die bisherige), höchstens ${CHECK_MAX}, nur Kennungen aus dem Katalog: ${CHECK_FRAGEN.map(f => `${f.id} (${f.kurz})`).join(', ')}. \`alleAus: true\` schaltet alle Fragen ab. Nur, was die Person gewählt hat.`,
+    route: '/api/gesundheit/alltag', methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      fragen: { typ: 'text', max: 400, beschreibung: `Kennungen mit Komma, z. B. „${CHECK_FRAGEN.slice(0, 2).map(f => f.id).join(', ')}“ (die ganze neue Liste)` },
+      alleAus: { typ: 'bool', beschreibung: 'true = alle Fragen aus (optional)' },
+    },
+    pflicht: [],
+    pruefen: f => {
+      if (f.alleAus === true) return f.fragen ? 'Entweder fragen oder alleAus — nicht beides.' : null;
+      const ids = checkFragenAus(f.fragen);
+      if (!ids.length) return 'fragen fehlt (oder alleAus: true).';
+      const fremd = ids.find(id => !CHECK_FRAGEN.some(q => q.id === id));
+      if (fremd) return istAbgeloest(fremd) ? abgeloestText(fremd) : `Unbekannte Frage „${fremd.slice(0, 40)}“ — nur: ${CHECK_FRAGEN.map(q => q.id).join(', ')}.`;
+      if (ids.length > CHECK_MAX) return `Höchstens ${CHECK_MAX} Fragen gleichzeitig (${ids.length}) — damit der Check in 10 Sekunden geht.`;
+      return null;
+    },
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'check', fragen: f.alleAus === true ? [] : checkFragenAus(f.fragen) }]),
+    vorschau: f => (f.alleAus === true ? 'Tages-Check: alle Fragen aus'
+      : `Tages-Check fragt: ${CHECK_FRAGEN.filter(q => checkFragenAus(f.fragen).includes(q.id)).map(q => q.kurz).join(' · ')}`),
+    zeigen: () => WEG.gesundheit(),
+  },
+  {
+    id: 'koerper_modul', bereich: 'privat', titel: 'Gesundheits-Modul an- oder ausschalten',
+    beschreibung: `Schaltet ein Modul im EIGENEN Körper-Profil an oder aus: ${GESUNDHEIT_MODULE.map(m => `${m} = ${MODUL_INFO[m].name}`).join(', ')}. Ausschalten löscht keine Einträge. Nur auf ausdrücklichen Wunsch der Person.`,
+    route: '/api/gesundheit/koerper', methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      modul: { typ: 'wahl', werte: [...GESUNDHEIT_MODULE], beschreibung: 'Welches Modul' },
+      an: { typ: 'bool', beschreibung: 'true = an, false = aus' },
+    },
+    pflicht: ['modul', 'an'],
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'modul', modul: f.modul, an: f.an === true }]),
+    vorschau: f => `${MODUL_INFO[f.modul as GesundheitModul]?.name ?? t(f.modul, 20)} ${f.an === true ? 'an' : 'aus'}${f.an === true ? '' : ' (Einträge bleiben)'}`,
+    zeigen: () => WEG.gesundheit(),
+  },
+  {
+    id: 'erholung_einstellungen', bereich: 'privat', titel: 'Erholung einstellen',
+    beschreibung: 'Stellt in der EIGENEN Erholung ein: Vorschlag aus den Körperwerten an/aus und die Pausen im Arbeitstag (an/aus, alle … Minuten, von–bis). Nicht genannte Pausen-Werte bleiben, wie sie sind. Nicht die Reha-Erinnerungen (dafür reha_erinnerung).',
+    route: '/api/gesundheit/erholung', methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
+    standDokument: { pfad: 'stand' }, liestAus: 'gesundheit_lage',
+    felder: {
+      vorschlag: { typ: 'bool', beschreibung: 'Vorschlag aus den Körperwerten an/aus (optional)' },
+      pausen: { typ: 'bool', beschreibung: 'Pausen-Erinnerung im Arbeitstag an/aus (optional)' },
+      pausenAlleMin: { typ: 'zahl', beschreibung: 'Pause alle … Minuten, 30–240 (optional)' },
+      pausenVon: { typ: 'text', max: 5, beschreibung: 'Arbeitstag von HH:MM (optional)' },
+      pausenBis: { typ: 'text', max: 5, beschreibung: 'Arbeitstag bis HH:MM (optional)' },
+    },
+    pflicht: [],
+    pruefen: f => {
+      if (!Object.keys(f).length) return 'Nichts zu ändern — nenne vorschlag oder eine Pausen-Einstellung.';
+      if (f.pausenAlleMin !== undefined && (!Number.isInteger(f.pausenAlleMin) || Number(f.pausenAlleMin) < 30 || Number(f.pausenAlleMin) > 240)) return 'pausenAlleMin: ganze Zahl von 30 bis 240.';
+      for (const k of ['pausenVon', 'pausenBis']) if (f[k] !== undefined && !UHR.test(String(f[k]))) return `${k}: bitte als HH:MM.`;
+      if (f.pausenVon !== undefined && f.pausenBis !== undefined && String(f.pausenVon) >= String(f.pausenBis)) return 'Arbeitstag: von muss vor bis liegen.';
+      return null;
+    },
+    anfrage: (f, _k, stand) => dokument(stand, [{ op: 'einstellungen', einstellungen: mitWert({ vorschlag: f.vorschlag, pausen: pausenAus(f) }) }]),
+    vorschau: f => {
+      const p = pausenAus(f);
+      return [typeof f.vorschlag === 'boolean' && `Vorschlag aus den Körperwerten ${f.vorschlag ? 'an' : 'aus'}`,
+        p && `Pausen im Arbeitstag ${p.an ? `an (alle ${p.alleMin} Min., ${p.von}–${p.bis})` : 'aus'}`].filter(Boolean).join(' · ');
+    },
+    zeigen: () => WEG.erholung(),
+  },
+  {
+    id: 'ernaehrung_profil', bereich: 'privat', titel: 'Eigenes Ernährungsprofil einstellen',
+    beschreibung: `Setzt Felder im EIGENEN Ernährungsprofil (nie das einer anderen Person oder eines Gasts): Bedarf in eigenen Worten, Ziel, Unverträgliches, „nie“, „gern“ — Listen mit Komma oder je Zeile (höchstens ${PROFIL_LISTE.anzahl} Einträge à ${PROFIL_LISTE.zeichen} Zeichen; „keine“ leert eine Liste). Eine genannte Liste ersetzt die bisherige; nicht genannte Felder bleiben. Nur, was die Person gesagt hat — kein Ernährungsrat.`,
+    route: '/api/state/ernaehrung', methode: 'PATCH', wirkung: 'intern', freigabe: 'sitzung',
+    standDokument: { pfad: 'profile', fingerabdruck: true }, liestAus: 'einkauf_lage',
+    felder: {
+      bedarf: { typ: 'text', max: 1200, beschreibung: 'Bedarf in eigenen Worten (optional)' },
+      ziel: { typ: 'text', max: 300, beschreibung: 'Ziel in eigenen Worten (optional)' },
+      unvertraeglich: { typ: 'text', max: 2600, beschreibung: 'Unverträgliches, Liste (optional)' },
+      nie: { typ: 'text', max: 2600, beschreibung: 'Isst die Person nie, Liste (optional)' },
+      gern: { typ: 'text', max: 2600, beschreibung: 'Isst die Person gern, Liste (optional)' },
+      name: { typ: 'text', max: 60, beschreibung: SYSTEM },
+    },
+    pflicht: [],
+    pruefen: f => {
+      if (!PROFIL_FELDER.some(k => f[k] !== undefined)) return 'Nichts zu ändern — nenne bedarf, ziel, unvertraeglich, nie oder gern.';
+      for (const k of ['unvertraeglich', 'nie', 'gern'] as const) {
+        if (f[k] === undefined) continue;
+        const l = profilListeAus(f[k]);
+        if (l.length > PROFIL_LISTE.anzahl) return `${k}: höchstens ${PROFIL_LISTE.anzahl} Einträge (${l.length}).`;
+        if (l.some(x => x.length > PROFIL_LISTE.zeichen)) return `${k}: ein Eintrag hat mehr als ${PROFIL_LISTE.zeichen} Zeichen.`;
+      }
+      return null;
+    },
+    anfrage: f => ({ ops: [{ liste: 'profile', op: 'upsert', eintrag: mitWert({
+      name: f.name, bedarf: f.bedarf, ziel: f.ziel,
+      ...Object.fromEntries((['unvertraeglich', 'nie', 'gern'] as const).filter(k => f[k] !== undefined).map(k => [k, profilListeAus(f[k])])),
+    }) }] }),
+    // Art. 9: die Karte nennt nur, WELCHE Felder neu gesetzt werden — den Inhalt zeigt die Oberfläche der Person.
+    vorschau: f => `Ernährungsprofil: ${PROFIL_FELDER.filter(k => f[k] !== undefined).map(k => PROFIL_WORT[k]).join(', ')} neu gesetzt`,
+    zeigen: () => WEG.ernaehrung(),
+  },
+  {
+    id: 'sport_ziel', bereich: 'privat', titel: 'Sport-Ziel anlegen',
+    beschreibung: 'Legt ein EIGENES Sport-Ziel an: Art (hyrox · lauf · kraft · grundlagen), Titel, optional Datum, Zielzeit (h:mm:ss oder mm:ss, nur Hyrox/Laufen), Distanz in km (nur Laufen), Übung + Zielgewicht in kg (nur Kraft), Notiz. Nur, was die Person nennt — kein Trainingsrat.',
+    route: '/api/sport', methode: 'PUT', wirkung: 'intern', freigabe: 'sitzung',
+    standDokument: { pfad: 'stand.ziele', fingerabdruck: true }, liestAus: 'trainingsplan_lesen',
+    felder: {
+      art: { typ: 'wahl', werte: [...SPORT_ARTEN], beschreibung: 'Art des Ziels' },
+      titel: { typ: 'text', max: 120, beschreibung: 'Titel in den Worten der Person' },
+      datum: { typ: 'datum', beschreibung: 'Zieldatum (optional)' },
+      zielzeit: { typ: 'text', max: 10, beschreibung: 'Zielzeit h:mm:ss oder mm:ss (optional, Hyrox/Laufen)' },
+      distanzKm: { typ: 'zahl', beschreibung: 'Distanz in km, 0,1–500 (optional, Laufen)' },
+      uebung: { typ: 'wahl', werte: UEBUNGEN.map(u => u.id), beschreibung: 'Übung (optional, Kraft)' },
+      zielKg: { typ: 'zahl', beschreibung: 'Zielgewicht in kg, 0,5–1000 (optional, Kraft)' },
+      notiz: { typ: 'text', max: 600, beschreibung: 'Notiz (optional)' },
+    },
+    pflicht: ['art', 'titel'],
+    pruefen: f => {
+      if (f.zielzeit !== undefined) {
+        if (f.art !== 'hyrox' && f.art !== 'lauf') return 'zielzeit: nur für Hyrox und Laufen.';
+        const s = zeitSekAus(f.zielzeit);
+        if (s === null || s < 1 || s > 24 * 3600) return 'zielzeit: als h:mm:ss oder mm:ss, höchstens 24 Stunden.';
+      }
+      if (f.distanzKm !== undefined && (f.art !== 'lauf' || Number(f.distanzKm) < 0.1 || Number(f.distanzKm) > 500)) return 'distanzKm: nur für Laufen, 0,1 bis 500.';
+      if ((f.uebung !== undefined || f.zielKg !== undefined) && f.art !== 'kraft') return 'uebung und zielKg: nur für Kraft.';
+      if (f.zielKg !== undefined && (Number(f.zielKg) < 0.5 || Number(f.zielKg) > 1000)) return 'zielKg: 0,5 bis 1000.';
+      return null;
+    },
+    anfrage: (f, kennung) => ({ ops: [{ op: 'ziel', eintrag: { id: kennung, art: f.art, titel: f.titel, ...mitWert({
+      datum: f.datum, zielzeitSek: f.zielzeit !== undefined ? zeitSekAus(f.zielzeit) ?? undefined : undefined, distanzKm: f.distanzKm, uebung: f.uebung, zielKg: f.zielKg, notiz: f.notiz,
+    }) } }] }),
+    vorschau: f => `${DISZIPLIN_LABEL[f.art as Disziplin] ?? t(f.art, 20)}: „${t(f.titel, 60)}“${f.datum ? ` bis ${f.datum}` : ''}${f.zielzeit ? ` · Zielzeit ${t(f.zielzeit, 10)}` : ''}${f.distanzKm !== undefined ? ` · ${f.distanzKm} km` : ''}${f.zielKg !== undefined ? ` · ${f.zielKg} kg` : ''}`,
+    zeigen: () => WEG.sport(),
+  },
+  {
+    id: 'sport_einstieg', bereich: 'privat', titel: 'Sport-Einstieg festhalten',
+    beschreibung: 'Schließt den EIGENEN Sport-Einstieg ab — nur, solange er noch offen ist: Plan-Art (hyrox · lauf · kraft · grundlagen) und Trainingstage je Woche (1–6) setzen die Vorschlagswoche ab diesem Montag; optional die heutigen Bestzeiten (5 km, 10 km, Hyrox als h:mm:ss oder mm:ss). Das Ziel selbst ist eine eigene Karte (sport_ziel).',
+    route: '/api/sport', methode: 'PUT', wirkung: 'intern', freigabe: 'sitzung',
+    standDokument: { pfad: 'stand.einstieg', fingerabdruck: true }, liestAus: 'trainingsplan_lesen',
+    felder: {
+      art: { typ: 'wahl', werte: [...SPORT_ARTEN], beschreibung: 'Plan-Art der Vorschlagswoche' },
+      tageProWoche: { typ: 'zahl', beschreibung: 'Trainingstage je Woche, 1–6' },
+      lauf5k: { typ: 'text', max: 10, beschreibung: 'Bestzeit 5 km (optional)' },
+      lauf10k: { typ: 'text', max: 10, beschreibung: 'Bestzeit 10 km (optional)' },
+      hyrox: { typ: 'text', max: 10, beschreibung: 'Bestzeit Hyrox (optional)' },
+      heute: { typ: 'datum', beschreibung: SYSTEM },
+    },
+    pflicht: ['art', 'tageProWoche'],
+    pruefen: f => {
+      if (!Number.isInteger(f.tageProWoche) || Number(f.tageProWoche) < 1 || Number(f.tageProWoche) > 6) return 'tageProWoche: ganze Zahl von 1 bis 6.';
+      for (const [k, [min, max]] of Object.entries(AUSGANG_GRENZEN)) {
+        if (f[k] === undefined) continue;
+        const s = zeitSekAus(f[k]);
+        if (s === null || s < min || s > max) return `${k}: als h:mm:ss oder mm:ss, zwischen ${Math.round(min / 60)} und ${Math.round(max / 60)} Minuten.`;
+      }
+      return null;
+    },
+    anfrage: f => {
+      const tag = typeof f.heute === 'string' && f.heute ? f.heute : '';
+      const art = f.art as Disziplin, tage = Number(f.tageProWoche);
+      return { ops: [
+        { op: 'ausgang', werte: mitWert({ tageProWoche: tage, lauf5kSek: sekOderLeer(f.lauf5k), lauf10kSek: sekOderLeer(f.lauf10k), hyroxSek: sekOderLeer(f.hyrox) }) },
+        { op: 'woche', tage: vorschlagWoche(art, tage), ...(tag ? { planStart: montagVon(tag) } : {}) },
+        { op: 'einstieg', fertig: true },
+      ] };
+    },
+    vorschau: f => `Start: ${DISZIPLIN_LABEL[f.art as Disziplin] ?? t(f.art, 20)}, ${f.tageProWoche} Tage je Woche — die Vorschlagswoche wird gesetzt${['lauf5k', 'lauf10k', 'hyrox'].some(k => f[k] !== undefined) ? ' · Bestzeiten festgehalten' : ''}`,
+    zeigen: () => WEG.sport(),
   },
   // ── Ernährung & Einkauf (PATCH /api/state/ernaehrung) ────────────────────────────────────────────────────────────────────────
   {

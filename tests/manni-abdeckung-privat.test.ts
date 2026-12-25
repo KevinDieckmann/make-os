@@ -82,7 +82,9 @@ describe('Katalog Privat', () => {
     // `sport_block` (Runde 2 · D) zählt als Gesundheit (Einwilligung „An die KI geben“), schreibt aber über /api/sport/kalender ohne Bestands-Stand.
     // `reha_rezept_aufgabe` (24.12., Reha betreuen) zählt als Gesundheit (Einwilligung (b)), legt aber nur eine private Aufgabe „nur ich“ mit festem Titel über /api/tasks/create an.
     expect(AKTION.get('reha_rezept_aufgabe')).toMatchObject({ route: '/api/tasks/create', methode: 'POST' });
-    for (const id of [...PRIVAT_GESUNDHEIT].filter(x => x !== 'sport_block' && x !== 'reha_rezept_aufgabe')) { expect(AKTION.get(id)?.route, id).toMatch(/^\/api\/gesundheit\//); expect(AKTION.get(id)?.standDokument, id).toEqual({ pfad: 'stand' }); }
+    // 25.12. (Karten zum Einrichten): Ernährungsprofil und Sport schreiben über ihre eigenen Routen (ohne Bestands-Stand → Fingerabdruck, tests/manni-gesundheit-karten.test.ts).
+    const EIGENE_ROUTE = new Set(['sport_block', 'reha_rezept_aufgabe', 'ernaehrung_profil', 'sport_ziel', 'sport_einstieg']);
+    for (const id of [...PRIVAT_GESUNDHEIT].filter(x => !EIGENE_ROUTE.has(x))) { expect(AKTION.get(id)?.route, id).toMatch(/^\/api\/gesundheit\//); expect(AKTION.get(id)?.standDokument, id).toEqual({ pfad: 'stand' }); }
     const roh = readFileSync('lib/manni/aktionen/privat.ts', 'utf8') + readFileSync('lib/manni/privat-aufloesen.ts', 'utf8');
     expect(roh).not.toMatch(/kevin|malin|kemaris|make innovation|@makeinnovation|psoria|bandscheibe/i);
   });

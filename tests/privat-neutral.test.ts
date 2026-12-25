@@ -109,6 +109,8 @@ describe('Gesundheits-Module, Bausteine, Muster: keine konkreten Diagnosen, Beha
     'app/api/gesundheit/koerper/route.ts', 'app/api/gesundheit/stand/route.ts', 'app/api/gesundheit/index/route.ts',
     'components/os/GesundheitView.tsx', 'components/os/JournalView.tsx', 'components/os/EnergieView.tsx', 'components/os/TagesplanView.tsx',
     'components/os/kalender/Planen.tsx', 'lib/planung/bloecke.ts', 'lib/planung/reha-regel.ts', 'lib/risk.ts',
+    // 25.12.: Karten zum Einrichten der Gesundheit (Katalog und Wächter).
+    'lib/manni/aktionen/privat.ts', 'lib/manni/privat-aufloesen.ts', 'tests/manni-gesundheit-karten.test.ts',
   ];
   it('keine Zeile der Dateien trifft die allgemeine Wortliste', () => {
     const funde = DATEIEN.flatMap(d => lies(d).split('\n').map((z, i) => ({ d, i: i + 1, z })).filter(x => KONKRET.test(x.z)).map(x => `${x.d}:${x.i}`));

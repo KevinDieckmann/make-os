@@ -24,7 +24,7 @@ function Zeichen({ s }: { s: EinrichtungSchritt }) {
     <span aria-hidden style={{
       width: 18, height: 18, borderRadius: 9, flex: '0 0 18px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       background: fertig ? `${LEUCHT.gut}26` : 'transparent', border: `1.5px solid ${fertig ? LEUCHT.gut : grau ? C.linie : C.inkLeise}`,
-      color: fertig ? LEUCHT.gut : C.inkLeise, fontSize: 11, lineHeight: 1,
+      color: fertig ? LEUCHT.gut : C.inkLeise, fontSize: 13, lineHeight: 1,
     }}>{fertig ? '✓' : s.status === 'gesperrt' ? '·' : ''}</span>
   );
 }

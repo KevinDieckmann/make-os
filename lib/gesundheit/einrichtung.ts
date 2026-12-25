@@ -91,7 +91,7 @@ export const EINRICHTUNG_SCHRITTE: readonly EinrichtungSchrittDef[] = [
     fertig: f => f.koerper, befund: f => (f.koerper ? 'hat Inhalt' : 'noch leer'),
   },
   {
-    id: 'sport', gruppe: 'koerper', titel: 'Sport: Einstieg und Ziel', seite: 'sport', weg: WEG.sport(), karten: ['sport_ziel', 'trainingsplan_vorschlagen'],
+    id: 'sport', gruppe: 'koerper', titel: 'Sport: Einstieg und Ziel', seite: 'sport', weg: WEG.sport(), karten: ['sport_einstieg', 'sport_ziel'],
     warum: 'Mit einem Ziel und Datum plant die Woche sich von selbst — Training, Countdown, Plan gegen Ist.',
     fragen: 'Worauf willst du hin (z. B. ein Lauf, ein Wettkampf, regelmäßig ins Gym) — und bis wann? Wie viele Einheiten je Woche passen?',
     fertig: f => f.sport.einstieg && f.sport.ziele > 0,

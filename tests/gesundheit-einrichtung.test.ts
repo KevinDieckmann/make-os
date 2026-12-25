@@ -93,6 +93,17 @@ describe('Liste rein', () => {
   });
 });
 
+describe('Karten der Liste gibt es wirklich', () => {
+  it('jede genannte Karte steht im Privat-Katalog und braucht die Einwilligung (b)', async () => {
+    const { AKTIONEN_PRIVAT, PRIVAT_GESUNDHEIT } = await import('@/lib/manni/aktionen/privat');
+    const ids = new Set(AKTIONEN_PRIVAT.map(a => a.id));
+    for (const d of reg.EINRICHTUNG_SCHRITTE) for (const k of d.karten ?? []) {
+      expect(ids.has(k), `${d.id}: ${k}`).toBe(true);
+      if (k !== 'routine_privat_anlegen' && k !== 'alltag_einstellen') expect(PRIVAT_GESUNDHEIT.has(k), k).toBe(true);
+    }
+  });
+});
+
 describe('Route: nur die Person selbst, nur ja/nein', () => {
   it('Dienstweg 403, ohne Person 401', async () => {
     expect((await rufe(dienst('anna'))).status).toBe(403);

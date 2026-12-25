@@ -156,6 +156,8 @@ describe('Aktionen von Manni: alle erst auf ein Ja, außen/Geld nur aus der eige
       'erholung_einheit:intern', 'erholung_ziel:intern', 'erholung_fokus:intern', 'erholung_programm:intern', 'koerper_eintrag:intern', 'koerper_leitsatz:intern',
       // 24.12. (Reha betreuen): Erinnerung, Tagebuch, Rezept-Aufgabe — intern, Einwilligung (b), nur eigene Bestände.
       'reha_erinnerung:intern', 'reha_tagebuch:intern', 'reha_rezept_aufgabe:intern', 'reha_schub:intern',
+      // 25.12. (Karten zum Einrichten): Tages-Check-Fragen, Module, Erholungs-Einstellungen, Ernährungsprofil, Sport-Ziel/-Einstieg — intern, Art. 9, nur Sitzung.
+      'tages_check_fragen:intern', 'koerper_modul:intern', 'erholung_einstellungen:intern', 'ernaehrung_profil:intern', 'sport_ziel:intern', 'sport_einstieg:intern',
       // 24.12. (Gesundheit an Manni): Programm anpassen, Behandlungen, Gesundheitspläne — alle intern, Art. 9, nur die Person selbst per Sitzung.
       'erholung_programm_aendern:intern', 'erholung_behandlung:intern', 'erholung_behandlung_termin:intern',
       'gesundheitsplan_anlegen:intern', 'gesundheitsplan_stufe:intern', 'gesundheitsplan_checkin:intern', 'gesundheitsplan_status:intern',

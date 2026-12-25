@@ -80,8 +80,9 @@ export function SchlafHilfeKarte({ i = 0, hinweis = false }: { i?: number; hinwe
     <Karte i={i} akzent={LEUCHT.schlaf}>
       <Ueberschrift farbe={LEUCHT.schlaf} rechts={stufe && !stufe.fertig ? <Chip farbe={LEUCHT.schlaf}>Stufe {stufe.schritt + 1} von {stufe.schritte + 1}</Chip> : undefined}>Schlaf-Hilfe</Ueberschrift>
       <div style={{ display: 'grid', gap: 14 }}>
-        {/* Letzte Nacht zuerst — morgens der wichtigste Blick. */}
-        <div>
+        {/* Letzte Nacht zuerst — morgens der wichtigste Blick. 25.12.: ohne gemessene Nacht kein großer Strich; ohne Aufstehzeit und Werte kein Raster aus „—“
+            (dann sagt der Tipp, was einzutragen ist — vorher stand „8:06 h Schlaf“ unter einem leeren „Heute ins Bett“). */}
+        {l.letzte?.dauer !== undefined && <div>
           <div style={{ fontSize: TYP.bedien, color: C.inkDim }}>{l.letzte ? (l.letzte.tag === d.sicht.heute ? 'Letzte Nacht' : `Nacht bis ${datumKurz(l.letzte.tag)}`) : 'Letzte Nacht'}</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
             <span style={{ fontFamily: SCHRIFT.display, fontWeight: 700, fontSize: TYP.held * 0.75, lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: l.letzte?.dauer !== undefined ? C.ink : C.inkLeise }}>{l.letzte?.dauer !== undefined ? hm(l.letzte.dauer) : '—'}</span>
@@ -89,16 +90,16 @@ export function SchlafHilfeKarte({ i = 0, hinweis = false }: { i?: number; hinwe
           </div>
           {anteil !== undefined && <div style={{ marginTop: 8 }}><Fortschritt anteil={anteil} farbe={LEUCHT.schlaf} /></div>}
           {l.letzte?.fehlt !== undefined && <div style={{ fontSize: TYP.bedien, color: C.inkLeise, marginTop: 4 }}>{l.letzte.fehlt > 0.05 ? `${hm(l.letzte.fehlt)} unter dem Bedarf` : 'Bedarf gedeckt'}</div>}
-        </div>
+        </div>}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>
+        {(l.schlafenszeit || stufe?.aufstehen || l.schuld || k?.bewertung || k?.whoop !== undefined) && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>
           <Wert label="Heute ins Bett" wert={l.schlafenszeit} farbe={LEUCHT.schlaf} unter={l.ziel ? `${hm(l.ziel.stunden)} Schlaf${l.ziel.ausgleich ? ` (inkl. ${Math.round(l.ziel.ausgleich * 60)} Min. Ausgleich)` : ''}` : undefined} />
           <Wert label="Aufstehen" wert={stufe?.aufstehen} unter={stufe?.ziel && !stufe.fertig ? `Ziel ${stufe.ziel}${stufe.naechsteAm ? ` · nächste Stufe ${datumKurz(stufe.naechsteAm)}` : ''}` : stufe?.ziel ? 'Ziel erreicht' : undefined} />
           <Wert label="Schuld · 7 Tage" wert={l.schuld ? hm(l.schuld.stunden) : undefined} unter={l.schuld ? `aus ${l.schuld.naechte} Nächten` : undefined} farbe={l.schuld && l.schuld.stunden >= 2 ? LEUCHT.achtung : undefined} />
           <Wert label="Rhythmus" wert={k?.bewertung ? `±${streuung} Min.` : k?.whoop !== undefined ? `${k.whoop} %` : undefined}
             unter={k?.bewertung ? `${BEWERTUNG[k.bewertung].text}${k.whoop !== undefined ? ` · WHOOP ${k.whoop} %` : ''}` : k?.whoop !== undefined ? 'Konsistenz laut WHOOP' : undefined}
             farbe={k?.bewertung ? BEWERTUNG[k.bewertung].farbe : undefined} />
-        </div>
+        </div>}
 
         <Hinweis art="info">{l.tipp}</Hinweis>
         {befund && <div style={{ fontSize: TYP.bedien, color: C.inkDim, lineHeight: 1.5 }}>Aus deinem Tages-Check: {befund.satz}</div>}

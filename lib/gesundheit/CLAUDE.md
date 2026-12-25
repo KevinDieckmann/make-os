@@ -184,3 +184,23 @@ Inhaber: „Routinen etc. müssen sauberst über Manni laufen, auch Meilensteine
 
 ## Wirkung & Jahr (24.12.; Wächter `tests/manni-wirkung.test.ts`)
 Rein `lib/gesundheit/wirkung.ts`, Leser `wirkung-server.ts` (nur vorhandene Leser: `koerperDaten`, Routinen, `erholungLaden`). Teile `wirkung`/`jahr` von `gesundheit_lage`, nur Privat + Einwilligung (b). Wirkung: 90 Tage, Recovery am nächsten Morgen Ja- gegen Nein-Tage, erst ab 5/5, Schwellen ±3/±8 Prozentpunkte (`WIRKUNG_SCHWELLEN`), fester Satz `WIRKUNG_SATZ` („Zusammenhang, keine Ursache“), nie Rot, nie Rat. Jahr: 364 Felder ab Montag, Pausen grau, keine Serie. Schmerz/Schübe sind Skalen — bewusst kein Verhalten.
+
+## Karten zum Einrichten (25.12.; Katalog `lib/manni/aktionen/privat.ts`, Wächter `tests/manni-gesundheit-karten.test.ts`)
+Sechs Karten in `PRIVAT_GESUNDHEIT` (Einwilligung (b), nur Modus Privat, nie „nur Business“, `freigabe: 'sitzung'`, nur der EIGENE Bestand, geschrieben NUR über die Route der Oberfläche):
+- `tages_check_fragen` — GANZE neue Liste der Tages-Check-Fragen (nur Kennungen aus `CHECK_FRAGEN`, ≤ `CHECK_MAX`, Abgelöstes mit Satz) oder `alleAus`; PATCH `/api/gesundheit/alltag` `check`, Stand/409.
+- `koerper_modul` — `haut` · `serie` an/aus; PATCH `/api/gesundheit/koerper` `modul`, Stand/409. Ausschalten löscht nichts.
+- `erholung_einstellungen` — `vorschlag` an/aus, Pausen im Arbeitstag (an, alle … Min., von–bis); nicht genannte Pausen-Werte füllt `privatAufloesen` aus dem eigenen Bestand; PATCH `/api/gesundheit/erholung` `einstellungen`, Stand/409. Die Erinnerungen bleiben bei `reha_erinnerung`.
+- `ernaehrung_profil` — Bedarf, Ziel, Unverträgliches, „nie“, „gern“ (Listen ≤ 40 × 60 Zeichen, nie gekürzt); nie ein Feld `person` (die Route nimmt die Sitzung), neues Profil mit dem Vornamen aus dem Konto; PATCH `/api/state/ernaehrung` upsert, Stand = Fingerabdruck der Profile. Die Vorschau nennt nur die Felder, nie den Inhalt.
+- `sport_ziel` — Art, Titel, optional Datum, Zielzeit (h:mm:ss/mm:ss, Hyrox/Laufen), Distanz (Laufen), Übung + kg (Kraft), Notiz; PUT `/api/sport` `ziel`, Kennung = Kennung der Karte.
+- `sport_einstieg` — nur solange der Einstieg offen ist: Plan-Art, Tage je Woche (1–6), optional Bestzeiten → `ausgang` + Vorschlagswoche (`vorschlagWoche`, ab Montag) + `einstieg fertig`; danach keine Karte mehr (ein gepflegter Wochenplan wird nie überschrieben).
+Kein Rat, keine Bewertung — nur, was die Person nennt.
+
+## Gesundheit einrichten (25.12.; Wächter `tests/gesundheit-einrichtung.test.ts`)
+Inhaber: „Ich will mir jetzt die Tage alles einstellen mit ihm zusammen.“ EINE Liste aller Einstellungen des Bereichs: `EINRICHTUNG_SCHRITTE` in `lib/gesundheit/einrichtung.ts`
+(rein; feste Kennungen — stehen in gespeicherten Abläufen, nie ändern), Fakten nur ja/nein + Zähler aus den EIGENEN Beständen (`einrichtung-server.ts`, jeder Teil fail-safe:
+Lesefehler = „steht nicht“, WHOOP roh, nie ein Wert/Titel). Ohne Einwilligung (a) ist alles außer der Einwilligung gesperrt; WHOOP ohne Konfiguration entfällt.
+- Route `GET /api/gesundheit/einrichtung` NUR die Person selbst (kein ?fuer, Dienstweg 403) + Lese-Protokoll. Karte `components/os/gesundheit/EinrichtungKarte.tsx` oben unter
+  Gesundheit › Heute (nur eigene Ansicht; steht alles: eine Zeile).
+- Ablauf `gesundheit-einrichten` (lib/ablauf/arten, Privat, Start nur mit (b)): Schritte = offene Einträge, `pruefen` liest neu und hakt NUR ab, was wirklich steht (sonst 409),
+  die Art schreibt nichts. `nurSeite`-Schritte (Einwilligungen, WHOOP, Teilen, Kopf & Energie) zeigt Manni nur — nie eine Karte. Neue Einstellung = Zeile in der Liste
+  (+ `karten` nur aus `AKTIONEN_PRIVAT`, die Kreuzprobe im Wächter wird sonst rot).

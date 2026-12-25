@@ -117,6 +117,7 @@ export const AKTION_ROUTEN: Record<string, () => Promise<Record<string, unknown>
   '/api/planung/routinen-person': () => import('@/app/api/planung/routinen-person/route'),
   '/api/state/meilensteine-eigen': () => import('@/app/api/state/meilensteine-eigen/route'),
   '/api/arbeitsrahmen': () => import('@/app/api/arbeitsrahmen/route'),
+  '/api/sport': () => import('@/app/api/sport/route'),
   '/api/sport/kalender': () => import('@/app/api/sport/kalender/route'),
   '/api/privat': () => import('@/app/api/privat/route'),
   // 19.12. (Runde 2, Paket L Lieferung, lib/manni/aktionen/lieferung.ts): Leistungstreppe/Fortschritt je Mandat und Fortschritts-Report, Dossier,

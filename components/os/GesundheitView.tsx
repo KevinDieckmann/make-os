@@ -327,6 +327,10 @@ export function GesundheitView() {
           <Kachel id="index-kurz" titel="Gesundheits-Index" breite={3}><GesundheitIndexKurz fuer={!eigene ? ansicht : undefined} onOeffnen={() => geheZu('index')} stand={hl} /></Kachel>
           <Kachel id="morgen" titel="Morgen-Check" breite={3}>
           <Karte i={0} ton={rec != null ? zone(rec) : undefined} id="morgen" style={{ scrollMarginTop: 90 }}>
+            {/* 25.12.: ohne einen einzigen Wert keine drei leeren Ringe — der Satz darunter sagt, woher die Werte kommen. */}
+            {rec == null && schlaf == null && strain == null ? (
+              <p style={{ margin: '2px 0 6px', color: C.ink, fontSize: TYP.body, fontWeight: 600 }}>Recovery · Schlaf · Strain</p>
+            ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 'clamp(8px,2vw,20px)', margin: '4px 0 8px' }}>
               <button type="button" onClick={() => geheZu('verlauf')} className="fassbar" title="Verlauf 30 Tage" style={{ all: 'unset', cursor: 'pointer' }}><Ring label="Recovery" wert={rec != null ? String(rec) : undefined} einheit="%" farbe={zone(rec)} anteil={rec != null ? rec / 100 : undefined}
                 unter={rec != null ? <Chip farbe={zone(rec)}>{rec >= 66 ? 'Grün' : rec >= 40 ? 'Gelb' : 'Rot'}</Chip> : undefined} /></button>
@@ -335,6 +339,7 @@ export function GesundheitView() {
               <button type="button" onClick={() => geheZu('verlauf')} className="fassbar" title="Verlauf 30 Tage" style={{ all: 'unset', cursor: 'pointer' }}><Ring label="Strain" wert={strain != null ? String(strain).replace('.', ',') : undefined} einheit={`/${STRAIN_MAX}`} farbe={belastung ? STRAIN_FARBE[belastung.ampel] : LEUCHT.puls} anteil={strain != null ? strain / STRAIN_MAX : undefined}
                 unter={belastung && belastung.ampel !== 'offen' ? <Chip farbe={STRAIN_FARBE[belastung.ampel]}>{belastung.kurz}</Chip> : undefined} /></button>
             </div>
+            )}
             {!eigene && anspannung != null && (
               <p style={{ textAlign: 'center', color: C.inkDim, fontSize: TYP.bedien, margin: '8px 0 0' }}>Anspannung · eigene Einschätzung: <b style={{ color: C.ink }}>{anspannung} / 5</b></p>
             )}
@@ -372,8 +377,11 @@ export function GesundheitView() {
           )}
           <Kachel id="sieben-tage" titel="Sieben Tage Routinen" breite={3}>
           <Karte i={3}>
-            <Ueberschrift rechts={stand?.routinen.quote7 != null ? `Ø ${Math.round(stand.routinen.quote7 * 100)} %` : 'Ø — %'}>Sieben Tage Routinen</Ueberschrift>
-            <Trend werte={sieben.map(t => t.n || null)} max={anzahl} farbe={LEUCHT.gut} hoehe={44} titel={sieben.map(t => `${t.d.slice(8)}.${t.d.slice(5, 7)}. · ${t.n}/${anzahl}`)} />
+            <Ueberschrift rechts={stand?.routinen.quote7 != null ? `Ø ${Math.round(stand.routinen.quote7 * 100)} %` : undefined}>Sieben Tage Routinen</Ueberschrift>
+            {/* 25.12.: ohne einen abgehakten Tag keine leeren Balken und kein „Ø — %“ — ein Satz, wie es losgeht. */}
+            {sieben.some(t => t.n > 0)
+              ? <Trend werte={sieben.map(t => t.n || null)} max={anzahl} farbe={LEUCHT.gut} hoehe={44} titel={sieben.map(t => `${t.d.slice(8)}.${t.d.slice(5, 7)}. · ${t.n}/${anzahl}`)} />
+              : <p style={{ margin: 0, color: C.inkDim, fontSize: TYP.bedien, lineHeight: 1.5 }}>{anzahl ? 'Noch kein Tag abgehakt — hak unten „Heute“ ab, dann wächst hier dein Sieben-Tage-Bild.' : 'Noch keine Routine — leg unter „Routinen planen“ eine an.'}</p>}
             <div style={{ marginTop: 16, color: C.inkLeise, fontSize: TYP.bedien, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <span>Bote: {!stand ? '…' : !stand.telegram.konfiguriert ? <Link href="/os/konto" style={{ color: C.inkDim }}>Telegram einrichten</Link> : stand.telegram.gekoppelt ? 'Telegram gekoppelt' : <Link href="/os/konto" style={{ color: C.inkDim }}>Telegram koppeln</Link>}</span>
               <span>{v?.heute ? 'Whoop heute' : <Link href="/os/gesundheit#whoop" style={{ color: C.inkDim }}>Whoop verbinden</Link>}</span>
