@@ -23,5 +23,6 @@ export async function GET(req: Request) {
   if (space === 'business' && b.vertrieb) leseZugriff(req, 'firmen', { ids: b.vertrieb.haengen.top.map(d => d.id), anzahl: b.vertrieb.haengen.anzahl });
   // `zahlen` (11.10.): dieselben Zahlen wie im Text — die Karte zeichnet sie als Lage (Termine, Überfällig, Freigaben, Top 3).
   // `vertrieb` (23.12.): nur in Business (der Server legt ihn in Privat gar nicht an).
-  return NextResponse.json({ ok: true, tag: b.tag, space, saetze: b.saetze, text: b.text, zahlen: b.zahlen, ...(space === 'business' && b.vertrieb ? { vertrieb: b.vertrieb, vertriebSatz: b.vertriebSatz } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
+  // `ausblick` (25.12.): die nächsten 14 Tage des Bereichs (nur eigene Aufgaben, Fristen und Termine des Bereichs); `seitGestern` nur Business, nur Zahlen.
+  return NextResponse.json({ ok: true, tag: b.tag, space, saetze: b.saetze, text: b.text, zahlen: b.zahlen, ...(space === 'business' && b.vertrieb ? { vertrieb: b.vertrieb, vertriebSatz: b.vertriebSatz } : {}), ...(b.ausblick ? { ausblick: b.ausblick } : {}), ...(space === 'business' && b.seitGestern ? { seitGestern: b.seitGestern } : {}) }, { headers: { 'Cache-Control': 'no-store' } });
 }

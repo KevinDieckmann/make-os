@@ -90,3 +90,11 @@ describe('Heute: seit gestern (Business)', async () => {
     expect(s).toContain("const seitGestern = bereich === 'business'");
   });
 });
+
+describe('Route /api/heute/briefing reicht Ausblick und Seit-gestern durch', () => {
+  it('beide Felder stehen in der Antwort, Seit-gestern nur Business', () => {
+    const s = readFileSync('app/api/heute/briefing/route.ts', 'utf8');
+    expect(s).toContain('ausblick: b.ausblick');
+    expect(s).toContain("space === 'business' && b.seitGestern");
+  });
+});
