@@ -35,14 +35,18 @@ export function SaeuleKacheln({ kennzahlen, onOeffnen, offenStart = false, fuss 
   const gruppen = Array.from(new Set(gemessen.map(k => k.gruppe)));
   return (
     <div style={{ display: 'grid', gap: 14 }}>
-      {gruppen.map(g => (
-        <div key={g} style={{ display: 'grid', gap: 8 }}>
+      {/* Gruppen nebeneinander, so breit wie ihre Kacheln (25.12., Graphit): kleine Gruppen (Ausgaben, Kapital mit je einer Kachel) teilen sich
+          eine Reihe, statt jede eine fast leere Zeile zu belegen. Eine Gruppe allein nimmt wie bisher die ganze Breite. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 10px' }}>
+      {gruppen.map(g => { const n = gemessen.filter(k => k.gruppe === g).length; return (
+        <div key={g} style={{ display: 'grid', gap: 8, alignContent: 'start', flex: `${n} 1 ${n * 230}px`, minWidth: 'min(100%, 220px)' }}>
           {gruppen.length > 1 && <span style={{ fontSize: TYP.mikro, fontWeight: 700, color: C.inkLeise, letterSpacing: '.08em', textTransform: 'uppercase' }}>{g}</span>}
           <div style={RASTER}>
             {gemessen.filter(k => k.gruppe === g).map(k => { const f = fuss?.(k); const kachel = <KennzahlKachel key={k.id} k={k} onOeffnen={() => onOeffnen(k.id)} />; return f ? <div key={k.id} style={{ display: 'grid', gap: 6, alignContent: 'start' }}>{kachel}{f}</div> : kachel; })}
           </div>
         </div>
-      ))}
+      ); })}
+      </div>
       {offen.length > 0 && (
         <div style={{ display: 'grid', gap: 10 }}>
           <button type="button" onClick={() => setLuecken(!luecken)} aria-expanded={luecken} className="fassbar"
