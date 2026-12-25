@@ -93,7 +93,7 @@ export function SchlafHilfeKarte({ i = 0, hinweis = false }: { i?: number; hinwe
         </div>}
 
         {(l.schlafenszeit || stufe?.aufstehen || l.schuld || k?.bewertung || k?.whoop !== undefined) && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>
-          <Wert label="Heute ins Bett" wert={l.schlafenszeit} farbe={LEUCHT.schlaf} unter={l.ziel ? `${hm(l.ziel.stunden)} Schlaf${l.ziel.ausgleich ? ` (inkl. ${Math.round(l.ziel.ausgleich * 60)} Min. Ausgleich)` : ''}` : undefined} />
+          <Wert label="Heute ins Bett" wert={l.schlafenszeit} farbe={LEUCHT.schlaf} unter={l.schlafenszeit && l.ziel ? `${hm(l.ziel.stunden)} Schlaf${l.ziel.ausgleich ? ` (inkl. ${Math.round(l.ziel.ausgleich * 60)} Min. Ausgleich)` : ''}` : undefined} />
           <Wert label="Aufstehen" wert={stufe?.aufstehen} unter={stufe?.ziel && !stufe.fertig ? `Ziel ${stufe.ziel}${stufe.naechsteAm ? ` · nächste Stufe ${datumKurz(stufe.naechsteAm)}` : ''}` : stufe?.ziel ? 'Ziel erreicht' : undefined} />
           <Wert label="Schuld · 7 Tage" wert={l.schuld ? hm(l.schuld.stunden) : undefined} unter={l.schuld ? `aus ${l.schuld.naechte} Nächten` : undefined} farbe={l.schuld && l.schuld.stunden >= 2 ? LEUCHT.achtung : undefined} />
           <Wert label="Rhythmus" wert={k?.bewertung ? `±${streuung} Min.` : k?.whoop !== undefined ? `${k.whoop} %` : undefined}
