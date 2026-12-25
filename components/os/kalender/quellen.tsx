@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { tagPlus } from '@/lib/kalender/zeit';
-import { feiertageIm, FEIERTAGE_KALENDER, FEIERTAG_FARBE } from '@/lib/kalender/quellen-feiertage';
+import { feiertageIm, FEIERTAGE_KALENDER, FEIERTAG_FARBE, feiertageAnzeige } from '@/lib/kalender/quellen-feiertage';
 import { GEBURTSTAGE_KALENDER, GEBURTSTAG_FARBE, geburtstagTitel, type Geburtstag } from '@/lib/kalender/geburtstag';
 import type { KTermin } from './teile';
 import { landKurzname } from '@/lib/aufgaben/feiertage';
@@ -63,7 +63,7 @@ export function useQuellTermine(von: string, bis: string, bereich: 'privat' | 'b
 }
 
 /** Die zwei Quell-Kalender für die Seitenleiste (Name, Farbe, Hinweis). */
-export const QUELL_KALENDER: { name: string; farbe: string; hinweis: string }[] = [
-  { name: FEIERTAGE_KALENDER, farbe: FEIERTAG_FARBE, hinweis: 'gesetzlich, schreibgeschützt' },
+export const QUELL_KALENDER: { name: string; anzeige?: string; farbe: string; hinweis: string }[] = [
+  { name: FEIERTAGE_KALENDER, anzeige: feiertageAnzeige(), farbe: FEIERTAG_FARBE, hinweis: 'gesetzlich, schreibgeschützt' },
   { name: GEBURTSTAGE_KALENDER, farbe: GEBURTSTAG_FARBE, hinweis: 'Familie + Kontakte' },
 ];

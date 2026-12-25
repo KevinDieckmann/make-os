@@ -9,13 +9,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { FARBE as C, TYP } from '@/lib/make-one/design';
+import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
+import { hauch } from '@/lib/make-one/hauch';
 import { SPACE_FARBE, SPACE_LABEL } from '@/lib/make-one/space-regeln';
 import { WEG } from '@/lib/wege';
 import { Karte, Ueberschrift, Leer, Lage, type LageEintrag } from '../ui';
 import type { TopBereich } from '@/lib/heute/top3';
 import type { VertriebBriefing } from '@/lib/crm/vertrieb-assist';
 import type { BriefingZahlen } from '@/lib/heute/briefing';
+import { jetztZeile } from '@/lib/heute/jetzt';
 import { assistentName } from '@/lib/make-one/assistent';
 
 /** Die Lage des Tages als Kacheln (höchstens fünf): was als Nächstes kommt, wo wir stehen, was hängt — Rot nur bei Überfälligem. */
@@ -76,6 +78,7 @@ export function BriefingKarte({ i, sicht, titel, vorgabe, vorgabeZahlen }: { i: 
   return (
     <Karte i={i} akzent={SPACE_FARBE[sicht]}>
       <Ueberschrift farbe={SPACE_FARBE[sicht]} erklaerung="heute.briefing">{titel ?? `Tages-Briefing · ${SPACE_LABEL[sicht]}`}</Ueberschrift>
+      {zahlen && <JetztLeiste z={zahlen} farbe={SPACE_FARBE[sicht]} />}
       {zahlen && <div style={{ marginBottom: 14 }}><Lage eintraege={briefingLage(zahlen, sicht)} label={`Lage heute · ${SPACE_LABEL[sicht]}`} /></div>}
       {saetze === undefined ? <Leer>lade …</Leer> : <p style={{ margin: 0, fontSize: TYP.body, lineHeight: 1.6, color: zahlen ? C.inkDim : C.ink }}>{saetze.join(' ')}</p>}
       {vertrieb && (
@@ -87,5 +90,38 @@ export function BriefingKarte({ i, sicht, titel, vorgabe, vorgabeZahlen }: { i: 
         </div>
       )}
     </Karte>
+  );
+}
+
+/** Berliner Wandzeit „HH:MM“ (der Browser kann in einer anderen Zone stehen). */
+const berlinUhr = (): string => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+
+/** „Jetzt · als Nächstes“ (25.12.): eine ruhige Zeile über der Lage — was gerade läuft bzw. kommt, und der nächste offene Top-3-Punkt.
+ *  Die Uhr läuft im Browser mit (jede Minute neu gerechnet, kein Abruf). */
+function JetztLeiste({ z, farbe }: { z: BriefingZahlen; farbe: string }) {
+  const [uhr, setUhr] = useState(berlinUhr);
+  useEffect(() => { const t = window.setInterval(() => setUhr(berlinUhr()), 60_000); return () => window.clearInterval(t); }, []);
+  const j = jetztZeile(z, uhr);
+  if (!j.termin && !j.naechstes) return null;
+  const teil = { display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0, flex: '1 1 240px' } as const;
+  const wort = { fontSize: TYP.mikro, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: C.inkLeise, flex: '0 0 auto' } as const;
+  const text = { fontSize: TYP.body, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 } as const;
+  return (
+    <div role="status" aria-label="Jetzt und als Nächstes" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 24px', alignItems: 'center', padding: '10px 14px', marginBottom: 12, borderRadius: 12, background: hauch(.03), border: `1px solid ${hauch(.07)}` }}>
+      {j.termin && (
+        <div style={teil}>
+          <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', flex: '0 0 auto', alignSelf: 'center', background: j.termin.laeuft ? LEUCHT.gut : farbe, boxShadow: j.termin.laeuft ? `0 0 8px ${LEUCHT.gut}66` : undefined }} />
+          <span style={wort}>{j.termin.laeuft ? 'Jetzt' : 'Als Nächstes'}</span>
+          {j.termin.href ? <Link href={j.termin.href} style={{ ...text, textDecoration: 'none' }}>{j.termin.titel}</Link> : <span style={text}>{j.termin.titel}</span>}
+          <span style={{ fontSize: TYP.bedien, color: C.inkDim, flex: '0 0 auto' }}>{j.termin.text}</span>
+        </div>
+      )}
+      {j.naechstes && (
+        <div style={teil}>
+          <span style={wort}>Top 3</span>
+          <span style={text}>{j.naechstes}</span>
+        </div>
+      )}
+    </div>
   );
 }

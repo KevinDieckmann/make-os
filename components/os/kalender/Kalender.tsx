@@ -469,7 +469,7 @@ export function Kalender() {
             <label key={k.name} title={k.hinweis} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: TYP.bedien, color: aus.has(k.name) ? C.inkLeise : C.ink, cursor: 'pointer' }}>
               <input type="checkbox" checked={!aus.has(k.name)} onChange={() => setAus(s => { const n = new Set(s); if (n.has(k.name)) n.delete(k.name); else n.add(k.name); return n; })} />
               <span style={{ width: 10, height: 10, borderRadius: 3, background: k.farbe }} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.name}</span>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.anzeige ?? k.name}</span>
               <span style={{ marginLeft: 'auto', fontSize: TYP.bedien, color: C.inkLeise }}>🔒</span>
             </label>
           ))}

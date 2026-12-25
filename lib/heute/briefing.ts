@@ -10,7 +10,8 @@ import type { TopBereich } from './top3';
 
 export interface BriefingZahlen {
   sicht: TopBereich;
-  termine: { anzahl: number; erster?: { uhr: string; titel: string } };
+  /** `bis`/`laeuft`/`href` seit 25.12. (Zeile „Jetzt · als Nächstes“) — optional, ältere Antworten tragen sie nicht. */
+  termine: { anzahl: number; erster?: { uhr: string; titel: string; bis?: string; laeuft?: boolean; href?: string } };
   ueberfaellig: number;
   heuteFaellig: number;
   kritisch: number;
@@ -18,7 +19,7 @@ export interface BriefingZahlen {
   followups: number;
   /** Offene Vorschläge von Manni, die diese Person in diesem Bereich sieht. */
   freigaben: number;
-  top3: { art: 'festgelegt' | 'vorschlag' | 'keine'; titel: string[]; erledigt: number };
+  top3: { art: 'festgelegt' | 'vorschlag' | 'keine'; titel: string[]; erledigt: number; /** 25.12.: der erste noch offene Punkt (für „als Nächstes“). */ naechstes?: string };
   fokus: { text: string; wann: 'tag' | 'woche' | 'monat' } | null;
 }
 

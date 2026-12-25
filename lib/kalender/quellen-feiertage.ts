@@ -6,8 +6,11 @@
 // (`feiertageIm`, `feiertagsHinweis`, `istFeiertag`, `istWerktag`). Hier nur Name und Farbe des Kalenders.
 
 export { feiertageIm, feiertagsHinweis, feiertag, istFeiertag, istWerktag, werktagAbOder, werktagePlus, type Feiertag } from '@/lib/zeit/kalender-kern';
+import { landKurzname } from '@/lib/zeit/kalender-kern';
 
 /** Name des Kalenders in der Seitenleiste — auch der Schlüssel zum Ein-/Ausblenden. */
 export const FEIERTAGE_KALENDER = 'Feiertage NRW';
+/** Was die Seitenleiste zeigt (25.12.): das Land der Instanz (MAKE_OS_BUNDESLAND) — der Schlüssel oben bleibt, sonst ginge das gemerkte Ein-/Ausblenden verloren. */
+export const feiertageAnzeige = (): string => `Feiertage ${landKurzname()}`;
 /** Grün wie Googles „Feiertage in Deutschland“ (Salbei) — auf dem dunklen Grund lesbar. */
 export const FEIERTAG_FARBE = '#33B679';

@@ -46,7 +46,8 @@ export function Abend({ e, api, zuKontakt }: ReiterProps) {
   const [sicht, setSicht] = useState<Sicht>('alle');
   // Am Einlass zählt jede Sekunde: öfter abgleichen als sonst (20 s), solange dieser Reiter offen ist.
   const { laden } = api;
-  useEffect(() => { const t = setInterval(() => void laden(), 8_000); return () => clearInterval(t); }, [laden]);
+  // Bewusste Ausnahme von der 30-s-Regel (nur dieser Reiter, nur am Abend selbst) — aber nie im Hintergrund-Tab.
+  useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible') void laden(); }, 8_000); return () => clearInterval(t); }, [laden]);
 
   const nachId = new Map((api.kontakte ?? []).map(k => [k.id, k]));
   const gaeste = crm.stand.teilnahmen.filter(t => t.eventId === e.id)

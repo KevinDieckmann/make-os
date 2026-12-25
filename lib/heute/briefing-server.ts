@@ -54,13 +54,13 @@ export async function briefingZahlen(person: string, bereich: TopBereich, jetzt:
   const fokusText = f ? fokusFuerBriefing(f.horizonte) : null;
   const festgelegt = block.festgelegt?.zeilen ?? [];
   const top3: BriefingZahlen['top3'] = festgelegt.length
-    ? { art: 'festgelegt', titel: festgelegt.map(x => x.titel), erledigt: festgelegt.filter(x => x.erledigt).length }
-    : block.vorschlag.length ? { art: 'vorschlag', titel: block.vorschlag.map(x => x.titel), erledigt: 0 } : { art: 'keine', titel: [], erledigt: 0 };
+    ? { art: 'festgelegt', titel: festgelegt.map(x => x.titel), erledigt: festgelegt.filter(x => x.erledigt).length, ...(festgelegt.find(x => !x.erledigt) ? { naechstes: festgelegt.find(x => !x.erledigt)!.titel } : {}) }
+    : block.vorschlag.length ? { art: 'vorschlag', titel: block.vorschlag.map(x => x.titel), erledigt: 0, naechstes: block.vorschlag[0].titel } : { art: 'keine', titel: [], erledigt: 0 };
   return {
     tag: t.tag,
     zahlen: {
       sicht: bereich,
-      termine: { anzahl: termine.length, ...(erster ? { erster: { uhr: erster.ganztags ? '' : erster.start.slice(11, 16), titel: erster.titel } } : {}) },
+      termine: { anzahl: termine.length, ...(erster ? { erster: { uhr: erster.ganztags ? '' : erster.start.slice(11, 16), titel: erster.titel, ...(erster.ganztags ? {} : { bis: erster.ende.slice(11, 16) }), laeuft: !!erster.laeuft, href: erster.href } } : {}) },
       ueberfaellig: z.ueberfaellig, heuteFaellig: z.heuteFaellig, kritisch: z.kritisch,
       // Follow-ups gehören zu Business — `anstehendFuerSpace` hat sie in Privat schon entfernt.
       followups: bereich === 'business' ? (anst?.followups.length ?? 0) : 0,

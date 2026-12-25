@@ -114,8 +114,8 @@ export function MeilensteinDetail({ id }: { id: string }) {
   const { laden } = raum;
   useEffect(() => {
     void laden().then(x => { if (x && !(state.listen ?? []).some(l => l.id === x.listeId)) void rehydrate(); });
-    // Zwei Personen im Austausch: alle 20 s nachsehen, solange die Seite sichtbar ist.
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void laden(); }, 20_000);
+    // Zwei Personen im Austausch: alle 30 s nachsehen, solange die Seite sichtbar ist (Tempo-Regel: keine Abfrage unter 30 s).
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void laden(); }, 30_000);
     return () => clearInterval(t);
   }, [laden]); // eslint-disable-line react-hooks/exhaustive-deps
 

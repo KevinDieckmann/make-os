@@ -24,6 +24,7 @@ import { NetzwerkenPopup } from '@/components/os/netzwerken/Popup';
 import { NetzwerkenSender } from '@/components/os/netzwerken/Sender';
 import { MedienSender } from '@/components/os/medien/Sender';
 import { IdeeErfassen } from '@/components/os/bauplan/IdeeErfassen';
+import { KuerzelHilfe } from '@/components/os/KuerzelHilfe';
 import { BedienungAnwenden } from '@/components/os/ui/bedienung';
 import { BereichFarbeQuelle } from '@/components/os/ui/bereich-farbe';
 import { wache } from '@/lib/zugang/wache';
@@ -109,6 +110,8 @@ export default async function OsLayout({ children }: { children: React.ReactNode
       <Schnellsuche />
       {/* „Idee“ von jeder Seite → Bauplan (25.09.). */}
       <IdeeErfassen />
+      {/* „?“ zeigt die Tastenkürzel der Seite (25.12.). */}
+      <KuerzelHilfe />
       {/* Zu zweit: wer ist gerade wo (24.09.). Nicht in der privaten App (30.11., Klicktest): „ist gerade hier“ zwischen Partnern
           wirkt wie Aufpassen — Leitplanke der Paar-Forschung (kein Druck, keine Kontrolle). */}
       {!zuhause && <Mitarbeit />}

@@ -19,7 +19,7 @@
 import { Children, createContext, isValidElement, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactElement, type ReactNode } from 'react';
 import { anwenden, wende, ausgeblendet, istStandard, mitAbwesendenKarten, BREITEN, type Layout, type Op, type Platz, type StandardPlatz, type Breite, type Wert } from '@/lib/flaeche/modell';
 import { FARBE as C, TYP, LEUCHT } from '@/lib/make-one/design';
-import { Karte, Leer, Knopf, useBreit, feld, useRueckfrage } from '../ui';
+import { Karte, Leer, Knopf, useBreit, feld, useRueckfrage, FehlerGrenze } from '../ui';
 import { WIDGETS, KATALOG, type EinstellungDef } from './widgets';
 import { widgetPasst } from '@/lib/flaeche/sicht';
 
@@ -274,7 +274,8 @@ const Platzhalter = memo(function Platzhalter({ platz, titel, einstellungen, fes
       )}
       <div ref={inner} className="kachel-inhalt">
         {bearbeiten && offen && <Einstellungen platz={platz} defs={einstellungen ?? []} festeKarte={festeKarte} tu={tu} zu={() => setOffen(false)} />}
-        {def ? <def.Komponente e={platz.einstellungen} titel={platz.titel} i={i} seite={seite} /> : children}
+        {/* Jede Kachel fängt ihren eigenen Fehler (25.12.) — eine kaputte Karte nimmt nie die ganze Seite mit. */}
+        <FehlerGrenze name={titel}>{def ? <def.Komponente e={platz.einstellungen} titel={platz.titel} i={i} seite={seite} /> : children}</FehlerGrenze>
       </div>
       {leer && bearbeiten && <Karte i={0}><Leer>{titel}: gerade nichts anzuzeigen — bleibt hier stehen, bis es etwas gibt.</Leer></Karte>}
     </div>

@@ -142,7 +142,8 @@ export function useAuchHier(passt: (pfad: string) => boolean): Aktiv[] {
     let weg = false;
     const zug = () => anwesend().then(d => { if (!weg) setA(d.liste.filter(x => x.person !== d.ich && passt(x.pfad))); });
     void zug();
-    const t = setInterval(zug, 25_000);
+    // Tempo-Regel (25.12.): nicht unter 30 s, und nur, solange die Seite sichtbar ist.
+    const t = setInterval(() => { if (document.visibilityState === 'visible') void zug(); }, 30_000);
     return () => { weg = true; clearInterval(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
